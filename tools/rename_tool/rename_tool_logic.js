@@ -522,6 +522,7 @@ export const DESI_REGIONAL_STOP_WORDS = new Set([
 export const GENERIC_STOP_KEYWORDS = new Set([
   'certificate', 'pramanpatra', 'dakhla', 'sanad', 'patrika', 'card', 'kard',
   'doc', 'document', 'paper', 'form', 'letter', 'receipt', 'praman', 'patra',
+  'slip', 'copy', 'scan', 'img', 'page', 'file',
   ...DESI_REGIONAL_STOP_WORDS
 ]);
 
@@ -1934,6 +1935,7 @@ export function planRename(files, inputs, student, groups, style, selectedIndice
 
 export async function executeRename(dir, plan, onProgress = null) {
   const written = [];
+  const failures = [];
   try {
     let completed = 0;
     for (const item of plan) {
@@ -1944,17 +1946,45 @@ export async function executeRename(dir, plan, onProgress = null) {
         const studentName = item.studentName || (item.file && item.file.studentName) || '';
         const rotation = item.rotation || (item.file && item.file.rotation) || 0;
         const isTestMode = typeof window !== 'undefined' && window.location && window.location.search && window.location.search.includes('test_mode=1');
-        let res;
+        let res = null;
         if (isTestMode) {
           const parentDir = oldPath.includes('/') ? oldPath.substring(0, oldPath.lastIndexOf('/')) : (oldPath.includes('\\') ? oldPath.substring(0, oldPath.lastIndexOf('\\')) : '');
           const newPath = parentDir ? `${parentDir}/${item.next}` : item.next;
           res = { success: true, name: item.next, path: newPath, newPath };
         } else {
-          res = await renameNativeFile(oldPath, item.next, studentName, rotation);
+          // Choice 2-A: Safe 3-attempt retry loop with 300ms delay for temporary Windows file locks
+          let attempts = 0;
+          while (attempts < 3) {
+            attempts++;
+            res = await renameNativeFile(oldPath, item.next, studentName, rotation);
+            if (res && res.success) break;
+
+            const err = (res?.error || '').toLowerCase();
+            const isLockErr = err.includes('used by another process') ||
+                              err.includes('access is denied') ||
+                              err.includes('sharing violation') ||
+                              err.includes('ebusy') ||
+                              err.includes('eperm') ||
+                              err.includes('os error 32') ||
+                              err.includes('os error 5');
+
+            if (isLockErr && attempts < 3) {
+              await new Promise(resolve => setTimeout(resolve, 300));
+            } else {
+              break;
+            }
+          }
         }
-        if (!res.success) {
-          throw new Error(res.error || `Failed to rename ${item.old}`);
+
+        if (!res || !res.success) {
+          // Choice 2-A: Non-blocking batch execution. Record individual failure, continue rest of batch.
+          failures.push({
+            file: item,
+            error: res?.error || `Failed to rename ${item.old} after retries`
+          });
+          continue;
         }
+
         const actualName = res.name || item.next;
         item.next = actualName;
         if (item.file) {
@@ -2062,6 +2092,7 @@ export async function executeRename(dir, plan, onProgress = null) {
         onProgress(Math.round((completed / plan.length) * 100), `${completed}/${plan.length} files renamed`);
       }
     }
+    written.failures = failures;
     return written;
   } catch (error) {
     throw error;

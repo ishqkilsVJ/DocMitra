@@ -268,6 +268,24 @@ fn strip_windows_file_locks(p: &Path) {
     }
 }
 
+fn safe_fs_rename<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> Result<(), std::io::Error> {
+    let mut res = fs::rename(from.as_ref(), to.as_ref());
+    if let Err(ref e) = res {
+        let raw = e.raw_os_error().unwrap_or(0);
+        // Windows error 32 = ERROR_SHARING_VIOLATION, error 5 = ERROR_ACCESS_DENIED
+        if raw == 32 || raw == 5 {
+            for _ in 0..3 {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                res = fs::rename(from.as_ref(), to.as_ref());
+                if res.is_ok() {
+                    break;
+                }
+            }
+        }
+    }
+    res
+}
+
 #[tauri::command]
 fn rename_native_folder(old_path: String, new_name: String) -> Result<RenameResult, String> {
     rename_native_file(old_path, new_name)
@@ -318,7 +336,7 @@ fn rename_native_file(old_path: String, new_name: String) -> Result<RenameResult
     if clean_old.to_lowercase() == target_path.to_string_lossy().to_lowercase() {
         let temp_name = format!("{}.docmitra_tmp_{}", trimmed, std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos());
         let temp_path = parent.join(&temp_name);
-        if let Err(e) = fs::rename(&p, &temp_path) {
+        if let Err(e) = safe_fs_rename(&p, &temp_path) {
             return Ok(RenameResult {
                 success: false,
                 old_path: Some(old_path),
@@ -328,8 +346,8 @@ fn rename_native_file(old_path: String, new_name: String) -> Result<RenameResult
                 error: Some(format!("Step 1 rename failed: {}", e)),
             });
         }
-        if let Err(e) = fs::rename(&temp_path, &target_path) {
-            let _ = fs::rename(&temp_path, &p);
+        if let Err(e) = safe_fs_rename(&temp_path, &target_path) {
+            let _ = safe_fs_rename(&temp_path, &p);
             return Ok(RenameResult {
                 success: false,
                 old_path: Some(old_path),
@@ -365,7 +383,7 @@ fn rename_native_file(old_path: String, new_name: String) -> Result<RenameResult
             final_name = candidate_name;
         }
 
-        if let Err(e) = fs::rename(&p, &final_target_path) {
+        if let Err(e) = safe_fs_rename(&p, &final_target_path) {
             return Ok(RenameResult {
                 success: false,
                 old_path: Some(old_path),

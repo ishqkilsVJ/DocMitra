@@ -245,6 +245,12 @@
                 <span id="displayFolderName"
                   class="font-mono-code font-bold text-[13px] text-white tracking-wide truncate max-w-[200px]"
                   title="Current folder / student name">No Folder Selected</span>
+                <span id="badgeBatchFolder"
+                  class="hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 whitespace-nowrap select-none"
+                  title="Folder name contains batch or administrative keywords. Verify student name before renaming.">
+                  <span class="material-symbols-outlined text-[12px]">warning</span>
+                  <span>Batch Name Detected</span>
+                </span>
                 <input id="inputEditFolderName" type="text" maxlength="30"
                   autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true"
                   class="hidden font-mono-code font-bold text-[13px] text-white bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-amber-400 w-44"
@@ -4252,7 +4258,7 @@
   <!-- UI Shell Script (Modular UI Scripting) -->
   <script src="assets/js/libs/pdf.min.js"></script>
   <script src="assets/js/libs/pdf-lib.min.js"></script>
-  <script type="module" src="assets/js/app.js?v=20261128_063"></script>
+  <script type="module" src="assets/js/app.js?v=20261128_064"></script>
 </body>
 
 </html>

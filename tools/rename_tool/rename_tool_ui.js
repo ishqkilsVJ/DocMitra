@@ -1467,10 +1467,14 @@ export class RenamerUIManager {
       guessedStudent = '';
     }
 
+    // Choice 1-C: Check if folder contains batch/administrative keywords or year patterns
+    const isBatchFolder = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(guessedStudent || cleanFolderName);
+
     this.state.folder = {
       name: folderName,
       path: folderPath,
-      nativePath: folderPath
+      nativePath: folderPath,
+      isBatchFolder
     };
     this.state.studentName = guessedStudent;
 
@@ -1478,6 +1482,13 @@ export class RenamerUIManager {
     if (displayFolder) {
       displayFolder.textContent = cleanFolderName || 'Selected Folder';
       displayFolder.title = folderPath || cleanFolderName;
+    }
+    const badgeBatch = document.getElementById('badgeBatchFolder');
+    if (badgeBatch) {
+      badgeBatch.classList.toggle('hidden', !isBatchFolder);
+    }
+    if (isBatchFolder) {
+      toast.show('Batch Name Detected', 'Folder contains batch/administrative keywords. Verify student name before renaming.', 'warning');
     }
     const inputEdit = document.getElementById('inputEditFolderName');
     if (inputEdit) {
@@ -3830,9 +3841,15 @@ export class RenamerUIManager {
         console.log(`[Rename Progress] ${pct}%: ${status}`);
       });
 
-      undoManager.pushBatch(this.state.folder, plan);
+      const failures = result.failures || [];
+      const successfulItems = result;
+      if (successfulItems.length > 0) {
+        undoManager.pushBatch(this.state.folder, successfulItems);
+      }
 
+      const successOldSet = new Set(successfulItems.map(item => item.old));
       pending.forEach(f => {
+        if (!successOldSet.has(f.name)) return;
         f.name = f.targetName;
         f.isRenamed = true;
         f.status = 'renamed';
@@ -3855,7 +3872,11 @@ export class RenamerUIManager {
         }
       });
 
-      toast.show('Batch Complete!', `Successfully renamed ${plan.length} files.`, 'success');
+      if (failures.length > 0) {
+        toast.show('Rename Completed with Warnings', `${successfulItems.length} file(s) renamed. ${failures.length} file(s) skipped (locked by another application).`, 'warning');
+      } else {
+        toast.show('Batch Complete!', `Successfully renamed ${successfulItems.length} files.`, 'success');
+      }
       this.updateTelemetry();
       this.renderQueue();
       this.renderCurrentPreview();
@@ -6802,7 +6823,7 @@ export class RenamerUIManager {
         `;
       } else {
         const conf = f.smartConfidence !== undefined ? f.smartConfidence : (f.isMatched ? 90 : 0);
-        const isMatched = (f.isMatched !== false && conf >= 30);
+        const isMatched = (f.isMatched === true && f.status !== 'unmatched' && conf >= 50);
         if (!isMatched) {
           colBadge.innerHTML = `
             <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap">
@@ -6951,9 +6972,15 @@ export class RenamerUIManager {
         console.log(`[Batch Rename Progress] ${pct}%: ${status}`);
       });
 
-      undoManager.pushBatch(this.state.folder, plan);
+      const failures = result.failures || [];
+      const successfulItems = result;
+      if (successfulItems.length > 0) {
+        undoManager.pushBatch(this.state.folder, successfulItems);
+      }
 
+      const successOldSet = new Set(successfulItems.map(item => item.old));
       plan.forEach(item => {
+        if (!successOldSet.has(item.old)) return;
         const f = item.file;
         f.name = item.next;
         f.targetName = item.next;
@@ -6979,7 +7006,12 @@ export class RenamerUIManager {
       });
 
       this.closeCrossCheckModal();
-      this.showFloatingUndoToast(plan.length);
+      if (failures.length > 0) {
+        toast.show('Rename Completed with Warnings', `${successfulItems.length} file(s) renamed. ${failures.length} file(s) skipped (locked by another application).`, 'warning');
+      }
+      if (successfulItems.length > 0) {
+        this.showFloatingUndoToast(successfulItems.length);
+      }
 
       // Auto-jump to first remaining unrenamed (unmatched) file for seamless operator workflow
       const firstUnrenamed = this.state.files.findIndex(f => !f.isRenamed);
@@ -7465,6 +7497,14 @@ export class RenamerUIManager {
 
     // 1. Exact Typing Casing: Use user's exact typing
     this.state.studentName = newName;
+    const isBatchFolder = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(newName);
+    if (this.state.folder) {
+      this.state.folder.isBatchFolder = isBatchFolder;
+    }
+    const badgeBatch = document.getElementById('badgeBatchFolder');
+    if (badgeBatch) {
+      badgeBatch.classList.toggle('hidden', !isBatchFolder);
+    }
     const displayFolder = document.getElementById('displayFolderName');
     if (displayFolder) {
       displayFolder.textContent = newName;

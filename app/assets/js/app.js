@@ -2318,6 +2318,12 @@ var ne = {
 	"receipt",
 	"praman",
 	"patra",
+	"slip",
+	"copy",
+	"scan",
+	"img",
+	"page",
+	"file",
 	...re
 ]);
 function M(e, t = []) {
@@ -3158,79 +3164,92 @@ function le(e, t) {
 	return n;
 }
 async function ue(e, t, n = null) {
-	let r = [];
+	let r = [], i = [];
 	try {
-		let i = 0;
-		for (let a of t) {
-			let o = e && (e.nativePath || e.path) || "", s = a.nativePath || a.file && (a.file.path || a.file.nativePath) || (o ? `${o}/${a.old}` : null);
-			if (s) {
-				let e = a.studentName || a.file && a.file.studentName || "", o = a.rotation || a.file && a.file.rotation || 0, c = typeof window < "u" && window.location && window.location.search && window.location.search.includes("test_mode=1"), l;
-				if (c) {
-					let e = s.includes("/") ? s.substring(0, s.lastIndexOf("/")) : s.includes("\\") ? s.substring(0, s.lastIndexOf("\\")) : "", t = e ? `${e}/${a.next}` : a.next;
-					l = {
+		let a = 0;
+		for (let o of t) {
+			let s = e && (e.nativePath || e.path) || "", c = o.nativePath || o.file && (o.file.path || o.file.nativePath) || (s ? `${s}/${o.old}` : null);
+			if (c) {
+				let e = o.studentName || o.file && o.file.studentName || "", s = o.rotation || o.file && o.file.rotation || 0, l = typeof window < "u" && window.location && window.location.search && window.location.search.includes("test_mode=1"), u = null;
+				if (l) {
+					let e = c.includes("/") ? c.substring(0, c.lastIndexOf("/")) : c.includes("\\") ? c.substring(0, c.lastIndexOf("\\")) : "", t = e ? `${e}/${o.next}` : o.next;
+					u = {
 						success: !0,
-						name: a.next,
+						name: o.next,
 						path: t,
 						newPath: t
 					};
-				} else l = await m(s, a.next, e, o);
-				if (!l.success) throw Error(l.error || `Failed to rename ${a.old}`);
-				let u = l.name || a.next;
-				if (a.next = u, a.file) {
-					let e = l.path || l.newPath;
-					if (e) {
-						a.file.path = e, a.file.nativePath = e;
-						let t = typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000";
-						a.file.url = `${t}/api/serve-file?path=${encodeURIComponent(e)}`;
-					}
-					if (a.file.name = u, a.file.targetName = u, a.file.isRenamed = !0, a.file.status = "renamed", a.file.rotation = 0, a.file._pdfBytes = null, a.file._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
-						try {
-							URL.revokeObjectURL(a.file._blobUrl);
-						} catch {}
-						a.file._blobUrl = null;
+				} else {
+					let t = 0;
+					for (; t < 3 && (t++, u = await m(c, o.next, e, s), !(u && u.success));) {
+						let e = (u?.error || "").toLowerCase();
+						if ((e.includes("used by another process") || e.includes("access is denied") || e.includes("sharing violation") || e.includes("ebusy") || e.includes("eperm") || e.includes("os error 32") || e.includes("os error 5")) && t < 3) await new Promise((e) => setTimeout(e, 300));
+						else break;
 					}
 				}
-				r.push(a), i++, n && n(Math.round(i / t.length * 100), `Renamed ${i} of ${t.length} files...`);
+				if (!u || !u.success) {
+					i.push({
+						file: o,
+						error: u?.error || `Failed to rename ${o.old} after retries`
+					});
+					continue;
+				}
+				let d = u.name || o.next;
+				if (o.next = d, o.file) {
+					let e = u.path || u.newPath;
+					if (e) {
+						o.file.path = e, o.file.nativePath = e;
+						let t = typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000";
+						o.file.url = `${t}/api/serve-file?path=${encodeURIComponent(e)}`;
+					}
+					if (o.file.name = d, o.file.targetName = d, o.file.isRenamed = !0, o.file.status = "renamed", o.file.rotation = 0, o.file._pdfBytes = null, o.file._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+						try {
+							URL.revokeObjectURL(o.file._blobUrl);
+						} catch {}
+						o.file._blobUrl = null;
+					}
+				}
+				r.push(o), a++, n && n(Math.round(a / t.length * 100), `Renamed ${a} of ${t.length} files...`);
 				continue;
 			}
-			let c = a.old.toLowerCase() === a.next.toLowerCase() && a.old !== a.next;
-			if (!c) {
-				let t = a.next, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
+			let l = o.old.toLowerCase() === o.next.toLowerCase() && o.old !== o.next;
+			if (!l) {
+				let t = o.next, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
 				if (n) {
-					let r = F(t), i = I(t).replace(/\s+\d+$/, ""), o = 1;
-					for (t = `${i} ${o}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null); n;) o++, t = `${i} ${o}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
-					a.next = t;
+					let r = F(t), i = I(t).replace(/\s+\d+$/, ""), a = 1;
+					for (t = `${i} ${a}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null); n;) a++, t = `${i} ${a}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
+					o.next = t;
 				}
 			}
-			let l = a.handle;
-			l ||= await e.getFileHandle(a.old, { create: !1 }).catch(() => null);
-			let u = !1;
-			if (l && typeof l.move == "function") try {
-				if (c) {
-					let e = `__tmp_${Date.now()}_${a.next}`;
-					await l.move(e), await l.move(a.next);
-				} else await l.move(a.next);
-				u = !0, r.push(a);
+			let u = o.handle;
+			u ||= await e.getFileHandle(o.old, { create: !1 }).catch(() => null);
+			let d = !1;
+			if (u && typeof u.move == "function") try {
+				if (l) {
+					let e = `__tmp_${Date.now()}_${o.next}`;
+					await u.move(e), await u.move(o.next);
+				} else await u.move(o.next);
+				d = !0, r.push(o);
 			} catch (e) {
-				console.warn("sourceHandle.move() not supported on this handle, falling back to stream copy:", e), u = !1;
+				console.warn("sourceHandle.move() not supported on this handle, falling back to stream copy:", e), d = !1;
 			}
-			if (!u) {
-				let t = await a.file.arrayBuffer(), n;
-				if (c) {
-					let r = `__tmp_${Date.now()}_${a.next}`, i = await (await e.getFileHandle(r, { create: !0 })).createWritable();
-					await i.write(t), await i.close(), await e.removeEntry(a.old), n = await e.getFileHandle(a.next, { create: !0 });
-					let o = await n.createWritable();
-					await o.write(t), await o.close(), await e.removeEntry(r);
+			if (!d) {
+				let t = await o.file.arrayBuffer(), n;
+				if (l) {
+					let r = `__tmp_${Date.now()}_${o.next}`, i = await (await e.getFileHandle(r, { create: !0 })).createWritable();
+					await i.write(t), await i.close(), await e.removeEntry(o.old), n = await e.getFileHandle(o.next, { create: !0 });
+					let a = await n.createWritable();
+					await a.write(t), await a.close(), await e.removeEntry(r);
 				} else {
-					n = await e.getFileHandle(a.next, { create: !0 });
+					n = await e.getFileHandle(o.next, { create: !0 });
 					let r = await n.createWritable();
-					await r.write(t), await r.close(), await e.removeEntry(a.old);
+					await r.write(t), await r.close(), await e.removeEntry(o.old);
 				}
-				r.push(a);
+				r.push(o);
 			}
-			i++, n && n(Math.round(i / t.length * 100), `${i}/${t.length} files renamed`);
+			a++, n && n(Math.round(a / t.length * 100), `${a}/${t.length} files renamed`);
 		}
-		return r;
+		return r.failures = i, r;
 	} catch (e) {
 		throw e;
 	}
@@ -6974,20 +6993,25 @@ var pt = A.map((e) => ({
 		return L(i, n);
 	}
 	loadFolderData(e, t = null) {
-		let n = e.path || "", r = e.name || (n ? n.split(/[\\/]/).pop() : "Selected Folder"), i = r.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/^(?:roll\s*no\.?|student|candidate|sr\.?\s*no\.?)\s*[\d\w]*[\s_\.\-]+/i, "").replace(/^[0-9]+[_\.\s-]+/, "").replace(/\s*[\(\[][^\)\]]*(?:final|new|copy|admission|cet|dbt|\d{4})[^\)\]]*[\)\]]/gi, "").trim(), a = i.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
-		/^\d+$/.test(a) && (a = ""), this.state.folder = {
-			name: r,
+		let n = e.path || "", i = e.name || (n ? n.split(/[\\/]/).pop() : "Selected Folder"), a = i.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/^(?:roll\s*no\.?|student|candidate|sr\.?\s*no\.?)\s*[\d\w]*[\s_\.\-]+/i, "").replace(/^[0-9]+[_\.\s-]+/, "").replace(/\s*[\(\[][^\)\]]*(?:final|new|copy|admission|cet|dbt|\d{4})[^\)\]]*[\)\]]/gi, "").trim(), o = a.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+		/^\d+$/.test(o) && (o = "");
+		let s = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(o || a);
+		this.state.folder = {
+			name: i,
 			path: n,
-			nativePath: n
-		}, this.state.studentName = a;
-		let o = document.getElementById("displayFolderName");
-		o && (o.textContent = i || "Selected Folder", o.title = n || i);
-		let s = document.getElementById("inputEditFolderName");
-		s && (s.value = a || i);
-		let c = (e.files || []).filter((e) => !Z(e.name)), l = /* @__PURE__ */ new Set(), u = this.getEffectiveStudentName();
-		this.state.files = c.map((e, r) => {
+			nativePath: n,
+			isBatchFolder: s
+		}, this.state.studentName = o;
+		let c = document.getElementById("displayFolderName");
+		c && (c.textContent = a || "Selected Folder", c.title = n || a);
+		let l = document.getElementById("badgeBatchFolder");
+		l && l.classList.toggle("hidden", !s), s && r.show("Batch Name Detected", "Folder contains batch/administrative keywords. Verify student name before renaming.", "warning");
+		let u = document.getElementById("inputEditFolderName");
+		u && (u.value = o || a);
+		let d = (e.files || []).filter((e) => !Z(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
+		this.state.files = d.map((e, r) => {
 			let i = e.ext || F(e.name), a = I(e.name), o = t ? t.get(e.name) : null;
-			if (o) return l.add(o.targetName), {
+			if (o) return f.add(o.targetName), {
 				id: `file_${r}_${Date.now()}`,
 				name: e.name,
 				path: e.path || `${n}/${e.name}`,
@@ -7005,12 +7029,12 @@ var pt = A.map((e) => ({
 				isRenamed: o.isRenamed,
 				isKept: o.isKept
 			};
-			let s = xe(e.name, u, this.state.settings?.groups, this.getAllPresetDocuments()), c = s.docType, d = s.confidence >= 50, f = a;
-			f = c ? R(c, u, this.state.settings?.groups, this.state.style) : R(a, u, null, this.state.style);
-			let p = B(f.endsWith(i) ? f : f + i, e.name, l, u);
-			l.add(p);
+			let s = xe(e.name, p, this.state.settings?.groups, this.getAllPresetDocuments()), c = s.docType, l = s.confidence >= 50, u = a;
+			u = c ? R(c, p, this.state.settings?.groups, this.state.style) : R(a, p, null, this.state.style);
+			let d = B(u.endsWith(i) ? u : u + i, e.name, f, p);
+			f.add(d);
 			let m = s.confidence;
-			return a.toUpperCase() === I(f).toUpperCase() && (m = 100), {
+			return a.toUpperCase() === I(u).toUpperCase() && (m = 100), {
 				id: `file_${r}_${Date.now()}`,
 				name: e.name,
 				path: e.path || `${n}/${e.name}`,
@@ -7023,10 +7047,10 @@ var pt = A.map((e) => ({
 				docType: c,
 				smartDocType: c,
 				smartConfidence: m,
-				isMatched: d,
-				suggestedName: p,
-				targetName: p,
-				status: d ? m >= 80 ? "matched" : "needs_review" : "unmatched",
+				isMatched: l,
+				suggestedName: d,
+				targetName: d,
+				status: l ? m >= 80 ? "matched" : "needs_review" : "unmatched",
 				isRenamed: !1,
 				isKept: !1,
 				rotation: 0,
@@ -8033,9 +8057,13 @@ var pt = A.map((e) => ({
 		}));
 		r.show("Executing Batch Rename", `Processing ${t.length} files atomically...`, "info");
 		try {
-			await ue(this.state.folder, t, (e, t) => {
+			let n = await ue(this.state.folder, t, (e, t) => {
 				console.log(`[Rename Progress] ${e}%: ${t}`);
-			}), V.pushBatch(this.state.folder, t), e.forEach((e) => {
+			}), i = n.failures || [], a = n;
+			a.length > 0 && V.pushBatch(this.state.folder, a);
+			let o = new Set(a.map((e) => e.old));
+			e.forEach((e) => {
+				if (!o.has(e.name)) return;
 				if (e.name = e.targetName, e.isRenamed = !0, e.status = "renamed", e.rotation = 0, e._pdfBytes = null, e._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(e._blobUrl);
@@ -8045,7 +8073,7 @@ var pt = A.map((e) => ({
 				e.path &&= e.path.replace(/[^\\\/]+$/, e.name), e.nativePath &&= e.nativePath.replace(/[^\\\/]+$/, e.name);
 				let t = typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000";
 				(e.path || e.nativePath) && (e.url = `${t}/api/serve-file?path=${encodeURIComponent(e.path || e.nativePath)}`);
-			}), r.show("Batch Complete!", `Successfully renamed ${t.length} files.`, "success"), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+			}), i.length > 0 ? r.show("Rename Completed with Warnings", `${a.length} file(s) renamed. ${i.length} file(s) skipped (locked by another application).`, "warning") : r.show("Batch Complete!", `Successfully renamed ${a.length} files.`, "success"), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
 		} catch (e) {
 			r.show("Rename Failed", e.message, "error");
 		}
@@ -9432,7 +9460,7 @@ var pt = A.map((e) => ({
 			if (x.className = "flex justify-end", i) x.innerHTML = "\n          <span class=\"inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50/90 text-emerald-700 border border-emerald-200/90 whitespace-nowrap\">\n            <svg class=\"w-3 h-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 13l4 4L19 7\"/></svg>\n            <span>Perfect</span>\n          </span>\n        ";
 			else {
 				let e = t.smartConfidence === void 0 ? t.isMatched ? 90 : 0 : t.smartConfidence;
-				if (!(t.isMatched !== !1 && e >= 30)) x.innerHTML = "\n            <span class=\"inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap\">\n              <span class=\"w-1.5 h-1.5 rounded-full bg-rose-500\"></span>\n              Unmatched\n            </span>\n          ";
+				if (!(t.isMatched === !0 && t.status !== "unmatched" && e >= 50)) x.innerHTML = "\n            <span class=\"inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap\">\n              <span class=\"w-1.5 h-1.5 rounded-full bg-rose-500\"></span>\n              Unmatched\n            </span>\n          ";
 				else {
 					let t = e >= 90;
 					x.innerHTML = `
@@ -9507,9 +9535,13 @@ var pt = A.map((e) => ({
 			});
 		}
 		try {
-			await ue(this.state.folder, i, (e, t) => {
+			let e = await ue(this.state.folder, i, (e, t) => {
 				console.log(`[Batch Rename Progress] ${e}%: ${t}`);
-			}), V.pushBatch(this.state.folder, i), i.forEach((e) => {
+			}), t = e.failures || [], n = e;
+			n.length > 0 && V.pushBatch(this.state.folder, n);
+			let a = new Set(n.map((e) => e.old));
+			i.forEach((e) => {
+				if (!a.has(e.old)) return;
 				let t = e.file;
 				if (t.name = e.next, t.targetName = e.next, t.isRenamed = !0, t.status = "renamed", t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
@@ -9520,9 +9552,9 @@ var pt = A.map((e) => ({
 				t.path &&= t.path.replace(/[^\\\/]+$/, t.name), t.nativePath &&= t.nativePath.replace(/[^\\\/]+$/, t.name);
 				let n = typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000";
 				(t.path || t.nativePath) && (t.url = `${n}/api/serve-file?path=${encodeURIComponent(t.path || t.nativePath)}`);
-			}), this.closeCrossCheckModal(), this.showFloatingUndoToast(i.length);
-			let e = this.state.files.findIndex((e) => !e.isRenamed);
-			e !== -1 && (this.state.currentIndex = e), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+			}), this.closeCrossCheckModal(), t.length > 0 && r.show("Rename Completed with Warnings", `${n.length} file(s) renamed. ${t.length} file(s) skipped (locked by another application).`, "warning"), n.length > 0 && this.showFloatingUndoToast(n.length);
+			let o = this.state.files.findIndex((e) => !e.isRenamed);
+			o !== -1 && (this.state.currentIndex = o), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
 		} catch (e) {
 			r.show("Rename Failed", e.message, "error");
 		}
@@ -9772,10 +9804,14 @@ var pt = A.map((e) => ({
 		let t = this.state.studentName || this.state.folder?.name || "", n = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "";
 		if (!e || e === t) return;
 		this.state.studentName = e;
-		let i = document.getElementById("displayFolderName");
-		i && (i.textContent = e, i.title = e);
-		let a = document.getElementById("inputEditFolderName");
-		if (a && (a.value = e), n) try {
+		let i = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(e);
+		this.state.folder && (this.state.folder.isBatchFolder = i);
+		let a = document.getElementById("badgeBatchFolder");
+		a && a.classList.toggle("hidden", !i);
+		let o = document.getElementById("displayFolderName");
+		o && (o.textContent = e, o.title = e);
+		let s = document.getElementById("inputEditFolderName");
+		if (s && (s.value = e), n) try {
 			let t = await h(n, e);
 			if (t && t.success) {
 				let r = t.newPath || t.path;
@@ -9791,8 +9827,8 @@ var pt = A.map((e) => ({
 		} catch (e) {
 			console.warn("[DocMitra] Physical folder rename error:", e);
 		}
-		let o = document.getElementById("chkIncludeFolderName");
-		(!o || o.checked) && (this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview()), this.updateTelemetry(), this.updateMissingModal(), r.show("Folder Renamed", `Folder name updated to: ${e}`, "success");
+		let c = document.getElementById("chkIncludeFolderName");
+		(!c || c.checked) && (this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview()), this.updateTelemetry(), this.updateMissingModal(), r.show("Folder Renamed", `Folder name updated to: ${e}`, "success");
 	}
 	async handleImportMissingDocument(e) {
 		if (!this.state.folder?.path) r.show("Select Folder First", "Please select a student folder before importing documents.", "warning");
