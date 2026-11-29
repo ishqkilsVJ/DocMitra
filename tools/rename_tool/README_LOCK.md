@@ -1,16 +1,16 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **FROZEN & FULLY SEALED PRODUCTION MILESTONE UNDER CHECKPOINT `CP-069`**  
-> **Status:** `LOCKED — PRODUCTION STABLE`  
-> **Governance Policy:** `AGENTS.md` (RULE 7) & `RENAME_TOOL_AGENT.md`  
-> **Module Integrity:** 100% Passing Across All Verification Tests via Dual-MCP QA (Playwright MCP + Chrome DevTools MCP: 0 Console Errors)  
-> **Verification Date:** 2026-11-29  
-> **Core Architecture:** Factory Baseline Presets Hardening (`MAHA DBT` 20 items, `SWAYAM DEENDAYAL YOJANA` 16 items, `CET CELL` 18 items, `EDUCATIONAL DOCUMENTS` 28 items, `MSBNPE` 11 items); `DM` Canonicalized as `NATIONALITY AND DOMICILE CERTIFICATE` (Choice 2-B); `VAL` Updated to `VALIDITY CERTIFICATE`; `ATM` Standardized as `ATTENDANCE CERTIFICATE`; Full Persistent LocalStorage Sync with Zero-Restart Wipe Bug Fix and `docmitra_deleted_shortcuts` Resurrection Prevention (Choice 1-A & 3-A).  
->
-> **LOCKED BY POLICY (`AGENTS.md` Rule 3):**  
-> Strict Feature Freeze in effect. Zero direct file modifications permitted inside `tools/rename_tool/` without explicit user unlock command:  
-> `UNLOCK RENAME_TOOL`
+> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-070`**  
+> **Status:** `LOCKED — PRODUCTION STABLE (CP-070)`  
+> **Governance Policy:** `AGENTS.md` (RULE 3 & 7) & `RENAME_TOOL_AGENT.md`  
+> **Modification Authorization:** STRICTLY PROHIBITED unless explicitly unlocked via `UNLOCK RENAME_TOOL`. Casual approvals ("ok", "proceed", "looks good") are strictly INVALID.
+
+> **Last QA Stabilization & Verification:** 2026-11-29 (Linked Rules Dropdown Sync, Auto-Heal & Document Desk Real-Time Status [CP-070] Verified 100%:
+> 1. Short Code Chips & Live Search in Linked Documents (Choice 1-A): Modernized Linked Documents Manager comboboxes with colored shortcut badges (`[DOM]`, `[NAT]`, `[DM]`, `[10M]`, `[12MP]`) and instant code + name live search filtering.
+> 2. Auto-Healing Broken Saved Link Rules & 12th Standard Recovery (Choice 2-A): Repaired corrupted saved rule `part2: "NATIONALITY AND DOMICILE"` -> `"NATIONALITY CERTIFICATE"`, restored missing standard 12th rule (`12TH MARKSHEET AND PASSING CERTIFICATE` = `12TH MARKSHEET` + `12TH PASSING CERTIFICATE`), and deduplicated rules on startup.
+> 3. Real-Time `f.docType` Sync & Document Desk Satisfaction (Choice 3-A): Synchronized `f.docType` and `f.smartDocType` on every rename operation (manual confirm, quick preset code, and batch rename); bi-directional alias matching in `isChecklistRuleSatisfied` ensures combined documents (`NATIONALITY AND DOMICILE CERTIFICATE`) immediately satisfy both `DOMICILE CERTIFICATE` and `NATIONALITY CERTIFICATE` across Document Desk and right sidebar in real time.
+> 4. Dual-MCP Verification: 100% PASS across Playwright MCP and Chrome DevTools MCP (0 console errors); compiled UI with `node build-ui.js`; compiled release binary via `cargo build --release`; deployed directly to `C:\Users\USER\AppData\Local\DocMitra\app.exe`; re-sealed under `CP-070`).
 
 > **Last QA Stabilization & Verification:** 2026-11-29 (Factory Baseline Hardening & Preset/Shortcut Persistence [CP-069] Verified 100%:
 > 1. Clean 5 Factory Presets: Embedded exact user-curated 5 presets into `BUILTIN_PRESETS` and `config/document_presets.json` (`MAHA DBT`: 20 docs, `SWAYAM DEENDAYAL YOJANA`: 16 docs, `CET CELL`: 18 docs, `EDUCATIONAL DOCUMENTS`: 28 docs, `MSBNPE`: 11 docs).

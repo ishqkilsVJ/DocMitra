@@ -7657,52 +7657,61 @@ var ht = {
 			a.className = "p-2.5 rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest/60 text-[11px] text-secondary/70 italic text-center select-none", a.textContent = "Select an intake folder (F2) to verify missing documents.", e.appendChild(a);
 			return;
 		}
-		let t = this.getActivePresetDocuments(), n = new Set(this.state.files.map((e) => (e.docType || "").toUpperCase()).filter(Boolean)), r = t.filter((e) => {
+		let t = this.getActivePresetDocuments(), n = /* @__PURE__ */ new Set(), r = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
+		for (let e of this.state.files) if (e.docType && n.add(T(e.docType)), e.smartDocType && n.add(T(e.smartDocType)), e.isRenamed || e.isMatched || e.status === "ready" || e.status === "renamed") {
+			let t = I(e.name);
+			if (r) {
+				let e = r.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+				t = t.replace(RegExp(`(^|\\s)${e}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
+			}
+			t && n.add(T(t));
+		}
+		let i = t.filter((e) => {
 			let t = (e.name || e).toUpperCase();
 			return !this.isChecklistRuleSatisfied(t, n);
-		}), i = this.state.files.length, a = r.length, o = document.createElement("div");
-		o.className = "flex flex-col gap-2 shrink-0 select-none";
-		let s = this.buildPresetDropdown();
-		o.appendChild(s);
-		let c = document.createElement("div");
-		c.className = "grid grid-cols-2 gap-2";
+		}), a = this.state.files.length, o = i.length, s = document.createElement("div");
+		s.className = "flex flex-col gap-2 shrink-0 select-none";
+		let c = this.buildPresetDropdown();
+		s.appendChild(c);
 		let l = document.createElement("div");
-		l.className = "bg-surface-container-lowest border border-emerald-300 dark:border-emerald-700 rounded-xl p-2.5 shadow-2xs flex items-center gap-2", l.innerHTML = `
+		l.className = "grid grid-cols-2 gap-2";
+		let u = document.createElement("div");
+		u.className = "bg-surface-container-lowest border border-emerald-300 dark:border-emerald-700 rounded-xl p-2.5 shadow-2xs flex items-center gap-2", u.innerHTML = `
       <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
         <span class="material-symbols-outlined text-[18px]">verified</span>
       </div>
       <div class="min-w-0">
         <span class="text-[9px] text-secondary uppercase font-semibold block leading-tight truncate">Completed</span>
-        <span class="font-mono-code text-[12px] font-bold text-emerald-800 dark:text-emerald-400 block leading-tight truncate">${i} Docs</span>
+        <span class="font-mono-code text-[12px] font-bold text-emerald-800 dark:text-emerald-400 block leading-tight truncate">${a} Docs</span>
       </div>
-    `, c.appendChild(l);
-		let u = document.createElement("div");
-		u.className = "bg-surface-container-lowest border border-rose-300 dark:border-rose-700 rounded-xl p-2.5 shadow-2xs flex items-center gap-2", u.innerHTML = `
+    `, l.appendChild(u);
+		let d = document.createElement("div");
+		d.className = "bg-surface-container-lowest border border-rose-300 dark:border-rose-700 rounded-xl p-2.5 shadow-2xs flex items-center gap-2", d.innerHTML = `
       <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold shrink-0">
         <span class="material-symbols-outlined text-[18px]">pending_actions</span>
       </div>
       <div class="min-w-0">
         <span class="text-[9px] text-secondary uppercase font-semibold block leading-tight truncate">Missing</span>
-        <span class="font-mono-code text-[12px] font-bold text-rose-700 dark:text-rose-400 block leading-tight truncate">${a} Docs</span>
+        <span class="font-mono-code text-[12px] font-bold text-rose-700 dark:text-rose-400 block leading-tight truncate">${o} Docs</span>
       </div>
-    `, c.appendChild(u), o.appendChild(c);
-		let d = document.createElement("button");
-		d.type = "button", d.id = "btnOpenMissingDeskModal", d.className = "w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-mono-code text-[11px] font-bold border border-slate-700 shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0", d.title = "Open Document Desk Modal (Missing docs, follow-up dates & import)", d.innerHTML = `
+    `, l.appendChild(d), s.appendChild(l);
+		let f = document.createElement("button");
+		f.type = "button", f.id = "btnOpenMissingDeskModal", f.className = "w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-mono-code text-[11px] font-bold border border-slate-700 shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0", f.title = "Open Document Desk Modal (Missing docs, follow-up dates & import)", f.innerHTML = `
       <span class="material-symbols-outlined text-[15px]">open_in_new</span>
       <span>↗ Document Desk</span>
-      ${a > 0 ? `
-      <span class="relative flex h-2 w-2 mr-0.5 shrink-0" title="${a} missing documents need attention">
+      ${o > 0 ? `
+      <span class="relative flex h-2 w-2 mr-0.5 shrink-0" title="${o} missing documents need attention">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
         <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
       </span>
     ` : ""}
-    `, d.onclick = (e) => {
+    `, f.onclick = (e) => {
 			e.stopPropagation(), this.openMissingDocumentsModal();
-		}, o.appendChild(d), e.appendChild(o);
-		let f = document.createElement("div");
-		f.id = "coreShortcutsContainer", f.className = "flex flex-col gap-1.5 shrink-0 mt-2 bg-surface-container-lowest/80 p-2.5 rounded-xl border border-outline-variant/30 shadow-xs", e.appendChild(f);
-		let p = document.getElementById("inputRenameTarget")?.value || "";
-		this.renderCoreShortcuts(p);
+		}, s.appendChild(f), e.appendChild(s);
+		let p = document.createElement("div");
+		p.id = "coreShortcutsContainer", p.className = "flex flex-col gap-1.5 shrink-0 mt-2 bg-surface-container-lowest/80 p-2.5 rounded-xl border border-outline-variant/30 shadow-xs", e.appendChild(p);
+		let m = document.getElementById("inputRenameTarget")?.value || "";
+		this.renderCoreShortcuts(m);
 	}
 	renderCoreShortcuts(e = "") {
 		let t = document.getElementById("coreShortcutsContainer");
@@ -7827,7 +7836,7 @@ var ht = {
 		}
 		this.state.files.forEach((e) => {
 			e.isRenamed = !1, e.isKept = !1, e.hasUserEdited = !1, e.userEditedName = void 0, e.status = "pending";
-		}), this.state.currentIndex = 0, this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync(), this._scanAbortController &&= (this._scanAbortController.abort(), null), this.handleSmartScanBatch(), r.show("Fresh Re-Scan Complete", `All ${this.state.files.length} files reset to 0 Done. Ready for re-matching.`, "success");
+		}), this.state.currentIndex = 0, this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.state.isMissingModalOpen && this.updateMissingModal(), this._computeDuplicateHashesAsync(), this._scanAbortController &&= (this._scanAbortController.abort(), null), this.handleSmartScanBatch(), r.show("Fresh Re-Scan Complete", `All ${this.state.files.length} files reset to 0 Done. Ready for re-matching.`, "success");
 	}
 	handleSortDocuments(e = null) {
 		if (!this.state.files || this.state.files.length === 0) {
@@ -7946,7 +7955,7 @@ var ht = {
 		this._recentMoves.push({
 			isBatch: !0,
 			records: i
-		}), this.state.files = this.state.files.filter((e) => !a.has(e.id || e.name)), this.state.currentIndex >= this.state.files.length && (this.state.currentIndex = Math.max(0, this.state.files.length - 1)), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+		}), this.state.files = this.state.files.filter((e) => !a.has(e.id || e.name)), this.state.currentIndex >= this.state.files.length && (this.state.currentIndex = Math.max(0, this.state.files.length - 1)), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.state.isMissingModalOpen && this.updateMissingModal(), this._computeDuplicateHashesAsync();
 		let o = document.getElementById("modalCrossCheck");
 		o && !o.classList.contains("hidden") && this._renderCrossCheckRows(), r.show("Duplicates Moved", `Safely moved ${i.length} duplicate file(s) to "Duplicate Files"`, "success", 7e3, {
 			label: "Undo",
@@ -7978,7 +7987,7 @@ var ht = {
 			srcPath: t.path,
 			movedPath: a,
 			originalIndex: o
-		}), o !== -1 && (this.state.files.splice(o, 1), this.state.currentIndex >= this.state.files.length && (this.state.currentIndex = Math.max(0, this.state.files.length - 1))), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+		}), o !== -1 && (this.state.files.splice(o, 1), this.state.currentIndex >= this.state.files.length && (this.state.currentIndex = Math.max(0, this.state.files.length - 1))), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.state.isMissingModalOpen && this.updateMissingModal(), this._computeDuplicateHashesAsync();
 		let s = document.getElementById("modalCrossCheck");
 		s && !s.classList.contains("hidden") && this._renderCrossCheckRows(), r.show("Safe Moved", `"${t.name}" moved to "Duplicate Files"`, "info", 6e3, {
 			label: "Undo",
@@ -8020,7 +8029,7 @@ var ht = {
 			return;
 		}
 		let t = Math.min(e.originalIndex ?? this.state.files.length, this.state.files.length);
-		this.state.files.splice(t, 0, e.file), this.state.currentIndex = t, this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+		this.state.files.splice(t, 0, e.file), this.state.currentIndex = t, this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.state.isMissingModalOpen && this.updateMissingModal(), this._computeDuplicateHashesAsync();
 		let n = document.getElementById("modalCrossCheck");
 		n && !n.classList.contains("hidden") && this._renderCrossCheckRows(), r.show("Restored", `"${e.file.name}" restored from "Duplicate Files"`, "success");
 	}
@@ -8046,7 +8055,8 @@ var ht = {
 				let t = o.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
 				e = e.replace(RegExp(`(^|\\s)${t}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
 			}
-			t.docType = e || i.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), t.isMatched = !1;
+			let n = e || i.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+			t.docType = T(n) || n, t.smartDocType = t.docType, t.isMatched = !0;
 		}
 		let c = `${a}${n}`, l = /* @__PURE__ */ new Set();
 		for (let e of this.state.files) e !== t && (e.isRenamed || e.isKept ? l.add(e.targetName || e.name) : e.name && l.add(e.name));
@@ -8076,7 +8086,7 @@ var ht = {
 					studentName: e,
 					rotation: i
 				};
-				if (V.pushBatch(this.state.folder, [u]), t.name = s, t.targetName = s, t.userEditedName = I(s), t.path = l, t.nativePath = l, t.isRenamed = !0, t.status = "renamed", t.smartConfidence = 100, t.hasUserEdited = !0, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (V.pushBatch(this.state.folder, [u]), t.name = s, t.targetName = s, t.userEditedName = I(s), t.path = l, t.nativePath = l, t.isRenamed = !0, t.status = "renamed", t.smartConfidence = 100, t.docType = T(t.docType || t.smartDocType || cleanDocOnly || I(s)), t.smartDocType = t.docType, t.hasUserEdited = !0, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(t._blobUrl);
 					} catch {}
@@ -8087,12 +8097,12 @@ var ht = {
 				r.show("Rename Error", e.message, "error");
 				return;
 			}
-		} else t.targetName = c, t.userEditedName = f, t.hasUserEdited = !0, t.isMatched = !0, t.status = "ready", t.smartConfidence = 100, t.smartDocType = t.docType || t.smartDocType || f, d ? r.show("Duplicate Auto-Numbered", `Saved as: ${f}`, "info") : r.show("Name Confirmed", f, "info");
+		} else t.targetName = c, t.userEditedName = f, t.hasUserEdited = !0, t.isMatched = !0, t.status = "ready", t.smartConfidence = 100, t.docType = T(t.docType || t.smartDocType || cleanDocOnly || f), t.smartDocType = t.docType, d ? r.show("Duplicate Auto-Numbered", `Saved as: ${f}`, "info") : r.show("Name Confirmed", f, "info");
 		if (this.state.files.length > 0) {
 			let e = this.state.currentIndex, t = (e + 1) % this.state.files.length;
 			this.state.currentIndex = t, e === this.state.files.length - 1 && t === 0 && (this.handleSortDocuments("asc"), this.state.currentIndex = 0, r.show("Queue Auto-Sorted", "Cycle complete: documents sorted 1–0 & A–Z", "info"));
 		}
-		this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
+		this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.state.isMissingModalOpen && this.updateMissingModal(), this._computeDuplicateHashesAsync();
 	}
 	async handleRenameSingleFile(e) {
 		let t = e || this.state.files[this.state.currentIndex];
@@ -8180,7 +8190,7 @@ var ht = {
 			let o = new Set(a.map((e) => e.old));
 			e.forEach((e) => {
 				if (!o.has(e.name)) return;
-				if (e.name = e.targetName, e.isRenamed = !0, e.status = "renamed", e.rotation = 0, e._pdfBytes = null, e._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (e.name = e.targetName, e.isRenamed = !0, e.status = "renamed", e.docType = T(e.docType || e.smartDocType || I(e.name)), e.smartDocType = e.docType, e.rotation = 0, e._pdfBytes = null, e._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(e._blobUrl);
 					} catch {}
@@ -8412,8 +8422,8 @@ var ht = {
 				part2: "12TH PASSING CERTIFICATE"
 			},
 			{
-				id: "link_domicile_nationality",
-				combined: "DOMICILE AND NATIONALITY CERTIFICATE",
+				id: "link_nat_dom",
+				combined: "NATIONALITY AND DOMICILE CERTIFICATE",
 				part1: "DOMICILE CERTIFICATE",
 				part2: "NATIONALITY CERTIFICATE"
 			}
@@ -8422,15 +8432,22 @@ var ht = {
 		else {
 			this.state.linkedRules = this.state.linkedRules.map((e) => {
 				let t = T(e.combined), n = T(e.part1), r = T(e.part2);
-				return (e.id === "link_domicile_nationality" || n === "DOMICILE CERTIFICATE" && (r.includes("DOMOCILE") || r.includes("DOMICILE"))) && (r = "NATIONALITY CERTIFICATE", t = "DOMICILE AND NATIONALITY CERTIFICATE"), (e.id === "link_12th" || n === "12TH MARKSHEET" && (r === "12TH PASSING" || r === "12TH PASSING CERTIFICATE")) && (r = "12TH PASSING CERTIFICATE", t = "12TH MARKSHEET AND PASSING CERTIFICATE"), (e.id === "link_10th" || n === "10TH MARKSHEET" && (r === "10TH PASSING" || r === "10TH PASSING CERTIFICATE")) && (r = "10TH PASSING CERTIFICATE", t = "10TH MARKSHEET AND PASSING CERTIFICATE"), {
+				return (t.includes("DOMICILE") && t.includes("NATIONALITY") || n === "DOMICILE CERTIFICATE" && (r.includes("DOMICILE") || r.includes("DOMOCILE") || r.includes("NATIONALITY"))) && (t = "NATIONALITY AND DOMICILE CERTIFICATE", n = "DOMICILE CERTIFICATE", r = "NATIONALITY CERTIFICATE"), t.includes("10TH") && t.includes("MARKSHEET") && t.includes("PASSING") && (t = "10TH MARKSHEET AND PASSING CERTIFICATE", n = "10TH MARKSHEET", r = "10TH PASSING CERTIFICATE"), t.includes("12TH") && t.includes("MARKSHEET") && t.includes("PASSING") && (t = "12TH MARKSHEET AND PASSING CERTIFICATE", n = "12TH MARKSHEET", r = "12TH PASSING CERTIFICATE"), {
 					id: e.id || `link_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
 					combined: t,
 					part1: n,
 					part2: r
 				};
 			});
-			let e = new Set(this.state.linkedRules.map((e) => e.combined));
-			for (let t of o) e.has(t.combined) || this.state.linkedRules.push(t);
+			let e = /* @__PURE__ */ new Set();
+			this.state.linkedRules = this.state.linkedRules.filter((t) => {
+				let n = T(t.combined);
+				return !e.has(n) && (e.add(n), !0);
+			});
+			for (let t of o) {
+				let n = T(t.combined);
+				e.has(n) || (this.state.linkedRules.push(JSON.parse(JSON.stringify(t))), e.add(n));
+			}
 			this.saveLinkedRules(), this.updateLinkedRulesCountBadge();
 		}
 	}
@@ -8470,20 +8487,37 @@ var ht = {
 				part2: "12TH PASSING CERTIFICATE"
 			},
 			{
-				id: "link_domicile_nationality",
-				combined: "DOMICILE AND NATIONALITY CERTIFICATE",
+				id: "link_nat_dom",
+				combined: "NATIONALITY AND DOMICILE CERTIFICATE",
 				part1: "DOMICILE CERTIFICATE",
 				part2: "NATIONALITY CERTIFICATE"
 			}
 		];
 	}
-	isChecklistRuleSatisfied(e, t) {
-		let n = T(e), r = new Set(Array.from(t || []).map((e) => T(e)));
+	isChecklistRuleSatisfied(e, t = null) {
+		let n = T(e), r;
+		if (t) r = new Set(Array.from(t).map((e) => T(e)));
+		else {
+			r = /* @__PURE__ */ new Set();
+			let e = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
+			for (let t of this.state.files || []) if (t.docType && r.add(T(t.docType)), t.smartDocType && r.add(T(t.smartDocType)), t.isRenamed || t.isMatched || t.status === "ready" || t.status === "renamed") {
+				let n = I(t.name);
+				if (e) {
+					let t = e.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+					n = n.replace(RegExp(`(^|\\s)${t}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
+				}
+				n && r.add(T(n));
+			}
+		}
 		if (r.has(n)) return !0;
 		let i = this.getLinkedRules();
 		for (let e of i) {
 			let t = T(e.combined), i = T(e.part1), a = T(e.part2);
-			if (t && r.has(t) && (n === i || n === a) || n === t && i && a && r.has(i) && r.has(a)) return !0;
+			if (t && (r.has(t) || t.includes("DOMICILE") && t.includes("NATIONALITY") && (r.has("NATIONALITY AND DOMICILE CERTIFICATE") || r.has("DOMICILE AND NATIONALITY CERTIFICATE"))) && (n === i || n === a || n.includes("DOMICILE") && (i.includes("DOMICILE") || a.includes("DOMICILE")) || n.includes("NATIONALITY") && (i.includes("NATIONALITY") || a.includes("NATIONALITY")))) return !0;
+			if (n === t || t.includes("DOMICILE") && t.includes("NATIONALITY") && (n === "NATIONALITY AND DOMICILE CERTIFICATE" || n === "DOMICILE AND NATIONALITY CERTIFICATE")) {
+				let e = r.has(i) || i.includes("DOMICILE") && r.has("DOMICILE CERTIFICATE"), t = r.has(a) || a.includes("NATIONALITY") && r.has("NATIONALITY CERTIFICATE");
+				if (e && t) return !0;
+			}
 		}
 		return !1;
 	}
@@ -8824,84 +8858,134 @@ var ht = {
 		});
 	}
 	getMasterCanonicalDocuments() {
-		let e = /* @__PURE__ */ new Set();
+		let e = /* @__PURE__ */ new Map();
 		if (Array.isArray(this.shortcuts21)) for (let t of this.shortcuts21) {
 			let n = (t.canonical || t.label || t.name || "").trim();
-			n && e.add(T(n));
-		}
-		if (Array.isArray(this.state.customShortcuts)) for (let t of this.state.customShortcuts) {
-			let n = (t.canonical || t.label || t.name || "").trim();
-			n && e.add(T(n));
+			if (!n) continue;
+			let r = T(n);
+			r && !e.has(r) && e.set(r, {
+				name: r,
+				code: t.code || ""
+			});
 		}
 		if (this.state.documentPresets) {
 			for (let t of Object.values(this.state.documentPresets)) if (Array.isArray(t)) for (let n of t) {
 				let t = (n.name || n.label || n || "").trim();
-				t && e.add(T(t));
+				if (!t) continue;
+				let r = T(t);
+				r && !e.has(r) && e.set(r, {
+					name: r,
+					code: n.code || ""
+				});
 			}
 		}
+		for (let t of [
+			{
+				name: "10TH MARKSHEET AND PASSING CERTIFICATE",
+				code: "10MP"
+			},
+			{
+				name: "12TH MARKSHEET AND PASSING CERTIFICATE",
+				code: "12MP"
+			},
+			{
+				name: "NATIONALITY AND DOMICILE CERTIFICATE",
+				code: "DM"
+			}
+		]) {
+			let n = T(t.name);
+			n && !e.has(n) && e.set(n, {
+				name: n,
+				code: t.code
+			});
+		}
 		let t = this.getLinkedRules();
-		for (let n of t) n.combined && e.add(T(n.combined)), n.part1 && e.add(T(n.part1)), n.part2 && e.add(T(n.part2));
-		Object.values(w).forEach((t) => {
-			t && e.add(t.toUpperCase());
-		});
+		for (let n of t) {
+			if (n.combined) {
+				let t = T(n.combined);
+				t && !e.has(t) && e.set(t, {
+					name: t,
+					code: "LINK"
+				});
+			}
+			if (n.part1) {
+				let t = T(n.part1);
+				t && !e.has(t) && e.set(t, {
+					name: t,
+					code: ""
+				});
+			}
+			if (n.part2) {
+				let t = T(n.part2);
+				t && !e.has(t) && e.set(t, {
+					name: t,
+					code: ""
+				});
+			}
+		}
 		let n = /\b(test|anita|vijay|all document|2026)\b/i;
-		return Array.from(e).filter((e) => !!e && !n.test(e)).sort((e, t) => e.localeCompare(t));
+		return Array.from(e.values()).filter((e) => !!e.name && !n.test(e.name)).sort((e, t) => e.name.localeCompare(t.name));
 	}
 	_renderSearchableCombobox(e, t, { placeholder: n, selectedVal: r, excludedDocs: i = [], onChange: a }) {
 		let o = document.getElementById(e), s = document.getElementById(t);
 		if (!o || !s) return;
 		s.value = r || "", o.innerHTML = "";
-		let c = this.getMasterCanonicalDocuments(), l = new Set((i || []).map((e) => (e || "").trim().toUpperCase())), u = c.filter((e) => !l.has(e.trim().toUpperCase())), d = document.createElement("div");
-		d.className = "combobox-trigger w-full h-10 px-3 rounded-xl bg-surface border border-outline-variant/60 hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 flex items-center justify-between cursor-pointer transition-all shadow-2xs select-none";
-		let f = document.createElement("span");
-		f.className = `truncate font-mono-code text-[12px] font-bold ${r ? "text-on-surface" : "text-secondary/70"}`, f.textContent = r || n, d.appendChild(f);
-		let p = document.createElement("span");
-		p.className = "material-symbols-outlined text-[18px] text-secondary shrink-0 transition-transform duration-150", p.textContent = "expand_more", d.appendChild(p), o.appendChild(d);
-		let m = document.createElement("div");
-		m.className = "combobox-panel hidden absolute top-[calc(100%+4px)] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[10000] overflow-hidden flex flex-col animate-in fade-in duration-100";
-		let h = document.createElement("div");
-		h.className = "p-2 border-b border-slate-100 bg-slate-50/90 sticky top-0 z-10 flex items-center gap-1.5", h.innerHTML = `
+		let c = this.getMasterCanonicalDocuments(), l = new Set((i || []).map((e) => (e || "").trim().toUpperCase())), u = c.filter((e) => !l.has(e.name.trim().toUpperCase())), d = c.find((e) => e.name.toUpperCase() === (r || "").toUpperCase()), f = d ? d.code ? `[${d.code}] ${d.name}` : d.name : r || n, p = document.createElement("div");
+		p.className = "combobox-trigger w-full h-10 px-3 rounded-xl bg-surface border border-outline-variant/60 hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 flex items-center justify-between cursor-pointer transition-all shadow-2xs select-none";
+		let m = document.createElement("span");
+		m.className = `truncate font-mono-code text-[12px] font-bold ${r ? "text-on-surface" : "text-secondary/70"}`, m.textContent = f, p.appendChild(m);
+		let h = document.createElement("span");
+		h.className = "material-symbols-outlined text-[18px] text-secondary shrink-0 transition-transform duration-150", h.textContent = "expand_more", p.appendChild(h), o.appendChild(p);
+		let g = document.createElement("div");
+		g.className = "combobox-panel hidden absolute top-[calc(100%+4px)] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[10000] overflow-hidden flex flex-col animate-in fade-in duration-100";
+		let _ = document.createElement("div");
+		_.className = "p-2 border-b border-slate-100 bg-slate-50/90 sticky top-0 z-10 flex items-center gap-1.5", _.innerHTML = `
       <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">search</span>
-      <input type="text" class="combobox-search-input w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-[12px] font-mono-code font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Type to filter ${u.length} documents...">
-    `, m.appendChild(h);
-		let g = h.querySelector("input"), _ = document.createElement("div");
-		_.className = "combobox-items-list max-h-52 overflow-y-auto divide-y divide-slate-50 py-1", m.appendChild(_), o.appendChild(m);
-		let v = (e = "") => {
-			_.innerHTML = "";
-			let t = e.trim().toLowerCase(), n = t ? u.filter((e) => e.toLowerCase().includes(t)) : u;
+      <input type="text" class="combobox-search-input w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-[12px] font-mono-code font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Type name or code to filter ${u.length} documents...">
+    `, g.appendChild(_);
+		let v = _.querySelector("input"), y = document.createElement("div");
+		y.className = "combobox-items-list max-h-52 overflow-y-auto divide-y divide-slate-50 py-1", g.appendChild(y), o.appendChild(g);
+		let b = (e = "") => {
+			y.innerHTML = "";
+			let t = e.trim().toLowerCase(), n = t ? u.filter((e) => e.name.toLowerCase().includes(t) || e.code && e.code.toLowerCase().includes(t)) : u;
 			if (n.length === 0) {
 				let e = document.createElement("div");
-				e.className = "p-4 text-center text-[12px] text-slate-400 italic", e.textContent = "No matching documents found", _.appendChild(e);
+				e.className = "p-4 text-center text-[12px] text-slate-400 italic", e.textContent = "No matching documents found", y.appendChild(e);
 			} else n.forEach((e) => {
-				let t = r && e.toUpperCase() === r.toUpperCase(), n = document.createElement("div");
-				n.className = `combobox-item px-3.5 py-2 text-[12px] font-mono-code font-semibold cursor-pointer flex items-center justify-between transition-colors ${t ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"}`;
-				let i = document.createElement("span");
-				if (i.className = "truncate mr-2", i.textContent = e, n.appendChild(i), t) {
+				let t = e.name, n = e.code, i = r && t.toUpperCase() === r.toUpperCase(), o = document.createElement("div");
+				o.className = `combobox-item px-3 py-2 text-[12px] font-mono-code font-semibold cursor-pointer flex items-center justify-between transition-colors ${i ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"}`;
+				let c = document.createElement("div");
+				if (c.className = "flex items-center gap-2 truncate mr-2", n) {
 					let e = document.createElement("span");
-					e.className = "material-symbols-outlined text-[16px] text-blue-600 shrink-0", e.textContent = "check", n.appendChild(e);
+					e.className = `px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] shrink-0 ${pt(n)}`, e.textContent = n, c.appendChild(e);
 				}
-				n.addEventListener("click", (t) => {
-					t.stopPropagation(), s.value = e, b(), typeof a == "function" && a(e);
-				}), _.appendChild(n);
+				let l = document.createElement("span");
+				if (l.className = "truncate", l.textContent = t, c.appendChild(l), o.appendChild(c), i) {
+					let e = document.createElement("span");
+					e.className = "material-symbols-outlined text-[16px] text-blue-600 shrink-0", e.textContent = "check", o.appendChild(e);
+				}
+				o.addEventListener("click", (e) => {
+					e.stopPropagation(), s.value = t, m.textContent = n ? `[${n}] ${t}` : t, m.classList.remove("text-secondary/70"), m.classList.add("text-on-surface"), S(), typeof a == "function" && a(t);
+				}), y.appendChild(o);
 			});
 		};
-		v(""), g && (g.addEventListener("input", (e) => {
-			v(e.target.value);
-		}), g.addEventListener("click", (e) => e.stopPropagation()));
-		let y = () => {
+		b(""), v && (v.addEventListener("input", (e) => {
+			b(e.target.value);
+		}), v.addEventListener("click", (e) => e.stopPropagation()));
+		let x = () => {
 			document.querySelectorAll(".combobox-panel").forEach((e) => {
-				e !== m && e.classList.add("hidden");
-			}), m.classList.remove("hidden"), p.style.transform = "rotate(180deg)", g && (g.value = "", v(""), setTimeout(() => g.focus(), 50));
-		}, b = () => {
-			m.classList.add("hidden"), p.style.transform = "rotate(0deg)";
+				e !== g && e.classList.add("hidden");
+			}), g.classList.remove("hidden"), h.style.transform = "rotate(180deg)", v && (v.value = "", b(""), setTimeout(() => v.focus(), 50));
+		}, S = () => {
+			g.classList.add("hidden"), h.style.transform = "rotate(0deg)";
 		};
-		d.addEventListener("click", (e) => {
-			e.stopPropagation(), m.classList.contains("hidden") ? y() : b();
+		p.addEventListener("click", (e) => {
+			e.stopPropagation(), g.classList.contains("hidden") ? x() : S();
 		});
-		let x = (e) => {
-			o.contains(e.target) || (b(), document.removeEventListener("click", x));
+		let C = (e) => {
+			o.contains(e.target) || (S(), document.removeEventListener("click", C));
 		};
-		document.addEventListener("click", x);
+		document.addEventListener("click", C);
 	}
 	openAddLinkRuleModal(e = null) {
 		let t = document.getElementById("modalAddLinkRule");
@@ -9676,7 +9760,7 @@ var ht = {
 			i.forEach((e) => {
 				if (!a.has(e.old)) return;
 				let t = e.file;
-				if (t.name = e.next, t.targetName = e.next, t.isRenamed = !0, t.status = "renamed", t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (t.name = e.next, t.targetName = e.next, t.isRenamed = !0, t.status = "renamed", t.docType = T(t.docType || t.smartDocType || I(t.name)), t.smartDocType = t.docType, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(t._blobUrl);
 					} catch {}
@@ -10042,14 +10126,26 @@ var ht = {
 			"SWAYAM DEENDAYAL YOJANA",
 			"CET CELL",
 			"EDUCATIONAL DOCUMENTS"
-		], i = this.getActivePresetDocuments(), a = new Set(this.state.files.map((e) => (e.docType || "").toUpperCase()).filter(Boolean)), o = i.filter((e) => {
+		], i = this.getActivePresetDocuments(), a = /* @__PURE__ */ new Set(), o = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
+		for (let e of this.state.files) if (e.docType && a.add(T(e.docType)), e.smartDocType && a.add(T(e.smartDocType)), e.isRenamed || e.isMatched || e.status === "ready" || e.status === "renamed") {
+			let t = I(e.name);
+			if (o) {
+				let e = o.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+				t = t.replace(RegExp(`(^|\\s)${e}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
+			}
+			t && a.add(T(t));
+		}
+		let s = i.filter((e) => {
 			let t = (e.name || e).toUpperCase();
 			return !this.isChecklistRuleSatisfied(t, a);
-		}), s = this.state.files.map((e) => {
+		}), c = this.state.files.map((e) => {
 			let n = e.docType || e.targetName || e.name, r = !1, i = this.getLinkedRules();
-			for (let e of i) if (e.combined && (n || "").toUpperCase() === e.combined.toUpperCase()) {
-				r = !0;
-				break;
+			for (let e of i) {
+				let t = T(e.combined), i = T(n);
+				if (t && i === t) {
+					r = !0;
+					break;
+				}
 			}
 			let a = e.ext || F(e.name) || "pdf", o = e.dateModified || e.lastModified || e.modified || Date.now(), s = e.dateCreated || e.ctime || e.birthtime || o, c = e.path || e.filePath || e.nativePath || (t ? `${t.replace(/[\\/]+$/, "")}\\${e.name}` : e.name);
 			return {
@@ -10080,7 +10176,7 @@ var ht = {
 				}) || this.state.files[0];
 				if (i) {
 					let e = i.ext || F(i.name) || "pdf", n = i.path || i.filePath || i.nativePath || "";
-					s.push({
+					c.push({
 						name: `${i.name} (${t})`,
 						docType: t,
 						size: i.size || 0,
@@ -10098,18 +10194,18 @@ var ht = {
 				}
 			}
 		}
-		let c = {};
-		o.forEach((t) => {
+		let l = {};
+		s.forEach((t) => {
 			let n = typeof t == "string" ? t : t.name || "", r = tt(e, n);
-			r && r.promisedDate && (c[n] = r.promisedDate);
-		}), o.sort((e, t) => st(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), s.sort((e, t) => st(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
+			r && r.promisedDate && (l[n] = r.promisedDate);
+		}), s.sort((e, t) => st(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), c.sort((e, t) => st(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
 			presetsList: r,
-			missingRules: o,
-			presentDocs: s,
-			followupMap: c,
+			missingRules: s,
+			presentDocs: c,
+			followupMap: l,
 			totalRequiredCount: i.length
 		});
 	}

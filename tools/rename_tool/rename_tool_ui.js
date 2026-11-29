@@ -2789,9 +2789,21 @@ export class RenamerUIManager {
 
     // 1. DYNAMIC PRESET AUDIT (ACTIVE FOLDER LOADED)
     const activeRules = this.getActivePresetDocuments();
-    const presentDocs = new Set(
-      this.state.files.map(f => (f.docType || '').toUpperCase()).filter(Boolean)
-    );
+    const presentDocs = new Set();
+    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
+    for (const f of this.state.files) {
+      if (f.docType) presentDocs.add(getCanonicalDocumentUpper(f.docType));
+      if (f.smartDocType) presentDocs.add(getCanonicalDocumentUpper(f.smartDocType));
+      if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
+        const rawBase = cleanName(f.name);
+        let docOnly = rawBase;
+        if (effStudent) {
+          const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+          docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+        }
+        if (docOnly) presentDocs.add(getCanonicalDocumentUpper(docOnly));
+      }
+    }
 
     const missingRules = activeRules.filter((rule) => {
       const cleanRule = (rule.name || rule).toUpperCase();
@@ -3172,6 +3184,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
+    if (this.state.isMissingModalOpen) {
+      this.updateMissingModal();
+    }
     this._computeDuplicateHashesAsync();
 
     if (this._scanAbortController) {
@@ -3375,6 +3390,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
+    if (this.state.isMissingModalOpen) {
+      this.updateMissingModal();
+    }
     this._computeDuplicateHashesAsync();
 
     const modal = document.getElementById('modalCrossCheck');
@@ -3441,6 +3459,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
+    if (this.state.isMissingModalOpen) {
+      this.updateMissingModal();
+    }
     this._computeDuplicateHashesAsync();
 
     const modal = document.getElementById('modalCrossCheck');
@@ -3520,6 +3541,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
+    if (this.state.isMissingModalOpen) {
+      this.updateMissingModal();
+    }
     this._computeDuplicateHashesAsync();
 
     const modal = document.getElementById('modalCrossCheck');
@@ -3563,8 +3587,11 @@ export class RenamerUIManager {
         const escapedStudent = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
         cleanDocOnly = cleanDocOnly.replace(new RegExp(`(^|\\s)${escapedStudent}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
       }
-      current.docType = cleanDocOnly || cleanTarget.replace(/(\.[a-zA-Z0-9]+)+$/i, '').trim();
-      current.isMatched = false;
+      const cleanRaw = cleanDocOnly || cleanTarget.replace(/(\.[a-zA-Z0-9]+)+$/i, '').trim();
+      const matchedCanon = getCanonicalDocumentUpper(cleanRaw);
+      current.docType = matchedCanon || cleanRaw;
+      current.smartDocType = current.docType;
+      current.isMatched = true;
     }
     let finalName = `${baseWithoutExt}${fileExt}`;
 
@@ -3638,6 +3665,8 @@ export class RenamerUIManager {
         current.isRenamed = true;
         current.status = 'renamed';
         current.smartConfidence = 100;
+        current.docType = getCanonicalDocumentUpper(current.docType || current.smartDocType || cleanDocOnly || cleanName(actualName));
+        current.smartDocType = current.docType;
         current.hasUserEdited = true;
         current.rotation = 0;
         current._pdfBytes = null;
@@ -3666,7 +3695,8 @@ export class RenamerUIManager {
       current.isMatched = true;
       current.status = 'ready';
       current.smartConfidence = 100;
-      current.smartDocType = current.docType || current.smartDocType || finalBaseWithoutExt;
+      current.docType = getCanonicalDocumentUpper(current.docType || current.smartDocType || cleanDocOnly || finalBaseWithoutExt);
+      current.smartDocType = current.docType;
       if (wasDuplicateAdjusted) {
         toast.show('Duplicate Auto-Numbered', `Saved as: ${finalBaseWithoutExt}`, 'info');
       } else {
@@ -3691,6 +3721,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
+    if (this.state.isMissingModalOpen) {
+      this.updateMissingModal();
+    }
     this._computeDuplicateHashesAsync();
   }
 
@@ -3849,6 +3882,8 @@ export class RenamerUIManager {
         f.name = f.targetName;
         f.isRenamed = true;
         f.status = 'renamed';
+        f.docType = getCanonicalDocumentUpper(f.docType || f.smartDocType || cleanName(f.name));
+        f.smartDocType = f.docType;
         f.rotation = 0;
         f._pdfBytes = null;
         if (f._blobUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
@@ -4328,8 +4363,8 @@ export class RenamerUIManager {
         part2: "12TH PASSING CERTIFICATE"
       },
       {
-        id: "link_domicile_nationality",
-        combined: "DOMICILE AND NATIONALITY CERTIFICATE",
+        id: "link_nat_dom",
+        combined: "NATIONALITY AND DOMICILE CERTIFICATE",
         part1: "DOMICILE CERTIFICATE",
         part2: "NATIONALITY CERTIFICATE"
       }
@@ -4339,24 +4374,30 @@ export class RenamerUIManager {
       this.state.linkedRules = JSON.parse(JSON.stringify(DEFAULT_CANONICAL_LINKS));
       this.saveLinkedRules();
     } else {
-      // Auto-heal and canonicalize existing linked rules, fixing user typos from screenshot
+      // Auto-heal and canonicalize existing linked rules, fixing user typos from screenshot & storage
       this.state.linkedRules = this.state.linkedRules.map(rule => {
         let comb = getCanonicalDocumentUpper(rule.combined);
         let p1 = getCanonicalDocumentUpper(rule.part1);
         let p2 = getCanonicalDocumentUpper(rule.part2);
 
-        // Fix known user manual typo in Rule 3 from screenshot
-        if (rule.id === 'link_domicile_nationality' || (p1 === 'DOMICILE CERTIFICATE' && (p2.includes('DOMOCILE') || p2.includes('DOMICILE')))) {
+        // Auto-heal Nationality & Domicile rule
+        if ((comb.includes('DOMICILE') && comb.includes('NATIONALITY')) ||
+            (p1 === 'DOMICILE CERTIFICATE' && (p2.includes('DOMICILE') || p2.includes('DOMOCILE') || p2.includes('NATIONALITY')))) {
+          comb = 'NATIONALITY AND DOMICILE CERTIFICATE';
+          p1 = 'DOMICILE CERTIFICATE';
           p2 = 'NATIONALITY CERTIFICATE';
-          comb = 'DOMICILE AND NATIONALITY CERTIFICATE';
         }
-        if (rule.id === 'link_12th' || (p1 === '12TH MARKSHEET' && (p2 === '12TH PASSING' || p2 === '12TH PASSING CERTIFICATE'))) {
-          p2 = '12TH PASSING CERTIFICATE';
-          comb = '12TH MARKSHEET AND PASSING CERTIFICATE';
-        }
-        if (rule.id === 'link_10th' || (p1 === '10TH MARKSHEET' && (p2 === '10TH PASSING' || p2 === '10TH PASSING CERTIFICATE'))) {
-          p2 = '10TH PASSING CERTIFICATE';
+
+        // Auto-heal 10th and 12th rules
+        if (comb.includes('10TH') && comb.includes('MARKSHEET') && comb.includes('PASSING')) {
           comb = '10TH MARKSHEET AND PASSING CERTIFICATE';
+          p1 = '10TH MARKSHEET';
+          p2 = '10TH PASSING CERTIFICATE';
+        }
+        if (comb.includes('12TH') && comb.includes('MARKSHEET') && comb.includes('PASSING')) {
+          comb = '12TH MARKSHEET AND PASSING CERTIFICATE';
+          p1 = '12TH MARKSHEET';
+          p2 = '12TH PASSING CERTIFICATE';
         }
 
         return {
@@ -4367,11 +4408,21 @@ export class RenamerUIManager {
         };
       });
 
+      // Deduplicate rules by combined document
+      const seenCombines = new Set();
+      this.state.linkedRules = this.state.linkedRules.filter(r => {
+        const c = getCanonicalDocumentUpper(r.combined);
+        if (seenCombines.has(c)) return false;
+        seenCombines.add(c);
+        return true;
+      });
+
       // Ensure all 3 core standard link rules are present
-      const existingCombines = new Set(this.state.linkedRules.map(r => r.combined));
       for (const defRule of DEFAULT_CANONICAL_LINKS) {
-        if (!existingCombines.has(defRule.combined)) {
-          this.state.linkedRules.push(defRule);
+        const defCanon = getCanonicalDocumentUpper(defRule.combined);
+        if (!seenCombines.has(defCanon)) {
+          this.state.linkedRules.push(JSON.parse(JSON.stringify(defRule)));
+          seenCombines.add(defCanon);
         }
       }
       this.saveLinkedRules();
@@ -4437,8 +4488,8 @@ export class RenamerUIManager {
         part2: "12TH PASSING CERTIFICATE"
       },
       {
-        id: "link_domicile_nationality",
-        combined: "DOMICILE AND NATIONALITY CERTIFICATE",
+        id: "link_nat_dom",
+        combined: "NATIONALITY AND DOMICILE CERTIFICATE",
         part1: "DOMICILE CERTIFICATE",
         part2: "NATIONALITY CERTIFICATE"
       }
@@ -4451,11 +4502,31 @@ export class RenamerUIManager {
    * Case B: Rule is Combined, and BOTH Part 1 AND Part 2 are present -> Satisfied!
    * Case C: Rule is Part 1, and only Part 1 is present -> Satisfied (Part 2 remains missing).
    */
-  isChecklistRuleSatisfied(cleanRule, presentDocsSet) {
+  isChecklistRuleSatisfied(cleanRule, presentDocsSet = null) {
     const canonRule = getCanonicalDocumentUpper(cleanRule);
-    const canonPresentSet = new Set(
-      Array.from(presentDocsSet || []).map(d => getCanonicalDocumentUpper(d))
-    );
+    
+    let canonPresentSet;
+    if (presentDocsSet) {
+      canonPresentSet = new Set(
+        Array.from(presentDocsSet).map(d => getCanonicalDocumentUpper(d))
+      );
+    } else {
+      canonPresentSet = new Set();
+      const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
+      for (const f of (this.state.files || [])) {
+        if (f.docType) canonPresentSet.add(getCanonicalDocumentUpper(f.docType));
+        if (f.smartDocType) canonPresentSet.add(getCanonicalDocumentUpper(f.smartDocType));
+        if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
+          const rawBase = cleanName(f.name);
+          let docOnly = rawBase;
+          if (effStudent) {
+            const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+          }
+          if (docOnly) canonPresentSet.add(getCanonicalDocumentUpper(docOnly));
+        }
+      }
+    }
 
     if (canonPresentSet.has(canonRule)) return true;
 
@@ -4465,16 +4536,29 @@ export class RenamerUIManager {
       const p1 = getCanonicalDocumentUpper(link.part1);
       const p2 = getCanonicalDocumentUpper(link.part2);
 
+      const isCombPresent = comb && (canonPresentSet.has(comb) || 
+        (comb.includes('DOMICILE') && comb.includes('NATIONALITY') && 
+         (canonPresentSet.has('NATIONALITY AND DOMICILE CERTIFICATE') || canonPresentSet.has('DOMICILE AND NATIONALITY CERTIFICATE'))));
+
       // Case A: Rule is a part, but combined document is present in folder
-      if (comb && canonPresentSet.has(comb)) {
+      if (isCombPresent) {
         if (canonRule === p1 || canonRule === p2) {
+          return true;
+        }
+        // Alias tolerance for nationality / domicile
+        if ((canonRule.includes('DOMICILE') && (p1.includes('DOMICILE') || p2.includes('DOMICILE'))) ||
+            (canonRule.includes('NATIONALITY') && (p1.includes('NATIONALITY') || p2.includes('NATIONALITY')))) {
           return true;
         }
       }
 
       // Case B: Rule is combined, but BOTH separate parts are present in folder
-      if (canonRule === comb) {
-        if (p1 && p2 && canonPresentSet.has(p1) && canonPresentSet.has(p2)) {
+      if (canonRule === comb || 
+          (comb.includes('DOMICILE') && comb.includes('NATIONALITY') && 
+           (canonRule === 'NATIONALITY AND DOMICILE CERTIFICATE' || canonRule === 'DOMICILE AND NATIONALITY CERTIFICATE'))) {
+        const hasP1 = canonPresentSet.has(p1) || (p1.includes('DOMICILE') && canonPresentSet.has('DOMICILE CERTIFICATE'));
+        const hasP2 = canonPresentSet.has(p2) || (p2.includes('NATIONALITY') && canonPresentSet.has('NATIONALITY CERTIFICATE'));
+        if (hasP1 && hasP2) {
           return true;
         }
       }
@@ -5119,55 +5203,72 @@ export class RenamerUIManager {
   }
 
   getMasterCanonicalDocuments() {
-    const docSet = new Set();
+    const docMap = new Map(); // canonName -> { name: canonName, code: code }
     
     // 1. From shortcuts21 / registered shortcuts
     if (Array.isArray(this.shortcuts21)) {
       for (const s of this.shortcuts21) {
-        const name = (s.canonical || s.label || s.name || '').trim();
-        if (name) docSet.add(getCanonicalDocumentUpper(name));
+        const rawName = (s.canonical || s.label || s.name || '').trim();
+        if (!rawName) continue;
+        const canon = getCanonicalDocumentUpper(rawName);
+        if (canon && !docMap.has(canon)) {
+          docMap.set(canon, { name: canon, code: s.code || '' });
+        }
       }
     }
     
-    // 2. From custom shortcuts
-    if (Array.isArray(this.state.customShortcuts)) {
-      for (const s of this.state.customShortcuts) {
-        const name = (s.canonical || s.label || s.name || '').trim();
-        if (name) docSet.add(getCanonicalDocumentUpper(name));
-      }
-    }
-
-    // 3. From all presets
+    // 2. From all presets
     if (this.state.documentPresets) {
       for (const list of Object.values(this.state.documentPresets)) {
         if (Array.isArray(list)) {
           for (const d of list) {
-            const name = (d.name || d.label || d || '').trim();
-            if (name) docSet.add(getCanonicalDocumentUpper(name));
+            const rawName = (d.name || d.label || d || '').trim();
+            if (!rawName) continue;
+            const canon = getCanonicalDocumentUpper(rawName);
+            if (canon && !docMap.has(canon)) {
+              docMap.set(canon, { name: canon, code: d.code || '' });
+            }
           }
         }
+      }
+    }
+
+    // 3. Combined standard documents
+    const standardCombined = [
+      { name: "10TH MARKSHEET AND PASSING CERTIFICATE", code: "10MP" },
+      { name: "12TH MARKSHEET AND PASSING CERTIFICATE", code: "12MP" },
+      { name: "NATIONALITY AND DOMICILE CERTIFICATE", code: "DM" }
+    ];
+    for (const sc of standardCombined) {
+      const canon = getCanonicalDocumentUpper(sc.name);
+      if (canon && !docMap.has(canon)) {
+        docMap.set(canon, { name: canon, code: sc.code });
       }
     }
 
     // 4. From existing linked rules
     const currentLinks = this.getLinkedRules();
     for (const link of currentLinks) {
-      if (link.combined) docSet.add(getCanonicalDocumentUpper(link.combined));
-      if (link.part1) docSet.add(getCanonicalDocumentUpper(link.part1));
-      if (link.part2) docSet.add(getCanonicalDocumentUpper(link.part2));
+      if (link.combined) {
+        const canon = getCanonicalDocumentUpper(link.combined);
+        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: 'LINK' });
+      }
+      if (link.part1) {
+        const canon = getCanonicalDocumentUpper(link.part1);
+        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: '' });
+      }
+      if (link.part2) {
+        const canon = getCanonicalDocumentUpper(link.part2);
+        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: '' });
+      }
     }
-
-    // 5. Standard master canonical document catalog
-    Object.values(CANONICAL_NAMES).forEach(canon => {
-      if (canon) docSet.add(canon.toUpperCase());
-    });
 
     // Eradicate any temporary test tokens or junk patterns
     const JUNK_NAME_REGEX = /\b(test|anita|vijay|all document|2026)\b/i;
 
-    return Array.from(docSet)
-      .filter(name => Boolean(name) && !JUNK_NAME_REGEX.test(name))
-      .sort((a, b) => a.localeCompare(b));
+    return Array.from(docMap.values())
+      .filter(item => Boolean(item.name) && !JUNK_NAME_REGEX.test(item.name))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   _renderSearchableCombobox(containerId, hiddenInputId, { placeholder, selectedVal, excludedDocs = [], onChange }) {
@@ -5180,7 +5281,11 @@ export class RenamerUIManager {
 
     const canonicalDocs = this.getMasterCanonicalDocuments();
     const excludedSet = new Set((excludedDocs || []).map(d => (d || '').trim().toUpperCase()));
-    const availableDocs = canonicalDocs.filter(d => !excludedSet.has(d.trim().toUpperCase()));
+    const availableDocs = canonicalDocs.filter(d => !excludedSet.has(d.name.trim().toUpperCase()));
+
+    // Find code for currently selected value
+    const selectedItem = canonicalDocs.find(x => x.name.toUpperCase() === (selectedVal || '').toUpperCase());
+    const displayLabel = selectedItem ? (selectedItem.code ? `[${selectedItem.code}] ${selectedItem.name}` : selectedItem.name) : (selectedVal || placeholder);
 
     // Trigger Box
     const trigger = document.createElement('div');
@@ -5188,7 +5293,7 @@ export class RenamerUIManager {
     
     const triggerLabel = document.createElement('span');
     triggerLabel.className = `truncate font-mono-code text-[12px] font-bold ${selectedVal ? 'text-on-surface' : 'text-secondary/70'}`;
-    triggerLabel.textContent = selectedVal || placeholder;
+    triggerLabel.textContent = displayLabel;
     trigger.appendChild(triggerLabel);
 
     const chevron = document.createElement('span');
@@ -5198,7 +5303,7 @@ export class RenamerUIManager {
 
     container.appendChild(trigger);
 
-    // Floating Search & List Panel (Option 2-B: Search box + clean plain text)
+    // Floating Search & List Panel (Option 2-B: Search box + clean plain text with code badge)
     const panel = document.createElement('div');
     panel.className = 'combobox-panel hidden absolute top-[calc(100%+4px)] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[10000] overflow-hidden flex flex-col animate-in fade-in duration-100';
 
@@ -5207,13 +5312,13 @@ export class RenamerUIManager {
     searchBar.className = 'p-2 border-b border-slate-100 bg-slate-50/90 sticky top-0 z-10 flex items-center gap-1.5';
     searchBar.innerHTML = `
       <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">search</span>
-      <input type="text" class="combobox-search-input w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-[12px] font-mono-code font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Type to filter ${availableDocs.length} documents...">
+      <input type="text" class="combobox-search-input w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-[12px] font-mono-code font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Type name or code to filter ${availableDocs.length} documents...">
     `;
     panel.appendChild(searchBar);
 
     const searchInput = searchBar.querySelector('input');
 
-    // Scrollable List Container (Clean Plain Text - Option 2-B)
+    // Scrollable List Container (Clean Plain Text with Code Badge)
     const listContainer = document.createElement('div');
     listContainer.className = 'combobox-items-list max-h-52 overflow-y-auto divide-y divide-slate-50 py-1';
     panel.appendChild(listContainer);
@@ -5223,7 +5328,7 @@ export class RenamerUIManager {
     const renderItems = (filterQuery = '') => {
       listContainer.innerHTML = '';
       const q = filterQuery.trim().toLowerCase();
-      const filtered = q ? availableDocs.filter(d => d.toLowerCase().includes(q)) : availableDocs;
+      const filtered = q ? availableDocs.filter(d => d.name.toLowerCase().includes(q) || (d.code && d.code.toLowerCase().includes(q))) : availableDocs;
 
       if (filtered.length === 0) {
         const emptyEl = document.createElement('div');
@@ -5233,17 +5338,31 @@ export class RenamerUIManager {
         return;
       }
 
-      filtered.forEach(docName => {
+      filtered.forEach(docItem => {
+        const docName = docItem.name;
+        const docCode = docItem.code;
         const isSelected = selectedVal && docName.toUpperCase() === selectedVal.toUpperCase();
         const itemEl = document.createElement('div');
-        itemEl.className = `combobox-item px-3.5 py-2 text-[12px] font-mono-code font-semibold cursor-pointer flex items-center justify-between transition-colors ${
+        itemEl.className = `combobox-item px-3 py-2 text-[12px] font-mono-code font-semibold cursor-pointer flex items-center justify-between transition-colors ${
           isSelected ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
         }`;
 
+        const leftCol = document.createElement('div');
+        leftCol.className = 'flex items-center gap-2 truncate mr-2';
+
+        if (docCode) {
+          const badge = document.createElement('span');
+          badge.className = `px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] shrink-0 ${getShortcutBadgeColor(docCode)}`;
+          badge.textContent = docCode;
+          leftCol.appendChild(badge);
+        }
+
         const textSpan = document.createElement('span');
-        textSpan.className = 'truncate mr-2';
+        textSpan.className = 'truncate';
         textSpan.textContent = docName;
-        itemEl.appendChild(textSpan);
+        leftCol.appendChild(textSpan);
+
+        itemEl.appendChild(leftCol);
 
         if (isSelected) {
           const checkIcon = document.createElement('span');
@@ -5255,6 +5374,9 @@ export class RenamerUIManager {
         itemEl.addEventListener('click', (e) => {
           e.stopPropagation();
           hiddenInput.value = docName;
+          triggerLabel.textContent = docCode ? `[${docCode}] ${docName}` : docName;
+          triggerLabel.classList.remove('text-secondary/70');
+          triggerLabel.classList.add('text-on-surface');
           closePanel();
           if (typeof onChange === 'function') {
             onChange(docName);
@@ -6999,6 +7121,8 @@ export class RenamerUIManager {
         f.targetName = item.next;
         f.isRenamed = true;
         f.status = 'renamed';
+        f.docType = getCanonicalDocumentUpper(f.docType || f.smartDocType || cleanName(f.name));
+        f.smartDocType = f.docType;
         f.rotation = 0;
         f._pdfBytes = null;
         if (f._blobUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
@@ -7720,9 +7844,21 @@ export class RenamerUIManager {
     const presetsList = this.state.documentPresets ? Object.keys(this.state.documentPresets) : ['MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS'];
 
     const activeRules = this.getActivePresetDocuments();
-    const presentDocsSet = new Set(
-      this.state.files.map(f => (f.docType || '').toUpperCase()).filter(Boolean)
-    );
+    const presentDocsSet = new Set();
+    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
+    for (const f of this.state.files) {
+      if (f.docType) presentDocsSet.add(getCanonicalDocumentUpper(f.docType));
+      if (f.smartDocType) presentDocsSet.add(getCanonicalDocumentUpper(f.smartDocType));
+      if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
+        const rawBase = cleanName(f.name);
+        let docOnly = rawBase;
+        if (effStudent) {
+          const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+          docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+        }
+        if (docOnly) presentDocsSet.add(getCanonicalDocumentUpper(docOnly));
+      }
+    }
 
     const missingRules = activeRules.filter((rule) => {
       const cleanRule = (rule.name || rule).toUpperCase();
@@ -7734,7 +7870,9 @@ export class RenamerUIManager {
       let isCombined = false;
       const links = this.getLinkedRules();
       for (const link of links) {
-        if (link.combined && (docType || '').toUpperCase() === link.combined.toUpperCase()) {
+        const canonComb = getCanonicalDocumentUpper(link.combined);
+        const canonDoc = getCanonicalDocumentUpper(docType);
+        if (canonComb && canonDoc === canonComb) {
           isCombined = true;
           break;
         }
