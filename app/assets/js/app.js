@@ -10988,7 +10988,7 @@ async function Jt(e, t, n, r) {
 // tools/pdf_studio/pdf_studio_ui.js
 var Yt = class {
 	constructor() {
-		this.activeTool = "compress_pdf", this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.targetKb = 300, this.jpgDpi = 150, this.splitPageRange = "", this.isProcessing = !1, this.lastOutputFolder = "", this.sortDesc = !0, this.draggedIndex = null, this.targetSizeMode = "kb", this.completionSummary = null, this.mergeOutputFilename = "Merged_Admission_Dossier.pdf", this.modalFileIdx = -1, this.modalPage = 1, this.modalTotalPages = 1, this.modalZoom = "fit", this.modalRotation = 0, this.modalPdfDoc = null, this.renderTask = null;
+		this.activeTool = "compress_pdf", this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.targetKb = 300, this.jpgDpi = 150, this.splitPageRange = "", this.isProcessing = !1, this.lastOutputFolder = "", this.sortDesc = !0, this.draggedIndex = null, this.isDraggingCard = !1, this.targetSizeMode = "kb", this.completionSummary = null, this.mergeOutputFilename = "Merged Document.pdf", this.isCustomMergeFilenameEdited = !1, this.mergeAutoCompress = !1, this.mergeTargetKb = 500, this.modalFileIdx = -1, this.modalPage = 1, this.modalTotalPages = 1, this.modalZoom = "fit", this.modalRotation = 0, this.modalPdfDoc = null, this.renderTask = null;
 	}
 	init() {
 		this._bindRibbonTools(), this._bindActions(), this._bindDropzone(), this._bindTargetSizeControls(), this._bindMergeControls(), this._bindBentoDropdowns(), this._bindModalControls(), this._bindHotkeys(), this.setTool("compress_pdf"), this.renderQueue(), console.info("[DocMitra PDF Studio] Zero-Port Native UI Manager initialized.");
@@ -11036,7 +11036,34 @@ var Yt = class {
 		let e = document.getElementById("startCompressBtn");
 		if (!e) return;
 		let t = e.querySelector("span:nth-of-type(2)") || e.querySelector("span:last-of-type");
-		t && (t.textContent = this._getToolDisplayName(this.activeTool));
+		t && (t.textContent = this.activeTool === "merge_pdf" && this.mergeAutoCompress ? "Merge & Compress" : this._getToolDisplayName(this.activeTool));
+	}
+	generateSmartMergeFilename(e = []) {
+		if (!e || e.length === 0) return "Merged Document.pdf";
+		let t = (e) => {
+			if (!e) return "";
+			let t = e.replace(/\.[a-zA-Z0-9]+$/i, "");
+			return t = t.replace(/[_\-]+/g, " "), t = t.replace(/[\s\-_]*\b\d+\b$/g, ""), t.trim();
+		}, n = t(e[0]?.name || ""), r = t(e[1]?.name || "");
+		if (!n && !r) return "Merged Document.pdf";
+		if (n && !r) return `${n.split(/\s+/).filter(Boolean).map((e) => e.charAt(0).toUpperCase() + e.slice(1)).join(" ")} Merged Document.pdf`.replace(/\s+/g, " ").trim();
+		let i = n.split(/\s+/).filter(Boolean), a = r.split(/\s+/).filter(Boolean), o = [], s = /* @__PURE__ */ new Set();
+		for (let e of [...i, ...a]) {
+			let t = e.toLowerCase();
+			if (!s.has(t)) {
+				s.add(t);
+				let n = e.charAt(0).toUpperCase() + e.slice(1);
+				o.push(n);
+			}
+		}
+		let c = o.join(" ").trim();
+		return c ? `${c} Merged Document.pdf` : "Merged Document.pdf";
+	}
+	updateSmartMergeFilename() {
+		if (this.activeTool !== "merge_pdf" || this.isCustomMergeFilenameEdited) return;
+		this.mergeOutputFilename = this.generateSmartMergeFilename(this.files);
+		let e = document.getElementById("inputMergeOutputFilename");
+		e && (e.value = this.mergeOutputFilename);
 	}
 	_bindTargetSizeControls() {
 		let e = document.getElementById("targetRadioGroup"), t = document.querySelectorAll("#compressTargetControlBar .target-radio-pill"), n = document.getElementById("sliderTargetKb"), i = document.getElementById("inputManualTargetKb"), a = document.getElementById("inputManualTargetMb"), o = document.getElementById("wrapManualKb"), s = document.getElementById("wrapManualMb"), c = document.getElementById("radioModeKb"), l = document.getElementById("radioModeMb"), u = document.getElementById("lblModeKb"), d = document.getElementById("lblModeMb"), f = document.getElementById("overlayLockKb"), p = document.getElementById("overlayLockMb"), m = document.getElementById("badgeUnitKb"), h = document.getElementById("badgeUnitMb"), g = (e) => {
@@ -11181,15 +11208,35 @@ var Yt = class {
 		});
 	}
 	_bindMergeControls() {
-		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename");
+		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename"), n = document.getElementById("chkMergeAutoCompress"), i = document.getElementById("mergeTargetSizeSelector"), a = document.getElementById("inputMergeCustomKb"), o = document.querySelectorAll(".merge-preset-btn");
 		e && (e.addEventListener("input", (e) => {
 			let t = e.target.value;
-			t = t.replace(/[\\/:*?"<>|]/g, ""), e.target.value = t, this.mergeOutputFilename = t.trim() || "Merged_Admission_Dossier.pdf";
+			t = t.replace(/[\\/:*?"<>|]/g, ""), t = t.replace(/_/g, " "), e.target.value = t, this.isCustomMergeFilenameEdited = !0, this.mergeOutputFilename = t.trim() || "Merged Document.pdf";
 		}), e.addEventListener("blur", (e) => {
 			let t = e.target.value.trim();
-			t ? t.toLowerCase().endsWith(".pdf") || (t = `${t}.pdf`) : t = "Merged_Admission_Dossier.pdf", e.target.value = t, this.mergeOutputFilename = t;
-		})), t && e && t.addEventListener("click", () => {
-			this.mergeOutputFilename = "Merged_Admission_Dossier.pdf", e.value = "Merged_Admission_Dossier.pdf", r.show("Filename Reset", "Default output set to Merged_Admission_Dossier.pdf", "info");
+			t ? (t = t.replace(/_/g, " "), t.toLowerCase().endsWith(".pdf") || (t = `${t}.pdf`), e.target.value = t, this.mergeOutputFilename = t) : (this.isCustomMergeFilenameEdited = !1, this.updateSmartMergeFilename());
+		})), t && t.addEventListener("click", () => {
+			this.isCustomMergeFilenameEdited = !1, this.updateSmartMergeFilename(), r.show("Smart Filename Reset", this.mergeOutputFilename, "info");
+		}), n && n.addEventListener("change", (e) => {
+			if (this.mergeAutoCompress = e.target.checked, i && i.classList.toggle("hidden", !this.mergeAutoCompress), this._updateProcessButtonLabel(), this.mergeAutoCompress) {
+				let e = this.mergeTargetKb >= 1024 ? (this.mergeTargetKb / 1024).toFixed(1) + " MB" : this.mergeTargetKb + " KB";
+				r.show("Auto-Compress ON", `Target: ${e}`, "info");
+			} else r.show("Auto-Compress OFF", "Output will be uncompressed merged PDF.", "info");
+		}), o && o.length && o.forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = parseInt(e.dataset.kb, 10);
+				if (!t) return;
+				this.mergeTargetKb = t, o.forEach((e) => {
+					e.classList.remove("bg-emerald-600", "text-white", "border-emerald-500"), e.classList.add("bg-slate-100", "text-slate-700", "border-slate-200");
+				}), e.classList.add("bg-emerald-600", "text-white", "border-emerald-500"), e.classList.remove("bg-slate-100", "text-slate-700", "border-slate-200"), a && (a.value = "");
+				let n = t >= 1024 ? (t / 1024).toFixed(1) + " MB" : t + " KB";
+				r.show("Target Size", n, "info");
+			});
+		}), a && a.addEventListener("input", (e) => {
+			let t = parseInt(e.target.value, 10);
+			t && t >= 50 && t <= 5e4 && (this.mergeTargetKb = t, o.forEach((e) => {
+				e.classList.remove("bg-emerald-600", "text-white", "border-emerald-500"), e.classList.add("bg-slate-100", "text-slate-700", "border-slate-200");
+			}));
 		});
 	}
 	_bindDropzone() {
@@ -11197,8 +11244,8 @@ var Yt = class {
 		e && (e.addEventListener("dragover", (e) => {
 			e.preventDefault(), e.stopPropagation();
 		}), e.addEventListener("drop", async (e) => {
-			e.preventDefault(), e.stopPropagation();
-			let t = Array.from(e.dataTransfer?.files || []), n = this.activeTool === "compress_pdf", i = this.activeTool === "jpg_to_pdf", a = n || i ? i ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, o = t.filter((e) => a.test(e.name)), s = t.filter((e) => !a.test(e.name));
+			if (e.preventDefault(), e.stopPropagation(), this.isDraggingCard) return;
+			let t = Array.from(e.dataTransfer?.files || []), n = this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf", i = this.activeTool === "jpg_to_pdf", a = n || i ? i ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, o = t.filter((e) => a.test(e.name)), s = t.filter((e) => !a.test(e.name));
 			s.length > 0 && r.show("Unsupported File Skipped", `Skipped ${s.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, "warning"), o.length === 0 ? s.length === 0 && r.show("No Files Dropped", n ? "Please drop PDF, JPG, or PNG files." : "Please drop valid documents.", "warning") : await this.loadDroppedFiles(o);
 		}));
 	}
@@ -11262,7 +11309,7 @@ var Yt = class {
 	}
 	async handleAddFiles() {
 		try {
-			let e = this.activeTool === "compress_pdf", t = this.activeTool === "jpg_to_pdf", n = await f(e ? "Documents & Images (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png" : t ? "Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png" : "PDF Documents (*.pdf)|*.pdf", e ? "Select Documents (PDF, JPG, PNG) - DocMitra" : t ? "Select Images for PDF - DocMitra" : "Select PDF Files - DocMitra");
+			let e = this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf", t = this.activeTool === "jpg_to_pdf", n = await f(e ? "Documents & Images (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png" : t ? "Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png" : "PDF Documents (*.pdf)|*.pdf", e ? "Select Documents (PDF, JPG, PNG) - DocMitra" : t ? "Select Images for PDF - DocMitra" : "Select PDF Files - DocMitra");
 			if (n && n.success && n.files && n.files.length) {
 				if (n.files[0].path) {
 					let e = n.files[0].path.replace(/\\/g, "/").split("/");
@@ -11277,13 +11324,13 @@ var Yt = class {
 			console.warn("Native select files fallback:", e);
 		}
 		let e = document.createElement("input");
-		e.type = "file", e.accept = this.activeTool === "compress_pdf" || this.activeTool === "jpg_to_pdf" ? ".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" : ".pdf,application/pdf", e.multiple = !0, e.style.display = "none", e.addEventListener("change", async (t) => {
-			let n = Array.from(t.target.files || []), i = this.activeTool === "compress_pdf" || this.activeTool === "jpg_to_pdf" ? this.activeTool === "jpg_to_pdf" ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, a = n.filter((e) => i.test(e.name)), o = n.filter((e) => !i.test(e.name));
+		e.type = "file", e.accept = this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf" || this.activeTool === "jpg_to_pdf" ? ".pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf" : ".pdf,application/pdf", e.multiple = !0, e.style.display = "none", e.addEventListener("change", async (t) => {
+			let n = Array.from(t.target.files || []), i = this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf" || this.activeTool === "jpg_to_pdf" ? this.activeTool === "jpg_to_pdf" ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, a = n.filter((e) => i.test(e.name)), o = n.filter((e) => !i.test(e.name));
 			o.length > 0 && r.show("Unsupported File Skipped", `Skipped ${o.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, "warning"), a.length > 0 && (this.completionSummary = null, await this.loadDroppedFiles(a)), document.body.removeChild(e);
 		}), document.body.appendChild(e), e.click();
 	}
 	async loadNativeFiles(e) {
-		let t = this.activeTool === "compress_pdf", n = this.activeTool === "jpg_to_pdf", i = t || n ? n ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, a = e.filter((e) => i.test(e.name)), o = e.filter((e) => !i.test(e.name));
+		let t = this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf", n = this.activeTool === "jpg_to_pdf", i = t || n ? n ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i : /\.pdf$/i, a = e.filter((e) => i.test(e.name)), o = e.filter((e) => !i.test(e.name));
 		if (o.length > 0 && r.show("Unsupported File Skipped", `Skipped ${o.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, "warning"), a.length !== 0) {
 			for (let e of a) try {
 				let t = null;
@@ -11312,7 +11359,7 @@ var Yt = class {
 			} catch (t) {
 				console.warn(`[PDF-STUDIO] Failed to read bytes for ${e.name} via Native IPC:`, t);
 			}
-			this.updateStats(), this.renderQueue();
+			this.updateSmartMergeFilename(), this.updateStats(), this.renderQueue();
 		}
 	}
 	async loadDroppedFiles(e) {
@@ -11331,7 +11378,7 @@ var Yt = class {
 				status: "ready"
 			});
 		}
-		this.updateStats(), this.renderQueue(), r.show("Files Queued", `${e.length} files added to execution queue.`, "success");
+		this.updateSmartMergeFilename(), this.updateStats(), this.renderQueue(), r.show("Files Queued", `${e.length} files added to execution queue.`, "success");
 	}
 	updateStats() {
 		let e = this.files.length, t = this.files.reduce((e, t) => e + (t.size || 0), 0), n = (t / 1048576).toFixed(2), r = this.files.reduce((e, t) => e + Math.min(t.size || 0, this.targetKb * 1024), 0), i = (r / 1048576).toFixed(2), a = t > 0 && t > r ? Math.max(0, Math.round((t - r) / t * 100)) : 0, o = document.getElementById("summaryPdfCount");
@@ -11390,16 +11437,7 @@ var Yt = class {
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 w-full">
-              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-                <span class="material-symbols-outlined text-[17px] text-blue-500">add_circle</span>
-                <span>Merge Another</span>
-              </button>
-              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-                <span class="material-symbols-outlined text-[17px] text-blue-600">folder_open</span>
-                <span>Open Output Folder</span>
-              </button>
-            </div>
+            ${t.wasAutoCompressed ? "\n            <div class=\"grid grid-cols-2 gap-3 w-full\">\n              <button id=\"btnResetBatchLink\" type=\"button\" class=\"h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98\">\n                <span class=\"material-symbols-outlined text-[17px] text-blue-500\">add_circle</span>\n                <span>Merge Another</span>\n              </button>\n              <button id=\"btnCenterOpenFolder\" type=\"button\" class=\"h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98\">\n                <span class=\"material-symbols-outlined text-[17px] text-blue-600\">folder_open</span>\n                <span>Open Output Folder</span>\n              </button>\n            </div>\n            " : "\n            <div class=\"grid grid-cols-3 gap-2 w-full\">\n              <button id=\"btnResetBatchLink\" type=\"button\" class=\"h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98\">\n                <span class=\"material-symbols-outlined text-[17px] text-blue-500\">add_circle</span>\n                <span>Merge Another</span>\n              </button>\n              <button id=\"btnCenterOpenFolder\" type=\"button\" class=\"h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98\">\n                <span class=\"material-symbols-outlined text-[17px] text-blue-600\">folder_open</span>\n                <span>Open Folder</span>\n              </button>\n              <button id=\"btnHandoffToCompress\" type=\"button\" class=\"h-10 w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs border border-emerald-500 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98\">\n                <span class=\"material-symbols-outlined text-[17px]\">compress</span>\n                <span>Compress This PDF →</span>\n              </button>\n            </div>\n            "}
           `) : (i.className = "col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center", i.innerHTML = `
             <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
               <span class="material-symbols-outlined text-[36px]">task_alt</span>
@@ -11449,6 +11487,10 @@ var Yt = class {
 					o && o.addEventListener("click", () => {
 						this.handleClearQueue();
 					});
+					let s = i.querySelector("#btnHandoffToCompress");
+					s && s.addEventListener("click", () => {
+						this.handoffToCompress(t.dossierName, t.finalBytes, t.destPath, t.totalPages);
+					});
 					return;
 				}
 				e.className = "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 min-h-[300px]";
@@ -11464,17 +11506,19 @@ var Yt = class {
 				try {
 					let i = document.createElement("div");
 					i.className = "docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow", i.setAttribute("data-file-id", t.id), this.activeTool === "merge_pdf" && (i.setAttribute("draggable", "true"), i.addEventListener("dragstart", (e) => {
-						this.draggedIndex = n, i.classList.add("card-dragging"), e.dataTransfer.effectAllowed = "move";
+						this.draggedIndex = n, this.isDraggingCard = !0, i.classList.add("card-dragging"), e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", String(n));
 					}), i.addEventListener("dragend", () => {
-						i.classList.remove("card-dragging"), this.draggedIndex = null;
+						i.classList.remove("card-dragging"), this.draggedIndex = null, document.querySelectorAll(".card-drag-over").forEach((e) => e.classList.remove("card-drag-over")), setTimeout(() => {
+							this.isDraggingCard = !1;
+						}, 80);
 					}), i.addEventListener("dragover", (e) => {
-						e.preventDefault(), e.dataTransfer.dropEffect = "move", i.classList.add("card-drag-over");
-					}), i.addEventListener("dragleave", () => {
-						i.classList.remove("card-drag-over");
+						e.preventDefault(), e.stopPropagation(), e.dataTransfer.dropEffect = "move", i.classList.add("card-drag-over");
+					}), i.addEventListener("dragleave", (e) => {
+						e.stopPropagation(), i.classList.remove("card-drag-over");
 					}), i.addEventListener("drop", (e) => {
-						if (e.preventDefault(), i.classList.remove("card-drag-over"), this.draggedIndex !== null && this.draggedIndex !== n) {
+						if (e.preventDefault(), e.stopPropagation(), i.classList.remove("card-drag-over"), this.draggedIndex !== null && this.draggedIndex !== n) {
 							let e = this.files.splice(this.draggedIndex, 1)[0];
-							this.files.splice(n, 0, e), this.renderQueue(), r.show("Reordered", `Moved "${e.name}" to position ${n + 1}.`, "info");
+							this.files.splice(n, 0, e), this.updateSmartMergeFilename(), this.renderQueue(), r.show("Reordered", `Moved "${e.name}" to position ${n + 1}.`, "info");
 						}
 					}));
 					let a = document.createElement("div");
@@ -11558,14 +11602,14 @@ var Yt = class {
 						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : y, r = document.createElement("span");
 						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, v.appendChild(r);
 					} else if (this.activeTool === "merge_pdf") {
-						let e = document.createElement("span"), n = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
+						let e = document.createElement("span"), n = t.name && /\.(jpe?g|png|webp)$/i.test(t.name), r = t.pageCount || 1;
+						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, v.appendChild(e);
 					} else {
 						let e = document.createElement("span"), n = t.pageCount || 1;
 						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
 					}
 					i.appendChild(v), i.addEventListener("click", () => {
-						this.openPreviewModal(n);
+						this.isDraggingCard || this.openPreviewModal(n);
 					}), e.appendChild(i);
 				} catch (e) {
 					console.error(`[PDF-STUDIO] Failed to render card for ${t ? t.name : n}:`, e);
@@ -11679,6 +11723,19 @@ var Yt = class {
 		this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.lastOutputFolder = "", this.completionSummary = null;
 		let e = document.getElementById("displayPdfFolderName");
 		e && (e.textContent = "All Documents", e.title = ""), this.updateStats(), this.renderQueue(), r.show("Queue Cleared", "PDF workstation reset.", "info");
+	}
+	handoffToCompress(e, t, n, i) {
+		this.completionSummary = null, this.setTool("compress_pdf"), this.files = [{
+			id: `pdf_${Date.now()}_merged`,
+			name: e,
+			path: n || e,
+			dir: this.activeFolderPath || "",
+			size: t ? t.length : 0,
+			bytes: t,
+			pageCount: i || 1,
+			rotation: 0,
+			status: "ready"
+		}], this.targetKb = 300, this.updateStats(), this.renderQueue(), r.show("Loaded in Compress Tool", `"${e}" queued at 300 KB.`, "success");
 	}
 	handleFilterOversized() {
 		let e = this.targetKb * 1024, t = this.files.length;
@@ -11935,20 +11992,82 @@ var Yt = class {
 					outFolderPath: h
 				}, i && (i.style.overflow = ""), this.files = [], this.updateStats(), this.renderQueue(), r.show("Compression Complete!", `Saved ${n} files directly into ${t}/`, "success"), h && b(h);
 			} else if (e === "merge_pdf") {
-				let e = this.files.length, a = this.files.reduce((e, t) => e + (t.pageCount || 1), 0), s = this.files.reduce((e, t) => e + (t.size || 0), 0), c = (this.mergeOutputFilename || "Merged_Admission_Dossier.pdf").trim();
-				c ||= "Merged_Admission_Dossier.pdf", c.toLowerCase().endsWith(".pdf") || (c = `${c}.pdf`), o && (o.style.width = "75%"), l && (l.textContent = `Assembling ${c}...`);
-				let d = Dt(this.files.map((e) => e.bytes).filter(Boolean), "portrait"), f = d.size || s;
-				o && (o.style.width = "95%"), u && (u.textContent = "Writing to disk..."), await this.saveOutputFile(t, c, d), n = 1, o && (o.style.width = "100%"), u && (u.textContent = "100% Completed");
-				let p = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${t}` : `Output/${t}`);
+				let e = this.files.length, a = this.files.reduce((e, t) => e + (t.size || 0), 0), s = (this.mergeOutputFilename || "Merged Document.pdf").trim();
+				s ||= "Merged Document.pdf", s = s.replace(/_/g, " ").replace(/\s+/g, " ").trim(), s.toLowerCase().endsWith(".pdf") || (s = `${s}.pdf`), o && (o.style.width = "25%"), u && (u.textContent = "Normalizing document buffers...");
+				let c = [], d = 0;
+				for (let e = 0; e < this.files.length; e++) {
+					let t = this.files[e];
+					if (t.bytes && t.bytes.length) {
+						if (/\.(jpe?g|png|webp)$/i.test(t.name)) {
+							l && (l.textContent = `Converting ${t.name} to A4 PDF...`);
+							let e = Ht(await Vt(new Blob([t.bytes.slice()], { type: t.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = await Gt(e, .94), r = e.width > e.height, i = await Q([n], r ? "landscape" : "portrait", t.rotation || 0, { margin: 0 }).arrayBuffer();
+							c.push({
+								bytes: new Uint8Array(i),
+								rotation: 0,
+								isImage: !0
+							}), d += 1;
+						} else c.push({
+							bytes: t.bytes,
+							rotation: t.rotation || 0,
+							isImage: !1
+						}), d += t.pageCount || 1;
+					}
+				}
+				o && (o.style.width = "60%"), u && (u.textContent = `Assembling ${d} pages in visual order...`), l && (l.textContent = `Merging into ${s}...`);
+				let f = null;
+				if (window.PDFLib && window.PDFLib.PDFDocument) try {
+					let { PDFDocument: e, degrees: t } = window.PDFLib, n = await e.create();
+					for (let r of c) {
+						let i = await e.load(r.bytes.slice()), a = i.getPageIndices(), o = await n.copyPages(i, a);
+						for (let e of o) {
+							if (r.rotation) {
+								let n = e.getRotation().angle || 0;
+								e.setRotation(t((n + r.rotation) % 360));
+							}
+							n.addPage(e);
+						}
+					}
+					f = await n.save();
+				} catch (e) {
+					console.warn("[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:", e);
+				}
+				if (!f) {
+					let e = await Dt(c.map((e) => e.bytes), "portrait").arrayBuffer();
+					f = new Uint8Array(e);
+				}
+				let p = f;
+				if (this.mergeAutoCompress) {
+					o && (o.style.width = "80%"), u && (u.textContent = `Auto-compressing to target ${this.mergeTargetKb} KB...`), l && (l.textContent = `Compressing ${s}...`);
+					try {
+						let e = await qt({
+							id: `merged_${Date.now()}`,
+							name: s,
+							path: "",
+							bytes: f,
+							size: f.length,
+							rotation: 0
+						}, this.mergeTargetKb);
+						e && e.success && e.finalBytes && (p = e.finalBytes);
+					} catch (e) {
+						console.warn("[PDF-STUDIO] Auto-compress error, keeping uncompressed merged PDF:", e);
+					}
+				}
+				o && (o.style.width = "95%"), u && (u.textContent = "Writing dossier to disk..."), await this.saveOutputFile(t, s, p), n = 1, o && (o.style.width = "100%"), u && (u.textContent = "100% Completed");
+				let m = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${t}` : `Output/${t}`);
 				this.completionSummary = {
 					tool: "merge_pdf",
-					dossierName: c,
+					dossierName: s,
 					totalFiles: e,
-					totalPages: a,
-					origTotalBytes: s,
-					outTotalBytes: f,
-					outFolderPath: p
-				}, i && (i.style.overflow = ""), this.files = [], this.updateStats(), this.renderQueue(), r.show("Merge Complete!", `Dossier saved directly into ${t}/${c}`, "success"), p && b(p);
+					totalPages: d,
+					origTotalBytes: a,
+					outTotalBytes: p.length,
+					outFolderPath: m,
+					wasAutoCompressed: this.mergeAutoCompress,
+					finalBytes: p,
+					destPath: `${m}/${s}`
+				}, i && (i.style.overflow = ""), this.files = [], this.updateStats(), this.renderQueue();
+				let h = this.mergeAutoCompress ? `Merged & compressed into ${t}/${s}` : `Dossier saved directly into ${t}/${s}`;
+				r.show("Merge Complete!", h, "success"), m && b(m);
 			} else if (e === "split_pdf") {
 				for (let e of this.files) {
 					if (!e.bytes) continue;

@@ -36,7 +36,10 @@ import { rotateFilePhysicallyOnDisk } from './rotation_engine.js';
 import {
   compressBatchParallel,
   compressSingleDocumentPro,
-  formatProSizeSuffix
+  formatProSizeSuffix,
+  loadImageToBitmap,
+  autoFitA4Canvas,
+  canvasToJpegBytes
 } from './compress_pro_engine.js';
 
 export class PdfStudioUIManager {
@@ -52,9 +55,13 @@ export class PdfStudioUIManager {
     this.lastOutputFolder = '';
     this.sortDesc = true;
     this.draggedIndex = null;
+    this.isDraggingCard = false;
     this.targetSizeMode = 'kb'; // 'kb' | 'mb' (Strict Mutual-Exclusive Lock)
     this.completionSummary = null; // Stored on 100% completion
-    this.mergeOutputFilename = 'Merged_Admission_Dossier.pdf'; // Choice 1-C: Default fixed output filename
+    this.mergeOutputFilename = 'Merged Document.pdf'; // Zero underscore default
+    this.isCustomMergeFilenameEdited = false;
+    this.mergeAutoCompress = false; // Choice 1-A: Pre-merge auto-compress toggle (default: OFF)
+    this.mergeTargetKb = 500; // Default target size when auto-compress is ON
 
     // Bento Preview Modal state (Choice 3-B)
     this.modalFileIdx = -1;
@@ -163,10 +170,75 @@ export class PdfStudioUIManager {
     const btn = document.getElementById('startCompressBtn');
     if (!btn) return;
 
-    // Label matches the exact active tool title from left sidebar
+    // Label matches the exact active tool title, or 'Merge & Compress' if auto-compress is ON
     const span = btn.querySelector('span:nth-of-type(2)') || btn.querySelector('span:last-of-type');
     if (span) {
-      span.textContent = this._getToolDisplayName(this.activeTool);
+      if (this.activeTool === 'merge_pdf' && this.mergeAutoCompress) {
+        span.textContent = 'Merge & Compress';
+      } else {
+        span.textContent = this._getToolDisplayName(this.activeTool);
+      }
+    }
+  }
+
+  generateSmartMergeFilename(files = []) {
+    if (!files || files.length === 0) {
+      return 'Merged Document.pdf';
+    }
+
+    const cleanBase = (filename) => {
+      if (!filename) return '';
+      // Strip extension
+      let s = filename.replace(/\.[a-zA-Z0-9]+$/i, '');
+      // Replace underscores and hyphens with clean spaces (Zero Underscore Policy)
+      s = s.replace(/[_\-]+/g, ' ');
+      // Strip trailing index digits e.g. " 001", " (1)", " 2"
+      s = s.replace(/[\s\-_]*\b\d+\b$/g, '');
+      return s.trim();
+    };
+
+    const b1 = cleanBase(files[0]?.name || '');
+    const b2 = cleanBase(files[1]?.name || '');
+
+    if (!b1 && !b2) return 'Merged Document.pdf';
+    if (b1 && !b2) {
+      const words = b1.split(/\s+/).filter(Boolean);
+      const cap = words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      return `${cap} Merged Document.pdf`.replace(/\s+/g, ' ').trim();
+    }
+
+    // Tokenize words from 1st and 2nd files
+    const words1 = b1.split(/\s+/).filter(Boolean);
+    const words2 = b2.split(/\s+/).filter(Boolean);
+
+    // Collect unique words while preserving natural sequence and title casing
+    const combinedTokens = [];
+    const seenLower = new Set();
+
+    for (const w of [...words1, ...words2]) {
+      const lower = w.toLowerCase();
+      // Skip duplicate words like "scan" & "scan" or duplicate "card"
+      if (!seenLower.has(lower)) {
+        seenLower.add(lower);
+        const capitalized = w.charAt(0).toUpperCase() + w.slice(1);
+        combinedTokens.push(capitalized);
+      }
+    }
+
+    const prefix = combinedTokens.join(' ').trim();
+    if (!prefix) return 'Merged Document.pdf';
+
+    return `${prefix} Merged Document.pdf`;
+  }
+
+  updateSmartMergeFilename() {
+    if (this.activeTool !== 'merge_pdf') return;
+    if (this.isCustomMergeFilenameEdited) return;
+
+    this.mergeOutputFilename = this.generateSmartMergeFilename(this.files);
+    const input = document.getElementById('inputMergeOutputFilename');
+    if (input) {
+      input.value = this.mergeOutputFilename;
     }
   }
 
@@ -594,21 +666,32 @@ export class PdfStudioUIManager {
   _bindMergeControls() {
     const inputFilename = document.getElementById('inputMergeOutputFilename');
     const btnReset = document.getElementById('btnResetMergeFilename');
+    const chkAutoCompress = document.getElementById('chkMergeAutoCompress');
+    const targetSelector = document.getElementById('mergeTargetSizeSelector');
+    const customKbInput = document.getElementById('inputMergeCustomKb');
+    const presetBtns = document.querySelectorAll('.merge-preset-btn');
 
     if (inputFilename) {
       inputFilename.addEventListener('input', (e) => {
         let val = e.target.value;
         // Block Windows reserved filename characters: \ / : * ? " < > |
         val = val.replace(/[\\/:*?"<>|]/g, '');
+        // Replace underscores with space per user directive
+        val = val.replace(/_/g, ' ');
         e.target.value = val;
-        this.mergeOutputFilename = val.trim() || 'Merged_Admission_Dossier.pdf';
+        this.isCustomMergeFilenameEdited = true;
+        this.mergeOutputFilename = val.trim() || 'Merged Document.pdf';
       });
 
       inputFilename.addEventListener('blur', (e) => {
         let val = e.target.value.trim();
         if (!val) {
-          val = 'Merged_Admission_Dossier.pdf';
-        } else if (!val.toLowerCase().endsWith('.pdf')) {
+          this.isCustomMergeFilenameEdited = false;
+          this.updateSmartMergeFilename();
+          return;
+        }
+        val = val.replace(/_/g, ' ');
+        if (!val.toLowerCase().endsWith('.pdf')) {
           val = `${val}.pdf`;
         }
         e.target.value = val;
@@ -616,11 +699,61 @@ export class PdfStudioUIManager {
       });
     }
 
-    if (btnReset && inputFilename) {
+    if (btnReset) {
       btnReset.addEventListener('click', () => {
-        this.mergeOutputFilename = 'Merged_Admission_Dossier.pdf';
-        inputFilename.value = 'Merged_Admission_Dossier.pdf';
-        toast.show('Filename Reset', 'Default output set to Merged_Admission_Dossier.pdf', 'info');
+        this.isCustomMergeFilenameEdited = false;
+        this.updateSmartMergeFilename();
+        toast.show('Smart Filename Reset', this.mergeOutputFilename, 'info');
+      });
+    }
+
+    if (chkAutoCompress) {
+      chkAutoCompress.addEventListener('change', (e) => {
+        this.mergeAutoCompress = e.target.checked;
+        if (targetSelector) {
+          targetSelector.classList.toggle('hidden', !this.mergeAutoCompress);
+        }
+        this._updateProcessButtonLabel();
+        if (this.mergeAutoCompress) {
+          const targetStr = this.mergeTargetKb >= 1024
+            ? (this.mergeTargetKb / 1024).toFixed(1) + ' MB'
+            : this.mergeTargetKb + ' KB';
+          toast.show('Auto-Compress ON', `Target: ${targetStr}`, 'info');
+        } else {
+          toast.show('Auto-Compress OFF', 'Output will be uncompressed merged PDF.', 'info');
+        }
+      });
+    }
+
+    if (presetBtns && presetBtns.length) {
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const kb = parseInt(btn.dataset.kb, 10);
+          if (!kb) return;
+          this.mergeTargetKb = kb;
+          presetBtns.forEach(b => {
+            b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+            b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+          });
+          btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+          btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+          if (customKbInput) customKbInput.value = '';
+          const targetStr = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+          toast.show('Target Size', targetStr, 'info');
+        });
+      });
+    }
+
+    if (customKbInput) {
+      customKbInput.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (val && val >= 50 && val <= 50000) {
+          this.mergeTargetKb = val;
+          presetBtns.forEach(b => {
+            b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+            b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+          });
+        }
       });
     }
   }
@@ -638,8 +771,11 @@ export class PdfStudioUIManager {
       e.preventDefault();
       e.stopPropagation();
 
+      // If user is reordering cards inside the queue, suppress file drop handler
+      if (this.isDraggingCard) return;
+
       const items = Array.from(e.dataTransfer?.files || []);
-      const isMixedMode = this.activeTool === 'compress_pdf';
+      const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
       const isJpgMode = this.activeTool === 'jpg_to_pdf';
       const filterRegex = (isMixedMode || isJpgMode)
         ? (isJpgMode ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
@@ -780,7 +916,7 @@ export class PdfStudioUIManager {
 
   async handleAddFiles() {
     try {
-      const isMixedMode = this.activeTool === 'compress_pdf';
+      const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
       const isJpgMode = this.activeTool === 'jpg_to_pdf';
       const filter = isMixedMode
         ? 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png'
@@ -815,7 +951,7 @@ export class PdfStudioUIManager {
     // HTML input fallback
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = (this.activeTool === 'compress_pdf' || this.activeTool === 'jpg_to_pdf')
+    input.accept = (this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf' || this.activeTool === 'jpg_to_pdf')
       ? '.pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf'
       : '.pdf,application/pdf';
     input.multiple = true;
@@ -823,7 +959,8 @@ export class PdfStudioUIManager {
 
     input.addEventListener('change', async (e) => {
       const fileList = Array.from(e.target.files || []);
-      const filterRegex = (this.activeTool === 'compress_pdf' || this.activeTool === 'jpg_to_pdf')
+      const isMixed = (this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf');
+      const filterRegex = (isMixed || this.activeTool === 'jpg_to_pdf')
         ? (this.activeTool === 'jpg_to_pdf' ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
         : /\.pdf$/i;
       const validFiles = fileList.filter(f => filterRegex.test(f.name));
@@ -843,7 +980,7 @@ export class PdfStudioUIManager {
   }
 
   async loadNativeFiles(fileList) {
-    const isMixedMode = this.activeTool === 'compress_pdf';
+    const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
     const isJpgMode = this.activeTool === 'jpg_to_pdf';
     const filterRegex = (isMixedMode || isJpgMode)
       ? (isJpgMode ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
@@ -894,6 +1031,7 @@ export class PdfStudioUIManager {
       }
     }
 
+    this.updateSmartMergeFilename();
     this.updateStats();
     this.renderQueue();
   }
@@ -917,6 +1055,7 @@ export class PdfStudioUIManager {
       });
     }
 
+    this.updateSmartMergeFilename();
     this.updateStats();
     this.renderQueue();
     toast.show('Files Queued', `${fileList.length} files added to execution queue.`, 'success');
@@ -1037,6 +1176,22 @@ export class PdfStudioUIManager {
               </div>
             </div>
 
+            ${!s.wasAutoCompressed ? `
+            <div class="grid grid-cols-3 gap-2 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-500">add_circle</span>
+                <span>Merge Another</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-600">folder_open</span>
+                <span>Open Folder</span>
+              </button>
+              <button id="btnHandoffToCompress" type="button" class="h-10 w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs border border-emerald-500 flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px]">compress</span>
+                <span>Compress This PDF →</span>
+              </button>
+            </div>
+            ` : `
             <div class="grid grid-cols-2 gap-3 w-full">
               <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
                 <span class="material-symbols-outlined text-[17px] text-blue-500">add_circle</span>
@@ -1047,6 +1202,7 @@ export class PdfStudioUIManager {
                 <span>Open Output Folder</span>
               </button>
             </div>
+            `}
           `;
         } else {
           summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
@@ -1107,6 +1263,12 @@ export class PdfStudioUIManager {
             this.handleClearQueue();
           });
         }
+        const btnHandoff = summaryCard.querySelector('#btnHandoffToCompress');
+        if (btnHandoff) {
+          btnHandoff.addEventListener('click', () => {
+            this.handoffToCompress(s.dossierName, s.finalBytes, s.destPath, s.totalPages);
+          });
+        }
         return;
       }
 
@@ -1146,27 +1308,35 @@ export class PdfStudioUIManager {
           card.setAttribute('draggable', 'true');
           card.addEventListener('dragstart', (e) => {
             this.draggedIndex = idx;
+            this.isDraggingCard = true;
             card.classList.add('card-dragging');
             e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(idx));
           });
           card.addEventListener('dragend', () => {
             card.classList.remove('card-dragging');
             this.draggedIndex = null;
+            document.querySelectorAll('.card-drag-over').forEach(c => c.classList.remove('card-drag-over'));
+            setTimeout(() => { this.isDraggingCard = false; }, 80);
           });
           card.addEventListener('dragover', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             e.dataTransfer.dropEffect = 'move';
             card.classList.add('card-drag-over');
           });
-          card.addEventListener('dragleave', () => {
+          card.addEventListener('dragleave', (e) => {
+            e.stopPropagation();
             card.classList.remove('card-drag-over');
           });
           card.addEventListener('drop', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             card.classList.remove('card-drag-over');
             if (this.draggedIndex !== null && this.draggedIndex !== idx) {
               const moved = this.files.splice(this.draggedIndex, 1)[0];
               this.files.splice(idx, 0, moved);
+              this.updateSmartMergeFilename();
               this.renderQueue();
               toast.show('Reordered', `Moved "${moved.name}" to position ${idx + 1}.`, 'info');
             }
@@ -1365,9 +1535,10 @@ export class PdfStudioUIManager {
           footerPills.appendChild(pillComp);
         } else if (this.activeTool === 'merge_pdf') {
           const pillPages = document.createElement('span');
+          const isImg = file.name && /\.(jpe?g|png|webp)$/i.test(file.name);
           const pCount = file.pageCount || 1;
           pillPages.className = 'badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate';
-          pillPages.textContent = `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
+          pillPages.textContent = isImg ? '1 Page (Image)' : `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
           footerPills.appendChild(pillPages);
         } else {
           const pillPages = document.createElement('span');
@@ -1379,8 +1550,9 @@ export class PdfStudioUIManager {
 
         card.appendChild(footerPills);
 
-        // Click card opens Bento Preview Modal
+        // Click card opens Bento Preview Modal (suppressed if card was dragged)
         card.addEventListener('click', () => {
+          if (this.isDraggingCard) return;
           this.openPreviewModal(idx);
         });
 
@@ -1646,6 +1818,26 @@ export class PdfStudioUIManager {
     this.updateStats();
     this.renderQueue();
     toast.show('Queue Cleared', 'PDF workstation reset.', 'info');
+  }
+
+  handoffToCompress(dossierName, finalBytes, destPath, totalPages) {
+    this.completionSummary = null;
+    this.setTool('compress_pdf');
+    this.files = [{
+      id: `pdf_${Date.now()}_merged`,
+      name: dossierName,
+      path: destPath || dossierName,
+      dir: this.activeFolderPath || '',
+      size: finalBytes ? finalBytes.length : 0,
+      bytes: finalBytes,
+      pageCount: totalPages || 1,
+      rotation: 0,
+      status: 'ready'
+    }];
+    this.targetKb = 300;
+    this.updateStats();
+    this.renderQueue();
+    toast.show('Loaded in Compress Tool', `"${dossierName}" queued at 300 KB.`, 'success');
   }
 
   handleFilterOversized() {
@@ -2144,27 +2336,125 @@ export class PdfStudioUIManager {
 
       } else if (opName === 'merge_pdf') {
         const totalFiles = this.files.length;
-        const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
         const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
 
-        let dossierName = (this.mergeOutputFilename || 'Merged_Admission_Dossier.pdf').trim();
-        if (!dossierName) dossierName = 'Merged_Admission_Dossier.pdf';
+        let dossierName = (this.mergeOutputFilename || 'Merged Document.pdf').trim();
+        if (!dossierName) dossierName = 'Merged Document.pdf';
+        // Strip duplicate or accidental underscores and sanitize spaces
+        dossierName = dossierName.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
         if (!dossierName.toLowerCase().endsWith('.pdf')) {
           dossierName = `${dossierName}.pdf`;
         }
 
-        if (centerBar) centerBar.style.width = '75%';
-        if (centerFileName) centerFileName.textContent = `Assembling ${dossierName}...`;
+        // Stage 1: Image Normalization (Convert any JPG/PNG into standard A4 PDF pages)
+        if (centerBar) centerBar.style.width = '25%';
+        if (centerPct) centerPct.textContent = 'Normalizing document buffers...';
 
-        // Merge PDFs in exact visual queue order (#1, #2, #3...)
-        const byteList = this.files.map(f => f.bytes).filter(Boolean);
-        const mergedBlob = mergePdfDocuments(byteList, 'portrait');
-        const outTotalBytes = mergedBlob.size || origTotalBytes;
+        const normalizedPdfBuffers = [];
+        let totalPages = 0;
 
+        for (let i = 0; i < this.files.length; i++) {
+          const file = this.files[i];
+          if (!file.bytes || !file.bytes.length) continue;
+
+          const isImage = /\.(jpe?g|png|webp)$/i.test(file.name);
+          if (isImage) {
+            if (centerFileName) centerFileName.textContent = `Converting ${file.name} to A4 PDF...`;
+            const blob = new Blob([file.bytes.slice()], { type: file.name.match(/\.png$/i) ? 'image/png' : 'image/jpeg' });
+            const imgBitmap = await loadImageToBitmap(blob);
+            const a4Cv = autoFitA4Canvas(imgBitmap, 150);
+            const jpegBytes = await canvasToJpegBytes(a4Cv, 0.94);
+            const isCvLandscape = a4Cv.width > a4Cv.height;
+            const pdfBlob = createPdfFromJpegs([jpegBytes], isCvLandscape ? 'landscape' : 'portrait', file.rotation || 0, { margin: 0 });
+            const buf = await pdfBlob.arrayBuffer();
+            normalizedPdfBuffers.push({
+              bytes: new Uint8Array(buf),
+              rotation: 0,
+              isImage: true
+            });
+            totalPages += 1;
+          } else {
+            normalizedPdfBuffers.push({
+              bytes: file.bytes,
+              rotation: file.rotation || 0,
+              isImage: false
+            });
+            totalPages += (file.pageCount || 1);
+          }
+        }
+
+        // Stage 2: Unified Multi-Page Assembly (with window.PDFLib or fallback)
+        if (centerBar) centerBar.style.width = '60%';
+        if (centerPct) centerPct.textContent = `Assembling ${totalPages} pages in visual order...`;
+        if (centerFileName) centerFileName.textContent = `Merging into ${dossierName}...`;
+
+        let mergedBytes = null;
+
+        if (window.PDFLib && window.PDFLib.PDFDocument) {
+          try {
+            const { PDFDocument, degrees } = window.PDFLib;
+            const mergedDoc = await PDFDocument.create();
+
+            for (const item of normalizedPdfBuffers) {
+              const srcDoc = await PDFDocument.load(item.bytes.slice());
+              const pageIndices = srcDoc.getPageIndices();
+              const copiedPages = await mergedDoc.copyPages(srcDoc, pageIndices);
+
+              for (const page of copiedPages) {
+                if (item.rotation) {
+                  const currentAngle = page.getRotation().angle || 0;
+                  page.setRotation(degrees((currentAngle + item.rotation) % 360));
+                }
+                mergedDoc.addPage(page);
+              }
+            }
+            mergedBytes = await mergedDoc.save();
+          } catch (pdfLibErr) {
+            console.warn('[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:', pdfLibErr);
+          }
+        }
+
+        if (!mergedBytes) {
+          // Fallback to mergePdfDocuments
+          const byteList = normalizedPdfBuffers.map(item => item.bytes);
+          const fallbackBlob = mergePdfDocuments(byteList, 'portrait');
+          const buf = await fallbackBlob.arrayBuffer();
+          mergedBytes = new Uint8Array(buf);
+        }
+
+        let finalBytes = mergedBytes;
+
+        // Stage 3: Pre-Merge Auto-Compress (Choice 1-A)
+        if (this.mergeAutoCompress) {
+          if (centerBar) centerBar.style.width = '80%';
+          if (centerPct) centerPct.textContent = `Auto-compressing to target ${this.mergeTargetKb} KB...`;
+          if (centerFileName) centerFileName.textContent = `Compressing ${dossierName}...`;
+
+          try {
+            const compRes = await compressSingleDocumentPro(
+              {
+                id: `merged_${Date.now()}`,
+                name: dossierName,
+                path: '',
+                bytes: mergedBytes,
+                size: mergedBytes.length,
+                rotation: 0
+              },
+              this.mergeTargetKb
+            );
+            if (compRes && compRes.success && compRes.finalBytes) {
+              finalBytes = compRes.finalBytes;
+            }
+          } catch (compErr) {
+            console.warn('[PDF-STUDIO] Auto-compress error, keeping uncompressed merged PDF:', compErr);
+          }
+        }
+
+        // Stage 4: Native Disk Save
         if (centerBar) centerBar.style.width = '95%';
-        if (centerPct) centerPct.textContent = 'Writing to disk...';
+        if (centerPct) centerPct.textContent = 'Writing dossier to disk...';
 
-        await this.saveOutputFile(subfolder, dossierName, mergedBlob);
+        await this.saveOutputFile(subfolder, dossierName, finalBytes);
         savedCount = 1;
 
         if (centerBar) centerBar.style.width = '100%';
@@ -2178,8 +2468,11 @@ export class PdfStudioUIManager {
           totalFiles: totalFiles,
           totalPages: totalPages,
           origTotalBytes: origTotalBytes,
-          outTotalBytes: outTotalBytes,
-          outFolderPath: outFolderPath
+          outTotalBytes: finalBytes.length,
+          outFolderPath: outFolderPath,
+          wasAutoCompressed: this.mergeAutoCompress,
+          finalBytes: finalBytes,
+          destPath: `${outFolderPath}/${dossierName}`
         };
 
         // Unlock Screen Scroll & seamlessly transform in-place to Batch Complete Bento Card
@@ -2188,7 +2481,10 @@ export class PdfStudioUIManager {
         this.updateStats();
         this.renderQueue();
 
-        toast.show('Merge Complete!', `Dossier saved directly into ${subfolder}/${dossierName}`, 'success');
+        const successMsg = this.mergeAutoCompress
+          ? `Merged & compressed into ${subfolder}/${dossierName}`
+          : `Dossier saved directly into ${subfolder}/${dossierName}`;
+        toast.show('Merge Complete!', successMsg, 'success');
 
         // Auto-Open Output Folder in Foreground at 100% Completion (Choice 3-A)
         if (outFolderPath) {
