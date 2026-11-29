@@ -1,14 +1,17 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
-> [!CAUTION]
-> **PERMANENT ARCHITECTURAL LOCK ACTIVE**
-> This folder is strictly **LOCKED** under DocMitra's "One Folder Per Tool" architecture.
-> **DO NOT** edit, refactor, reformat, rename, or delete any file in this directory unless explicit confirmation is provided by the user.
+> [!IMPORTANT]
+> **PRODUCTION SEALED & FROZEN (CP-065 Verified 100%)**  
+> **Status:** `LOCKED`  
+> **Milestone Tag:** `CP-065` (Merge PDF Golden Template Upgrade)  
+> **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
+> **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
+> No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF STUDIO`).
 
 ---
 
 ## 1. Tool Status & Boundary
-- **Status:** **STRICTLY LOCKED & SEALED (CP-058 Complete)**
+- **Status:** **STRICTLY LOCKED & SEALED (CP-065 Complete)**
 - **Boundary:** Self-contained mini-app folder containing all backend operations, markup, styles, and logic for PDF Studio.
 - **Dependencies:** Consumes only common utilities from `shared/` (`toast.js`, `native-bridge.js`).
 - **Style Isolation:** All styles in `pdf_studio.css` are strictly scoped under the `.pdf-studio-scope` CSS namespace to guarantee zero styling leakage into other DocMitra tools.

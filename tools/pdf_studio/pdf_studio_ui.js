@@ -54,6 +54,7 @@ export class PdfStudioUIManager {
     this.draggedIndex = null;
     this.targetSizeMode = 'kb'; // 'kb' | 'mb' (Strict Mutual-Exclusive Lock)
     this.completionSummary = null; // Stored on 100% completion
+    this.mergeOutputFilename = 'Merged_Admission_Dossier.pdf'; // Choice 1-C: Default fixed output filename
 
     // Bento Preview Modal state (Choice 3-B)
     this.modalFileIdx = -1;
@@ -70,6 +71,7 @@ export class PdfStudioUIManager {
     this._bindActions();
     this._bindDropzone();
     this._bindTargetSizeControls();
+    this._bindMergeControls();
     this._bindBentoDropdowns();
     this._bindModalControls();
     this._bindHotkeys();
@@ -118,12 +120,18 @@ export class PdfStudioUIManager {
 
     // Toggle contextual controls visibility
     const compWrapper = document.getElementById('compressTargetControlBar');
+    const mergeWrapper = document.getElementById('mergeControlBar');
     const dpiWrapper = document.getElementById('bentoJpgDpiWrapper');
     const splitWrapper = document.getElementById('splitRangeWrapper');
+    const chipCompress = document.getElementById('chipCompressOutputEstimate');
+    const chipMerge = document.getElementById('chipMergeDossierSummary');
 
     if (compWrapper) compWrapper.classList.toggle('hidden', toolName !== 'compress_pdf');
+    if (mergeWrapper) mergeWrapper.classList.toggle('hidden', toolName !== 'merge_pdf');
     if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
+    if (chipCompress) chipCompress.classList.toggle('hidden', toolName !== 'compress_pdf');
+    if (chipMerge) chipMerge.classList.toggle('hidden', toolName !== 'merge_pdf');
 
     // Update subfolder telemetry text if elements exist
     const subfolderName = getSubfolderName(toolName);
@@ -133,6 +141,8 @@ export class PdfStudioUIManager {
     if (footSub) footSub.textContent = `${subfolderName}/`;
 
     this._updateProcessButtonLabel();
+    this.updateStats();
+    this.renderQueue();
     toast.show('Tool Selected', this._getToolDisplayName(toolName), 'info');
   }
 
@@ -581,6 +591,40 @@ export class PdfStudioUIManager {
     });
   }
 
+  _bindMergeControls() {
+    const inputFilename = document.getElementById('inputMergeOutputFilename');
+    const btnReset = document.getElementById('btnResetMergeFilename');
+
+    if (inputFilename) {
+      inputFilename.addEventListener('input', (e) => {
+        let val = e.target.value;
+        // Block Windows reserved filename characters: \ / : * ? " < > |
+        val = val.replace(/[\\/:*?"<>|]/g, '');
+        e.target.value = val;
+        this.mergeOutputFilename = val.trim() || 'Merged_Admission_Dossier.pdf';
+      });
+
+      inputFilename.addEventListener('blur', (e) => {
+        let val = e.target.value.trim();
+        if (!val) {
+          val = 'Merged_Admission_Dossier.pdf';
+        } else if (!val.toLowerCase().endsWith('.pdf')) {
+          val = `${val}.pdf`;
+        }
+        e.target.value = val;
+        this.mergeOutputFilename = val;
+      });
+    }
+
+    if (btnReset && inputFilename) {
+      btnReset.addEventListener('click', () => {
+        this.mergeOutputFilename = 'Merged_Admission_Dossier.pdf';
+        inputFilename.value = 'Merged_Admission_Dossier.pdf';
+        toast.show('Filename Reset', 'Default output set to Merged_Admission_Dossier.pdf', 'info');
+      });
+    }
+  }
+
   _bindDropzone() {
     const view = document.getElementById('view-pdf-studio');
     if (!view) return;
@@ -921,6 +965,13 @@ export class PdfStudioUIManager {
       }
     }
 
+    // Merge Dossier Stats Chip (Merge PDF mode)
+    const dossierStatsEl = document.getElementById('summaryMergeDossierStats');
+    if (dossierStatsEl) {
+      const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+      dossierStatsEl.textContent = `${totalPages} Pages • ${totalMB} MB`;
+    }
+
     // Queue header readout if present
     const countEl = document.getElementById('pdfQueueCount');
     if (countEl) countEl.textContent = `${totalFiles} Files`;
@@ -951,48 +1002,96 @@ export class PdfStudioUIManager {
           : `${Math.round(s.outTotalBytes / 1024)} KB`;
 
         const summaryCard = document.createElement('div');
-        summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
-        summaryCard.innerHTML = `
-          <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
-            <span class="material-symbols-outlined text-[36px]">task_alt</span>
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 tracking-tight">Batch Compression Complete!</h3>
-          <p class="text-xs text-slate-500 mt-1 mb-6">All documents were optimized and saved directly into the source folder.</p>
-
-          <div class="grid grid-cols-3 gap-3 w-full mb-6">
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
-              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
-              <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${s.totalFiles} Files</div>
-              <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">100% Succeeded</div>
+        if (s.tool === 'merge_pdf') {
+          summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-blue-500/30 shadow-xl p-8 flex flex-col items-center text-center';
+          summaryCard.innerHTML = `
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-4 shadow-xs">
+              <span class="material-symbols-outlined text-[36px]">layers</span>
             </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
-              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Before Size</div>
-              <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${origStr}</div>
-              <div class="text-[10px] text-slate-400 font-medium mt-0.5">Original Total</div>
-            </div>
-            <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
-              <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Output Size</div>
-              <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${outStr}</div>
-              <div class="text-[10px] text-emerald-700 font-bold mt-0.5">-${s.savedPct}% Saved</div>
-            </div>
-          </div>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Documents Merged Successfully!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Combined ${s.totalFiles} documents (${s.totalPages} pages) into a single master admission dossier.</p>
 
-          <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
-            <span class="material-symbols-outlined text-slate-400 text-base flex-shrink-0">folder</span>
-            <span class="text-[11px] font-mono text-slate-600 truncate flex-1" title="${s.outFolderPath}">${s.outFolderPath}</span>
-          </div>
+            <div class="grid grid-cols-3 gap-3 w-full mb-6">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${s.totalFiles} Files</div>
+                <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Sequential Order</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Pages</div>
+                <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${s.totalPages} Pages</div>
+                <div class="text-[10px] text-slate-400 font-medium mt-0.5">Combined</div>
+              </div>
+              <div class="bg-blue-50/60 rounded-xl p-3 border border-blue-200 text-center">
+                <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider font-mono">Dossier Size</div>
+                <div class="text-base font-extrabold text-blue-700 mt-1 font-mono">${outStr}</div>
+                <div class="text-[10px] text-blue-600 font-bold mt-0.5">Optimized PDF</div>
+              </div>
+            </div>
 
-          <div class="grid grid-cols-2 gap-3 w-full">
-            <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-rose-50/50 text-slate-700 hover:text-rose-600 font-bold text-xs border border-slate-200 hover:border-rose-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-              <span class="material-symbols-outlined text-[17px] text-rose-500">delete_sweep</span>
-              <span>Clear Queue</span>
-            </button>
-            <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-              <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
-              <span>Open Output Folder</span>
-            </button>
-          </div>
-        `;
+            <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
+              <span class="material-symbols-outlined text-blue-500 text-base flex-shrink-0">description</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] font-mono font-bold text-slate-800 truncate" title="${s.dossierName}">${s.dossierName}</div>
+                <div class="text-[10px] font-mono text-slate-500 truncate" title="${s.outFolderPath}">${s.outFolderPath}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-500">add_circle</span>
+                <span>Merge Another</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-600">folder_open</span>
+                <span>Open Output Folder</span>
+              </button>
+            </div>
+          `;
+        } else {
+          summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
+          summaryCard.innerHTML = `
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
+              <span class="material-symbols-outlined text-[36px]">task_alt</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Batch Compression Complete!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">All documents were optimized and saved directly into the source folder.</p>
+
+            <div class="grid grid-cols-3 gap-3 w-full mb-6">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${s.totalFiles} Files</div>
+                <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">100% Succeeded</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Before Size</div>
+                <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${origStr}</div>
+                <div class="text-[10px] text-slate-400 font-medium mt-0.5">Original Total</div>
+              </div>
+              <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
+                <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Output Size</div>
+                <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${outStr}</div>
+                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">-${s.savedPct}% Saved</div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
+              <span class="material-symbols-outlined text-slate-400 text-base flex-shrink-0">folder</span>
+              <span class="text-[11px] font-mono text-slate-600 truncate flex-1" title="${s.outFolderPath}">${s.outFolderPath}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-rose-50/50 text-slate-700 hover:text-rose-600 font-bold text-xs border border-slate-200 hover:border-rose-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-rose-500">delete_sweep</span>
+                <span>Clear Queue</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
+                <span>Open Output Folder</span>
+              </button>
+            </div>
+          `;
+        }
 
         grid.appendChild(summaryCard);
 
@@ -1092,23 +1191,39 @@ export class PdfStudioUIManager {
           formatBadge.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase';
           formatBadge.textContent = 'PDF';
         }
-        cardHeader.appendChild(formatBadge);
+
+        const leftHeader = document.createElement('div');
+        leftHeader.className = 'flex items-center gap-1.5 min-w-0';
+
+        // Choice 2-A: Top-Left Vibrant Pill for Merge PDF (#1, #2, #3...)
+        if (this.activeTool === 'merge_pdf') {
+          const seqBadge = document.createElement('span');
+          seqBadge.className = 'badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0';
+          seqBadge.textContent = `#${idx + 1}`;
+          seqBadge.title = `Merge Sequence: Document ${idx + 1} of ${this.files.length}`;
+          leftHeader.appendChild(seqBadge);
+        }
+
+        leftHeader.appendChild(formatBadge);
+        cardHeader.appendChild(leftHeader);
 
         // Right Header Cluster (Reduction Badge + Action Buttons)
         const rightCluster = document.createElement('div');
         rightCluster.className = 'flex items-center gap-1';
 
-        // Reduction Percentage Badge (Stitch Sample 4 Red Badge, hidden when orig <= target per Choice 2-A)
-        const targetBytes = this.targetKb * 1024;
-        const redBadge = document.createElement('span');
-        redBadge.className = 'badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono';
-        if (file.size > targetBytes) {
-          const redPct = Math.min(95, Math.max(1, Math.round(((file.size - targetBytes) / file.size) * 100)));
-          redBadge.textContent = `-${redPct}%`;
-        } else {
-          redBadge.style.display = 'none';
+        // Reduction Percentage Badge (Strictly ONLY for Compress PDF!)
+        if (this.activeTool === 'compress_pdf') {
+          const targetBytes = this.targetKb * 1024;
+          const redBadge = document.createElement('span');
+          redBadge.className = 'badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono';
+          if (file.size > targetBytes) {
+            const redPct = Math.min(95, Math.max(1, Math.round(((file.size - targetBytes) / file.size) * 100)));
+            redBadge.textContent = `-${redPct}%`;
+          } else {
+            redBadge.style.display = 'none';
+          }
+          rightCluster.appendChild(redBadge);
         }
-        rightCluster.appendChild(redBadge);
 
         // Quick Actions (Rotate / Remove)
         const btnRotate = document.createElement('button');
@@ -1150,16 +1265,17 @@ export class PdfStudioUIManager {
         canvas.className = 'max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all';
         thumbBox.appendChild(canvas);
 
-        // Already in Limit Badge (Top Left Corner of Preview)
-        const limitBadge = document.createElement('div');
-        limitBadge.className = 'card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10';
-        limitBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">check_circle</span><span>✓ Already in Limit</span>';
-        thumbBox.appendChild(limitBadge);
+        // Already in Limit Badge & Blur Warning (Strictly ONLY for Compress PDF!)
+        if (this.activeTool === 'compress_pdf') {
+          const limitBadge = document.createElement('div');
+          limitBadge.className = 'card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10';
+          limitBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">check_circle</span><span>✓ Already in Limit</span>';
+          thumbBox.appendChild(limitBadge);
 
-        // Ultra-Compact Live Readability Pill (Bottom Center of Preview)
-        const blurWarning = document.createElement('div');
-        blurWarning.className = 'card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden';
-        thumbBox.appendChild(blurWarning);
+          const blurWarning = document.createElement('div');
+          blurWarning.className = 'card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden';
+          thumbBox.appendChild(blurWarning);
+        }
 
         // Render thumbnail with cache check and buffer cloning (No 1p/2p badges)
         if (file.thumbUrl) {
@@ -1220,30 +1336,46 @@ export class PdfStudioUIManager {
         title.textContent = file.name;
         card.appendChild(title);
 
-        // Bottom Row: Dual Size Badges (Orig Emerald + Comp Rose matching Stitch Sample 4)
+        // Bottom Row: Dual Size/Info Badges
         const footerPills = document.createElement('div');
         footerPills.className = 'flex items-center justify-between gap-1 pt-1 border-t border-slate-100';
 
         const origKb = file.size > 1024 * 1024
           ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
           : `${Math.round(file.size / 1024)} KB`;
-        const compKb = file.size > targetBytes
-          ? (this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB`)
-          : origKb;
 
         const pillOrig = document.createElement('span');
         pillOrig.className = 'badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate';
         pillOrig.textContent = `Orig ${origKb}`;
         footerPills.appendChild(pillOrig);
 
-        const pillComp = document.createElement('span');
-        if (file.size > targetBytes) {
-          pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate';
+        if (this.activeTool === 'compress_pdf') {
+          const targetBytes = this.targetKb * 1024;
+          const compKb = file.size > targetBytes
+            ? (this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB`)
+            : origKb;
+
+          const pillComp = document.createElement('span');
+          if (file.size > targetBytes) {
+            pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate';
+          } else {
+            pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
+          }
+          pillComp.textContent = `Comp ${compKb}`;
+          footerPills.appendChild(pillComp);
+        } else if (this.activeTool === 'merge_pdf') {
+          const pillPages = document.createElement('span');
+          const pCount = file.pageCount || 1;
+          pillPages.className = 'badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate';
+          pillPages.textContent = `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
+          footerPills.appendChild(pillPages);
         } else {
-          pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
+          const pillPages = document.createElement('span');
+          const pCount = file.pageCount || 1;
+          pillPages.className = 'badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
+          pillPages.textContent = `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
+          footerPills.appendChild(pillPages);
         }
-        pillComp.textContent = `Comp ${compKb}`;
-        footerPills.appendChild(pillComp);
 
         card.appendChild(footerPills);
 
@@ -1263,6 +1395,7 @@ export class PdfStudioUIManager {
   }
 
   updateCardsProjectedSize() {
+    if (this.activeTool !== 'compress_pdf') return;
     const cards = document.querySelectorAll('#pdfCardsGrid .docket-card[data-file-id]');
     const targetBytes = this.targetKb * 1024;
     const targetStr = this.targetKb >= 1024
@@ -1782,7 +1915,7 @@ export class PdfStudioUIManager {
       btnStart.disabled = true;
       btnStart.classList.add('opacity-50', 'cursor-not-allowed');
       const labelSpan = btnStart.querySelector('span:last-child');
-      if (labelSpan) labelSpan.textContent = 'Compressing...';
+      if (labelSpan) labelSpan.textContent = opName === 'merge_pdf' ? 'Merging...' : 'Compressing...';
     }
 
     // Lock Screen Scroll to prevent user scrolling during execution (Choice 2-A)
@@ -1854,6 +1987,61 @@ export class PdfStudioUIManager {
       centerBar = document.getElementById('pdfCenterProgressBar');
       centerCount = document.getElementById('pdfCenterProgressCount');
       centerEta = document.getElementById('pdfCenterProgressEta');
+      centerFileName = document.getElementById('pdfCenterProgressFileName');
+      centerPct = document.getElementById('pdfCenterProgressPct');
+    } else if (opName === 'merge_pdf' && grid) {
+      const totalFiles = this.files.length;
+      const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+      const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+      const origStr = origTotalBytes >= 1024 * 1024
+        ? `${(origTotalBytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.round(origTotalBytes / 1024)} KB`;
+      const outDossierName = this.mergeOutputFilename || 'Merged_Admission_Dossier.pdf';
+
+      grid.className = 'flex items-center justify-center min-h-[380px] w-full';
+      grid.innerHTML = `
+        <div id="pdfCenterProgressCard" class="col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-blue-500/30 shadow-xl p-7 flex flex-col items-center text-center">
+          <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-3 shadow-xs">
+            <span class="material-symbols-outlined text-[32px] animate-spin">sync</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 tracking-tight">Merging Documents into Single Dossier</h3>
+          <p id="pdfCenterProgressFileName" class="text-xs text-blue-600 font-mono mt-1 mb-5 truncate max-w-sm">Combining ${totalFiles} PDF files...</p>
+
+          <div class="grid grid-cols-3 gap-3 w-full mb-5 text-center font-mono">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Documents</div>
+              <div id="pdfCenterProgressCount" class="text-sm font-extrabold text-slate-800 mt-0.5">${totalFiles} Files</div>
+              <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Sequential Order</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pages</div>
+              <div class="text-sm font-extrabold text-slate-700 mt-0.5">${totalPages} Pages</div>
+              <div class="text-[10px] text-slate-400 font-medium mt-0.5">Combined</div>
+            </div>
+            <div class="bg-blue-50/60 rounded-xl p-2.5 border border-blue-200">
+              <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">Estimated Size</div>
+              <div class="text-sm font-extrabold text-blue-700 mt-0.5">${origStr}</div>
+              <div class="text-[10px] text-blue-600 font-bold mt-0.5">Native Merge</div>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-200/80 mb-2">
+            <div id="pdfCenterProgressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-300 shadow-xs" style="width: 50%;"></div>
+          </div>
+
+          <div class="w-full flex items-center justify-between text-xs font-mono text-slate-500 px-1 mb-4">
+            <span id="pdfCenterProgressPct" class="font-bold text-slate-800">Merging...</span>
+            <span class="text-slate-500 font-semibold truncate max-w-[240px]" title="${outDossierName}">Dossier: ${outDossierName}</span>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Zero-Port Native IPC Engine Active</span>
+          </div>
+        </div>
+      `;
+
+      centerBar = document.getElementById('pdfCenterProgressBar');
       centerFileName = document.getElementById('pdfCenterProgressFileName');
       centerPct = document.getElementById('pdfCenterProgressPct');
     }
@@ -1955,16 +2143,57 @@ export class PdfStudioUIManager {
         }
 
       } else if (opName === 'merge_pdf') {
-        // Merge PDFs into single admission dossier
+        const totalFiles = this.files.length;
+        const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+        const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+
+        let dossierName = (this.mergeOutputFilename || 'Merged_Admission_Dossier.pdf').trim();
+        if (!dossierName) dossierName = 'Merged_Admission_Dossier.pdf';
+        if (!dossierName.toLowerCase().endsWith('.pdf')) {
+          dossierName = `${dossierName}.pdf`;
+        }
+
+        if (centerBar) centerBar.style.width = '75%';
+        if (centerFileName) centerFileName.textContent = `Assembling ${dossierName}...`;
+
+        // Merge PDFs in exact visual queue order (#1, #2, #3...)
         const byteList = this.files.map(f => f.bytes).filter(Boolean);
         const mergedBlob = mergePdfDocuments(byteList, 'portrait');
-        const dossierName = this.activeFolderName
-          ? `Merged_Admission_Dossier_${this.activeFolderName}.pdf`
-          : 'Merged_Admission_Dossier.pdf';
+        const outTotalBytes = mergedBlob.size || origTotalBytes;
+
+        if (centerBar) centerBar.style.width = '95%';
+        if (centerPct) centerPct.textContent = 'Writing to disk...';
 
         await this.saveOutputFile(subfolder, dossierName, mergedBlob);
         savedCount = 1;
-        toast.show('Merge Complete!', `Dossier saved to ${subfolder}/${dossierName}`, 'success');
+
+        if (centerBar) centerBar.style.width = '100%';
+        if (centerPct) centerPct.textContent = '100% Completed';
+
+        const outFolderPath = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`);
+
+        this.completionSummary = {
+          tool: 'merge_pdf',
+          dossierName: dossierName,
+          totalFiles: totalFiles,
+          totalPages: totalPages,
+          origTotalBytes: origTotalBytes,
+          outTotalBytes: outTotalBytes,
+          outFolderPath: outFolderPath
+        };
+
+        // Unlock Screen Scroll & seamlessly transform in-place to Batch Complete Bento Card
+        if (gridContainer) gridContainer.style.overflow = '';
+        this.files = [];
+        this.updateStats();
+        this.renderQueue();
+
+        toast.show('Merge Complete!', `Dossier saved directly into ${subfolder}/${dossierName}`, 'success');
+
+        // Auto-Open Output Folder in Foreground at 100% Completion (Choice 3-A)
+        if (outFolderPath) {
+          openFolderInExplorer(outFolderPath);
+        }
 
       } else if (opName === 'split_pdf') {
         // Split with optional selective page range

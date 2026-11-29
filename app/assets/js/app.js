@@ -10988,10 +10988,10 @@ async function Jt(e, t, n, r) {
 // tools/pdf_studio/pdf_studio_ui.js
 var Yt = class {
 	constructor() {
-		this.activeTool = "compress_pdf", this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.targetKb = 300, this.jpgDpi = 150, this.splitPageRange = "", this.isProcessing = !1, this.lastOutputFolder = "", this.sortDesc = !0, this.draggedIndex = null, this.targetSizeMode = "kb", this.completionSummary = null, this.modalFileIdx = -1, this.modalPage = 1, this.modalTotalPages = 1, this.modalZoom = "fit", this.modalRotation = 0, this.modalPdfDoc = null, this.renderTask = null;
+		this.activeTool = "compress_pdf", this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.targetKb = 300, this.jpgDpi = 150, this.splitPageRange = "", this.isProcessing = !1, this.lastOutputFolder = "", this.sortDesc = !0, this.draggedIndex = null, this.targetSizeMode = "kb", this.completionSummary = null, this.mergeOutputFilename = "Merged_Admission_Dossier.pdf", this.modalFileIdx = -1, this.modalPage = 1, this.modalTotalPages = 1, this.modalZoom = "fit", this.modalRotation = 0, this.modalPdfDoc = null, this.renderTask = null;
 	}
 	init() {
-		this._bindRibbonTools(), this._bindActions(), this._bindDropzone(), this._bindTargetSizeControls(), this._bindBentoDropdowns(), this._bindModalControls(), this._bindHotkeys(), this.setTool("compress_pdf"), this.renderQueue(), console.info("[DocMitra PDF Studio] Zero-Port Native UI Manager initialized.");
+		this._bindRibbonTools(), this._bindActions(), this._bindDropzone(), this._bindTargetSizeControls(), this._bindMergeControls(), this._bindBentoDropdowns(), this._bindModalControls(), this._bindHotkeys(), this.setTool("compress_pdf"), this.renderQueue(), console.info("[DocMitra PDF Studio] Zero-Port Native UI Manager initialized.");
 	}
 	_bindRibbonTools() {
 		document.querySelectorAll("#view-pdf-studio .tool-ribbon-btn").forEach((e) => {
@@ -11013,12 +11013,12 @@ var Yt = class {
 			let e = document.createElement("span");
 			e.className = "active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight", e.textContent = "Active", n.appendChild(e);
 		}
-		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("bentoJpgDpiWrapper"), o = document.getElementById("splitRangeWrapper");
-		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "pdf_to_jpg"), o && o.classList.toggle("hidden", e !== "split_pdf");
-		let s = kt(e), c = document.getElementById("sidebarOutputSubfolderText");
-		c && (c.textContent = s);
-		let l = document.getElementById("footerSubfolderOutputText");
-		l && (l.textContent = `${s}/`), this._updateProcessButtonLabel(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
+		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("bentoJpgDpiWrapper"), s = document.getElementById("splitRangeWrapper"), c = document.getElementById("chipCompressOutputEstimate"), l = document.getElementById("chipMergeDossierSummary");
+		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", e !== "pdf_to_jpg"), s && s.classList.toggle("hidden", e !== "split_pdf"), c && c.classList.toggle("hidden", e !== "compress_pdf"), l && l.classList.toggle("hidden", e !== "merge_pdf");
+		let u = kt(e), d = document.getElementById("sidebarOutputSubfolderText");
+		d && (d.textContent = u);
+		let f = document.getElementById("footerSubfolderOutputText");
+		f && (f.textContent = `${u}/`), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
 	}
 	_getToolDisplayName(e) {
 		switch (e) {
@@ -11180,6 +11180,18 @@ var Yt = class {
 			t && !t.classList.contains("hidden") && t.classList.add("hidden");
 		});
 	}
+	_bindMergeControls() {
+		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename");
+		e && (e.addEventListener("input", (e) => {
+			let t = e.target.value;
+			t = t.replace(/[\\/:*?"<>|]/g, ""), e.target.value = t, this.mergeOutputFilename = t.trim() || "Merged_Admission_Dossier.pdf";
+		}), e.addEventListener("blur", (e) => {
+			let t = e.target.value.trim();
+			t ? t.toLowerCase().endsWith(".pdf") || (t = `${t}.pdf`) : t = "Merged_Admission_Dossier.pdf", e.target.value = t, this.mergeOutputFilename = t;
+		})), t && e && t.addEventListener("click", () => {
+			this.mergeOutputFilename = "Merged_Admission_Dossier.pdf", e.value = "Merged_Admission_Dossier.pdf", r.show("Filename Reset", "Default output set to Merged_Admission_Dossier.pdf", "info");
+		});
+	}
 	_bindDropzone() {
 		let e = document.getElementById("view-pdf-studio");
 		e && (e.addEventListener("dragover", (e) => {
@@ -11330,10 +11342,12 @@ var Yt = class {
 		c && (c.textContent = `~${i} MB`);
 		let l = document.getElementById("summaryPdfReductionBadge");
 		l && (a > 0 ? (l.textContent = `↓ -${a}%`, l.classList.remove("hidden")) : l.classList.add("hidden"));
-		let u = document.getElementById("pdfQueueCount");
-		u && (u.textContent = `${e} Files`);
-		let d = document.getElementById("pdfQueueStats");
-		d && (d.textContent = `Total: ${n} MB → Projected: ~${i} MB`), this._updateProcessButtonLabel();
+		let u = document.getElementById("summaryMergeDossierStats");
+		u && (u.textContent = `${this.files.reduce((e, t) => e + (t.pageCount || 1), 0)} Pages • ${n} MB`);
+		let d = document.getElementById("pdfQueueCount");
+		d && (d.textContent = `${e} Files`);
+		let f = document.getElementById("pdfQueueStats");
+		f && (f.textContent = `Total: ${n} MB → Projected: ~${i} MB`), this._updateProcessButtonLabel();
 	}
 	renderQueue() {
 		let e = document.getElementById("pdfCardsGrid");
@@ -11343,47 +11357,90 @@ var Yt = class {
 				if (this.completionSummary) {
 					e.className = "flex items-center justify-center min-h-[380px] w-full";
 					let t = this.completionSummary, n = t.origTotalBytes >= 1048576 ? `${(t.origTotalBytes / 1048576).toFixed(2)} MB` : `${Math.round(t.origTotalBytes / 1024)} KB`, r = t.outTotalBytes >= 1048576 ? `${(t.outTotalBytes / 1048576).toFixed(2)} MB` : `${Math.round(t.outTotalBytes / 1024)} KB`, i = document.createElement("div");
-					i.className = "col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center", i.innerHTML = `
-          <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
-            <span class="material-symbols-outlined text-[36px]">task_alt</span>
-          </div>
-          <h3 class="text-xl font-bold text-slate-800 tracking-tight">Batch Compression Complete!</h3>
-          <p class="text-xs text-slate-500 mt-1 mb-6">All documents were optimized and saved directly into the source folder.</p>
-
-          <div class="grid grid-cols-3 gap-3 w-full mb-6">
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
-              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
-              <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${t.totalFiles} Files</div>
-              <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">100% Succeeded</div>
+					t.tool === "merge_pdf" ? (i.className = "col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-blue-500/30 shadow-xl p-8 flex flex-col items-center text-center", i.innerHTML = `
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-4 shadow-xs">
+              <span class="material-symbols-outlined text-[36px]">layers</span>
             </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
-              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Before Size</div>
-              <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${n}</div>
-              <div class="text-[10px] text-slate-400 font-medium mt-0.5">Original Total</div>
-            </div>
-            <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
-              <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Output Size</div>
-              <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${r}</div>
-              <div class="text-[10px] text-emerald-700 font-bold mt-0.5">-${t.savedPct}% Saved</div>
-            </div>
-          </div>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Documents Merged Successfully!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Combined ${t.totalFiles} documents (${t.totalPages} pages) into a single master admission dossier.</p>
 
-          <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
-            <span class="material-symbols-outlined text-slate-400 text-base flex-shrink-0">folder</span>
-            <span class="text-[11px] font-mono text-slate-600 truncate flex-1" title="${t.outFolderPath}">${t.outFolderPath}</span>
-          </div>
+            <div class="grid grid-cols-3 gap-3 w-full mb-6">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${t.totalFiles} Files</div>
+                <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Sequential Order</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Pages</div>
+                <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${t.totalPages} Pages</div>
+                <div class="text-[10px] text-slate-400 font-medium mt-0.5">Combined</div>
+              </div>
+              <div class="bg-blue-50/60 rounded-xl p-3 border border-blue-200 text-center">
+                <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider font-mono">Dossier Size</div>
+                <div class="text-base font-extrabold text-blue-700 mt-1 font-mono">${r}</div>
+                <div class="text-[10px] text-blue-600 font-bold mt-0.5">Optimized PDF</div>
+              </div>
+            </div>
 
-          <div class="grid grid-cols-2 gap-3 w-full">
-            <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-rose-50/50 text-slate-700 hover:text-rose-600 font-bold text-xs border border-slate-200 hover:border-rose-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-              <span class="material-symbols-outlined text-[17px] text-rose-500">delete_sweep</span>
-              <span>Clear Queue</span>
-            </button>
-            <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-              <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
-              <span>Open Output Folder</span>
-            </button>
-          </div>
-        `, e.appendChild(i);
+            <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
+              <span class="material-symbols-outlined text-blue-500 text-base flex-shrink-0">description</span>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] font-mono font-bold text-slate-800 truncate" title="${t.dossierName}">${t.dossierName}</div>
+                <div class="text-[10px] font-mono text-slate-500 truncate" title="${t.outFolderPath}">${t.outFolderPath}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-500">add_circle</span>
+                <span>Merge Another</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-600">folder_open</span>
+                <span>Open Output Folder</span>
+              </button>
+            </div>
+          `) : (i.className = "col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center", i.innerHTML = `
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
+              <span class="material-symbols-outlined text-[36px]">task_alt</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Batch Compression Complete!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">All documents were optimized and saved directly into the source folder.</p>
+
+            <div class="grid grid-cols-3 gap-3 w-full mb-6">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${t.totalFiles} Files</div>
+                <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">100% Succeeded</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Before Size</div>
+                <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${n}</div>
+                <div class="text-[10px] text-slate-400 font-medium mt-0.5">Original Total</div>
+              </div>
+              <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
+                <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Output Size</div>
+                <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${r}</div>
+                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">-${t.savedPct}% Saved</div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
+              <span class="material-symbols-outlined text-slate-400 text-base flex-shrink-0">folder</span>
+              <span class="text-[11px] font-mono text-slate-600 truncate flex-1" title="${t.outFolderPath}">${t.outFolderPath}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-rose-50/50 text-slate-700 hover:text-rose-600 font-bold text-xs border border-slate-200 hover:border-rose-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-rose-500">delete_sweep</span>
+                <span>Clear Queue</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
+                <span>Open Output Folder</span>
+              </button>
+            </div>
+          `), e.appendChild(i);
 					let a = i.querySelector("#btnCenterOpenFolder");
 					a && a.addEventListener("click", () => {
 						b(t.outFolderPath);
@@ -11423,34 +11480,43 @@ var Yt = class {
 					let a = document.createElement("div");
 					a.className = "flex items-center justify-between gap-1 mb-1.5";
 					let o = /\.(jpe?g)$/i.test(t.name), s = /\.(png|webp)$/i.test(t.name), c = document.createElement("span");
-					o ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", c.textContent = "JPG") : s ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", c.textContent = "PNG") : (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", c.textContent = "PDF"), a.appendChild(c);
+					o ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", c.textContent = "JPG") : s ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", c.textContent = "PNG") : (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", c.textContent = "PDF");
 					let l = document.createElement("div");
-					l.className = "flex items-center gap-1";
-					let u = this.targetKb * 1024, d = document.createElement("span");
-					d.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > u ? d.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - u) / t.size * 100)))}%` : d.style.display = "none", l.appendChild(d);
-					let f = document.createElement("button");
-					f.type = "button", f.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", f.title = "Rotate 90° Clockwise";
-					let p = document.createElement("span");
-					p.className = "material-symbols-outlined text-[13px]", p.textContent = "rotate_right", f.appendChild(p), f.addEventListener("click", (e) => {
+					if (l.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
+						let e = document.createElement("span");
+						e.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0", e.textContent = `#${n + 1}`, e.title = `Merge Sequence: Document ${n + 1} of ${this.files.length}`, l.appendChild(e);
+					}
+					l.appendChild(c), a.appendChild(l);
+					let u = document.createElement("div");
+					if (u.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
+						let e = this.targetKb * 1024, n = document.createElement("span");
+						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", u.appendChild(n);
+					}
+					let d = document.createElement("button");
+					d.type = "button", d.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", d.title = "Rotate 90° Clockwise";
+					let f = document.createElement("span");
+					f.className = "material-symbols-outlined text-[13px]", f.textContent = "rotate_right", d.appendChild(f), d.addEventListener("click", (e) => {
 						e.stopPropagation(), this.rotateSingleFile(n);
-					}), l.appendChild(f);
-					let m = document.createElement("button");
-					m.type = "button", m.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", m.title = "Remove File";
-					let h = document.createElement("span");
-					h.className = "material-symbols-outlined text-[13px]", h.textContent = "close", m.appendChild(h), m.addEventListener("click", (e) => {
+					}), u.appendChild(d);
+					let p = document.createElement("button");
+					p.type = "button", p.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", p.title = "Remove File";
+					let m = document.createElement("span");
+					m.className = "material-symbols-outlined text-[13px]", m.textContent = "close", p.appendChild(m), p.addEventListener("click", (e) => {
 						e.stopPropagation(), this.removeFile(n);
-					}), l.appendChild(m), a.appendChild(l), i.appendChild(a);
-					let g = document.createElement("div");
-					g.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
-					let _ = document.createElement("canvas");
-					_.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all", g.appendChild(_);
-					let v = document.createElement("div");
-					v.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", v.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", g.appendChild(v);
-					let y = document.createElement("div");
-					if (y.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", g.appendChild(y), t.thumbUrl) {
+					}), u.appendChild(p), a.appendChild(u), i.appendChild(a);
+					let h = document.createElement("div");
+					h.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
+					let g = document.createElement("canvas");
+					if (g.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all", h.appendChild(g), this.activeTool === "compress_pdf") {
+						let e = document.createElement("div");
+						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", h.appendChild(e);
+						let t = document.createElement("div");
+						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", h.appendChild(t);
+					}
+					if (t.thumbUrl) {
 						let e = new Image();
 						e.onload = () => {
-							_.width = e.width, _.height = e.height, _.getContext("2d").drawImage(e, 0, 0);
+							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
 						}, e.src = t.thumbUrl;
 					} else if (t.bytes && window.pdfjsLib && !t.name.match(/\.(jpe?g|png|webp)$/i)) window.pdfjsLib.getDocument({ data: t.bytes.slice() }).promise.then((e) => {
 						t.pageCount = e.numPages, e.getPage(1).then((e) => {
@@ -11458,39 +11524,47 @@ var Yt = class {
 								scale: .5,
 								rotation: t.rotation || 0
 							});
-							_.height = n.height, _.width = n.width, e.render({
-								canvasContext: _.getContext("2d"),
+							g.height = n.height, g.width = n.width, e.render({
+								canvasContext: g.getContext("2d"),
 								viewport: n
 							}).promise.then(() => {
 								try {
-									t.thumbUrl = _.toDataURL("image/jpeg", .85);
+									t.thumbUrl = g.toDataURL("image/jpeg", .85);
 								} catch {}
 							}).catch(() => {});
 						});
 					}).catch((e) => {
-						console.warn("PDF.js thumbnail render error:", e), _.style.display = "none";
+						console.warn("PDF.js thumbnail render error:", e), g.style.display = "none";
 						let t = document.createElement("span");
-						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", g.appendChild(t);
+						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", h.appendChild(t);
 					});
 					else if (t.bytes && t.name.match(/\.(jpe?g|png|webp)$/i)) {
 						let e = new Image(), n = new Blob([t.bytes.slice()], { type: s ? "image/png" : "image/jpeg" });
 						e.src = URL.createObjectURL(n), e.onload = () => {
-							_.width = e.width, _.height = e.height, _.getContext("2d").drawImage(e, 0, 0);
+							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
 							try {
-								t.thumbUrl = _.toDataURL("image/jpeg", .85);
+								t.thumbUrl = g.toDataURL("image/jpeg", .85);
 							} catch {}
 							URL.revokeObjectURL(e.src);
 						};
 					}
-					i.appendChild(g);
-					let b = document.createElement("div");
-					b.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", b.title = t.name, b.textContent = t.name, i.appendChild(b);
-					let x = document.createElement("div");
-					x.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
-					let S = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, C = t.size > u ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : S, w = document.createElement("span");
-					w.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", w.textContent = `Orig ${S}`, x.appendChild(w);
-					let T = document.createElement("span");
-					T.className = t.size > u ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", T.textContent = `Comp ${C}`, x.appendChild(T), i.appendChild(x), i.addEventListener("click", () => {
+					i.appendChild(h);
+					let _ = document.createElement("div");
+					_.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", _.title = t.name, _.textContent = t.name, i.appendChild(_);
+					let v = document.createElement("div");
+					v.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
+					let y = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, b = document.createElement("span");
+					if (b.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", b.textContent = `Orig ${y}`, v.appendChild(b), this.activeTool === "compress_pdf") {
+						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : y, r = document.createElement("span");
+						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, v.appendChild(r);
+					} else if (this.activeTool === "merge_pdf") {
+						let e = document.createElement("span"), n = t.pageCount || 1;
+						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
+					} else {
+						let e = document.createElement("span"), n = t.pageCount || 1;
+						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
+					}
+					i.appendChild(v), i.addEventListener("click", () => {
 						this.openPreviewModal(n);
 					}), e.appendChild(i);
 				} catch (e) {
@@ -11500,6 +11574,7 @@ var Yt = class {
 		}
 	}
 	updateCardsProjectedSize() {
+		if (this.activeTool !== "compress_pdf") return;
 		let e = document.querySelectorAll("#pdfCardsGrid .docket-card[data-file-id]"), t = this.targetKb * 1024, n = this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB`;
 		e.forEach((e) => {
 			let r = e.getAttribute("data-file-id"), i = this.files.find((e) => e.id === r);
@@ -11734,8 +11809,8 @@ var Yt = class {
 		let n = document.getElementById("startCompressBtn"), i = document.getElementById("pdfCardsGridContainer"), a = document.getElementById("pdfCardsGrid");
 		if (n) {
 			n.disabled = !0, n.classList.add("opacity-50", "cursor-not-allowed");
-			let e = n.querySelector("span:last-child");
-			e && (e.textContent = "Compressing...");
+			let t = n.querySelector("span:last-child");
+			t && (t.textContent = e === "merge_pdf" ? "Merging..." : "Compressing...");
 		}
 		i && (i.scrollTop = 0, i.style.overflow = "hidden");
 		let o = null, s = null, c = null, l = null, u = null;
@@ -11782,6 +11857,49 @@ var Yt = class {
           </div>
         </div>
       `, o = document.getElementById("pdfCenterProgressBar"), s = document.getElementById("pdfCenterProgressCount"), c = document.getElementById("pdfCenterProgressEta"), l = document.getElementById("pdfCenterProgressFileName"), u = document.getElementById("pdfCenterProgressPct");
+		} else if (e === "merge_pdf" && a) {
+			let e = this.files.length, t = this.files.reduce((e, t) => e + (t.pageCount || 1), 0), n = this.files.reduce((e, t) => e + (t.size || 0), 0), r = n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.round(n / 1024)} KB`, i = this.mergeOutputFilename || "Merged_Admission_Dossier.pdf";
+			a.className = "flex items-center justify-center min-h-[380px] w-full", a.innerHTML = `
+        <div id="pdfCenterProgressCard" class="col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-blue-500/30 shadow-xl p-7 flex flex-col items-center text-center">
+          <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-3 shadow-xs">
+            <span class="material-symbols-outlined text-[32px] animate-spin">sync</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 tracking-tight">Merging Documents into Single Dossier</h3>
+          <p id="pdfCenterProgressFileName" class="text-xs text-blue-600 font-mono mt-1 mb-5 truncate max-w-sm">Combining ${e} PDF files...</p>
+
+          <div class="grid grid-cols-3 gap-3 w-full mb-5 text-center font-mono">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Documents</div>
+              <div id="pdfCenterProgressCount" class="text-sm font-extrabold text-slate-800 mt-0.5">${e} Files</div>
+              <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Sequential Order</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pages</div>
+              <div class="text-sm font-extrabold text-slate-700 mt-0.5">${t} Pages</div>
+              <div class="text-[10px] text-slate-400 font-medium mt-0.5">Combined</div>
+            </div>
+            <div class="bg-blue-50/60 rounded-xl p-2.5 border border-blue-200">
+              <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">Estimated Size</div>
+              <div class="text-sm font-extrabold text-blue-700 mt-0.5">${r}</div>
+              <div class="text-[10px] text-blue-600 font-bold mt-0.5">Native Merge</div>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-200/80 mb-2">
+            <div id="pdfCenterProgressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-300 shadow-xs" style="width: 50%;"></div>
+          </div>
+
+          <div class="w-full flex items-center justify-between text-xs font-mono text-slate-500 px-1 mb-4">
+            <span id="pdfCenterProgressPct" class="font-bold text-slate-800">Merging...</span>
+            <span class="text-slate-500 font-semibold truncate max-w-[240px]" title="${i}">Dossier: ${i}</span>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Zero-Port Native IPC Engine Active</span>
+          </div>
+        </div>
+      `, o = document.getElementById("pdfCenterProgressBar"), l = document.getElementById("pdfCenterProgressFileName"), u = document.getElementById("pdfCenterProgressPct");
 		}
 		try {
 			let n = 0;
@@ -11817,8 +11935,20 @@ var Yt = class {
 					outFolderPath: h
 				}, i && (i.style.overflow = ""), this.files = [], this.updateStats(), this.renderQueue(), r.show("Compression Complete!", `Saved ${n} files directly into ${t}/`, "success"), h && b(h);
 			} else if (e === "merge_pdf") {
-				let e = Dt(this.files.map((e) => e.bytes).filter(Boolean), "portrait"), i = this.activeFolderName ? `Merged_Admission_Dossier_${this.activeFolderName}.pdf` : "Merged_Admission_Dossier.pdf";
-				await this.saveOutputFile(t, i, e), n = 1, r.show("Merge Complete!", `Dossier saved to ${t}/${i}`, "success");
+				let e = this.files.length, a = this.files.reduce((e, t) => e + (t.pageCount || 1), 0), s = this.files.reduce((e, t) => e + (t.size || 0), 0), c = (this.mergeOutputFilename || "Merged_Admission_Dossier.pdf").trim();
+				c ||= "Merged_Admission_Dossier.pdf", c.toLowerCase().endsWith(".pdf") || (c = `${c}.pdf`), o && (o.style.width = "75%"), l && (l.textContent = `Assembling ${c}...`);
+				let d = Dt(this.files.map((e) => e.bytes).filter(Boolean), "portrait"), f = d.size || s;
+				o && (o.style.width = "95%"), u && (u.textContent = "Writing to disk..."), await this.saveOutputFile(t, c, d), n = 1, o && (o.style.width = "100%"), u && (u.textContent = "100% Completed");
+				let p = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${t}` : `Output/${t}`);
+				this.completionSummary = {
+					tool: "merge_pdf",
+					dossierName: c,
+					totalFiles: e,
+					totalPages: a,
+					origTotalBytes: s,
+					outTotalBytes: f,
+					outFolderPath: p
+				}, i && (i.style.overflow = ""), this.files = [], this.updateStats(), this.renderQueue(), r.show("Merge Complete!", `Dossier saved directly into ${t}/${c}`, "success"), p && b(p);
 			} else if (e === "split_pdf") {
 				for (let e of this.files) {
 					if (!e.bytes) continue;

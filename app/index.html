@@ -1288,12 +1288,19 @@
                 <span id="summaryPdfTotalSize" class="text-xs font-bold text-slate-800 font-mono">0.00 MB</span>
               </div>
 
-              <!-- Metric Chip 3: Output Projected Size & Reduction -->
-              <div class="flex items-center space-x-1.5 px-2.5 py-1 bg-emerald-50/70 border border-emerald-200/70 rounded-lg text-xs">
+              <!-- Metric Chip 3: Output Projected Size & Reduction (Compress PDF) -->
+              <div id="chipCompressOutputEstimate" class="flex items-center space-x-1.5 px-2.5 py-1 bg-emerald-50/70 border border-emerald-200/70 rounded-lg text-xs">
                 <span class="material-symbols-outlined text-[15px] text-emerald-600">compress</span>
                 <span class="text-[10px] font-bold text-emerald-800 uppercase font-mono">Output:</span>
                 <span id="summaryPdfProjected" class="text-xs font-bold text-emerald-700 font-mono">~0.00 MB</span>
                 <span id="summaryPdfReductionBadge" class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1 py-0.5 rounded hidden">↓ -0%</span>
+              </div>
+
+              <!-- Metric Chip 3 (Alternative): Merge Dossier Pages & Total Size (Merge PDF) -->
+              <div id="chipMergeDossierSummary" class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs hidden">
+                <span class="material-symbols-outlined text-[15px] text-blue-600">layers</span>
+                <span class="text-[10px] font-bold text-blue-800 uppercase font-mono">Dossier:</span>
+                <span id="summaryMergeDossierStats" class="text-xs font-bold text-blue-700 font-mono">0 Pages • 0 KB</span>
               </div>
             </div>
 
@@ -1397,6 +1404,45 @@
                     <span class="text-white text-[11px] font-bold font-mono tracking-wide drop-shadow">MB Locked</span>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <!-- Left: Merge PDF Output Filename & Sequence Controls (Merge PDF - Choice 1-C, 2-A) -->
+            <div id="mergeControlBar" class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
+              <div class="flex items-center flex-wrap gap-2.5 flex-1 min-w-0">
+                <!-- Static Clean Label -->
+                <div class="flex items-center gap-1.5 select-none py-0.5 shrink-0">
+                  <span class="material-symbols-outlined text-blue-600 text-[17px]">drive_file_rename_outline</span>
+                  <span class="font-mono text-xs font-black uppercase tracking-wider text-slate-700">
+                    OUTPUT DOSSIER:
+                  </span>
+                </div>
+
+                <!-- Editable Output Filename Input Wrapper (Choice 1-C) -->
+                <div class="flex items-center bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all flex-1 max-w-md shadow-2xs">
+                  <input id="inputMergeOutputFilename" type="text"
+                    value="Merged_Admission_Dossier.pdf"
+                    placeholder="Enter merged filename..."
+                    autocomplete="off" spellcheck="false"
+                    class="font-mono text-xs font-bold text-slate-800 bg-transparent border-none outline-none w-full p-0">
+                  <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-mono text-[10px] font-extrabold ml-1.5 select-none shrink-0">PDF</span>
+                </div>
+
+                <!-- Helper badge explaining drag reordering -->
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50/80 border border-blue-200/70 text-blue-700 text-xs font-medium shrink-0">
+                  <span class="material-symbols-outlined text-[15px] text-blue-600">drag_indicator</span>
+                  <span class="font-mono text-[11px]">Drag cards to set merge sequence (#1, #2, #3...)</span>
+                </div>
+              </div>
+
+              <!-- Right: Quick Reset to Default Name Button -->
+              <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                <button id="btnResetMergeFilename" type="button"
+                  class="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold text-slate-500 hover:text-blue-600 hover:bg-slate-100 border border-slate-200 transition-all flex items-center gap-1 cursor-pointer"
+                  title="Reset to default filename (Merged_Admission_Dossier.pdf)">
+                  <span class="material-symbols-outlined text-[14px]">restart_alt</span>
+                  <span>Reset Name</span>
+                </button>
               </div>
             </div>
 
@@ -4258,7 +4304,7 @@
   <!-- UI Shell Script (Modular UI Scripting) -->
   <script src="assets/js/libs/pdf.min.js"></script>
   <script src="assets/js/libs/pdf-lib.min.js"></script>
-  <script type="module" src="assets/js/app.js?v=20261128_064"></script>
+  <script type="module" src="assets/js/app.js?v=20261129_065"></script>
 </body>
 
 </html>
