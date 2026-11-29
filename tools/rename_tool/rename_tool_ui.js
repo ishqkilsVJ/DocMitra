@@ -182,42 +182,52 @@ export const DEFAULT_SHORTCUTS = DEFAULT_SHORTCUT_DICTIONARY.map(item => ({
   keywords: Array.isArray(item.alternateKeywords) ? [...item.alternateKeywords] : []
 }));
 
-export const MASTER_DOCUMENTS_MAP = new Map(
-  DEFAULT_SHORTCUTS.map(d => [d.code, d])
-);
+export const MASTER_DOCUMENTS_MAP = new Map();
+DEFAULT_SHORTCUTS.forEach(d => {
+  MASTER_DOCUMENTS_MAP.set(d.code, d);
+  if (Array.isArray(d.codes)) {
+    d.codes.forEach(c => {
+      if (!MASTER_DOCUMENTS_MAP.has(c)) MASTER_DOCUMENTS_MAP.set(c, d);
+    });
+  }
+});
 
 export const BUILTIN_PRESETS = {
   "MAHA DBT": [
     "PIC", "SIG", "ADR", "10M", "10P", "12M", "12P", "12LC",
-    "PYM", "CST", "VAL", "NCL", "INC", "DOM", "NAT", "RAT", "BNK", "CAP",
-    "BON", "FEE", "ATT", "HST", "GAP", "SDC", "PDC", "DTH"
+    "CST", "VAL", "NCL", "INC", "DOM", "NAT", "BNK", "CAP",
+    "BON", "FEE", "ATM", "GAP"
   ].map(code => {
     const doc = MASTER_DOCUMENTS_MAP.get(code);
     return { name: doc.canonical, code: doc.code, keywords: [...doc.keywords] };
   }),
   "SWAYAM DEENDAYAL YOJANA": [
-    "PIC", "SIG", "ADR", "10M", "10P", "12M", "12P", "12LC", "PYM", "CST",
-    "VAL", "DOM", "INC", "BNK", "BON", "CAP", "ATT", "HST", "NHC", "SDC",
-    "PDC", "DIS"
+    "PIC", "SIG", "ADR", "10M", "10P", "12M", "12P", "12LC",
+    "CST", "VAL", "DOM", "INC", "BNK", "BON", "CAP", "ATM"
   ].map(code => {
     const doc = MASTER_DOCUMENTS_MAP.get(code);
     return { name: doc.canonical, code: doc.code, keywords: [...doc.keywords] };
   }),
   "CET CELL": [
-    "PIC", "SIG", "ADR", "APR", "CETAF", "CETSC", "CAP", "SRF", "10M", "10P",
+    "PIC", "SIG", "ADR", "APR", "CAP", "10M", "10P",
     "12M", "12P", "12LC", "DOM", "NAT", "CST", "VAL", "NCL",
-    "EWS", "INC", "GAP", "MIG", "MED", "BRT"
+    "INC", "GAP", "MED"
   ].map(code => {
     const doc = MASTER_DOCUMENTS_MAP.get(code);
     return { name: doc.canonical, code: doc.code, keywords: [...doc.keywords] };
   }),
   "EDUCATIONAL DOCUMENTS": [
     "PIC", "SIG", "ADR", "10M", "10P", "12M", "12P", "12LC",
-    "PYM", "CST", "VAL", "NCL", "INC", "DOM", "NAT", "RAT", "BNK", "CAP",
-    "BON", "FEE", "ATT", "HST", "GAP", "SDC", "PDC", "DTH", "NHC", "DIS",
-    "APR", "CETAF", "CETSC", "SRF", "EWS", "MIG", "MED", "BRT", "PAN", "VOT",
-    "DL", "11M", "1YM", "2YM", "3YM", "4YM", "DPC", "DEG", "REG", "INT",
-    "CHR", "GAZ", "MIN"
+    "CST", "VAL", "NCL", "INC", "DOM", "NAT", "BNK", "CAP",
+    "BON", "FEE", "ATM", "GAP", "APR", "MED", "PAN",
+    "11M", "1YM", "2YM", "3YM", "4YM"
+  ].map(code => {
+    const doc = MASTER_DOCUMENTS_MAP.get(code);
+    return { name: doc.canonical, code: doc.code, keywords: [...doc.keywords] };
+  }),
+  "MSBNPE": [
+    "PIC", "10M", "10P", "12M", "12P", "12LC",
+    "DOM", "NAT", "CST", "VAL", "MED"
   ].map(code => {
     const doc = MASTER_DOCUMENTS_MAP.get(code);
     return { name: doc.canonical, code: doc.code, keywords: [...doc.keywords] };
@@ -4111,21 +4121,54 @@ export class RenamerUIManager {
      ========================================================================== */
 
   loadPresetsAndSettings() {
-    // 1. Load active preset
-    const savedActive = localStorage.getItem('docmitra_active_preset');
-    const FACTORY_PRESET_NAMES = ['MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS'];
-    if (savedActive && FACTORY_PRESET_NAMES.includes(savedActive)) {
-      this.state.activePreset = savedActive;
-    } else {
-      this.state.activePreset = 'MAHA DBT';
+    // 1. Load presets from localStorage; fallback to factory baseline BUILTIN_PRESETS
+    let loadedPresets = null;
+    try {
+      const storedPresets = localStorage.getItem('docmitra_rename_presets');
+      if (storedPresets) {
+        const parsed = JSON.parse(storedPresets);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          loadedPresets = parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('[DocMitra Renamer] Failed to parse stored presets:', e);
     }
 
-    // 2. User Choice 3-C: Reset presets strictly to 4 clean factory presets
-    // Eradicate dirty custom presets (MAHA DBT 2, ALL DOCUMENT VIJAY, ANITA DOCUMENT, etc.)
-    this.state.documentPresets = JSON.parse(JSON.stringify(BUILTIN_PRESETS));
-    this.savePresetsAndSettings();
+    if (loadedPresets) {
+      this.state.documentPresets = loadedPresets;
+    } else {
+      this.state.documentPresets = JSON.parse(JSON.stringify(BUILTIN_PRESETS));
+      this.savePresetsAndSettings();
+    }
 
-    // 3. Load custom shortcuts from localStorage
+    // 2. Load active preset (validate against currently available presets including MSBNPE and custom)
+    const savedActive = localStorage.getItem('docmitra_active_preset');
+    const availablePresetNames = Object.keys(this.state.documentPresets || BUILTIN_PRESETS);
+    if (savedActive && availablePresetNames.includes(savedActive)) {
+      this.state.activePreset = savedActive;
+    } else {
+      this.state.activePreset = availablePresetNames[0] || 'MAHA DBT';
+    }
+
+    // 3. Filter out user-deleted shortcuts so removed defaults never resurrect
+    try {
+      const deletedCodes = JSON.parse(localStorage.getItem('docmitra_deleted_shortcuts') || '[]');
+      if (Array.isArray(deletedCodes) && deletedCodes.length > 0) {
+        const deletedSet = new Set(deletedCodes.map(c => String(c).trim().toUpperCase()));
+        this.shortcuts21 = this.shortcuts21.filter(s => {
+          const codeUpper = (s.code || '').toUpperCase();
+          const codesUpper = Array.isArray(s.codes) ? s.codes.map(c => String(c).trim().toUpperCase()) : [];
+          if (deletedSet.has(codeUpper)) return false;
+          if (codesUpper.some(c => deletedSet.has(c))) return false;
+          return true;
+        });
+      }
+    } catch (e) {
+      console.warn('[DocMitra Renamer] Failed to apply deleted shortcuts:', e);
+    }
+
+    // 4. Load custom shortcuts from localStorage
     try {
       const storedShortcuts = localStorage.getItem('docmitra_custom_shortcuts');
       if (storedShortcuts) {
@@ -5580,6 +5623,15 @@ export class RenamerUIManager {
       }
     }
 
+    // 4. Record deleted shortcut code so default shortcuts don't resurrect on restart
+    try {
+      const deletedCodes = JSON.parse(localStorage.getItem('docmitra_deleted_shortcuts') || '[]');
+      if (!deletedCodes.includes(cleanCode)) {
+        deletedCodes.push(cleanCode);
+        localStorage.setItem('docmitra_deleted_shortcuts', JSON.stringify(deletedCodes));
+      }
+    } catch (e) {}
+
     this.savePresetsAndSettings();
     this.renderSettingsModal('shortcuts');
     toast.show('Shortcut Removed', `Removed "${targetCanon}" and unlinked from ${unlinkedPresetCount} preset(s).`, 'info');
@@ -6113,6 +6165,16 @@ export class RenamerUIManager {
         secondaryKeywords: keywords
       });
     });
+
+    // Unmark any of these codes from docmitra_deleted_shortcuts
+    try {
+      let deletedCodes = JSON.parse(localStorage.getItem('docmitra_deleted_shortcuts') || '[]');
+      if (Array.isArray(deletedCodes) && deletedCodes.length > 0) {
+        const upperCodes = new Set(codes.map(c => c.toUpperCase()));
+        deletedCodes = deletedCodes.filter(c => !upperCodes.has(String(c).trim().toUpperCase()));
+        localStorage.setItem('docmitra_deleted_shortcuts', JSON.stringify(deletedCodes));
+      }
+    } catch (e) {}
 
     updateCanonicalName(docName, docName);
     updateDocumentPattern(primaryCode, docName, keywords);

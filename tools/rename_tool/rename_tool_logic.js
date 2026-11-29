@@ -40,13 +40,14 @@ export const CANONICAL_NAMES = {
   "LEAVING CERTIFICATE": "12th LC",
   "PREVIOUS YEAR MARKSHEET": "Previous Year Marksheet",
   "CASTE CERTIFICATE": "Caste Certificate",
-  "CASTE VALIDITY CERTIFICATE": "Caste Validity Certificate",
-  "VALIDITY CERTIFICATE": "Caste Validity Certificate",
+  "CASTE VALIDITY CERTIFICATE": "Validity Certificate",
+  "VALIDITY CERTIFICATE": "Validity Certificate",
   "NON CREAMY LAYER CERTIFICATE": "Non Creamy Layer Certificate",
   "INCOME CERTIFICATE": "Income Certificate",
   "DOMICILE CERTIFICATE": "Domicile Certificate",
   "NATIONALITY CERTIFICATE": "Nationality Certificate",
-  "DOMICILE AND NATIONALITY CERTIFICATE": "Domicile and Nationality Certificate",
+  "DOMICILE AND NATIONALITY CERTIFICATE": "Nationality and Domicile Certificate",
+  "NATIONALITY AND DOMICILE CERTIFICATE": "Nationality and Domicile Certificate",
   "RATION CARD": "Ration Card",
   "BANK PASSBOOK": "Bank Passbook",
   "PASSBOOK BANK": "Bank Passbook",
@@ -97,11 +98,11 @@ export const CANONICAL_NAMES = {
   "12TH PASSING": "12th Passing Certificate",
   "10TH PASSING": "10th Passing Certificate",
   "CET CELL FORM": "CET Application Form",
-  "DOMICILE AND NATIONALITY": "Domicile and Nationality Certificate",
-  "NATIONALITY AND DOMICILE": "Domicile and Nationality Certificate",
-  "NATIONALITY AND DOMOCILE": "Domicile and Nationality Certificate",
-  "NATIONALITY DOMICILE": "Domicile and Nationality Certificate",
-  "DOMICILE NATIONALITY": "Domicile and Nationality Certificate"
+  "DOMICILE AND NATIONALITY": "Nationality and Domicile Certificate",
+  "NATIONALITY AND DOMICILE": "Nationality and Domicile Certificate",
+  "NATIONALITY AND DOMOCILE": "Nationality and Domicile Certificate",
+  "NATIONALITY DOMICILE": "Nationality and Domicile Certificate",
+  "DOMICILE NATIONALITY": "Nationality and Domicile Certificate"
 };
 
 export function getCanonicalDocumentUpper(name) {
@@ -342,6 +343,19 @@ export const DEFAULT_CHECKLISTS_DATA = {
     ["CHARACTER CERTIFICATE", ["character certificate", "conduct certificate"]],
     ["GAZETTE CERTIFICATE", ["gazette certificate", "name change gazette", "marriage certificate"]],
     ["MINORITY CERTIFICATE", ["minority certificate", "minority declaration", "minority proof"]]
+  ],
+  "MSBNPE": [
+    ["PHOTO", ["photo", "pic", "passport photo", "photograph"]],
+    ["10TH MARKSHEET", ["10th marksheet", "ssc marksheet", "10 mark sheet", "10th mark"]],
+    ["10TH PASSING CERTIFICATE", ["10th passing certificate", "ssc passing", "10 passing", "10 pasing"]],
+    ["12TH MARKSHEET", ["12th marksheet", "hsc marksheet", "12 mark sheet"]],
+    ["12TH PASSING CERTIFICATE", ["12th passing certificate", "hsc passing", "12 passing", "12 pasing"]],
+    ["12TH LC", ["12th lc", "12 lc", "12 l", "leaving certificate", "school leaving", "tc", "transfer certificate"]],
+    ["DOMICILE CERTIFICATE", ["domicile certificate", "maharashtra domicile"]],
+    ["NATIONALITY CERTIFICATE", ["nationality certificate", "nationality proof"]],
+    ["CASTE CERTIFICATE", ["caste certificate", "cast"]],
+    ["VALIDITY CERTIFICATE", ["validity certificate", "caste validity certificate", "validity", "cvc", "vld", "tribe validity"]],
+    ["MEDICAL FITNESS CERTIFICATE", ["medical fitness certificate", "fitness certificate", "health certificate"]]
   ]
 };
 // Backward-compatibility aliases
@@ -367,18 +381,18 @@ export const DEFAULT_SHORTCUT_DICTIONARY = [
   { id: "12th-lc", displayName: "12th LC", primaryShortcut: "12LC", alternateKeywords: ["12th lc", "12 lc", "12 l", "leaving certificate", "school leaving", "tc", "transfer certificate"], outputName: "12TH LC" },
   { id: "previous-year-marksheet", displayName: "Previous Year Marksheet", primaryShortcut: "PYM", alternateKeywords: ["previous year marksheet", "last exam marksheet", "prev marksheet"], outputName: "PREVIOUS YEAR MARKSHEET" },
   { id: "caste-certificate", displayName: "Caste Certificate", primaryShortcut: "CST", alternateShortcuts: ["CAST"], alternateKeywords: ["caste certificate", "cast"], outputName: "CASTE CERTIFICATE" },
-  { id: "caste-validity", displayName: "Caste Validity Certificate", primaryShortcut: "VAL", alternateShortcuts: ["VLD", "CVC"], alternateKeywords: ["caste validity certificate", "validity", "cvc", "vld", "tribe validity"], outputName: "CASTE VALIDITY CERTIFICATE" },
+  { id: "caste-validity", displayName: "Validity Certificate", primaryShortcut: "VAL", alternateShortcuts: ["VLD", "CVC"], alternateKeywords: ["validity certificate", "caste validity certificate", "validity", "cvc", "vld", "tribe validity"], outputName: "VALIDITY CERTIFICATE" },
   { id: "non-creamy-layer", displayName: "Non Creamy Layer Certificate", primaryShortcut: "NCL", alternateKeywords: ["non creamy layer", "ncl", "non-creamy"], outputName: "NON CREAMY LAYER CERTIFICATE" },
   { id: "income-certificate", displayName: "Income Certificate", primaryShortcut: "INC", alternateKeywords: ["income certificate", "tahsildar income", "form 16"], outputName: "INCOME CERTIFICATE" },
   { id: "domicile-certificate", displayName: "Domicile Certificate", primaryShortcut: "DOM", alternateKeywords: ["domicile certificate", "maharashtra domicile"], outputName: "DOMICILE CERTIFICATE" },
   { id: "nationality-certificate", displayName: "Nationality Certificate", primaryShortcut: "NAT", alternateKeywords: ["nationality certificate", "nationality proof"], outputName: "NATIONALITY CERTIFICATE" },
-  { id: "domicile-nationality-certificate", displayName: "Domicile & Nationality", primaryShortcut: "DOMNAT", alternateKeywords: ["domicile and nationality certificate", "domicile nationality", "nationality domicile", "domicile and nationality", "dn", "natdom"], outputName: "DOMICILE AND NATIONALITY CERTIFICATE" },
+  { id: "nationality-domicile-certificate", displayName: "Nationality & Domicile", primaryShortcut: "DM", alternateShortcuts: ["DOMNAT", "DN", "NATDOM"], alternateKeywords: ["nationality and domicile certificate", "nationality and domicile", "nationality domicile", "domicile and nationality certificate", "domicile and nationality", "domicile nationality", "dn", "natdom", "dm"], outputName: "NATIONALITY AND DOMICILE CERTIFICATE" },
   { id: "ration-card", displayName: "Ration Card", primaryShortcut: "RAT", alternateKeywords: ["ration card"], outputName: "RATION CARD" },
   { id: "bank-passbook", displayName: "Bank Passbook", primaryShortcut: "BNK", alternateKeywords: ["bank passbook", "passbook", "bank account", "npci seeded"], outputName: "BANK PASSBOOK" },
   { id: "cap-allotment", displayName: "CAP Allotment Letter", primaryShortcut: "CAP", alternateKeywords: ["cap allotment letter", "admission confirmation letter", "allotment"], outputName: "CAP ALLOTMENT LETTER" },
   { id: "bonafide-certificate", displayName: "Bonafide Certificate", primaryShortcut: "BON", alternateKeywords: ["bonafide certificate", "bonafide", "college bonafide"], outputName: "BONAFIDE CERTIFICATE" },
   { id: "fee-receipt", displayName: "Fee Receipt", primaryShortcut: "FEE", alternateKeywords: ["fee receipt", "admission fee receipt", "tuition fee"], outputName: "FEE RECEIPT" },
-  { id: "attendance-certificate", displayName: "Attendance Certificate", primaryShortcut: "ATT", alternateKeywords: ["attendance certificate", "college attendance"], outputName: "ATTENDANCE CERTIFICATE" },
+  { id: "attendance-certificate", displayName: "Attendance Certificate", primaryShortcut: "ATM", alternateShortcuts: ["ATT"], alternateKeywords: ["attendance certificate", "college attendance"], outputName: "ATTENDANCE CERTIFICATE" },
   { id: "hostel-certificate", displayName: "Hostel Certificate", primaryShortcut: "HST", alternateKeywords: ["hostel certificate", "rent agreement", "private hostel proof"], outputName: "HOSTEL CERTIFICATE" },
   { id: "gap-certificate", displayName: "Gap Certificate", primaryShortcut: "GAP", alternateKeywords: ["gap certificate", "educational gap", "gap affidavit"], outputName: "GAP CERTIFICATE" },
   { id: "self-declaration", displayName: "Self Declaration", primaryShortcut: "SDC", alternateKeywords: ["self declaration", "declaration"], outputName: "SELF DECLARATION" },
@@ -872,7 +886,7 @@ export const DOCUMENT_PATTERNS = [
   },
   {
     id: "caste-validity",
-    outputName: "CASTE VALIDITY CERTIFICATE",
+    outputName: "VALIDITY CERTIFICATE",
     shortcut: "VAL",
     patterns: [
       /\bval\b/i,
@@ -923,9 +937,10 @@ export const DOCUMENT_PATTERNS = [
   },
   {
     id: "domicile-nationality-certificate",
-    outputName: "DOMICILE AND NATIONALITY CERTIFICATE",
-    shortcut: "DOMNAT",
+    outputName: "NATIONALITY AND DOMICILE CERTIFICATE",
+    shortcut: "DM",
     patterns: [
+      /\bdm\b/i,
       /\bdomnat\b/i,
       /\bnatdom\b/i,
       /\bdomicile\s*(and|&)\s*nationality\b/i,
@@ -1015,8 +1030,9 @@ export const DOCUMENT_PATTERNS = [
   {
     id: "attendance-certificate",
     outputName: "ATTENDANCE CERTIFICATE",
-    shortcut: "ATT",
+    shortcut: "ATM",
     patterns: [
+      /\batm\b/i,
       /\batt\b/i,
       /\battendance\b/i,
       /\bcollege\s*attendance\b/i
@@ -2256,8 +2272,8 @@ export const SMART_DOC_SIGNATURES = [
     secondaryKeywords: ['ordinance', 'constitution', 'tahasildar', 'deputy collector']
   },
   {
-    canonical: 'CASTE VALIDITY CERTIFICATE',
-    code: 'VLD',
+    canonical: 'VALIDITY CERTIFICATE',
+    code: 'VAL',
     patterns: [
       /\bcaste validity\b/i,
       /\bvalidity certificate\b/i,
@@ -2266,7 +2282,7 @@ export const SMART_DOC_SIGNATURES = [
       /\bvalidity of caste\b/i,
       /\bजात वैधता प्रमाणपत्र\b/i
     ],
-    primaryKeywords: ['caste validity', 'validity certificate', 'scrutiny committee', 'caste certificate scrutiny'],
+    primaryKeywords: ['validity certificate', 'caste validity', 'scrutiny committee', 'caste certificate scrutiny'],
     secondaryKeywords: ['district caste', 'certificate of validity', 'verified']
   },
   {
@@ -2284,15 +2300,15 @@ export const SMART_DOC_SIGNATURES = [
     secondaryKeywords: ['rupees', 'lakhs', 'financial year', 'head of family']
   },
   {
-    canonical: 'DOMICILE AND NATIONALITY CERTIFICATE',
-    code: 'DOMNAT',
+    canonical: 'NATIONALITY AND DOMICILE CERTIFICATE',
+    code: 'DM',
     patterns: [
-      /\bdomicile\s*(and|&)\s*nationality\b/i,
       /\bnationality\s*(and|&)\s*domicile\b/i,
+      /\bdomicile\s*(and|&)\s*nationality\b/i,
       /\bage,?\s*nationality\s*(and|&)\s*domicile\b/i,
       /\bअधिवास\s*(आणि|व)\s*राष्ट्रीयत्व\b/i
     ],
-    primaryKeywords: ['domicile and nationality', 'nationality and domicile', 'age nationality and domicile', 'domnat'],
+    primaryKeywords: ['nationality and domicile', 'domicile and nationality', 'age nationality and domicile', 'dm', 'domnat'],
     secondaryKeywords: ['executive magistrate', 'tahsildar', 'state of maharashtra', 'ordinary resident']
   },
   {
@@ -3178,9 +3194,9 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
     { type: '10TH PASSING CERTIFICATE', code: '10P', tokens: ['10th passing', 'ssc passing', '10p', '10th pass', '10th pasing', 'ssc pasing'], primary: ['passing', 'pasing'], qualifier: ['10', '10th', 'ssc'], standard: '10' },
     { type: '10TH LC', code: '10LC', patterns: [/\b10(th)?\s*(lc|tc|leaving|l)\b/i, /\b10l\b/i], tokens: ['10th lc', '10 lc', '10th tc', '10 tc', '10th leaving', '10 leaving', '10lc', '10l'], primary: ['lc', 'tc', 'leaving', 'transfer', '10l', '10lc'], qualifier: ['10', '10th', 'ssc'], standard: '10' },
     { type: 'AADHAAR CARD', code: 'ADR', tokens: ['aadhaar', 'adhar', 'aadhar', 'adr', 'uid', 'uidai', 'adhaar', 'adhar card', 'aadhar card'], primary: ['aadhaar', 'adhar', 'aadhar', 'adr'] },
-    { type: 'CASTE VALIDITY CERTIFICATE', code: 'VAL', tokens: ['caste validity', 'validity', 'val', 'vld', 'cvc', 'tribe validity', 'cast validity', 'kast validity', 'cast validiti', 'caste validiti', 'validiti'], primary: ['validity', 'validiti', 'val', 'cvc'] },
+    { type: 'VALIDITY CERTIFICATE', code: 'VAL', tokens: ['validity certificate', 'caste validity', 'validity', 'val', 'vld', 'cvc', 'tribe validity', 'cast validity', 'kast validity', 'cast validiti', 'caste validiti', 'validiti'], primary: ['validity', 'validiti', 'val', 'cvc'] },
     { type: 'CASTE CERTIFICATE', code: 'CST', patterns: [/\b(cst|cas|caste|kcast|kast)\b/i], tokens: ['caste certificate', 'caste cert', 'cst', 'cas', 'caste', 'kcast', 'kast', 'sartificat'], primary: ['caste', 'cst', 'cas', 'kcast', 'kast'] },
-    { type: 'DOMICILE AND NATIONALITY CERTIFICATE', code: 'DOMNAT', tokens: ['domicile and nationality', 'domicile nationality', 'nationality domicile', 'domicile and nationality certificate', 'domnat', 'natdom', 'dn'], primary: ['domicile and nationality', 'domnat', 'natdom'], minScore: 90 },
+    { type: 'NATIONALITY AND DOMICILE CERTIFICATE', code: 'DM', tokens: ['nationality and domicile', 'nationality domicile', 'nationality and domicile certificate', 'domicile and nationality', 'domicile nationality', 'domnat', 'natdom', 'dn', 'dm'], primary: ['nationality and domicile', 'domicile and nationality', 'dm', 'domnat', 'natdom'], minScore: 90 },
     { type: 'DOMICILE CERTIFICATE', code: 'DOM', tokens: ['domicile', 'dom', 'residential certificate', 'residence', 'domisail', 'domicil'], primary: ['domicile', 'dom', 'domisail'] },
     { type: 'NATIONALITY CERTIFICATE', code: 'NAT', tokens: ['nationality', 'nat', 'nationality proof'], primary: ['nationality', 'nat'] },
     { type: 'INCOME CERTIFICATE', code: 'INC', patterns: [/\b(income|inc|incom)\b/i, /\bin\s*\(\d+\)/i, /\bin\./i, /\binc\b/i], tokens: ['income certificate', 'income cert', 'inc', 'in', 'tahsildar', 'form 16', 'incom'], primary: ['income', 'inc', 'incom'] },
@@ -3194,11 +3210,11 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
     { type: 'BONAFIDE CERTIFICATE', code: 'BON', tokens: ['bonafide certificate', 'bonafide cert', 'bonfide', 'bnf', 'bonafied', 'bon', 'bonafaid'], primary: ['bonafide', 'bonfide', 'bon', 'bonafaid'] },
     { type: 'SELF DECLARATION', code: 'SDC', patterns: [/\bself\s*declaration\b/i, /\bsdc\b/i, /\bslf\b/i, /\bself\s*declarashan\b/i], tokens: ['self declaration', 'undertaking', 'declaration form', 'sdc', 'self declarashan'], primary: ['declaration', 'undertaking', 'self', 'sdc'] },
     { type: 'PARENT DECLARATION', code: 'PDC', patterns: [/\bparent\s*(declaration|undertaking|form)\b/i, /\bpdc\b/i], tokens: ['parent declaration', 'parent undertaking', 'pdc'], primary: ['parent declaration', 'pdc'] },
-    { type: 'ATTEMPT CERTIFICATE', code: 'ATM', tokens: ['attempt certificate', 'attempt', 'atm', 'atempt sartificat'], primary: ['attempt', 'atm', 'atempt'] },
+    { type: 'ATTEMPT CERTIFICATE', code: 'ATC', tokens: ['attempt certificate', 'attempt', 'atc', 'atempt sartificat'], primary: ['attempt', 'atc', 'atempt'] },
     { type: 'BIRTH CERTIFICATE', code: 'BRT', tokens: ['birth certificate', 'brt', 'birth', 'dob proof'], primary: ['birth', 'brt'] },
     { type: 'CAP ALLOTMENT LETTER', code: 'CAP', tokens: ['allotment letter', 'cap allotment', 'merit list', 'cap letter', 'admission confirmation'], primary: ['allotment', 'cap'] },
     { type: 'FEE RECEIPT', code: 'FEE', patterns: [/\b(fee|fees|tuition)\s*(receipt|reciept|risit|slip|challan|payment)\b/i, /\b(fee|fees)\b/i], tokens: ['fee receipt', 'admission fee receipt', 'tuition fee', 'fee', 'fee risit', 'fees receipt'], primary: ['fee', 'fees'], qualifier: ['receipt', 'reciept', 'risit', 'slip', 'payment'] },
-    { type: 'ATTENDANCE CERTIFICATE', code: 'ATT', tokens: ['attendance certificate', 'college attendance', 'attendance'], primary: ['attendance'] },
+    { type: 'ATTENDANCE CERTIFICATE', code: 'ATM', patterns: [/\b(atm|att|attendance)\b/i], tokens: ['attendance certificate', 'college attendance', 'attendance', 'atm', 'att'], primary: ['attendance', 'atm'] },
     { type: 'HOSTEL CERTIFICATE', code: 'HST', tokens: ['hostel certificate', 'rent agreement', 'private hostel proof', 'hostel'], primary: ['hostel'] },
     { type: 'DEATH CERTIFICATE', code: 'DTH', tokens: ['death certificate', 'father death certificate', 'death'], primary: ['death'] },
     { type: 'NON HOSTEL DECLARATION', code: 'NHC', tokens: ['non hostel declaration', 'government hostel non allotment', 'warden letter', 'nhc'], primary: ['non hostel', 'nhc'] },

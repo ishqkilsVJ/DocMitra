@@ -783,13 +783,14 @@ var w = {
 	"LEAVING CERTIFICATE": "12th LC",
 	"PREVIOUS YEAR MARKSHEET": "Previous Year Marksheet",
 	"CASTE CERTIFICATE": "Caste Certificate",
-	"CASTE VALIDITY CERTIFICATE": "Caste Validity Certificate",
-	"VALIDITY CERTIFICATE": "Caste Validity Certificate",
+	"CASTE VALIDITY CERTIFICATE": "Validity Certificate",
+	"VALIDITY CERTIFICATE": "Validity Certificate",
 	"NON CREAMY LAYER CERTIFICATE": "Non Creamy Layer Certificate",
 	"INCOME CERTIFICATE": "Income Certificate",
 	"DOMICILE CERTIFICATE": "Domicile Certificate",
 	"NATIONALITY CERTIFICATE": "Nationality Certificate",
-	"DOMICILE AND NATIONALITY CERTIFICATE": "Domicile and Nationality Certificate",
+	"DOMICILE AND NATIONALITY CERTIFICATE": "Nationality and Domicile Certificate",
+	"NATIONALITY AND DOMICILE CERTIFICATE": "Nationality and Domicile Certificate",
 	"RATION CARD": "Ration Card",
 	"BANK PASSBOOK": "Bank Passbook",
 	"PASSBOOK BANK": "Bank Passbook",
@@ -840,11 +841,11 @@ var w = {
 	"12TH PASSING": "12th Passing Certificate",
 	"10TH PASSING": "10th Passing Certificate",
 	"CET CELL FORM": "CET Application Form",
-	"DOMICILE AND NATIONALITY": "Domicile and Nationality Certificate",
-	"NATIONALITY AND DOMICILE": "Domicile and Nationality Certificate",
-	"NATIONALITY AND DOMOCILE": "Domicile and Nationality Certificate",
-	"NATIONALITY DOMICILE": "Domicile and Nationality Certificate",
-	"DOMICILE NATIONALITY": "Domicile and Nationality Certificate"
+	"DOMICILE AND NATIONALITY": "Nationality and Domicile Certificate",
+	"NATIONALITY AND DOMICILE": "Nationality and Domicile Certificate",
+	"NATIONALITY AND DOMOCILE": "Nationality and Domicile Certificate",
+	"NATIONALITY DOMICILE": "Nationality and Domicile Certificate",
+	"DOMICILE NATIONALITY": "Nationality and Domicile Certificate"
 };
 function T(e) {
 	if (!e || typeof e != "string") return "";
@@ -1509,6 +1510,62 @@ var ee = {
 			"minority declaration",
 			"minority proof"
 		]]
+	],
+	MSBNPE: [
+		["PHOTO", [
+			"photo",
+			"pic",
+			"passport photo",
+			"photograph"
+		]],
+		["10TH MARKSHEET", [
+			"10th marksheet",
+			"ssc marksheet",
+			"10 mark sheet",
+			"10th mark"
+		]],
+		["10TH PASSING CERTIFICATE", [
+			"10th passing certificate",
+			"ssc passing",
+			"10 passing",
+			"10 pasing"
+		]],
+		["12TH MARKSHEET", [
+			"12th marksheet",
+			"hsc marksheet",
+			"12 mark sheet"
+		]],
+		["12TH PASSING CERTIFICATE", [
+			"12th passing certificate",
+			"hsc passing",
+			"12 passing",
+			"12 pasing"
+		]],
+		["12TH LC", [
+			"12th lc",
+			"12 lc",
+			"12 l",
+			"leaving certificate",
+			"school leaving",
+			"tc",
+			"transfer certificate"
+		]],
+		["DOMICILE CERTIFICATE", ["domicile certificate", "maharashtra domicile"]],
+		["NATIONALITY CERTIFICATE", ["nationality certificate", "nationality proof"]],
+		["CASTE CERTIFICATE", ["caste certificate", "cast"]],
+		["VALIDITY CERTIFICATE", [
+			"validity certificate",
+			"caste validity certificate",
+			"validity",
+			"cvc",
+			"vld",
+			"tribe validity"
+		]],
+		["MEDICAL FITNESS CERTIFICATE", [
+			"medical fitness certificate",
+			"fitness certificate",
+			"health certificate"
+		]]
 	]
 };
 k["MAHA DBT FORM"] = k["MAHA DBT"], k.SWAYAM = k["SWAYAM DEENDAYAL YOJANA"], k["SWAYAM FORM"] = k["SWAYAM DEENDAYAL YOJANA"], k.EDUCATIONAL = k["EDUCATIONAL DOCUMENTS"];
@@ -1656,17 +1713,18 @@ var A = [
 	},
 	{
 		id: "caste-validity",
-		displayName: "Caste Validity Certificate",
+		displayName: "Validity Certificate",
 		primaryShortcut: "VAL",
 		alternateShortcuts: ["VLD", "CVC"],
 		alternateKeywords: [
+			"validity certificate",
 			"caste validity certificate",
 			"validity",
 			"cvc",
 			"vld",
 			"tribe validity"
 		],
-		outputName: "CASTE VALIDITY CERTIFICATE"
+		outputName: "VALIDITY CERTIFICATE"
 	},
 	{
 		id: "non-creamy-layer",
@@ -1705,18 +1763,26 @@ var A = [
 		outputName: "NATIONALITY CERTIFICATE"
 	},
 	{
-		id: "domicile-nationality-certificate",
-		displayName: "Domicile & Nationality",
-		primaryShortcut: "DOMNAT",
-		alternateKeywords: [
-			"domicile and nationality certificate",
-			"domicile nationality",
-			"nationality domicile",
-			"domicile and nationality",
-			"dn",
-			"natdom"
+		id: "nationality-domicile-certificate",
+		displayName: "Nationality & Domicile",
+		primaryShortcut: "DM",
+		alternateShortcuts: [
+			"DOMNAT",
+			"DN",
+			"NATDOM"
 		],
-		outputName: "DOMICILE AND NATIONALITY CERTIFICATE"
+		alternateKeywords: [
+			"nationality and domicile certificate",
+			"nationality and domicile",
+			"nationality domicile",
+			"domicile and nationality certificate",
+			"domicile and nationality",
+			"domicile nationality",
+			"dn",
+			"natdom",
+			"dm"
+		],
+		outputName: "NATIONALITY AND DOMICILE CERTIFICATE"
 	},
 	{
 		id: "ration-card",
@@ -1773,7 +1839,8 @@ var A = [
 	{
 		id: "attendance-certificate",
 		displayName: "Attendance Certificate",
-		primaryShortcut: "ATT",
+		primaryShortcut: "ATM",
+		alternateShortcuts: ["ATT"],
 		alternateKeywords: ["attendance certificate", "college attendance"],
 		outputName: "ATTENDANCE CERTIFICATE"
 	},
@@ -2521,7 +2588,7 @@ var ie = [
 	},
 	{
 		id: "caste-validity",
-		outputName: "CASTE VALIDITY CERTIFICATE",
+		outputName: "VALIDITY CERTIFICATE",
 		shortcut: "VAL",
 		patterns: [
 			/\bval\b/i,
@@ -2572,9 +2639,10 @@ var ie = [
 	},
 	{
 		id: "domicile-nationality-certificate",
-		outputName: "DOMICILE AND NATIONALITY CERTIFICATE",
-		shortcut: "DOMNAT",
+		outputName: "NATIONALITY AND DOMICILE CERTIFICATE",
+		shortcut: "DM",
 		patterns: [
+			/\bdm\b/i,
 			/\bdomnat\b/i,
 			/\bnatdom\b/i,
 			/\bdomicile\s*(and|&)\s*nationality\b/i,
@@ -2664,8 +2732,9 @@ var ie = [
 	{
 		id: "attendance-certificate",
 		outputName: "ATTENDANCE CERTIFICATE",
-		shortcut: "ATT",
+		shortcut: "ATM",
 		patterns: [
+			/\batm\b/i,
 			/\batt\b/i,
 			/\battendance\b/i,
 			/\bcollege\s*attendance\b/i
@@ -3444,8 +3513,8 @@ var fe = [
 		]
 	},
 	{
-		canonical: "CASTE VALIDITY CERTIFICATE",
-		code: "VLD",
+		canonical: "VALIDITY CERTIFICATE",
+		code: "VAL",
 		patterns: [
 			/\bcaste validity\b/i,
 			/\bvalidity certificate\b/i,
@@ -3455,8 +3524,8 @@ var fe = [
 			/\bजात वैधता प्रमाणपत्र\b/i
 		],
 		primaryKeywords: [
-			"caste validity",
 			"validity certificate",
+			"caste validity",
 			"scrutiny committee",
 			"caste certificate scrutiny"
 		],
@@ -3491,18 +3560,19 @@ var fe = [
 		]
 	},
 	{
-		canonical: "DOMICILE AND NATIONALITY CERTIFICATE",
-		code: "DOMNAT",
+		canonical: "NATIONALITY AND DOMICILE CERTIFICATE",
+		code: "DM",
 		patterns: [
-			/\bdomicile\s*(and|&)\s*nationality\b/i,
 			/\bnationality\s*(and|&)\s*domicile\b/i,
+			/\bdomicile\s*(and|&)\s*nationality\b/i,
 			/\bage,?\s*nationality\s*(and|&)\s*domicile\b/i,
 			/\bअधिवास\s*(आणि|व)\s*राष्ट्रीयत्व\b/i
 		],
 		primaryKeywords: [
-			"domicile and nationality",
 			"nationality and domicile",
+			"domicile and nationality",
 			"age nationality and domicile",
+			"dm",
 			"domnat"
 		],
 		secondaryKeywords: [
@@ -4097,9 +4167,10 @@ function xe(e, t = "", n = null, r = null) {
 			]
 		},
 		{
-			type: "CASTE VALIDITY CERTIFICATE",
+			type: "VALIDITY CERTIFICATE",
 			code: "VAL",
 			tokens: [
+				"validity certificate",
 				"caste validity",
 				"validity",
 				"val",
@@ -4142,19 +4213,23 @@ function xe(e, t = "", n = null, r = null) {
 			]
 		},
 		{
-			type: "DOMICILE AND NATIONALITY CERTIFICATE",
-			code: "DOMNAT",
+			type: "NATIONALITY AND DOMICILE CERTIFICATE",
+			code: "DM",
 			tokens: [
+				"nationality and domicile",
+				"nationality domicile",
+				"nationality and domicile certificate",
 				"domicile and nationality",
 				"domicile nationality",
-				"nationality domicile",
-				"domicile and nationality certificate",
 				"domnat",
 				"natdom",
-				"dn"
+				"dn",
+				"dm"
 			],
 			primary: [
+				"nationality and domicile",
 				"domicile and nationality",
+				"dm",
 				"domnat",
 				"natdom"
 			],
@@ -4373,16 +4448,16 @@ function xe(e, t = "", n = null, r = null) {
 		},
 		{
 			type: "ATTEMPT CERTIFICATE",
-			code: "ATM",
+			code: "ATC",
 			tokens: [
 				"attempt certificate",
 				"attempt",
-				"atm",
+				"atc",
 				"atempt sartificat"
 			],
 			primary: [
 				"attempt",
-				"atm",
+				"atc",
 				"atempt"
 			]
 		},
@@ -4432,13 +4507,16 @@ function xe(e, t = "", n = null, r = null) {
 		},
 		{
 			type: "ATTENDANCE CERTIFICATE",
-			code: "ATT",
+			code: "ATM",
+			patterns: [/\b(atm|att|attendance)\b/i],
 			tokens: [
 				"attendance certificate",
 				"college attendance",
-				"attendance"
+				"attendance",
+				"atm",
+				"att"
 			],
-			primary: ["attendance"]
+			primary: ["attendance", "atm"]
 		},
 		{
 			type: "HOSTEL CERTIFICATE",
@@ -5160,7 +5238,7 @@ var Oe = {
 		combined: "12TH LC",
 		type: "alias"
 	}
-], Ae = "2026.11.passing_canonical_v2", G = {
+], Ae = "2026.11.passing_canonical_v2", je = {
 	"MAHA DBT FORM": [
 		["AADHAAR CARD", ["aadhaar card"]],
 		["PHOTO", ["photo"]],
@@ -5204,7 +5282,7 @@ var Oe = {
 		["PASSBOOK BANK", ["passbook bank", "bank passbook"]],
 		["BONAFIDE CERTIFICATE", ["bonafide certificate"]]
 	]
-}, je = {
+}, Me = {
 	"MAHA DBT FORM": [
 		"AADHAAR CARD",
 		"PHOTO",
@@ -5250,12 +5328,12 @@ var Oe = {
 		"PASSBOOK BANK",
 		"BONAFIDE CERTIFICATE"
 	]
-}, K = {
+}, G = {
 	name: "BulkStudentRenamerSettingsDB",
 	version: 1,
 	store: "settings",
 	key: "current"
-}, Me = [
+}, Ne = [
 	{
 		id: "aadhaar-card",
 		displayName: "Aadhaar Card",
@@ -5467,13 +5545,13 @@ var Oe = {
 		outputName: "CAP ALLOTMENT LETTER"
 	}
 ];
-function Ne(e = Me) {
+function Pe(e = Ne) {
 	let t = {};
 	for (let n of e) t[n.outputName] = [n.primaryShortcut.toLowerCase(), ...(n.alternateKeywords || []).map((e) => e.toLowerCase())];
 	return t;
 }
 // src/libraries/checklist-library.js
-function Pe(e) {
+function Fe(e) {
 	return Object.fromEntries(Object.entries(e).map(([e, t]) => [e, t.map((e) => Array.isArray(e) ? {
 		name: e[0],
 		keywords: e[1],
@@ -5481,20 +5559,20 @@ function Pe(e) {
 	} : e)]));
 }
 // src/services/storage-service.js
-var Fe = "v3_exact_single", Ie = Ne(), Le = {}, q = (e, t) => {
+var Ie = "v3_exact_single", Le = Pe(), Re = {}, K = (e, t) => {
 	try {
 		if (typeof localStorage < "u" && localStorage.getItem) {
 			let t = localStorage.getItem(e);
 			if (t) return JSON.parse(t);
 		}
 	} catch {}
-	return Le[e] === void 0 ? t : Le[e];
-}, J = (e, t) => {
+	return Re[e] === void 0 ? t : Re[e];
+}, q = (e, t) => {
 	try {
 		typeof localStorage < "u" && localStorage.setItem && localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
-	Le[e] = t;
-}, Re = (e) => {
+	Re[e] = t;
+}, ze = (e) => {
 	let t = {};
 	Object.entries(e || {}).forEach(([e, n]) => {
 		let r = /^12\s*LC$/i.test(e) || e === "12TH LEAVING CERTIFICATE" ? "12TH LC" : e;
@@ -5504,7 +5582,7 @@ var Fe = "v3_exact_single", Ie = Ne(), Le = {}, q = (e, t) => {
 	return Object.entries(t).forEach(([e, r]) => {
 		e !== "12TH MARKSHEET AND PASSING" && (n[e] = r, e === "12TH PASSING CERTIFICATE" && t["12TH MARKSHEET AND PASSING"] && (n["12TH MARKSHEET AND PASSING"] = t["12TH MARKSHEET AND PASSING"]));
 	}), n;
-}, ze = (e) => {
+}, Be = (e) => {
 	let t = e.name === "12TH LEAVING CERTIFICATE" ? "12TH LC" : e.name;
 	return {
 		...e,
@@ -5512,32 +5590,32 @@ var Fe = "v3_exact_single", Ie = Ne(), Le = {}, q = (e, t) => {
 		keywords: [...new Set(e.keywords || [])],
 		short: e.short || t.slice(0, 18)
 	};
-}, Be = (e) => {
+}, Ve = (e) => {
 	let t = e.filter((e) => e.name === "12TH MARKSHEET AND PASSING");
 	if (!t.length) return e;
 	let n = e.filter((e) => e.name !== "12TH MARKSHEET AND PASSING"), r = n.findIndex((e) => e.name === "12TH PASSING CERTIFICATE");
 	return n.splice(r < 0 ? n.length : r + 1, 0, ...t), n;
-}, Ve = (e) => {
-	let t = Pe(G), n = e || {}, r = {};
+}, He = (e) => {
+	let t = Fe(je), n = e || {}, r = {};
 	return Object.keys(t).forEach((e) => {
-		let i = Array.isArray(n[e]) ? n[e].map(ze) : [], a = new Map(i.map((e) => [e.name.toUpperCase(), e]));
+		let i = Array.isArray(n[e]) ? n[e].map(Be) : [], a = new Map(i.map((e) => [e.name.toUpperCase(), e]));
 		t[e].forEach((e) => {
-			let t = ze(e);
+			let t = Be(e);
 			a.has(t.name.toUpperCase()) || i.push(t);
-		}), r[e] = Be(i);
+		}), r[e] = Ve(i);
 	}), Object.entries(n).forEach(([e, t]) => {
-		r[e] || (r[e] = Be(t.map(ze)));
+		r[e] || (r[e] = Ve(t.map(Be)));
 	}), r;
 };
-function He() {
+function Ue() {
 	let e = localStorage.getItem("dictVersion"), t, n;
-	e === Fe ? (t = Re(q("renameSettings", Ie)), n = q("renameProfiles", { Default: Ie })) : (t = Ie, n = { Default: Ie }, J("renameSettings", t), J("renameProfiles", n), localStorage.setItem("dictVersion", Fe));
+	e === Ie ? (t = ze(K("renameSettings", Le)), n = K("renameProfiles", { Default: Le })) : (t = Le, n = { Default: Le }, q("renameSettings", t), q("renameProfiles", n), localStorage.setItem("dictVersion", Ie));
 	let r = localStorage.getItem("checklistVersion"), i;
-	r === "2026.11.passing_canonical_v2" ? i = Ve(q("checklists", null)) : (i = Pe(G), J("checklists", i), localStorage.setItem("checklistVersion", Ae));
+	r === "2026.11.passing_canonical_v2" ? i = He(K("checklists", null)) : (i = Fe(je), q("checklists", i), localStorage.setItem("checklistVersion", Ae));
 	let a = {
 		...Oe,
-		...q("spellingCorrections", {}) || {}
-	}, o = q("linkedRules", ke);
+		...K("spellingCorrections", {}) || {}
+	}, o = K("linkedRules", ke);
 	return {
 		groups: t,
 		checklists: i,
@@ -5548,22 +5626,22 @@ function He() {
 		active: Object.keys(n)[0] || "Default"
 	};
 }
-function Ue() {
+function We() {
 	return new Promise((e, t) => {
 		if (!("indexedDB" in window)) return t(/* @__PURE__ */ Error("IndexedDB unavailable"));
-		let n = indexedDB.open(K.name, K.version);
+		let n = indexedDB.open(G.name, G.version);
 		n.onupgradeneeded = () => {
-			n.result.objectStoreNames.contains(K.store) || n.result.createObjectStore(K.store);
+			n.result.objectStoreNames.contains(G.store) || n.result.createObjectStore(G.store);
 		}, n.onsuccess = () => e(n.result), n.onerror = () => t(n.error || /* @__PURE__ */ Error("IndexedDB open failed"));
 	});
 }
-function We(e) {
-	return Ue().then((t) => new Promise((n, r) => {
-		let i = t.transaction(K.store, "readwrite");
-		i.objectStore(K.store).put(e, K.key), i.oncomplete = () => n(!0), i.onerror = () => r(i.error);
+function Ge(e) {
+	return We().then((t) => new Promise((n, r) => {
+		let i = t.transaction(G.store, "readwrite");
+		i.objectStore(G.store).put(e, G.key), i.oncomplete = () => n(!0), i.onerror = () => r(i.error);
 	}));
 }
-function Ge(e) {
+function Ke(e) {
 	let t = {
 		groups: e.groups,
 		checklists: e.checklists,
@@ -5573,19 +5651,19 @@ function Ge(e) {
 		style: e.style,
 		savedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
-	J("renameSettings", t.groups), J("checklists", t.checklists), J("spellingCorrections", t.spelling), J("renameProfiles", t.profiles), J("linkedRules", t.linkedRules), localStorage.setItem("nameStyle", t.style), We(t).catch(() => {});
+	q("renameSettings", t.groups), q("checklists", t.checklists), q("spellingCorrections", t.spelling), q("renameProfiles", t.profiles), q("linkedRules", t.linkedRules), localStorage.setItem("nameStyle", t.style), Ge(t).catch(() => {});
 }
-async function Ke() {
+async function qe() {
 	if (typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
 		let e = await (await fetch("http://localhost:3000/api/load-document-presets")).json();
 		if (e && e.success && e.data && e.data.forms) return e.data;
 	} catch (e) {
 		console.warn("[StorageService] Failed to load document presets from backend:", e);
 	}
-	return q("documentPresets", { forms: G });
+	return K("documentPresets", { forms: je });
 }
-async function qe(e) {
-	if (J("documentPresets", e), typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
+async function Je(e) {
+	if (q("documentPresets", e), typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
 		await fetch("http://localhost:3000/api/save-document-presets", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -5596,56 +5674,56 @@ async function qe(e) {
 	}
 }
 // src/services/followup-service.js
-var Je = "studentDocumentFollowUps", Ye = [];
-function Xe() {
+var Ye = "studentDocumentFollowUps", Xe = [];
+function Ze() {
 	try {
 		if (typeof localStorage < "u") {
-			let e = localStorage.getItem(Je);
+			let e = localStorage.getItem(Ye);
 			return e ? JSON.parse(e) : [];
 		}
-		return Ye;
+		return Xe;
 	} catch {
-		return Ye;
+		return Xe;
 	}
 }
-function Ze(e) {
+function Qe(e) {
 	try {
-		Ye = e, typeof localStorage < "u" && localStorage.setItem(Je, JSON.stringify(e));
+		Xe = e, typeof localStorage < "u" && localStorage.setItem(Ye, JSON.stringify(e));
 	} catch (e) {
 		console.error("Failed to save follow-ups:", e);
 	}
 }
-function Qe({ folderName: e, studentName: t, documentName: n, promisedDate: r, note: i = "" }) {
-	let a = Xe(), o = (e || "").trim(), s = (n || "").trim().toUpperCase(), c = (t || e || "").trim(), l = a.findIndex((e) => e.folderName.toLowerCase() === o.toLowerCase() && e.documentName.toUpperCase() === s && e.status === "pending"), u = Date.now();
-	if (l >= 0) return a[l].promisedDate = r, a[l].note = i, a[l].updatedAt = u, Ze(a), a[l];
+function $e({ folderName: e, studentName: t, documentName: n, promisedDate: r, note: i = "" }) {
+	let a = Ze(), o = (e || "").trim(), s = (n || "").trim().toUpperCase(), c = (t || e || "").trim(), l = a.findIndex((e) => e.folderName.toLowerCase() === o.toLowerCase() && e.documentName.toUpperCase() === s && e.status === "pending"), u = Date.now();
+	if (l >= 0) return a[l].promisedDate = r, a[l].note = i, a[l].updatedAt = u, Qe(a), a[l];
 	let d = {
 		id: `fu_${u}_${Math.random().toString(36).slice(2, 7)}`,
 		folderName: o,
 		studentName: c,
 		documentName: s,
-		promisedDate: r || it(),
+		promisedDate: r || at(),
 		note: i || "",
 		status: "pending",
 		createdAt: u,
 		resolvedAt: null
 	};
-	return a.push(d), Ze(a), d;
-}
-function $e(e, t) {
-	let n = Xe(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase(), a = !1;
-	return n.forEach((e) => {
-		e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending" && (e.status = "resolved", e.resolvedAt = Date.now(), a = !0);
-	}), a && Ze(n), a;
+	return a.push(d), Qe(a), d;
 }
 function et(e, t) {
-	let n = Xe(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase();
+	let n = Ze(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase(), a = !1;
+	return n.forEach((e) => {
+		e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending" && (e.status = "resolved", e.resolvedAt = Date.now(), a = !0);
+	}), a && Qe(n), a;
+}
+function tt(e, t) {
+	let n = Ze(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase();
 	return n.find((e) => e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending") || null;
 }
-function tt(e, t = rt()) {
-	let n = at(e, t);
+function nt(e, t = it()) {
+	let n = ot(e, t);
 	return n < 0 ? "overdue" : n === 0 ? "today" : "upcoming";
 }
-function nt(e) {
+function rt(e) {
 	if (!e) return "";
 	let t = e.split("-");
 	return t.length === 3 ? new Date(Number(t[0]), Number(t[1]) - 1, Number(t[2])).toLocaleDateString("en-IN", {
@@ -5654,26 +5732,26 @@ function nt(e) {
 		year: "numeric"
 	}) : e;
 }
-function rt() {
+function it() {
 	let e = /* @__PURE__ */ new Date();
 	return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, "0")}-${String(e.getDate()).padStart(2, "0")}`;
 }
-function it(e = 1) {
+function at(e = 1) {
 	let t = /* @__PURE__ */ new Date();
 	return t.setDate(t.getDate() + e), `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
-function at(e, t) {
+function ot(e, t) {
 	return e === t ? 0 : e < t ? -1 : 1;
 }
 // tools/rename_tool/missing_documents_modal.js
-function ot(e, t) {
+function st(e, t) {
 	let n = String(e || "").trim(), r = String(t || "").trim();
 	return n.localeCompare(r, void 0, {
 		numeric: !0,
 		sensitivity: "base"
 	});
 }
-function st({ studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", presentCount: r = 0, totalCount: i = 0, percent: a = 100, missingRules: o = [], presentDocs: s = [], followupMap: c = {} }) {
+function ct({ studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", presentCount: r = 0, totalCount: i = 0, percent: a = 100, missingRules: o = [], presentDocs: s = [], followupMap: c = {} }) {
 	let l = /* @__PURE__ */ new Date(), u = (e) => String(e).padStart(2, "0"), d = `${u(l.getDate())}-${u(l.getMonth() + 1)}-${l.getFullYear()}`, f = l.getHours(), p = f >= 12 ? "PM" : "AM";
 	f = f % 12 || 12;
 	let m = `${u(f)}:${u(l.getMinutes())} ${p}`, h = "=".repeat(76), g = "-".repeat(76), _ = "";
@@ -5681,17 +5759,17 @@ function st({ studentName: e = "Student", folderPath: t = "", activePreset: n = 
 		let n = typeof e == "string" ? e : e.name || "", r = String(t + 1).padStart(2, " "), i = c && c[n] ? ` [Follow-up Promise Date: ${c[n]}]` : "";
 		_ += `  ${r}. ${n}${i}\n`;
 	}), _ += "\n", _ += `${g}\n`, _ += `✅ PRESENT DOCUMENTS IN FOLDER (${s.length} Verified / Ready):\n`, _ += `${g}\n`, s.length === 0 ? _ += "  (No verified documents found in folder yet)\n" : s.forEach((e, t) => {
-		let n = e.docType || e.name || "Document", r = String(t + 1).padStart(2, " "), i = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), a = ct(e.size), o = e.isCombined ? " (via Combined)" : "";
+		let n = e.docType || e.name || "Document", r = String(t + 1).padStart(2, " "), i = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), a = lt(e.size), o = e.isCombined ? " (via Combined)" : "";
 		_ += `  ${r}. ${n} [${i}, ${a}]${o}\n`;
 	}), _ += "\n", _ += `${h}\n`, _ += "Generated by DocMitra Suite — Administrative Bento Workstation\n", _ += `${h}\n`, _;
 }
-function Y(e) {
+function J(e) {
 	return e ? String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;") : "";
 }
-function ct(e) {
+function lt(e) {
 	return !e || e <= 0 ? "0 KB" : `${Math.round(e / 1024)} KB`;
 }
-function lt(e) {
+function ut(e) {
 	if (!e) {
 		let e = /* @__PURE__ */ new Date();
 		return `${String(e.getDate()).padStart(2, "0")}-${String(e.getMonth() + 1).padStart(2, "0")}-${e.getFullYear()}`;
@@ -5699,7 +5777,7 @@ function lt(e) {
 	let t = new Date(e);
 	return isNaN(t.getTime()) ? "25-11-2026" : `${String(t.getDate()).padStart(2, "0")}-${String(t.getMonth() + 1).padStart(2, "0")}-${t.getFullYear()}`;
 }
-var ut = class {
+var dt = class {
 	constructor(e = {}) {
 		this.container = e.container || document.body, this.onImportFile = e.onImportFile || (() => {}), this.onSetFollowup = e.onSetFollowup || (() => {}), this.onPresetChange = e.onPresetChange || (() => {}), this.onRenameFolder = e.onRenameFolder || (() => {}), this.onViewDocument = e.onViewDocument || (() => {}), this.onClose = e.onClose || (() => {}), this.modalEl = null, this.contentEl = null, this.quickPreviewEl = null, this.deskNotepadEl = null, this.isOpen = !1, this.currentProps = null, this._handleKeydown = this._handleKeydown.bind(this);
 	}
@@ -5764,7 +5842,7 @@ var ut = class {
 	}
 	showNotepadReport() {
 		if (!this.deskNotepadEl || !this.currentProps) return;
-		let { studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", missingRules: r = [], presentDocs: i = [], followupMap: a = {}, totalRequiredCount: o = 0 } = this.currentProps, s = i.length, c = r.length, l = o || s + c, u = l > 0 ? Math.round(s / l * 100) : 100, d = st({
+		let { studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", missingRules: r = [], presentDocs: i = [], followupMap: a = {}, totalRequiredCount: o = 0 } = this.currentProps, s = i.length, c = r.length, l = o || s + c, u = l > 0 ? Math.round(s / l * 100) : 100, d = ct({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
@@ -5791,7 +5869,7 @@ var ut = class {
 	async showQuickPreview(e) {
 		if (!this.quickPreviewEl) return;
 		let t = this.quickPreviewEl.querySelector("#quickPreviewTitle"), n = this.quickPreviewEl.querySelector("#quickPreviewBody"), r = e.docType || e.name || "Document";
-		if (t && (t.textContent = `${r} • ${ct(e.size)}`), !n) return;
+		if (t && (t.textContent = `${r} • ${lt(e.size)}`), !n) return;
 		n.innerHTML = "\n      <div class=\"flex flex-col items-center justify-center p-8 gap-2 text-slate-500 text-xs font-mono\">\n        <span class=\"material-symbols-outlined text-[28px] animate-spin text-blue-600\">sync</span>\n        <span>Loading document preview...</span>\n      </div>\n    ", this.quickPreviewEl.classList.remove("hidden");
 		let i = (e.ext || (e.name ? e.name.split(".").pop() : "pdf")).toLowerCase().replace(".", ""), a = [
 			"jpg",
@@ -5819,7 +5897,7 @@ var ut = class {
           <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
             <span class="material-symbols-outlined text-[32px] text-amber-500">picture_as_pdf</span>
             <span class="text-xs font-semibold text-slate-700">Unable to render PDF preview</span>
-            <span class="text-[11px] text-slate-400 font-mono">${Y(e.name || "")}</span>
+            <span class="text-[11px] text-slate-400 font-mono">${J(e.name || "")}</span>
           </div>
         `;
 			}
@@ -5848,7 +5926,7 @@ var ut = class {
               <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
                 <span class="material-symbols-outlined text-[32px] text-amber-500">warning</span>
                 <span class="text-xs font-semibold text-slate-700">Unable to load image preview</span>
-                <span class="text-[11px] text-slate-400 font-mono">${Y(e.name || "")}</span>
+                <span class="text-[11px] text-slate-400 font-mono">${J(e.name || "")}</span>
               </div>
             `;
 				}
@@ -5873,7 +5951,7 @@ var ut = class {
               <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
                 <span class="material-symbols-outlined text-[32px] text-amber-500">picture_as_pdf</span>
                 <span class="text-xs font-semibold text-slate-700">Unable to load PDF preview</span>
-                <span class="text-[11px] text-slate-400 font-mono">${Y(e.name || "")}</span>
+                <span class="text-[11px] text-slate-400 font-mono">${J(e.name || "")}</span>
               </div>
             `;
 				}
@@ -5882,8 +5960,8 @@ var ut = class {
 		} else n.innerHTML = `
         <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
           <span class="material-symbols-outlined text-[32px] text-blue-500">description</span>
-          <span class="text-xs font-semibold text-slate-700">${Y(r)}</span>
-          <span class="text-[11px] text-slate-400 font-mono">${Y(e.ext || "DOCUMENT")} • ${ct(e.size)}</span>
+          <span class="text-xs font-semibold text-slate-700">${J(r)}</span>
+          <span class="text-[11px] text-slate-400 font-mono">${J(e.ext || "DOCUMENT")} • ${lt(e.size)}</span>
         </div>
       `;
 	}
@@ -5902,7 +5980,7 @@ var ut = class {
 			"SWAYAM DEENDAYAL YOJANA",
 			"EDUCATIONAL DOCUMENTS"
 		], missingRules: a = [], presentDocs: o = [], followupMap: s = {}, totalRequiredCount: c = 0 } = this.currentProps;
-		a.sort((e, t) => ot(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), o.sort((e, t) => ot(e.docType || e.name || "", t.docType || t.name || ""));
+		a.sort((e, t) => st(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), o.sort((e, t) => st(e.docType || e.name || "", t.docType || t.name || ""));
 		let l = a.length, u = o.length, d = c || u + l, f = d > 0 ? Math.round(u / d * 100) : 100, p = 163.3, m = p - p * f / 100;
 		this.contentEl.innerHTML = `
       <!-- BEGIN: ModalHeader -->
@@ -5925,7 +6003,7 @@ var ut = class {
         <div class="flex items-center">
           <div id="modalPresetCard" class="relative group flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition shadow-xs cursor-pointer select-none" title="Click to switch active document preset">
             <span class="w-2 h-2 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.4)]"></span>
-            <span>PRESET: <strong id="modalPresetActiveName" class="text-slate-900">${Y(r)}</strong></span>
+            <span>PRESET: <strong id="modalPresetActiveName" class="text-slate-900">${J(r)}</strong></span>
             <svg id="modalPresetChevron" class="w-3.5 h-3.5 text-slate-500 ml-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
@@ -5935,8 +6013,8 @@ var ut = class {
               ${i.map((e) => {
 			let t = e === r;
 			return `
-                  <div class="modal-preset-item flex items-center justify-between px-3.5 py-2 text-[12px] font-mono font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${t ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-blue-600"}" data-preset="${Y(e)}">
-                    <span class="truncate mr-2">${Y(e)}</span>
+                  <div class="modal-preset-item flex items-center justify-between px-3.5 py-2 text-[12px] font-mono font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${t ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-blue-600"}" data-preset="${J(e)}">
+                    <span class="truncate mr-2">${J(e)}</span>
                     ${t ? "<span class=\"material-symbols-outlined text-[16px] text-blue-600 shrink-0\">check</span>" : ""}
                   </div>
                 `;
@@ -5968,7 +6046,7 @@ var ut = class {
                 <span>STUDENT NAME:</span>
                 <div id="missingStudentDisplayWrap" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-50 to-indigo-50/80 text-blue-900 font-extrabold px-3 py-1 rounded-lg border border-blue-300 shadow-xs text-xs sm:text-sm normal-case tracking-wide">
                   <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.6)]"></span>
-                  <span id="missingStudentNameDisplay" class="font-heading font-extrabold text-blue-900">${Y(t)}</span>
+                  <span id="missingStudentNameDisplay" class="font-heading font-extrabold text-blue-900">${J(t)}</span>
                   <button id="btnMissingEditFolder" aria-label="Edit student name" class="text-blue-600 hover:text-blue-800 p-0.5 rounded hover:bg-blue-100 transition cursor-pointer ml-1" type="button" title="Edit Student / Folder Name">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
@@ -5978,7 +6056,7 @@ var ut = class {
 
                 <!-- Inline Edit Form (Hidden by default) -->
                 <div id="missingStudentEditWrap" class="inline-flex items-center space-x-1.5 hidden">
-                  <input id="inputMissingEditStudent" type="text" value="${Y(t)}" class="px-2 py-0.5 rounded border border-blue-500 text-xs font-bold font-heading text-slate-800 focus:outline-none w-48 shadow-2xs">
+                  <input id="inputMissingEditStudent" type="text" value="${J(t)}" class="px-2 py-0.5 rounded border border-blue-500 text-xs font-bold font-heading text-slate-800 focus:outline-none w-48 shadow-2xs">
                   <button id="btnMissingApplyStudent" type="button" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">Apply</button>
                   <button id="btnMissingCancelStudent" type="button" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] cursor-pointer">✕</button>
                 </div>
@@ -6045,7 +6123,7 @@ var ut = class {
 			return `
                   <div class="bg-white border border-slate-200 border-l-[3.5px] border-l-rose-500 rounded-lg p-3 flex items-center justify-between gap-3 shadow-xs hover:border-slate-300 transition">
                     <div class="min-w-0 flex-1 flex items-center space-x-2.5 mr-2">
-                      <span class="text-xs sm:text-sm font-bold text-slate-800 tracking-wide uppercase truncate" title="${Y(t)}">${Y(t)}</span>
+                      <span class="text-xs sm:text-sm font-bold text-slate-800 tracking-wide uppercase truncate" title="${J(t)}">${J(t)}</span>
                       <span class="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-full shrink-0">Missing</span>
                     </div>
 
@@ -6056,12 +6134,12 @@ var ut = class {
                           <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                           </svg>
-                          ${n ? `<span class="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">${Y(n)}</span>` : ""}
+                          ${n ? `<span class="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">${J(n)}</span>` : ""}
                         </button>
-                        <input type="date" value="${Y(n)}" data-doc="${Y(t)}" class="missing-followup-input absolute opacity-0 pointer-events-none w-0 h-0">
+                        <input type="date" value="${J(n)}" data-doc="${J(t)}" class="missing-followup-input absolute opacity-0 pointer-events-none w-0 h-0">
                       </div>
 
-                      <button type="button" data-doc="${Y(t)}" class="btn-missing-import-file bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1 shadow-xs transition cursor-pointer" title="Import external file for ${Y(t)}">
+                      <button type="button" data-doc="${J(t)}" class="btn-missing-import-file bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1 shadow-xs transition cursor-pointer" title="Import external file for ${J(t)}">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         </svg>
@@ -6090,26 +6168,26 @@ var ut = class {
             <!-- Scrollable Present Documents List -->
             <div class="p-3.5 space-y-2.5 overflow-y-auto custom-pan-scroll" style="max-height: 440px;">
               ${o.length === 0 ? "\n                <div class=\"p-6 text-center text-slate-500 bg-white rounded-lg border border-slate-200 font-medium text-xs\">\n                  No verified documents found in this folder yet. Use [Import] on the left to add missing files.\n                </div>\n              " : o.map((e, t) => {
-			let n = e.docType || e.name || "Document", r = ct(e.size), i = e.isCombined || !1, a = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), o = lt(e.dateCreated || e.ctime || e.birthtime || e.dateModified || e.lastModified), s = a === "JPG" || a === "JPEG" || a === "PNG";
+			let n = e.docType || e.name || "Document", r = lt(e.size), i = e.isCombined || !1, a = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), o = ut(e.dateCreated || e.ctime || e.birthtime || e.dateModified || e.lastModified), s = a === "JPG" || a === "JPEG" || a === "PNG";
 			return `
                   <div class="bg-white border border-emerald-200/90 border-l-[3.5px] border-l-emerald-500 rounded-lg p-3 shadow-xs hover:border-emerald-300 transition flex items-center justify-between gap-3">
                     <div class="min-w-0 space-y-1">
                       <div class="flex items-center space-x-2">
                         <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-[10px] font-bold">✓</span>
-                        <h4 class="font-heading font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate" title="${Y(n)}">${Y(n)}</h4>
+                        <h4 class="font-heading font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate" title="${J(n)}">${J(n)}</h4>
                         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full shrink-0">Verified</span>
                       </div>
                       <div class="flex items-center space-x-2 text-[11px] text-slate-500 pl-7">
-                        <span class="${s ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"} font-bold text-[9px] px-1 py-0.2 rounded">${Y(a)}</span>
-                        <span class="font-semibold text-slate-700">${Y(r)}</span>
+                        <span class="${s ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"} font-bold text-[9px] px-1 py-0.2 rounded">${J(a)}</span>
+                        <span class="font-semibold text-slate-700">${J(r)}</span>
                         <span>•</span>
-                        <span>Created: ${Y(o)}</span>
+                        <span>Created: ${J(o)}</span>
                         ${i ? "<span class=\"px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[9px] font-bold\">via Combined</span>" : ""}
                       </div>
                     </div>
 
                     <!-- Eye Icon Quick Inspect Button (Choice 3-C) -->
-                    <button type="button" data-doc-idx="${t}" class="btn-present-view-inspect p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition shrink-0 cursor-pointer active:scale-95" title="View / Inspect Document (${Y(n)})">
+                    <button type="button" data-doc-idx="${t}" class="btn-present-view-inspect p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition shrink-0 cursor-pointer active:scale-95" title="View / Inspect Document (${J(n)})">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
@@ -6210,7 +6288,7 @@ var ut = class {
 	}
 };
 // tools/rename_tool/rename_tool_ui.js
-function dt() {
+function ft() {
 	if (typeof window < "u") {
 		if (window.__TAURI__?.core?.invoke) return window.__TAURI__.core.invoke;
 		if (window.__TAURI_INTERNALS__?.invoke) return window.__TAURI_INTERNALS__.invoke;
@@ -6218,7 +6296,7 @@ function dt() {
 	}
 	return null;
 }
-function X(e) {
+function Y(e) {
 	if (!e) return null;
 	if (e._blobUrl) return e._blobUrl;
 	if (typeof e.url == "string" && (e.url.startsWith("blob:") || e.url.startsWith("data:"))) return e.url;
@@ -6244,12 +6322,12 @@ function X(e) {
 	}
 	return e.url || null;
 }
-function Z(e) {
+function X(e) {
 	if (!e) return !0;
 	let t = e.toLowerCase().trim();
 	return !!(t === "thumbs.db" || t === "ehthumbs.db" || t === "desktop.ini" || t === ".ds_store" || t.startsWith(".") || t.startsWith("~$") || t.endsWith(".tmp") || t.includes(".docmitra_id"));
 }
-function ft(e) {
+function pt(e) {
 	let t = (e || "").toUpperCase().trim();
 	return [
 		"ADR",
@@ -6318,15 +6396,42 @@ function ft(e) {
 		"HST"
 	].includes(t) ? "bg-slate-700 text-white font-extrabold" : "bg-primary text-on-primary font-extrabold";
 }
-var pt = A.map((e) => ({
+var mt = A.map((e) => ({
 	code: e.primaryShortcut,
 	codes: [e.primaryShortcut, ...e.alternateShortcuts || []],
 	label: e.outputName,
 	canonical: e.outputName,
 	keywords: Array.isArray(e.alternateKeywords) ? [...e.alternateKeywords] : []
-})), mt = new Map(pt.map((e) => [e.code, e])), ht = {
-	"MAHA DBT": (/* @__PURE__ */ "PIC.SIG.ADR.10M.10P.12M.12P.12LC.PYM.CST.VAL.NCL.INC.DOM.NAT.RAT.BNK.CAP.BON.FEE.ATT.HST.GAP.SDC.PDC.DTH".split(".")).map((e) => {
-		let t = mt.get(e);
+})), Z = /* @__PURE__ */ new Map();
+mt.forEach((e) => {
+	Z.set(e.code, e), Array.isArray(e.codes) && e.codes.forEach((t) => {
+		Z.has(t) || Z.set(t, e);
+	});
+});
+var ht = {
+	"MAHA DBT": [
+		"PIC",
+		"SIG",
+		"ADR",
+		"10M",
+		"10P",
+		"12M",
+		"12P",
+		"12LC",
+		"CST",
+		"VAL",
+		"NCL",
+		"INC",
+		"DOM",
+		"NAT",
+		"BNK",
+		"CAP",
+		"BON",
+		"FEE",
+		"ATM",
+		"GAP"
+	].map((e) => {
+		let t = Z.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6342,7 +6447,6 @@ var pt = A.map((e) => ({
 		"12M",
 		"12P",
 		"12LC",
-		"PYM",
 		"CST",
 		"VAL",
 		"DOM",
@@ -6350,14 +6454,9 @@ var pt = A.map((e) => ({
 		"BNK",
 		"BON",
 		"CAP",
-		"ATT",
-		"HST",
-		"NHC",
-		"SDC",
-		"PDC",
-		"DIS"
+		"ATM"
 	].map((e) => {
-		let t = mt.get(e);
+		let t = Z.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6369,10 +6468,7 @@ var pt = A.map((e) => ({
 		"SIG",
 		"ADR",
 		"APR",
-		"CETAF",
-		"CETSC",
 		"CAP",
-		"SRF",
 		"10M",
 		"10P",
 		"12M",
@@ -6383,22 +6479,39 @@ var pt = A.map((e) => ({
 		"CST",
 		"VAL",
 		"NCL",
-		"EWS",
 		"INC",
 		"GAP",
-		"MIG",
-		"MED",
-		"BRT"
+		"MED"
 	].map((e) => {
-		let t = mt.get(e);
+		let t = Z.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
 			keywords: [...t.keywords]
 		};
 	}),
-	"EDUCATIONAL DOCUMENTS": (/* @__PURE__ */ "PIC.SIG.ADR.10M.10P.12M.12P.12LC.PYM.CST.VAL.NCL.INC.DOM.NAT.RAT.BNK.CAP.BON.FEE.ATT.HST.GAP.SDC.PDC.DTH.NHC.DIS.APR.CETAF.CETSC.SRF.EWS.MIG.MED.BRT.PAN.VOT.DL.11M.1YM.2YM.3YM.4YM.DPC.DEG.REG.INT.CHR.GAZ.MIN".split(".")).map((e) => {
-		let t = mt.get(e);
+	"EDUCATIONAL DOCUMENTS": (/* @__PURE__ */ "PIC.SIG.ADR.10M.10P.12M.12P.12LC.CST.VAL.NCL.INC.DOM.NAT.BNK.CAP.BON.FEE.ATM.GAP.APR.MED.PAN.11M.1YM.2YM.3YM.4YM".split(".")).map((e) => {
+		let t = Z.get(e);
+		return {
+			name: t.canonical,
+			code: t.code,
+			keywords: [...t.keywords]
+		};
+	}),
+	MSBNPE: [
+		"PIC",
+		"10M",
+		"10P",
+		"12M",
+		"12P",
+		"12LC",
+		"DOM",
+		"NAT",
+		"CST",
+		"VAL",
+		"MED"
+	].map((e) => {
+		let t = Z.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6433,10 +6546,10 @@ var pt = A.map((e) => ({
 			isSmartScanning: !1,
 			isMissingDocsCollapsed: !0,
 			isMissingModalOpen: !1
-		}, this._scanAbortController = null, this.missingModal = null, this.shortcuts21 = JSON.parse(JSON.stringify(pt)), this._presetDocsSearchQuery = "", this._shortcutsSearchQuery = "", this._sortOrder = "asc", this._recentMoves = [];
+		}, this._scanAbortController = null, this.missingModal = null, this.shortcuts21 = JSON.parse(JSON.stringify(mt)), this._presetDocsSearchQuery = "", this._shortcutsSearchQuery = "", this._sortOrder = "asc", this._recentMoves = [];
 	}
 	init() {
-		this.state.settings = He(), this.loadPresetsAndSettings();
+		this.state.settings = Ue(), this.loadPresetsAndSettings();
 		let e = localStorage.getItem("docmitra_casing_style");
 		this.state.style = e && [
 			"upper",
@@ -6444,7 +6557,7 @@ var pt = A.map((e) => ({
 			"lower"
 		].includes(e.toLowerCase()) ? e.toLowerCase() : "upper", this._bindDOM(), this._bindKeyboardShortcuts(), this._startBackgroundWatcher(), window.addEventListener("storage", (e) => {
 			if (e.key === "docmitra_settings" || e.key === "docmitra_casing_style" || e.key === "docmitra_active_preset") {
-				this.state.settings = He();
+				this.state.settings = Ue();
 				let e = localStorage.getItem("docmitra_casing_style");
 				this.state.style = e && [
 					"upper",
@@ -6855,7 +6968,7 @@ var pt = A.map((e) => ({
 			if (this.state.watcherActive && this.state.folder?.path && (typeof window > "u" || window.__TAURI__ || window.__DOCMITRA_HAS_BACKEND__)) try {
 				let e = await p(this.state.folder.path);
 				if (e.success && Array.isArray(e.files)) {
-					let t = e.files.filter((e) => !Z(e.name)), n = new Set(this.state.files.map((e) => e.name)), r = new Set(t.map((e) => e.name)), i = !1;
+					let t = e.files.filter((e) => !X(e.name)), n = new Set(this.state.files.map((e) => e.name)), r = new Set(t.map((e) => e.name)), i = !1;
 					if (n.size !== r.size) i = !0;
 					else for (let e of r) if (!n.has(e)) {
 						i = !0;
@@ -6887,7 +7000,7 @@ var pt = A.map((e) => ({
 		try {
 			let r = await p(e);
 			if (!r || !r.success) return [];
-			let i = (r.files || []).filter((e) => !Z(e.name));
+			let i = (r.files || []).filter((e) => !X(e.name));
 			if (r.subfolders && r.subfolders.length > 0) for (let e of r.subfolders) {
 				let r = typeof e == "string" ? e : e.path || "";
 				if (r) {
@@ -6908,7 +7021,7 @@ var pt = A.map((e) => ({
 				e.cancelled || r.show("Folder Select Error", e.error || "Failed to select folder", "error");
 				return;
 			}
-			let t = (e.files || []).filter((e) => !Z(e.name));
+			let t = (e.files || []).filter((e) => !X(e.name));
 			if (e.subfolders && e.subfolders.length > 1) {
 				this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0), r.show("Batch Folder Loaded", `${e.subfolders.length} student folders detected`, "success");
 				return;
@@ -6939,7 +7052,7 @@ var pt = A.map((e) => ({
 		try {
 			let e = await p(n);
 			if (e.success) {
-				let i = (e.files || []).filter((e) => !Z(e.name));
+				let i = (e.files || []).filter((e) => !X(e.name));
 				i.length === 0 && e.subfolders && e.subfolders.length > 0 && (i = await this.collectFilesRecursively(n)), e.files = i, this.loadFolderData(e), r.show("Student Folder Loaded", e.name || t.name || "Subfolder", "success");
 			}
 		} catch (e) {
@@ -6957,7 +7070,7 @@ var pt = A.map((e) => ({
 		try {
 			let e = await f("All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*", "Select Files to Add");
 			if (!e.success) return;
-			let t = (e.files || []).filter((e) => !Z(e.name));
+			let t = (e.files || []).filter((e) => !X(e.name));
 			if (t.length === 0) {
 				r.show("No Files Selected", "0 valid documents selected.", "info");
 				return;
@@ -6976,7 +7089,7 @@ var pt = A.map((e) => ({
 					size: e.size || 0,
 					ext: r,
 					fileObj: e.fileObj || null,
-					url: X(e),
+					url: Y(e),
 					docType: o,
 					smartDocType: o,
 					smartConfidence: u,
@@ -7028,7 +7141,7 @@ var pt = A.map((e) => ({
 		l && l.classList.toggle("hidden", !s), s && r.show("Batch Name Detected", "Folder contains batch/administrative keywords. Verify student name before renaming.", "warning");
 		let u = document.getElementById("inputEditFolderName");
 		u && (u.value = o || a);
-		let d = (e.files || []).filter((e) => !Z(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
+		let d = (e.files || []).filter((e) => !X(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
 		this.state.files = d.map((e, r) => {
 			let i = e.ext || F(e.name), a = I(e.name), o = t ? t.get(e.name) : null;
 			if (o) return f.add(o.targetName), {
@@ -7040,7 +7153,7 @@ var pt = A.map((e) => ({
 				dateModified: e.lastModified || e.fileObj?.lastModified || e.dateModified || e.modified || Date.now(),
 				ext: i,
 				fileObj: e.fileObj || null,
-				url: X(e),
+				url: Y(e),
 				docType: o.docType,
 				isMatched: o.isMatched,
 				suggestedName: o.targetName,
@@ -7063,7 +7176,7 @@ var pt = A.map((e) => ({
 				dateModified: e.lastModified || e.fileObj?.lastModified || e.dateModified || e.modified || Date.now(),
 				ext: i,
 				fileObj: e.fileObj || null,
-				url: X(e),
+				url: Y(e),
 				docType: c,
 				smartDocType: c,
 				smartConfidence: m,
@@ -7094,7 +7207,7 @@ var pt = A.map((e) => ({
 				e.sha256 || t.push(e);
 			});
 		}), t.length === 0) return;
-		let n = dt(), r = !1;
+		let n = ft(), r = !1;
 		for (let e of t) try {
 			let t = null;
 			if (e.fileObj && typeof e.fileObj.arrayBuffer == "function") t = await e.fileObj.arrayBuffer();
@@ -7650,7 +7763,7 @@ var pt = A.map((e) => ({
 			let r = document.createElement("div");
 			r.className = "flex items-center gap-2 min-w-0 flex-1";
 			let i = this.state.style || "upper", a = i === "lower" ? e.code.toLowerCase() : i === "title" ? e.code.length <= 4 && /\d/.test(e.code) ? e.code.toUpperCase() : L(e.code, "title") : e.code.toUpperCase(), o = L(e.label || e.canonical, i), s = document.createElement("span");
-			s.className = `px-2 py-0.5 rounded font-mono-code font-bold text-[11px] shrink-0 ${ft(e.code)}`, s.textContent = a, r.appendChild(s);
+			s.className = `px-2 py-0.5 rounded font-mono-code font-bold text-[11px] shrink-0 ${pt(e.code)}`, s.textContent = a, r.appendChild(s);
 			let c = document.createElement("span");
 			c.className = "text-[12px] font-semibold text-on-surface truncate flex-1", c.textContent = o, r.appendChild(c), n.appendChild(r);
 			let l = document.createElement("span");
@@ -7705,7 +7818,7 @@ var pt = A.map((e) => ({
 		if (e && u()) try {
 			let t = await p(e);
 			if (t && t.success && Array.isArray(t.files)) {
-				let e = t.files.filter((e) => !Z(e.name) && !e.name.toLowerCase().includes("duplicate files"));
+				let e = t.files.filter((e) => !X(e.name) && !e.name.toLowerCase().includes("duplicate files"));
 				t.files = e, this.loadFolderData(t), this._computeDuplicateHashesAsync(), r.show("Fresh Re-Scan Complete", `Reloaded ${e.length} files from disk. All reset to pending.`, "success");
 				return;
 			}
@@ -8096,7 +8209,7 @@ var pt = A.map((e) => ({
 				if (t) {
 					t.name = e.old, t.targetName = e.old, t.isRenamed = !1, t.status = "pending";
 					let n = e.nativePath || (this.state.folder?.path ? `${this.state.folder.path}/${e.old}` : t.path?.replace(/[^\\\/]+$/, e.old));
-					n && (t.path = n, t.nativePath = n, t.url = X(t));
+					n && (t.path = n, t.nativePath = n, t.url = Y(t));
 				}
 			}), r.show("Undo Successful", `Restored ${e.plan.length} files to original names.`, "success"), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
 		} catch (e) {
@@ -8185,13 +8298,31 @@ var pt = A.map((e) => ({
 		this.openCrossCheckModal();
 	}
 	loadPresetsAndSettings() {
-		let e = localStorage.getItem("docmitra_active_preset");
-		e && [
-			"MAHA DBT",
-			"SWAYAM DEENDAYAL YOJANA",
-			"CET CELL",
-			"EDUCATIONAL DOCUMENTS"
-		].includes(e) ? this.state.activePreset = e : this.state.activePreset = "MAHA DBT", this.state.documentPresets = JSON.parse(JSON.stringify(ht)), this.savePresetsAndSettings();
+		let e = null;
+		try {
+			let t = localStorage.getItem("docmitra_rename_presets");
+			if (t) {
+				let n = JSON.parse(t);
+				n && typeof n == "object" && Object.keys(n).length > 0 && (e = n);
+			}
+		} catch (e) {
+			console.warn("[DocMitra Renamer] Failed to parse stored presets:", e);
+		}
+		e ? this.state.documentPresets = e : (this.state.documentPresets = JSON.parse(JSON.stringify(ht)), this.savePresetsAndSettings());
+		let t = localStorage.getItem("docmitra_active_preset"), n = Object.keys(this.state.documentPresets || ht);
+		t && n.includes(t) ? this.state.activePreset = t : this.state.activePreset = n[0] || "MAHA DBT";
+		try {
+			let e = JSON.parse(localStorage.getItem("docmitra_deleted_shortcuts") || "[]");
+			if (Array.isArray(e) && e.length > 0) {
+				let t = new Set(e.map((e) => String(e).trim().toUpperCase()));
+				this.shortcuts21 = this.shortcuts21.filter((e) => {
+					let n = (e.code || "").toUpperCase(), r = Array.isArray(e.codes) ? e.codes.map((e) => String(e).trim().toUpperCase()) : [];
+					return !(t.has(n) || r.some((e) => t.has(e)));
+				});
+			}
+		} catch (e) {
+			console.warn("[DocMitra Renamer] Failed to apply deleted shortcuts:", e);
+		}
 		try {
 			let e = localStorage.getItem("docmitra_custom_shortcuts");
 			if (e && (this.state.customShortcuts = JSON.parse(e), Array.isArray(this.state.customShortcuts))) for (let e of this.state.customShortcuts) {
@@ -8208,66 +8339,66 @@ var pt = A.map((e) => ({
 		} catch (e) {
 			console.warn("[DocMitra Renamer] Failed to parse custom shortcuts:", e);
 		}
-		let t = !1, n = (e) => {
+		let r = !1, i = (e) => {
 			if (!e || typeof e != "string") return e;
 			let t = e.trim().toUpperCase();
 			return /^[A-Z0-9]+_\d+$/.test(t) ? t.replace(/_(\d+)$/, "$1") : t;
 		};
 		if (this.state.documentPresets && typeof this.state.documentPresets == "object") for (let e of Object.keys(this.state.documentPresets)) {
-			let r = this.state.documentPresets[e];
-			if (Array.isArray(r)) for (let e of r) {
+			let t = this.state.documentPresets[e];
+			if (Array.isArray(t)) for (let e of t) {
 				if (e && e.code) {
-					let r = n(e.code);
-					r !== e.code && (e.code = r, t = !0);
+					let t = i(e.code);
+					t !== e.code && (e.code = t, r = !0);
 				}
 				if (e && Array.isArray(e.codes)) {
-					let r = e.codes.map((e) => n(e));
-					JSON.stringify(r) !== JSON.stringify(e.codes) && (e.codes = r, t = !0);
+					let t = e.codes.map((e) => i(e));
+					JSON.stringify(t) !== JSON.stringify(e.codes) && (e.codes = t, r = !0);
 				}
 				if (e && Array.isArray(e.keywords)) {
-					let n = e.keywords.length;
+					let t = e.keywords.length;
 					e.keywords = e.keywords.filter((e) => {
 						if (!e || typeof e != "string") return !1;
 						let t = e.trim().toLowerCase();
 						return !j.has(t);
-					}), e.keywords.length !== n && (t = !0);
+					}), e.keywords.length !== t && (r = !0);
 				}
 			}
 		}
 		if (Array.isArray(this.state.customShortcuts)) for (let e of this.state.customShortcuts) {
 			if (e && e.code) {
-				let r = n(e.code);
-				r !== e.code && (e.code = r, t = !0);
+				let t = i(e.code);
+				t !== e.code && (e.code = t, r = !0);
 			}
 			if (e && Array.isArray(e.codes)) {
-				let r = e.codes.map((e) => n(e));
-				JSON.stringify(r) !== JSON.stringify(e.codes) && (e.codes = r, t = !0);
+				let t = e.codes.map((e) => i(e));
+				JSON.stringify(t) !== JSON.stringify(e.codes) && (e.codes = t, r = !0);
 			}
 			if (e && Array.isArray(e.keywords)) {
-				let n = e.keywords.length;
+				let t = e.keywords.length;
 				e.keywords = e.keywords.filter((e) => {
 					if (!e || typeof e != "string") return !1;
 					let t = e.trim().toLowerCase();
 					return !j.has(t);
-				}), e.keywords.length !== n && (t = !0);
+				}), e.keywords.length !== t && (r = !0);
 			}
 		}
-		if (Array.isArray(this.shortcuts21)) for (let e of this.shortcuts21) e && e.code && (e.code = n(e.code)), e && Array.isArray(e.codes) && (e.codes = e.codes.map((e) => n(e))), e && Array.isArray(e.keywords) && (e.keywords = e.keywords.filter((e) => {
+		if (Array.isArray(this.shortcuts21)) for (let e of this.shortcuts21) e && e.code && (e.code = i(e.code)), e && Array.isArray(e.codes) && (e.codes = e.codes.map((e) => i(e))), e && Array.isArray(e.keywords) && (e.keywords = e.keywords.filter((e) => {
 			if (!e || typeof e != "string") return !1;
 			let t = e.trim().toLowerCase();
 			return !j.has(t);
 		}));
-		t && this.savePresetsAndSettings(), this.syncPresetsToShortcuts();
-		let r = this.getAllPresetDocuments();
-		O(r);
-		for (let e of r) e && e.code && e.name && (ae(e.code, e.name, e.keywords), E(e.name, e.name));
+		r && this.savePresetsAndSettings(), this.syncPresetsToShortcuts();
+		let a = this.getAllPresetDocuments();
+		O(a);
+		for (let e of a) e && e.code && e.name && (ae(e.code, e.name, e.keywords), E(e.name, e.name));
 		try {
 			let e = localStorage.getItem("docmitra_rename_linked_rules");
 			e && (this.state.linkedRules = JSON.parse(e));
 		} catch (e) {
 			console.warn("[DocMitra Renamer] Failed to parse linked rules:", e);
 		}
-		let i = [
+		let o = [
 			{
 				id: "link_10th",
 				combined: "10TH MARKSHEET AND PASSING CERTIFICATE",
@@ -8287,7 +8418,7 @@ var pt = A.map((e) => ({
 				part2: "NATIONALITY CERTIFICATE"
 			}
 		];
-		if (!Array.isArray(this.state.linkedRules) || this.state.linkedRules.length === 0) this.state.linkedRules = JSON.parse(JSON.stringify(i)), this.saveLinkedRules();
+		if (!Array.isArray(this.state.linkedRules) || this.state.linkedRules.length === 0) this.state.linkedRules = JSON.parse(JSON.stringify(o)), this.saveLinkedRules();
 		else {
 			this.state.linkedRules = this.state.linkedRules.map((e) => {
 				let t = T(e.combined), n = T(e.part1), r = T(e.part2);
@@ -8299,13 +8430,13 @@ var pt = A.map((e) => ({
 				};
 			});
 			let e = new Set(this.state.linkedRules.map((e) => e.combined));
-			for (let t of i) e.has(t.combined) || this.state.linkedRules.push(t);
+			for (let t of o) e.has(t.combined) || this.state.linkedRules.push(t);
 			this.saveLinkedRules(), this.updateLinkedRulesCountBadge();
 		}
 	}
 	savePresetsAndSettings() {
 		try {
-			localStorage.setItem("docmitra_rename_presets", JSON.stringify(this.state.documentPresets)), localStorage.setItem("docmitra_active_preset", this.state.activePreset), this.state.linkedRules && localStorage.setItem("docmitra_rename_linked_rules", JSON.stringify(this.state.linkedRules)), this.state.settings && (this.state.settings.activeChecklist = this.state.activePreset, this.state.settings.checklists = this.state.documentPresets, Ge(this.state.settings)), this.state.customShortcuts && localStorage.setItem("docmitra_custom_shortcuts", JSON.stringify(this.state.customShortcuts)), qe({ forms: this.state.documentPresets }).catch(() => {});
+			localStorage.setItem("docmitra_rename_presets", JSON.stringify(this.state.documentPresets)), localStorage.setItem("docmitra_active_preset", this.state.activePreset), this.state.linkedRules && localStorage.setItem("docmitra_rename_linked_rules", JSON.stringify(this.state.linkedRules)), this.state.settings && (this.state.settings.activeChecklist = this.state.activePreset, this.state.settings.checklists = this.state.documentPresets, Ke(this.state.settings)), this.state.customShortcuts && localStorage.setItem("docmitra_custom_shortcuts", JSON.stringify(this.state.customShortcuts)), Je({ forms: this.state.documentPresets }).catch(() => {});
 		} catch (e) {
 			console.warn("[DocMitra Renamer] Failed to persist presets and settings:", e);
 		}
@@ -8542,7 +8673,7 @@ var pt = A.map((e) => ({
 		} else i.forEach((t, n) => {
 			let r = document.createElement("tr");
 			r.className = "row-compact-42 hover:bg-surface-container-low transition-colors group";
-			let i = Array.isArray(t.codes) && t.codes.length > 0 ? t.codes : t.code ? [t.code] : [], a = i.map((e) => `<span class="px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] ${ft(e)}">${e}</span>`).join(" ");
+			let i = Array.isArray(t.codes) && t.codes.length > 0 ? t.codes : t.code ? [t.code] : [], a = i.map((e) => `<span class="px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] ${pt(e)}">${e}</span>`).join(" ");
 			r.innerHTML = `
         <td class="py-1 px-3 text-center text-secondary font-mono-code text-[11px]" style="width: 44px;">${n + 1}</td>
         <td class="py-1 px-3 whitespace-normal" style="width: 15%;"><div class="flex flex-wrap gap-1 max-h-[30px] overflow-hidden">${a}</div></td>
@@ -8885,7 +9016,7 @@ var pt = A.map((e) => ({
 			messageHtml: "Reset document presets to factory defaults? All custom presets will be removed and default 4 presets restored.",
 			confirmText: "Reset Presets",
 			onConfirm: () => {
-				this.state.documentPresets = JSON.parse(JSON.stringify(ht)), this.state.activePreset = "MAHA DBT", this.state.customShortcuts = [], this.shortcuts21 = JSON.parse(JSON.stringify(pt)), this.savePresetsAndSettings(), this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.renderSettingsModal("presets"), r.show("Reset Complete", "Document presets restored to factory defaults.", "success");
+				this.state.documentPresets = JSON.parse(JSON.stringify(ht)), this.state.activePreset = "MAHA DBT", this.state.customShortcuts = [], this.shortcuts21 = JSON.parse(JSON.stringify(mt)), this.savePresetsAndSettings(), this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.renderSettingsModal("presets"), r.show("Reset Complete", "Document presets restored to factory defaults.", "success");
 			}
 		});
 	}
@@ -8915,6 +9046,10 @@ var pt = A.map((e) => ({
 				}), n.length < r && a++;
 			}
 		}
+		try {
+			let e = JSON.parse(localStorage.getItem("docmitra_deleted_shortcuts") || "[]");
+			e.includes(t) || (e.push(t), localStorage.setItem("docmitra_deleted_shortcuts", JSON.stringify(e)));
+		} catch {}
 		this.savePresetsAndSettings(), this.renderSettingsModal("shortcuts"), r.show("Shortcut Removed", `Removed "${i}" and unlinked from ${a} preset(s).`, "info");
 	}
 	openEditDocumentModal(e, t) {
@@ -9141,14 +9276,22 @@ var pt = A.map((e) => ({
 			canonical: a,
 			keywords: c
 		};
-		if (this.shortcuts21.push(m), this.state.customShortcuts || (this.state.customShortcuts = []), this.state.customShortcuts.push(m), u.forEach((e) => {
+		this.shortcuts21.push(m), this.state.customShortcuts || (this.state.customShortcuts = []), this.state.customShortcuts.push(m), u.forEach((e) => {
 			pe({
 				canonical: a,
 				code: e,
 				primaryKeywords: [a.toLowerCase(), e.toLowerCase()],
 				secondaryKeywords: c
 			});
-		}), E(a, a), ae(d, a, c), mt.set(d, {
+		});
+		try {
+			let e = JSON.parse(localStorage.getItem("docmitra_deleted_shortcuts") || "[]");
+			if (Array.isArray(e) && e.length > 0) {
+				let t = new Set(u.map((e) => e.toUpperCase()));
+				e = e.filter((e) => !t.has(String(e).trim().toUpperCase())), localStorage.setItem("docmitra_deleted_shortcuts", JSON.stringify(e));
+			}
+		} catch {}
+		if (E(a, a), ae(d, a, c), Z.set(d, {
 			code: d,
 			canonical: a,
 			label: a,
@@ -9321,7 +9464,7 @@ var pt = A.map((e) => ({
 		});
 	}
 	_getMatchedCrossCheckFiles() {
-		return (this.state.files || []).filter((e) => !Z(e.name));
+		return (this.state.files || []).filter((e) => !X(e.name));
 	}
 	_getCrossCheckTargetBase(e) {
 		if (this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id)) return this._crossCheckState.overrides.get(e.id);
@@ -9644,20 +9787,20 @@ var pt = A.map((e) => ({
 				this._renderDocumentInfoFallback(r(), e);
 			}
 			else {
-				let a = dt();
+				let a = ft();
 				if (e.path && a) n.innerHTML = "<div class=\"flex items-center justify-center w-full h-full text-secondary text-[12px]\"><span class=\"material-symbols-outlined text-[20px] animate-spin text-primary mr-2\">sync</span><span>Loading document preview...</span></div>", a("read_binary_file", { path: e.path }).then((t) => {
 					let n = e.name.toLowerCase().endsWith(".png") ? "image/png" : e.name.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg", r = new Blob([new Uint8Array(t)], { type: n });
 					i(URL.createObjectURL(r));
 				}).catch((n) => {
 					console.warn("Native read_binary_file error, falling back:", n);
-					let i = X(e);
+					let i = Y(e);
 					i ? (t.src = i, t.onload = () => {
 						let e = r();
 						e.innerHTML = "", e.appendChild(t);
 					}, t.onerror = () => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
 				});
 				else {
-					let n = X(e);
+					let n = Y(e);
 					n ? (t.src = n, t.onload = () => {
 						let e = r();
 						e.innerHTML = "", e.appendChild(t);
@@ -9683,18 +9826,18 @@ var pt = A.map((e) => ({
 				e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 			}).catch(() => this._renderDocumentInfoFallback(r(), e));
 			else {
-				let t = dt();
+				let t = ft();
 				if (e.path && t) n.innerHTML = "<div class=\"flex items-center justify-center w-full h-full text-secondary text-[12px]\"><span class=\"material-symbols-outlined text-[20px] animate-spin text-primary mr-2\">sync</span><span>Loading PDF preview...</span></div>", t("read_binary_file", { path: e.path }).then((t) => {
 					e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 				}).catch((t) => {
 					console.warn("Native PDF read error, falling back to fetch:", t);
-					let n = X(e);
+					let n = Y(e);
 					n ? fetch(n).then((e) => e.arrayBuffer()).then((t) => {
 						e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 					}).catch(() => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
 				});
 				else {
-					let t = X(e);
+					let t = Y(e);
 					t ? fetch(t).then((e) => e.arrayBuffer()).then((t) => {
 						e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 					}).catch(() => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
@@ -9847,7 +9990,7 @@ var pt = A.map((e) => ({
 					dateCreated: u && (u.ctime || u.dateCreated) ? u.ctime || u.dateCreated : n.ctime || n.dateCreated || Date.now(),
 					dateModified: Date.now(),
 					lastModified: Date.now(),
-					url: u && u.url ? u.url : n.url || X(n),
+					url: u && u.url ? u.url : n.url || Y(n),
 					docType: e,
 					isMatched: !0,
 					isRenamed: !1,
@@ -9865,7 +10008,7 @@ var pt = A.map((e) => ({
 		}
 	}
 	openMissingDocumentsModal() {
-		this.missingModal ||= new ut({
+		this.missingModal ||= new dt({
 			onImportFile: (e) => this.handleImportMissingDocument(e),
 			onRenameFolder: async (e) => {
 				await this.applyFolderRename(e);
@@ -9876,7 +10019,7 @@ var pt = A.map((e) => ({
 			},
 			onSetFollowup: ({ docName: e, date: t }) => {
 				let n = this.state.studentName || this.state.folder?.name || "Student";
-				Qe({
+				$e({
 					folderName: n,
 					studentName: n,
 					documentName: e,
@@ -9957,9 +10100,9 @@ var pt = A.map((e) => ({
 		}
 		let c = {};
 		o.forEach((t) => {
-			let n = typeof t == "string" ? t : t.name || "", r = et(e, n);
+			let n = typeof t == "string" ? t : t.name || "", r = tt(e, n);
 			r && r.promisedDate && (c[n] = r.promisedDate);
-		}), o.sort((e, t) => ot(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), s.sort((e, t) => ot(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
+		}), o.sort((e, t) => st(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), s.sort((e, t) => st(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
@@ -10020,9 +10163,9 @@ var bt = class {
 		await this.loadState(), this._bindButtons(), this.renderAll(), console.info("[DocMitra Settings] Settings UI manager initialized.");
 	}
 	async loadState() {
-		this.state = He();
+		this.state = Ue();
 		try {
-			let e = await Ke();
+			let e = await qe();
 			e && e.forms && Object.keys(e.forms).length > 0 && (this.state.checklists = e.forms);
 		} catch (e) {
 			console.warn("[SettingsUI] Could not load presets from server:", e);
@@ -10050,7 +10193,7 @@ var bt = class {
 		o && s && (o.addEventListener("click", () => s.click()), s.addEventListener("change", async (e) => {
 			let t = e.target.files?.[0];
 			if (t) try {
-				await yt(t, this.state), Ge(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Import Successful", "System configuration restored and verified.", "success");
+				await yt(t, this.state), Ke(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Import Successful", "System configuration restored and verified.", "success");
 			} catch (e) {
 				r.show("Import Failed", e.message || "Invalid settings JSON format.", "error");
 			} finally {
@@ -10081,7 +10224,7 @@ var bt = class {
 			d.className = "font-mono-code text-[10px] text-on-surface-variant", d.textContent = `TOKEN_${t.replace(/[^A-Z0-9]/gi, "_").toUpperCase()}`, l.appendChild(d), o.appendChild(l);
 			let f = document.createElement("div");
 			f.className = "col-span-2";
-			let p = Me.find((e) => e.outputName.toUpperCase() === t.toUpperCase()), m = p ? p.primaryShortcut : (n[0] || "DOC").toUpperCase().slice(0, 4), h = document.createElement("span");
+			let p = Ne.find((e) => e.outputName.toUpperCase() === t.toUpperCase()), m = p ? p.primaryShortcut : (n[0] || "DOC").toUpperCase().slice(0, 4), h = document.createElement("span");
 			h.className = "px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs", h.textContent = m, f.appendChild(h), o.appendChild(f);
 			let g = document.createElement("div");
 			g.className = "col-span-4 pr-space-sm";
@@ -10275,7 +10418,7 @@ var bt = class {
 		if (!e || !t) return;
 		for (; e.firstChild;) e.removeChild(e.firstChild);
 		for (; t.firstChild;) t.removeChild(t.firstChild);
-		let n = this.state.checklists || G;
+		let n = this.state.checklists || je;
 		Object.keys(n).forEach((t) => {
 			let n = document.createElement("button");
 			n.type = "button", n.className = t === this.activeChecklist ? "px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm font-bold shadow-xs cursor-pointer" : "px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm font-semibold cursor-pointer", n.textContent = t, n.addEventListener("click", () => {
@@ -10342,12 +10485,12 @@ var bt = class {
 		});
 	}
 	async handleSave() {
-		Ge(this.state), await qe({ forms: this.state.checklists }), this.initialState = JSON.parse(JSON.stringify(this.state)), r.show("Settings Saved", "System rules updated and applied to workstation.", "success");
+		Ke(this.state), await Je({ forms: this.state.checklists }), this.initialState = JSON.parse(JSON.stringify(this.state)), r.show("Settings Saved", "System rules updated and applied to workstation.", "success");
 		let e = document.getElementById("settings-modal-overlay");
 		e && e.classList.add("hidden"), document.body.style.overflow = "";
 	}
 	handleReset() {
-		window.confirm("Reset all rules, shortcuts, and checklists to factory defaults?") && (this.state.groups = Ne(), this.state.checklists = JSON.parse(JSON.stringify(G)), Ge(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Factory Defaults Restored", "All default rules loaded.", "info"));
+		window.confirm("Reset all rules, shortcuts, and checklists to factory defaults?") && (this.state.groups = Pe(), this.state.checklists = JSON.parse(JSON.stringify(je)), Ke(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Factory Defaults Restored", "All default rules loaded.", "info"));
 	}
 	handleDiscard() {
 		this.state = JSON.parse(JSON.stringify(this.initialState)), this.renderAll(), r.show("Changes Discarded", "Reverted to previous configuration.", "info");
@@ -12867,7 +13010,7 @@ function an(e, t = null) {
 		status: "none"
 	};
 }
-({ ...je });
+({ ...Me });
 function on(e) {
 	if (!e || typeof e != "string") return "";
 	let t = an(e);
@@ -12904,7 +13047,7 @@ function cn(e, t = []) {
 // src/ui/print-studio-ui.js
 var ln = class {
 	constructor() {
-		this.presets = { ...je }, this.activePresetKey = "MAHA DBT FORM", this.documents = [], this.activeDocIndex = 0, this.zoomLevel = 100;
+		this.presets = { ...Me }, this.activePresetKey = "MAHA DBT FORM", this.documents = [], this.activeDocIndex = 0, this.zoomLevel = 100;
 	}
 	init() {
 		this._seedDemoDocumentsIfEmpty(), this._bindControls(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio UI manager initialized.");
@@ -13166,12 +13309,12 @@ var dn = class {
 		this.items = [], this.searchQuery = "";
 	}
 	init() {
-		this._seedDemoDataIfEmpty(), this.items = Xe(), this._bindControls(), this.renderTable(), console.info("[DocMitra Follow-up Desk] Follow-up UI manager initialized.");
+		this._seedDemoDataIfEmpty(), this.items = Ze(), this._bindControls(), this.renderTable(), console.info("[DocMitra Follow-up Desk] Follow-up UI manager initialized.");
 	}
 	_seedDemoDataIfEmpty() {
-		if (Xe().length === 0) {
-			let e = rt(), t = it(2);
-			Ze([
+		if (Ze().length === 0) {
+			let e = it(), t = at(2);
+			Qe([
 				{
 					id: "fu_demo_1",
 					folderName: "Vijay_Ramesh_Yadav",
@@ -13280,8 +13423,8 @@ var dn = class {
 			c.appendChild(u), s.appendChild(c), n.appendChild(s);
 			let d = document.createElement("td");
 			d.className = "py-3.5 px-space-md";
-			let f = tt(t.promisedDate), p = document.createElement("div");
-			p.className = f === "overdue" ? "font-mono-code font-bold text-error" : f === "today" ? "font-mono-code font-bold text-amber-700" : "font-mono-code font-bold text-emerald-700", p.textContent = nt(t.promisedDate), d.appendChild(p);
+			let f = nt(t.promisedDate), p = document.createElement("div");
+			p.className = f === "overdue" ? "font-mono-code font-bold text-error" : f === "today" ? "font-mono-code font-bold text-amber-700" : "font-mono-code font-bold text-emerald-700", p.textContent = rt(t.promisedDate), d.appendChild(p);
 			let m = document.createElement("span");
 			f === "overdue" ? (m.className = "text-[10px] font-bold uppercase tracking-wider text-error bg-error-container/40 px-1.5 py-0.5 rounded", m.textContent = "OVERDUE") : f === "today" ? (m.className = "text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded", m.textContent = "DUE TODAY") : (m.className = "text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded", m.textContent = "UPCOMING"), d.appendChild(m), n.appendChild(d);
 			let h = document.createElement("td");
@@ -13327,7 +13470,7 @@ var dn = class {
 		});
 	}
 	generateMarathiNotice(e) {
-		let t = nt(e.promisedDate);
+		let t = rt(e.promisedDate);
 		return `सस्नेह नमस्कार,
 विद्यार्थी नाव: ${e.studentName} (${e.rollNo || "Admission 2026"})
 
@@ -13349,7 +13492,7 @@ var dn = class {
 		window.open(i, "_blank"), r.show("WhatsApp उघडत आहे", `Opening WhatsApp for ${e.studentName}...`, "info");
 	}
 	markItemResolved(e) {
-		$e(e.folderName, e.documentName), e.status = "resolved", this.renderTable(), r.show("कागदपत्र प्राप्त!", `${e.documentName} for ${e.studentName} marked as received.`, "success");
+		et(e.folderName, e.documentName), e.status = "resolved", this.renderTable(), r.show("कागदपत्र प्राप्त!", `${e.documentName} for ${e.studentName} marked as received.`, "success");
 	}
 };
 function fn() {

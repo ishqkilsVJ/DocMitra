@@ -1,16 +1,23 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **FROZEN & FULLY SEALED PRODUCTION MILESTONE UNDER CHECKPOINT `CP-068`**  
+> **FROZEN & FULLY SEALED PRODUCTION MILESTONE UNDER CHECKPOINT `CP-069`**  
 > **Status:** `LOCKED — PRODUCTION STABLE`  
 > **Governance Policy:** `AGENTS.md` (RULE 7) & `RENAME_TOOL_AGENT.md`  
 > **Module Integrity:** 100% Passing Across All Verification Tests via Dual-MCP QA (Playwright MCP + Chrome DevTools MCP: 0 Console Errors)  
 > **Verification Date:** 2026-11-29  
-> **Core Architecture:** Complete Production Suite with Recursive Nested Subfolder Flattening (Choice 2-D) and 100% Sequence Prefix Purge (Choice 3-A).  
+> **Core Architecture:** Factory Baseline Presets Hardening (`MAHA DBT` 20 items, `SWAYAM DEENDAYAL YOJANA` 16 items, `CET CELL` 18 items, `EDUCATIONAL DOCUMENTS` 28 items, `MSBNPE` 11 items); `DM` Canonicalized as `NATIONALITY AND DOMICILE CERTIFICATE` (Choice 2-B); `VAL` Updated to `VALIDITY CERTIFICATE`; `ATM` Standardized as `ATTENDANCE CERTIFICATE`; Full Persistent LocalStorage Sync with Zero-Restart Wipe Bug Fix and `docmitra_deleted_shortcuts` Resurrection Prevention (Choice 1-A & 3-A).  
 >
 > **LOCKED BY POLICY (`AGENTS.md` Rule 3):**  
 > Strict Feature Freeze in effect. Zero direct file modifications permitted inside `tools/rename_tool/` without explicit user unlock command:  
 > `UNLOCK RENAME_TOOL`
+
+> **Last QA Stabilization & Verification:** 2026-11-29 (Factory Baseline Hardening & Preset/Shortcut Persistence [CP-069] Verified 100%:
+> 1. Clean 5 Factory Presets: Embedded exact user-curated 5 presets into `BUILTIN_PRESETS` and `config/document_presets.json` (`MAHA DBT`: 20 docs, `SWAYAM DEENDAYAL YOJANA`: 16 docs, `CET CELL`: 18 docs, `EDUCATIONAL DOCUMENTS`: 28 docs, `MSBNPE`: 11 docs).
+> 2. Canonical Name Updates: Updated `DM` shortcut to `NATIONALITY AND DOMICILE CERTIFICATE` (Choice 2-B), `VAL` to `VALIDITY CERTIFICATE`, and `ATM` to `ATTENDANCE CERTIFICATE` across UI, signatures, patterns, and direct code rules.
+> 3. Zero-Restart Wipe Bug Fix: Replaced hardcoded preset overwrite on app launch with clean `docmitra_rename_presets` persistence with safe fallback to `BUILTIN_PRESETS` (Choice 1-A).
+> 4. Deleted Shortcuts Persistence: Added `docmitra_deleted_shortcuts` tracking in `handleRemoveShortcut` and `loadPresetsAndSettings` so user-deleted default shortcuts never resurrect on reboot (Choice 3-A).
+> 5. Dual-MCP Verification: 100% PASS across Playwright MCP and Chrome DevTools MCP (0 console errors); deployed to `C:\Users\USER\AppData\Local\DocMitra\app.exe`; re-sealed under `CP-069`).
 
 > **Last QA Stabilization & Verification:** 2026-11-28 (4 Robustness Improvements [CP-064] Verified 100%:
 > 1. Unified Unmatched Cutoff: Synchronized `rename_tool_logic.js` and `_renderCrossCheckRows` at strict 50% cutoff, removing UI/logic discrepancy.
