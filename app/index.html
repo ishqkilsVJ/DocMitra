@@ -1282,7 +1282,7 @@
               </div>
 
               <!-- Metric Chip 2: Current Size -->
-              <div class="flex items-center space-x-1.5 px-2.5 py-1 bg-amber-50/70 border border-amber-200/70 rounded-lg text-xs">
+              <div id="chipCurrentTotalSize" class="flex items-center space-x-1.5 px-2.5 py-1 bg-amber-50/70 border border-amber-200/70 rounded-lg text-xs">
                 <span class="material-symbols-outlined text-[15px] text-amber-600">storage</span>
                 <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Current:</span>
                 <span id="summaryPdfTotalSize" class="text-xs font-bold text-slate-800 font-mono">0.00 MB</span>
@@ -1296,10 +1296,10 @@
                 <span id="summaryPdfReductionBadge" class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1 py-0.5 rounded hidden">↓ -0%</span>
               </div>
 
-              <!-- Metric Chip 3 (Alternative): Merge Dossier Pages & Total Size (Merge PDF) -->
+              <!-- Metric Chip 3 (Alternative): Merge Total Pages & Size (Merge PDF) -->
               <div id="chipMergeDossierSummary" class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs hidden">
                 <span class="material-symbols-outlined text-[15px] text-blue-600">layers</span>
-                <span class="text-[10px] font-bold text-blue-800 uppercase font-mono">Dossier:</span>
+                <span class="text-[10px] font-bold text-blue-800 uppercase font-mono">Total:</span>
                 <span id="summaryMergeDossierStats" class="text-xs font-bold text-blue-700 font-mono">0 Pages • 0 KB</span>
               </div>
             </div>
@@ -1414,7 +1414,7 @@
                 <div class="flex items-center gap-1.5 select-none py-0.5 shrink-0">
                   <span class="material-symbols-outlined text-blue-600 text-[17px]">drive_file_rename_outline</span>
                   <span class="font-mono text-xs font-black uppercase tracking-wider text-slate-700">
-                    OUTPUT DOSSIER:
+                    OUTPUT FILE:
                   </span>
                 </div>
 
@@ -1439,12 +1439,14 @@
                 <!-- Divider -->
                 <div class="h-5 w-px bg-slate-200 shrink-0"></div>
 
-                <!-- Choice 1-A: Auto-Compress Toggle & Compact Target Size Selector -->
+                <!-- Choice 1-A: Crisp High-Contrast Auto-Compress Pill Toggle & Compact Target Size Selector -->
                 <div class="flex items-center gap-2 shrink-0">
-                  <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                  <label class="flex items-center gap-2 cursor-pointer select-none group">
                     <input id="chkMergeAutoCompress" type="checkbox" class="sr-only peer">
-                    <div class="w-8 h-4.5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-600 relative"></div>
-                    <span class="font-mono text-xs font-bold text-slate-700 peer-checked:text-emerald-700 flex items-center gap-1">
+                    <div class="relative w-9 h-5 bg-slate-300 border border-slate-400/60 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 peer-checked:border-emerald-600 transition-colors duration-200 shadow-inner">
+                      <div class="absolute top-[2px] left-[2px] bg-white rounded-full h-3.5 w-3.5 shadow-sm transition-transform duration-200 peer-checked:translate-x-4 border border-slate-200"></div>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-slate-700 peer-checked:text-emerald-700 flex items-center gap-1 transition-colors">
                       <span class="material-symbols-outlined text-[15px] text-emerald-600">bolt</span>
                       <span>Compress Output</span>
                     </span>
@@ -1461,12 +1463,6 @@
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <!-- Right: Drag reorder helper badge -->
-              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50/80 border border-blue-200/70 text-blue-700 text-xs font-medium shrink-0 ml-auto">
-                <span class="material-symbols-outlined text-[15px] text-blue-600">drag_indicator</span>
-                <span class="font-mono text-[11px]">Drag cards to set merge sequence (#1, #2, #3...)</span>
               </div>
             </div>
 

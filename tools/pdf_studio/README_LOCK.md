@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN (CP-066 Verified 100%)**  
+> **PRODUCTION SEALED & FROZEN (CP-067 Verified 100%)**  
 > **Status:** `LOCKED`  
-> **Milestone Tag:** `CP-066` (Merge PDF Shared Engine Pipeline, Mixed Intake, DND Reorder, Zero Underscores, Auto-Compress & Handoff)  
+> **Milestone Tag:** `CP-067` (Merge PDF Targeted Visual & Interaction Polish)  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
 > No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF STUDIO`).
@@ -11,7 +11,7 @@
 ---
 
 ## 1. Tool Status & Boundary
-- **Status:** **STRICTLY LOCKED & SEALED (CP-066 Complete)**
+- **Status:** **STRICTLY LOCKED & SEALED (CP-067 Complete)**
 - **Boundary:** Self-contained mini-app folder containing all backend operations, markup, styles, and logic for PDF Studio.
 - **Dependencies:** Consumes only common utilities from `shared/` (`toast.js`, `native-bridge.js`).
 - **Style Isolation:** All styles in `pdf_studio.css` are strictly scoped under the `.pdf-studio-scope` CSS namespace to guarantee zero styling leakage into other DocMitra tools.

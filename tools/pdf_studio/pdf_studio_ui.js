@@ -132,6 +132,7 @@ export class PdfStudioUIManager {
     const splitWrapper = document.getElementById('splitRangeWrapper');
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
     const chipMerge = document.getElementById('chipMergeDossierSummary');
+    const chipCurrent = document.getElementById('chipCurrentTotalSize');
 
     if (compWrapper) compWrapper.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (mergeWrapper) mergeWrapper.classList.toggle('hidden', toolName !== 'merge_pdf');
@@ -139,6 +140,7 @@ export class PdfStudioUIManager {
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
     if (chipCompress) chipCompress.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (chipMerge) chipMerge.classList.toggle('hidden', toolName !== 'merge_pdf');
+    if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf');
 
     // Update subfolder telemetry text if elements exist
     const subfolderName = getSubfolderName(toolName);
@@ -1303,6 +1305,23 @@ export class PdfStudioUIManager {
         card.className = 'docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow';
         card.setAttribute('data-file-id', file.id);
 
+        // Choice 3-A: Pointer threshold guard preventing accidental preview modal open during drags
+        let ptrStartX = 0;
+        let ptrStartY = 0;
+        let ptrHasMoved = false;
+
+        card.addEventListener('pointerdown', (e) => {
+          ptrStartX = e.clientX;
+          ptrStartY = e.clientY;
+          ptrHasMoved = false;
+        });
+
+        card.addEventListener('pointermove', (e) => {
+          if (!ptrHasMoved && Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 5) {
+            ptrHasMoved = true;
+          }
+        });
+
         // Drag-to-reorder for Merge Tool
         if (this.activeTool === 'merge_pdf') {
           card.setAttribute('draggable', 'true');
@@ -1550,9 +1569,13 @@ export class PdfStudioUIManager {
 
         card.appendChild(footerPills);
 
-        // Click card opens Bento Preview Modal (suppressed if card was dragged)
-        card.addEventListener('click', () => {
-          if (this.isDraggingCard) return;
+        // Click card opens Bento Preview Modal (suppressed if card was dragged or moved > 5px)
+        card.addEventListener('click', (e) => {
+          if (this.isDraggingCard || ptrHasMoved) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
           this.openPreviewModal(idx);
         });
 

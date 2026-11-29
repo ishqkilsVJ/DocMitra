@@ -11013,12 +11013,12 @@ var Yt = class {
 			let e = document.createElement("span");
 			e.className = "active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight", e.textContent = "Active", n.appendChild(e);
 		}
-		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("bentoJpgDpiWrapper"), s = document.getElementById("splitRangeWrapper"), c = document.getElementById("chipCompressOutputEstimate"), l = document.getElementById("chipMergeDossierSummary");
-		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", e !== "pdf_to_jpg"), s && s.classList.toggle("hidden", e !== "split_pdf"), c && c.classList.toggle("hidden", e !== "compress_pdf"), l && l.classList.toggle("hidden", e !== "merge_pdf");
-		let u = kt(e), d = document.getElementById("sidebarOutputSubfolderText");
-		d && (d.textContent = u);
-		let f = document.getElementById("footerSubfolderOutputText");
-		f && (f.textContent = `${u}/`), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
+		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("bentoJpgDpiWrapper"), s = document.getElementById("splitRangeWrapper"), c = document.getElementById("chipCompressOutputEstimate"), l = document.getElementById("chipMergeDossierSummary"), u = document.getElementById("chipCurrentTotalSize");
+		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", e !== "pdf_to_jpg"), s && s.classList.toggle("hidden", e !== "split_pdf"), c && c.classList.toggle("hidden", e !== "compress_pdf"), l && l.classList.toggle("hidden", e !== "merge_pdf"), u && u.classList.toggle("hidden", e === "merge_pdf");
+		let d = kt(e), f = document.getElementById("sidebarOutputSubfolderText");
+		f && (f.textContent = d);
+		let p = document.getElementById("footerSubfolderOutputText");
+		p && (p.textContent = `${d}/`), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
 	}
 	_getToolDisplayName(e) {
 		switch (e) {
@@ -11505,7 +11505,13 @@ var Yt = class {
 			} else e.className = "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 min-h-[300px]", this.files.forEach((t, n) => {
 				try {
 					let i = document.createElement("div");
-					i.className = "docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow", i.setAttribute("data-file-id", t.id), this.activeTool === "merge_pdf" && (i.setAttribute("draggable", "true"), i.addEventListener("dragstart", (e) => {
+					i.className = "docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow", i.setAttribute("data-file-id", t.id);
+					let a = 0, o = 0, s = !1;
+					i.addEventListener("pointerdown", (e) => {
+						a = e.clientX, o = e.clientY, s = !1;
+					}), i.addEventListener("pointermove", (e) => {
+						!s && Math.hypot(e.clientX - a, e.clientY - o) > 5 && (s = !0);
+					}), this.activeTool === "merge_pdf" && (i.setAttribute("draggable", "true"), i.addEventListener("dragstart", (e) => {
 						this.draggedIndex = n, this.isDraggingCard = !0, i.classList.add("card-dragging"), e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", String(n));
 					}), i.addEventListener("dragend", () => {
 						i.classList.remove("card-dragging"), this.draggedIndex = null, document.querySelectorAll(".card-drag-over").forEach((e) => e.classList.remove("card-drag-over")), setTimeout(() => {
@@ -11521,46 +11527,46 @@ var Yt = class {
 							this.files.splice(n, 0, e), this.updateSmartMergeFilename(), this.renderQueue(), r.show("Reordered", `Moved "${e.name}" to position ${n + 1}.`, "info");
 						}
 					}));
-					let a = document.createElement("div");
-					a.className = "flex items-center justify-between gap-1 mb-1.5";
-					let o = /\.(jpe?g)$/i.test(t.name), s = /\.(png|webp)$/i.test(t.name), c = document.createElement("span");
-					o ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", c.textContent = "JPG") : s ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", c.textContent = "PNG") : (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", c.textContent = "PDF");
-					let l = document.createElement("div");
-					if (l.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
+					let c = document.createElement("div");
+					c.className = "flex items-center justify-between gap-1 mb-1.5";
+					let l = /\.(jpe?g)$/i.test(t.name), u = /\.(png|webp)$/i.test(t.name), d = document.createElement("span");
+					l ? (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", d.textContent = "JPG") : u ? (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", d.textContent = "PNG") : (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", d.textContent = "PDF");
+					let f = document.createElement("div");
+					if (f.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
 						let e = document.createElement("span");
-						e.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0", e.textContent = `#${n + 1}`, e.title = `Merge Sequence: Document ${n + 1} of ${this.files.length}`, l.appendChild(e);
+						e.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0", e.textContent = `#${n + 1}`, e.title = `Merge Sequence: Document ${n + 1} of ${this.files.length}`, f.appendChild(e);
 					}
-					l.appendChild(c), a.appendChild(l);
-					let u = document.createElement("div");
-					if (u.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
+					f.appendChild(d), c.appendChild(f);
+					let p = document.createElement("div");
+					if (p.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
 						let e = this.targetKb * 1024, n = document.createElement("span");
-						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", u.appendChild(n);
+						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", p.appendChild(n);
 					}
-					let d = document.createElement("button");
-					d.type = "button", d.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", d.title = "Rotate 90° Clockwise";
-					let f = document.createElement("span");
-					f.className = "material-symbols-outlined text-[13px]", f.textContent = "rotate_right", d.appendChild(f), d.addEventListener("click", (e) => {
+					let m = document.createElement("button");
+					m.type = "button", m.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", m.title = "Rotate 90° Clockwise";
+					let h = document.createElement("span");
+					h.className = "material-symbols-outlined text-[13px]", h.textContent = "rotate_right", m.appendChild(h), m.addEventListener("click", (e) => {
 						e.stopPropagation(), this.rotateSingleFile(n);
-					}), u.appendChild(d);
-					let p = document.createElement("button");
-					p.type = "button", p.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", p.title = "Remove File";
-					let m = document.createElement("span");
-					m.className = "material-symbols-outlined text-[13px]", m.textContent = "close", p.appendChild(m), p.addEventListener("click", (e) => {
+					}), p.appendChild(m);
+					let g = document.createElement("button");
+					g.type = "button", g.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", g.title = "Remove File";
+					let _ = document.createElement("span");
+					_.className = "material-symbols-outlined text-[13px]", _.textContent = "close", g.appendChild(_), g.addEventListener("click", (e) => {
 						e.stopPropagation(), this.removeFile(n);
-					}), u.appendChild(p), a.appendChild(u), i.appendChild(a);
-					let h = document.createElement("div");
-					h.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
-					let g = document.createElement("canvas");
-					if (g.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all", h.appendChild(g), this.activeTool === "compress_pdf") {
+					}), p.appendChild(g), c.appendChild(p), i.appendChild(c);
+					let v = document.createElement("div");
+					v.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
+					let y = document.createElement("canvas");
+					if (y.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all", v.appendChild(y), this.activeTool === "compress_pdf") {
 						let e = document.createElement("div");
-						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", h.appendChild(e);
+						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", v.appendChild(e);
 						let t = document.createElement("div");
-						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", h.appendChild(t);
+						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", v.appendChild(t);
 					}
 					if (t.thumbUrl) {
 						let e = new Image();
 						e.onload = () => {
-							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
+							y.width = e.width, y.height = e.height, y.getContext("2d").drawImage(e, 0, 0);
 						}, e.src = t.thumbUrl;
 					} else if (t.bytes && window.pdfjsLib && !t.name.match(/\.(jpe?g|png|webp)$/i)) window.pdfjsLib.getDocument({ data: t.bytes.slice() }).promise.then((e) => {
 						t.pageCount = e.numPages, e.getPage(1).then((e) => {
@@ -11568,48 +11574,48 @@ var Yt = class {
 								scale: .5,
 								rotation: t.rotation || 0
 							});
-							g.height = n.height, g.width = n.width, e.render({
-								canvasContext: g.getContext("2d"),
+							y.height = n.height, y.width = n.width, e.render({
+								canvasContext: y.getContext("2d"),
 								viewport: n
 							}).promise.then(() => {
 								try {
-									t.thumbUrl = g.toDataURL("image/jpeg", .85);
+									t.thumbUrl = y.toDataURL("image/jpeg", .85);
 								} catch {}
 							}).catch(() => {});
 						});
 					}).catch((e) => {
-						console.warn("PDF.js thumbnail render error:", e), g.style.display = "none";
+						console.warn("PDF.js thumbnail render error:", e), y.style.display = "none";
 						let t = document.createElement("span");
-						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", h.appendChild(t);
+						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", v.appendChild(t);
 					});
 					else if (t.bytes && t.name.match(/\.(jpe?g|png|webp)$/i)) {
-						let e = new Image(), n = new Blob([t.bytes.slice()], { type: s ? "image/png" : "image/jpeg" });
+						let e = new Image(), n = new Blob([t.bytes.slice()], { type: u ? "image/png" : "image/jpeg" });
 						e.src = URL.createObjectURL(n), e.onload = () => {
-							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
+							y.width = e.width, y.height = e.height, y.getContext("2d").drawImage(e, 0, 0);
 							try {
-								t.thumbUrl = g.toDataURL("image/jpeg", .85);
+								t.thumbUrl = y.toDataURL("image/jpeg", .85);
 							} catch {}
 							URL.revokeObjectURL(e.src);
 						};
 					}
-					i.appendChild(h);
-					let _ = document.createElement("div");
-					_.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", _.title = t.name, _.textContent = t.name, i.appendChild(_);
-					let v = document.createElement("div");
-					v.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
-					let y = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, b = document.createElement("span");
-					if (b.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", b.textContent = `Orig ${y}`, v.appendChild(b), this.activeTool === "compress_pdf") {
-						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : y, r = document.createElement("span");
-						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, v.appendChild(r);
+					i.appendChild(v);
+					let b = document.createElement("div");
+					b.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", b.title = t.name, b.textContent = t.name, i.appendChild(b);
+					let x = document.createElement("div");
+					x.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
+					let S = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, C = document.createElement("span");
+					if (C.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", C.textContent = `Orig ${S}`, x.appendChild(C), this.activeTool === "compress_pdf") {
+						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : S, r = document.createElement("span");
+						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, x.appendChild(r);
 					} else if (this.activeTool === "merge_pdf") {
 						let e = document.createElement("span"), n = t.name && /\.(jpe?g|png|webp)$/i.test(t.name), r = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, v.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, x.appendChild(e);
 					} else {
 						let e = document.createElement("span"), n = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, x.appendChild(e);
 					}
-					i.appendChild(v), i.addEventListener("click", () => {
-						this.isDraggingCard || this.openPreviewModal(n);
+					i.appendChild(x), i.addEventListener("click", (e) => {
+						this.isDraggingCard || s ? (e.preventDefault(), e.stopPropagation()) : this.openPreviewModal(n);
 					}), e.appendChild(i);
 				} catch (e) {
 					console.error(`[PDF-STUDIO] Failed to render card for ${t ? t.name : n}:`, e);
