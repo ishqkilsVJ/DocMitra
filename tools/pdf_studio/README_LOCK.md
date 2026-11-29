@@ -1,12 +1,12 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN (CP-067 Verified 100%)**  
+> **PRODUCTION SEALED & FROZEN (CP-068 Verified 100%)**  
 > **Status:** `LOCKED`  
-> **Milestone Tag:** `CP-067` (Merge PDF Targeted Visual & Interaction Polish)  
+> **Milestone Tag:** `CP-068` (Merge PDF HTML5 Drag Reordering & Rename Tool Intake Stabilization)  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
-> No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF STUDIO`).
+> No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF_STUDIO`).
 
 ---
 

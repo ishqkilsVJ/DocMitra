@@ -308,7 +308,7 @@ runStep(22, 'Verify failed or skipped files remain un-renamed', () => {
 runStep(23, 'Verify duplicate collision sequential auto-numbering with student name', () => {
   const existing = new Set(['10TH MARKSHEET Aarti Kadam.pdf']);
   const candidate = uniqueDestination('10TH MARKSHEET Aarti Kadam.pdf', 'scan2.pdf', existing, 'Aarti Kadam');
-  assert.strictEqual(candidate, '10TH MARKSHEET 1 Aarti Kadam.pdf');
+  assert.strictEqual(candidate, '10TH MARKSHEET 2 Aarti Kadam.pdf');
 });
 
 // ---------------------------------------------------------------------------

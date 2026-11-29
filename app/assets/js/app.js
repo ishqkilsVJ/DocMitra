@@ -6432,8 +6432,7 @@ var pt = A.map((e) => ({
 			activePdfUrl: null,
 			isSmartScanning: !1,
 			isMissingDocsCollapsed: !0,
-			isMissingModalOpen: !1,
-			addSequencePrefix: localStorage.getItem("docmitra_rename_seq_prefix") === "true"
+			isMissingModalOpen: !1
 		}, this._scanAbortController = null, this.missingModal = null, this.shortcuts21 = JSON.parse(JSON.stringify(pt)), this._presetDocsSearchQuery = "", this._shortcutsSearchQuery = "", this._sortOrder = "asc", this._recentMoves = [];
 	}
 	init() {
@@ -6523,95 +6522,89 @@ var pt = A.map((e) => ({
 				r.show("Filename Setting", e, "info");
 			});
 		}
-		let n = document.getElementById("chkAddSequencePrefix");
-		n && (n.checked = !!this.state.addSequencePrefix, n.addEventListener("change", () => {
-			this.state.addSequencePrefix = n.checked, localStorage.setItem("docmitra_rename_seq_prefix", String(n.checked)), this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview(), this.updateTelemetry();
-			let e = n.checked ? "Sequence prefix (01-, 02-) enabled" : "Sequence prefix disabled";
-			r.show("Sequence Setting", e, "info");
-		}));
-		let i = document.getElementById("btnEditFolderName"), a = document.getElementById("btnApplyFolderName"), o = document.getElementById("displayFolderName"), s = document.getElementById("inputEditFolderName");
-		if (i && s && o) {
-			i.addEventListener("click", () => {
-				s.value = this.state.studentName || this.state.folder?.name || "", s.setAttribute("autocomplete", "new-password"), s.setAttribute("autocorrect", "off"), s.setAttribute("autocapitalize", "off"), s.setAttribute("spellcheck", "false"), s.setAttribute("data-form-type", "other"), s.setAttribute("data-lpignore", "true"), o.classList.add("hidden"), i.classList.add("hidden"), s.classList.remove("hidden"), a && a.classList.remove("hidden"), s.focus(), s.select();
+		let n = document.getElementById("btnEditFolderName"), i = document.getElementById("btnApplyFolderName"), a = document.getElementById("displayFolderName"), o = document.getElementById("inputEditFolderName");
+		if (n && o && a) {
+			n.addEventListener("click", () => {
+				o.value = this.state.studentName || this.state.folder?.name || "", o.setAttribute("autocomplete", "new-password"), o.setAttribute("autocorrect", "off"), o.setAttribute("autocapitalize", "off"), o.setAttribute("spellcheck", "false"), o.setAttribute("data-form-type", "other"), o.setAttribute("data-lpignore", "true"), a.classList.add("hidden"), n.classList.add("hidden"), o.classList.remove("hidden"), i && i.classList.remove("hidden"), o.focus(), o.select();
 			});
 			let e = async () => {
-				let e = s.value.trim();
-				s.classList.add("hidden"), a && a.classList.add("hidden"), o.classList.remove("hidden"), i.classList.remove("hidden"), await this.applyFolderRename(e);
+				let e = o.value.trim();
+				o.classList.add("hidden"), i && i.classList.add("hidden"), a.classList.remove("hidden"), n.classList.remove("hidden"), await this.applyFolderRename(e);
 			};
-			a && a.addEventListener("click", e), s.addEventListener("keydown", (t) => {
-				t.key === "Enter" ? (t.preventDefault(), e()) : t.key === "Escape" && (s.classList.add("hidden"), a && a.classList.add("hidden"), o.classList.remove("hidden"), i.classList.remove("hidden"));
+			i && i.addEventListener("click", e), o.addEventListener("keydown", (t) => {
+				t.key === "Enter" ? (t.preventDefault(), e()) : t.key === "Escape" && (o.classList.add("hidden"), i && i.classList.add("hidden"), a.classList.remove("hidden"), n.classList.remove("hidden"));
 			});
 		}
-		let c = document.getElementById("btnRenameAll");
-		c && c.addEventListener("click", () => this.handleRenameAll());
-		let l = document.getElementById("btnUndoRename");
-		l && l.addEventListener("click", () => this.handleUndo());
-		let u = document.getElementById("btnMoveToDuplicates");
-		u && u.addEventListener("click", () => {
+		let s = document.getElementById("btnRenameAll");
+		s && s.addEventListener("click", () => this.handleRenameAll());
+		let c = document.getElementById("btnUndoRename");
+		c && c.addEventListener("click", () => this.handleUndo());
+		let l = document.getElementById("btnMoveToDuplicates");
+		l && l.addEventListener("click", () => {
 			this.getExtraDuplicateFiles().length > 0 ? this.handleMoveAllDuplicates() : this.handleMoveFileToDuplicates();
 		});
-		let d = document.getElementById("btnUndoSafeMove");
-		d && d.addEventListener("click", () => this.handleUndoSafeMove());
-		let f = document.getElementById("btnRescanFiles");
-		f && f.addEventListener("click", () => this.handleRescanFiles());
-		let p = document.getElementById("btnSortQueue");
-		p && p.addEventListener("click", () => this.handleSortDocuments());
-		let m = document.getElementById("btnSortPreset");
-		m && m.addEventListener("click", () => this.handleSortByPreset());
-		let h = document.getElementById("btnSaveBatch");
-		h && h.addEventListener("click", () => this.handleSaveBatch());
-		let g = document.getElementById("btnSmartScanBatch");
-		g && g.addEventListener("click", () => this.handleSmartScanBatch());
-		let _ = document.getElementById("btnRenameMatched");
-		_ && _.addEventListener("click", () => this.openCrossCheckModal());
-		let v = document.getElementById("btnCloseAddDocModal");
+		let u = document.getElementById("btnUndoSafeMove");
+		u && u.addEventListener("click", () => this.handleUndoSafeMove());
+		let d = document.getElementById("btnRescanFiles");
+		d && d.addEventListener("click", () => this.handleRescanFiles());
+		let f = document.getElementById("btnSortQueue");
+		f && f.addEventListener("click", () => this.handleSortDocuments());
+		let p = document.getElementById("btnSortPreset");
+		p && p.addEventListener("click", () => this.handleSortByPreset());
+		let m = document.getElementById("btnSaveBatch");
+		m && m.addEventListener("click", () => this.handleSaveBatch());
+		let h = document.getElementById("btnSmartScanBatch");
+		h && h.addEventListener("click", () => this.handleSmartScanBatch());
+		let g = document.getElementById("btnRenameMatched");
+		g && g.addEventListener("click", () => this.openCrossCheckModal());
+		let _ = document.getElementById("btnCloseAddDocModal");
+		_ && _.addEventListener("click", () => this.closeAddDocumentModal());
+		let v = document.getElementById("btnCancelAddDoc");
 		v && v.addEventListener("click", () => this.closeAddDocumentModal());
-		let y = document.getElementById("btnCancelAddDoc");
-		y && y.addEventListener("click", () => this.closeAddDocumentModal());
-		let b = document.getElementById("btnSaveAddDoc");
-		b && b.addEventListener("click", () => this.handleSaveDocumentType());
-		let x = document.getElementById("btnRenameSettings");
-		x && x.addEventListener("click", () => this.handleOpenSettingsModal("presets"));
-		let S = document.getElementById("btnCloseRenameSettings");
+		let y = document.getElementById("btnSaveAddDoc");
+		y && y.addEventListener("click", () => this.handleSaveDocumentType());
+		let b = document.getElementById("btnRenameSettings");
+		b && b.addEventListener("click", () => this.handleOpenSettingsModal("presets"));
+		let x = document.getElementById("btnCloseRenameSettings");
+		x && x.addEventListener("click", () => this.handleCloseSettingsModal());
+		let S = document.getElementById("btnDoneRenameSettings");
 		S && S.addEventListener("click", () => this.handleCloseSettingsModal());
-		let C = document.getElementById("btnDoneRenameSettings");
-		C && C.addEventListener("click", () => this.handleCloseSettingsModal());
-		let w = document.getElementById("tabBtnPresets");
-		w && w.addEventListener("click", () => this.renderSettingsModal("presets"));
-		let T = document.getElementById("tabBtnShortcuts");
-		T && T.addEventListener("click", () => this.renderSettingsModal("shortcuts"));
-		let E = document.getElementById("tabBtnLinked");
-		E && E.addEventListener("click", () => this.renderSettingsModal("linked"));
-		let D = document.getElementById("btnOpenAddLinkRuleModal");
-		D && D.addEventListener("click", () => this.openAddLinkRuleModal());
-		let O = document.getElementById("btnCloseLinkRuleModal");
+		let C = document.getElementById("tabBtnPresets");
+		C && C.addEventListener("click", () => this.renderSettingsModal("presets"));
+		let w = document.getElementById("tabBtnShortcuts");
+		w && w.addEventListener("click", () => this.renderSettingsModal("shortcuts"));
+		let T = document.getElementById("tabBtnLinked");
+		T && T.addEventListener("click", () => this.renderSettingsModal("linked"));
+		let E = document.getElementById("btnOpenAddLinkRuleModal");
+		E && E.addEventListener("click", () => this.openAddLinkRuleModal());
+		let D = document.getElementById("btnCloseLinkRuleModal");
+		D && D.addEventListener("click", () => this.closeAddLinkRuleModal());
+		let O = document.getElementById("btnCancelLinkRuleModal");
 		O && O.addEventListener("click", () => this.closeAddLinkRuleModal());
-		let ee = document.getElementById("btnCancelLinkRuleModal");
-		ee && ee.addEventListener("click", () => this.closeAddLinkRuleModal());
-		let k = document.getElementById("btnSaveLinkRule");
-		k && k.addEventListener("click", () => this.handleSaveLinkRule());
-		let A = document.getElementById("inputSearchLinkedRules");
-		A && A.addEventListener("input", (e) => {
+		let ee = document.getElementById("btnSaveLinkRule");
+		ee && ee.addEventListener("click", () => this.handleSaveLinkRule());
+		let k = document.getElementById("inputSearchLinkedRules");
+		k && k.addEventListener("input", (e) => {
 			this._linkedRulesSearchQuery = e.target.value, this.renderLinkedRulesTable();
 		});
-		let te = document.getElementById("selectActivePreset");
-		te && te.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
-		let ne = document.getElementById("btnNewPreset");
-		ne && ne.addEventListener("click", () => this.handleNewPreset());
-		let re = document.getElementById("btnCopyPreset");
-		re && re.addEventListener("click", () => this.handleCopyPreset());
-		let j = document.getElementById("btnRenamePreset");
-		j && j.addEventListener("click", () => this.handleRenamePreset());
-		let M = document.getElementById("btnDeletePreset");
-		M && M.addEventListener("click", () => this.handleDeletePreset());
-		let N = document.getElementById("btnResetPresetsDefault");
-		N && N.addEventListener("click", () => this.handleResetPresetsDefault());
-		let ie = document.getElementById("btnAddDocToPreset");
-		ie && ie.addEventListener("click", () => this.openAddDocumentModal());
-		let ae = document.getElementById("btnAddNewShortcut");
-		ae && ae.addEventListener("click", () => this.openAddDocumentModal(null, !0));
-		let P = document.getElementById("btnAddDocOrShortcut");
-		P && P.addEventListener("click", () => {
+		let A = document.getElementById("selectActivePreset");
+		A && A.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
+		let te = document.getElementById("btnNewPreset");
+		te && te.addEventListener("click", () => this.handleNewPreset());
+		let ne = document.getElementById("btnCopyPreset");
+		ne && ne.addEventListener("click", () => this.handleCopyPreset());
+		let re = document.getElementById("btnRenamePreset");
+		re && re.addEventListener("click", () => this.handleRenamePreset());
+		let j = document.getElementById("btnDeletePreset");
+		j && j.addEventListener("click", () => this.handleDeletePreset());
+		let M = document.getElementById("btnResetPresetsDefault");
+		M && M.addEventListener("click", () => this.handleResetPresetsDefault());
+		let N = document.getElementById("btnAddDocToPreset");
+		N && N.addEventListener("click", () => this.openAddDocumentModal());
+		let ie = document.getElementById("btnAddNewShortcut");
+		ie && ie.addEventListener("click", () => this.openAddDocumentModal(null, !0));
+		let ae = document.getElementById("btnAddDocOrShortcut");
+		ae && ae.addEventListener("click", () => {
 			let e = this.state.settingsActiveTab === "shortcuts" || document.getElementById("tabContentShortcuts") && !document.getElementById("tabContentShortcuts").classList.contains("hidden");
 			this.openAddDocumentModal(null, e);
 		}), document.addEventListener("keydown", (e) => {
@@ -6626,15 +6619,15 @@ var pt = A.map((e) => ({
 		}), document.addEventListener("click", (e) => {
 			e.target.closest(".keyword-popover-container") || document.querySelectorAll(".keyword-popover-card:not(.hidden)").forEach((e) => e.classList.add("hidden"));
 		});
-		let F = document.getElementById("inputSearchPresetDocs");
-		F && F.addEventListener("input", (e) => {
+		let P = document.getElementById("inputSearchPresetDocs");
+		P && P.addEventListener("input", (e) => {
 			this._presetDocsSearchQuery = e.target.value.trim().toLowerCase(), this.renderPresetDocsTable();
 		});
-		let oe = document.getElementById("inputSearchShortcuts");
-		oe && oe.addEventListener("input", (e) => {
+		let F = document.getElementById("inputSearchShortcuts");
+		F && F.addEventListener("input", (e) => {
 			this._shortcutsSearchQuery = e.target.value.trim().toLowerCase(), this.renderShortcutsTable();
 		}), this._initCrossCheckEvents();
-		let R = () => {
+		let oe = () => {
 			document.querySelectorAll("#casingRadiosGroup label").forEach((e) => {
 				let t = e.querySelector("input");
 				e.className = t && t.checked ? "flex items-center cursor-pointer text-white bg-primary font-mono-code text-[11px] px-2 py-0.5 rounded shadow-xs select-none font-bold transition-all casing-pill-active" : "flex items-center cursor-pointer text-secondary hover:text-on-surface font-mono-code text-[11px] px-2 py-0.5 rounded transition-all select-none";
@@ -6644,26 +6637,26 @@ var pt = A.map((e) => ({
 			e.value === (this.state.style || "upper") && (e.checked = !0), e.addEventListener("change", (e) => {
 				if (e.target.checked) {
 					let t = e.target.value;
-					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), R();
+					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), oe();
 					for (let e of this.state.files) !e.isRenamed && !e.isKept && (e.userEditedName = L(e.userEditedName || I(e.name), t));
 					this._recalculateTargetNames(), this.renderQueue(), this.renderCurrentPreview();
 					let n = this.state.files.filter((e) => !e.isRenamed && !e.isKept).length, i = t.toUpperCase() === "UPPER" ? "UPPERCASE" : t.toUpperCase() === "LOWER" ? "LOWERCASE" : "TITLE CASE";
 					r.show("Case Style Changed", `Applied ${i} to ${n} pending files`, "info");
 				}
 			});
-		}), R();
-		let z = document.getElementById("btnClearWorkspace");
+		}), oe();
+		let R = document.getElementById("btnClearWorkspace");
+		R && R.addEventListener("click", () => this.handleClearQueue());
+		let z = document.getElementById("btnClearQueue");
 		z && z.addEventListener("click", () => this.handleClearQueue());
-		let B = document.getElementById("btnClearQueue");
-		B && B.addEventListener("click", () => this.handleClearQueue());
-		let V = document.getElementById("btnEmptySelectFolder");
-		V && V.addEventListener("click", () => this.handleSelectFolder());
-		let se = document.getElementById("btnEmptyAddFiles");
-		se && se.addEventListener("click", () => this.handleAddFiles());
-		let ce = document.querySelector("#col-queue input");
-		ce && (ce.addEventListener("keydown", (e) => {
+		let B = document.getElementById("btnEmptySelectFolder");
+		B && B.addEventListener("click", () => this.handleSelectFolder());
+		let V = document.getElementById("btnEmptyAddFiles");
+		V && V.addEventListener("click", () => this.handleAddFiles());
+		let se = document.querySelector("#col-queue input");
+		se && (se.addEventListener("keydown", (e) => {
 			(e.key === "Tab" || e.key === "Enter") && (e.preventDefault(), r.show("Intake Folder Needed", "Press \"Select Folder\" (F2) to choose admission documents.", "info")), /[\\/:*?"<>|]/.test(e.key) && (e.preventDefault(), r.show("Character Not Allowed", `Windows filenames cannot contain ${e.key}`, "warning"));
-		}), ce.addEventListener("input", (e) => {
+		}), se.addEventListener("input", (e) => {
 			/[\\/:*?"<>|]/.test(e.target.value) && (e.target.value = e.target.value.replace(/[\\/:*?"<>|]/g, ""), r.show("Character Not Allowed", "Illegal characters removed", "warning"));
 		})), document.querySelectorAll("#col-queue .grid-cols-3 button").forEach((e) => {
 			e.addEventListener("click", () => {
@@ -6889,6 +6882,24 @@ var pt = A.map((e) => ({
 			files: e
 		}, t);
 	}
+	async collectFilesRecursively(e, t = 0, n = 4) {
+		if (!e || t > n) return [];
+		try {
+			let r = await p(e);
+			if (!r || !r.success) return [];
+			let i = (r.files || []).filter((e) => !Z(e.name));
+			if (r.subfolders && r.subfolders.length > 0) for (let e of r.subfolders) {
+				let r = typeof e == "string" ? e : e.path || "";
+				if (r) {
+					let e = await this.collectFilesRecursively(r, t + 1, n);
+					i = i.concat(e);
+				}
+			}
+			return i;
+		} catch {
+			return [];
+		}
+	}
 	async handleSelectFolder() {
 		r.show("Opening Folder Picker", "Navigating Windows Explorer...", "info");
 		try {
@@ -6903,14 +6914,20 @@ var pt = A.map((e) => ({
 				return;
 			}
 			if (e.subfolders && e.subfolders.length === 1 && t.length === 0) {
-				this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0), r.show("Student Folder Loaded", e.subfolders[0].name, "success");
+				this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0);
 				return;
 			}
 			if (t.length > 0) {
 				e.files = t, this.state.subfolders = e.subfolders || [], this.loadFolderData(e), r.show("Folder Loaded", `${t.length} files found`, "success");
 				return;
 			}
-			r.show("Selected Folder is Empty", "Remaining on previous folder.", "warning");
+			r.show("Scanning Nested Folders", "Searching for admission document files...", "info");
+			let n = await this.collectFilesRecursively(e.path);
+			if (n.length > 0) {
+				e.files = n, this.state.subfolders = [], this.loadFolderData(e), r.show("Folder Loaded", `${n.length} files found across subfolders`, "success");
+				return;
+			}
+			r.show("Selected Folder is Empty", "No valid documents found in selected folder or subfolders.", "warning");
 		} catch (e) {
 			r.show("Folder Error", e.message, "error");
 		}
@@ -6921,7 +6938,10 @@ var pt = A.map((e) => ({
 		let t = this.state.subfolders[e], n = typeof t == "string" ? t : t.path || "";
 		try {
 			let e = await p(n);
-			e.success && (e.files = (e.files || []).filter((e) => !Z(e.name)), this.loadFolderData(e));
+			if (e.success) {
+				let i = (e.files || []).filter((e) => !Z(e.name));
+				i.length === 0 && e.subfolders && e.subfolders.length > 0 && (i = await this.collectFilesRecursively(n)), e.files = i, this.loadFolderData(e), r.show("Student Folder Loaded", e.name || t.name || "Subfolder", "success");
+			}
 		} catch (e) {
 			r.show("Subfolder Error", e.message, "error");
 		}
@@ -7103,12 +7123,7 @@ var pt = A.map((e) => ({
 				e.confidence >= 50 && (i.docType = e.docType, i.smartDocType = e.docType, i.smartConfidence = e.confidence, i.isMatched = !0, i.status = e.confidence >= 80 ? "matched" : "needs_review");
 			}
 			i.docType && (i.docType = L(i.docType, this.state.style), i.smartDocType = L(i.smartDocType || i.docType, this.state.style)), i.hasUserEdited && i.userEditedName && (i.userEditedName = L(i.userEditedName, this.state.style));
-			let a = i.docType || I(i.name), o = i.ext || ("." + i.name.split(".").pop()).toLowerCase(), s = i.hasUserEdited && i.userEditedName ? i.userEditedName : R(a, n, this.state.settings?.groups, this.state.style);
-			if (this.state.addSequencePrefix && (i.isMatched || i.status === "matched")) {
-				let e = this.getSequencePrefixForDoc(i.docType || i.smartDocType || a);
-				e && !s.startsWith(e) && (s = `${e}${s}`);
-			}
-			let c = B(s.endsWith(o) ? s : `${s}${o}`, i.name, t, n);
+			let a = i.docType || I(i.name), o = i.ext || ("." + i.name.split(".").pop()).toLowerCase(), s = i.hasUserEdited && i.userEditedName ? i.userEditedName : R(a, n, this.state.settings?.groups, this.state.style), c = B(s.endsWith(o) ? s : `${s}${o}`, i.name, t, n);
 			t.add(c), i.targetName = c, I(i.name).toUpperCase() === I(s).toUpperCase() && (i.smartConfidence = 100);
 		}
 	}
@@ -7726,19 +7741,7 @@ var pt = A.map((e) => ({
 		a && !a.classList.contains("hidden") && this._renderCrossCheckRows(), r.show("Sorted", `Documents sorted ${this._sortOrder === "asc" ? "A → Z" : "Z → A"}`, "info");
 	}
 	getSequencePrefixForDoc(e) {
-		if (!this.state.addSequencePrefix || !e) return "";
-		let t = this.getActivePresetDocuments(), n = I(e).toUpperCase().trim(), r = t.findIndex((e) => {
-			let t = (e.name || "").trim().toUpperCase();
-			return t === n || I(t) === n;
-		});
-		if (r === -1 && (r = t.findIndex((e) => {
-			let t = I(e.name || "").toUpperCase().trim();
-			return t && (n.startsWith(t) || t.startsWith(n));
-		})), r === -1) {
-			let e = n.toLowerCase();
-			r = t.findIndex((t) => Array.isArray(t.keywords) && t.keywords.some((t) => t && e.includes(t.toLowerCase())));
-		}
-		return r === -1 ? "" : `${String(r + 1).padStart(2, "0")}-`;
+		return "";
 	}
 	handleSortByPreset() {
 		if (!this.state.files || this.state.files.length === 0) {
@@ -9196,14 +9199,6 @@ var pt = A.map((e) => ({
 			this._crossCheckState.includeStudent = !this._crossCheckState.includeStudent;
 			let e = this._crossCheckState.includeStudent;
 			o && (o.textContent = e ? "ON" : "OFF"), a.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer ${e ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" : "bg-white text-slate-500 border-slate-200 hover:bg-slate-100"}`, this._recalculateAndRenderCrossCheck(!0);
-		});
-		let s = document.getElementById("btnToggleCrossCheckSeqPrefix"), c = document.getElementById("crossCheckSeqPrefixToggleLabel");
-		s && s.addEventListener("click", () => {
-			this.state.addSequencePrefix = !this.state.addSequencePrefix, localStorage.setItem("docmitra_rename_seq_prefix", String(this.state.addSequencePrefix));
-			let e = this.state.addSequencePrefix;
-			c && (c.textContent = e ? "ON" : "OFF"), s.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer ${e ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" : "bg-white text-slate-500 border-slate-200 hover:bg-slate-100"}`;
-			let t = document.getElementById("chkAddSequencePrefix");
-			t && (t.checked = e), this._recalculateTargetNames(!0), this.renderQueue(), this._recalculateAndRenderCrossCheck(!0);
 		}), e.querySelectorAll("[data-pattern-case]").forEach((t) => {
 			t.addEventListener("click", () => {
 				this._crossCheckState && (this._crossCheckState.casing = t.dataset.patternCase, e.querySelectorAll("[data-pattern-case]").forEach((e) => e.classList.toggle("active", e === t)), this._recalculateAndRenderCrossCheck(!0));
@@ -9213,16 +9208,16 @@ var pt = A.map((e) => ({
 				this._crossCheckState && (this._crossCheckState.filter = t.dataset.patternFilter, e.querySelectorAll("[data-pattern-filter]").forEach((e) => e.classList.toggle("active", e === t)), this._renderCrossCheckRows());
 			});
 		});
-		let l = document.getElementById("btnModalMoveDuplicates");
-		l && l.addEventListener("click", () => this.handleMoveModalDuplicates());
-		let u = document.getElementById("btnTogglePowerUtilities"), d = document.getElementById("stripPowerUtilities"), f = document.getElementById("powerUtilitiesArrow");
-		u && d && u.addEventListener("click", () => {
-			let e = d.classList.contains("hidden");
-			d.classList.toggle("hidden", !e), d.classList.toggle("flex", e), u.classList.toggle("bg-amber-100", e), u.classList.toggle("text-amber-800", e), u.classList.toggle("border-amber-300", e), u.classList.toggle("bg-white", !e), u.classList.toggle("text-slate-700", !e), u.classList.toggle("border-slate-200", !e), f && f.classList.toggle("rotate-180", e);
+		let s = document.getElementById("btnModalMoveDuplicates");
+		s && s.addEventListener("click", () => this.handleMoveModalDuplicates());
+		let c = document.getElementById("btnTogglePowerUtilities"), l = document.getElementById("stripPowerUtilities"), u = document.getElementById("powerUtilitiesArrow");
+		c && l && c.addEventListener("click", () => {
+			let e = l.classList.contains("hidden");
+			l.classList.toggle("hidden", !e), l.classList.toggle("flex", e), c.classList.toggle("bg-amber-100", e), c.classList.toggle("text-amber-800", e), c.classList.toggle("border-amber-300", e), c.classList.toggle("bg-white", !e), c.classList.toggle("text-slate-700", !e), c.classList.toggle("border-slate-200", !e), u && u.classList.toggle("rotate-180", e);
 		});
-		let p = document.getElementById("btnCrossCheckApplyReplace"), m = document.getElementById("inputCrossCheckFind"), h = document.getElementById("inputCrossCheckReplace");
-		p && m && h && p.addEventListener("click", () => {
-			let e = m.value, t = h.value;
+		let d = document.getElementById("btnCrossCheckApplyReplace"), f = document.getElementById("inputCrossCheckFind"), p = document.getElementById("inputCrossCheckReplace");
+		d && f && p && d.addEventListener("click", () => {
+			let e = f.value, t = p.value;
 			if (!e) {
 				r.show("Find Empty", "Please enter text to find.", "info");
 				return;
@@ -9236,36 +9231,36 @@ var pt = A.map((e) => ({
 				}
 			}), r.show("Find & Replace", `Replaced in ${n} document(s).`, "success"), this._recalculateAndRenderCrossCheck(!0);
 		});
-		let g = document.getElementById("btnCrossCheckCleanJunk");
-		g && g.addEventListener("click", () => {
+		let m = document.getElementById("btnCrossCheckCleanJunk");
+		m && m.addEventListener("click", () => {
 			let e = 0;
 			this._getMatchedCrossCheckFiles().forEach((t) => {
 				let n = this._getCrossCheckTargetBase(t), r = we(n);
 				r !== n && (this._crossCheckState.overrides.set(t.id, r), e++);
 			}), r.show("Junk Cleanup", `Cleaned scanner timestamps and prefixes in ${e} document(s).`, "success"), this._recalculateAndRenderCrossCheck(!0);
 		});
-		let _ = document.getElementById("btnCrossCheckPortalSafe");
-		_ && _.addEventListener("click", () => {
+		let h = document.getElementById("btnCrossCheckPortalSafe");
+		h && h.addEventListener("click", () => {
 			let e = 0;
 			this._getMatchedCrossCheckFiles().forEach((t) => {
 				let n = this._getCrossCheckTargetBase(t), r = Te(n);
 				r !== n && (this._crossCheckState.overrides.set(t.id, r), e++);
 			}), r.show("Portal-Safe Cleaned", `Formatted ${e} document(s) for admission portals.`, "success"), this._recalculateAndRenderCrossCheck(!0);
 		});
-		let v = document.getElementById("btnCrossCheckResetPatterns");
-		v && v.addEventListener("click", () => {
+		let g = document.getElementById("btnCrossCheckResetPatterns");
+		g && g.addEventListener("click", () => {
 			this._crossCheckState.overrides.clear(), this._crossCheckState.order = "doc_student", this._crossCheckState.separator = " ", this._crossCheckState.includeStudent = !0, this._crossCheckState.casing = this.state.style || "upper", this._crossCheckState.filter = "all", e.querySelectorAll("[data-pattern-order]").forEach((e) => e.classList.toggle("active", e.dataset.patternOrder === "doc_student")), e.querySelectorAll("[data-pattern-case]").forEach((e) => e.classList.toggle("active", e.dataset.patternCase === this._crossCheckState.casing)), e.querySelectorAll("[data-pattern-filter]").forEach((e) => e.classList.toggle("active", e.dataset.patternFilter === "all")), o && (o.textContent = "ON"), a && (a.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"), r.show("Rules Reset", "Reset patterns to smart auto-match defaults.", "info"), this._recalculateAndRenderCrossCheck(!0);
 		});
-		let y = document.getElementById("chkCrossCheckSelectAll");
-		y && y.addEventListener("change", (t) => {
+		let _ = document.getElementById("chkCrossCheckSelectAll");
+		_ && _.addEventListener("change", (t) => {
 			e.querySelectorAll("#crossCheckTableBody > div").forEach((e) => {
 				e.dataset.fileId && this._crossCheckState.userToggled.set(e.dataset.fileId, t.target.checked);
 			}), this._renderCrossCheckRows();
 		});
-		let b = document.getElementById("btnModalSort");
-		b && b.addEventListener("click", () => this.handleSortDocuments());
-		let x = document.getElementById("btnModalSortPreset");
-		x && x.addEventListener("click", () => this.handleSortByPreset()), e.addEventListener("keydown", (t) => {
+		let v = document.getElementById("btnModalSort");
+		v && v.addEventListener("click", () => this.handleSortDocuments());
+		let y = document.getElementById("btnModalSortPreset");
+		y && y.addEventListener("click", () => this.handleSortByPreset()), e.addEventListener("keydown", (t) => {
 			if (e.classList.contains("hidden")) return;
 			let n = t.target.tagName === "INPUT" && t.target.type === "text";
 			if (t.key === "Escape") {
@@ -9307,12 +9302,12 @@ var pt = A.map((e) => ({
 				}
 			}
 		});
-		let S = document.getElementById("btnFloatingUndo");
-		S && S.addEventListener("click", () => {
+		let b = document.getElementById("btnFloatingUndo");
+		b && b.addEventListener("click", () => {
 			this.hideFloatingUndoToast(), this.handleUndo();
 		});
-		let C = document.getElementById("btnDismissFloatingUndo");
-		C && C.addEventListener("click", () => {
+		let x = document.getElementById("btnDismissFloatingUndo");
+		x && x.addEventListener("click", () => {
 			this.hideFloatingUndoToast();
 		});
 	}
@@ -9338,18 +9333,17 @@ var pt = A.map((e) => ({
 		return n || I(e.name);
 	}
 	_getCrossCheckTargetName(e) {
-		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.ext || F(e.name) || "", r = this._getCrossCheckTargetBase(e), i = this.state.addSequencePrefix && (e.isMatched || e.status === "matched") ? this.getSequencePrefixForDoc(e.docType || e.smartDocType || r) : "", a = "";
-		if (this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id) ? (a = L(r, this._crossCheckState.casing), i && !a.startsWith(i) && (a = `${i}${a}`)) : a = Ce(r, t, {
+		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.ext || F(e.name) || "", r = this._getCrossCheckTargetBase(e), i = "";
+		if (i = this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id) ? L(r, this._crossCheckState.casing) : Ce(r, t, {
 			order: this._crossCheckState ? this._crossCheckState.order : "doc_student",
 			separator: this._crossCheckState ? this._crossCheckState.separator : " ",
 			includeStudent: !this._crossCheckState || this._crossCheckState.includeStudent,
-			casing: this._crossCheckState ? this._crossCheckState.casing : this.state.style || "upper",
-			prefix: i
+			casing: this._crossCheckState ? this._crossCheckState.casing : this.state.style || "upper"
 		}), t) {
 			let e = t.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), n = RegExp(`(${e})\\s+(${e})`, "gi");
-			a = a.replace(n, "$1");
+			i = i.replace(n, "$1");
 		}
-		return `${a}${n}`;
+		return `${i}${n}`;
 	}
 	openCrossCheckModal() {
 		let e = this._getMatchedCrossCheckFiles();
@@ -9375,11 +9369,7 @@ var pt = A.map((e) => ({
 		let n = document.getElementById("crossCheckStudentToggleLabel");
 		n && (n.textContent = "ON");
 		let i = document.getElementById("btnToggleCrossCheckStudent");
-		i && (i.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100");
-		let a = document.getElementById("crossCheckSeqPrefixToggleLabel");
-		a && (a.textContent = this.state.addSequencePrefix ? "ON" : "OFF");
-		let o = document.getElementById("btnToggleCrossCheckSeqPrefix");
-		o && (o.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer ${this.state.addSequencePrefix ? "bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" : "bg-white text-slate-500 border-slate-200 hover:bg-slate-100"}`), this._renderCrossCheckRows(), t.classList.remove("hidden");
+		i && (i.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"), this._renderCrossCheckRows(), t.classList.remove("hidden");
 	}
 	_recalculateAndRenderCrossCheck(e = !0) {
 		if (!this._crossCheckState) return;
@@ -11505,68 +11495,62 @@ var Yt = class {
 			} else e.className = "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 min-h-[300px]", this.files.forEach((t, n) => {
 				try {
 					let i = document.createElement("div");
-					i.className = "docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow", i.setAttribute("data-file-id", t.id);
-					let a = 0, o = 0, s = !1;
-					i.addEventListener("pointerdown", (e) => {
-						a = e.clientX, o = e.clientY, s = !1;
-					}), i.addEventListener("pointermove", (e) => {
-						!s && Math.hypot(e.clientX - a, e.clientY - o) > 5 && (s = !0);
-					}), this.activeTool === "merge_pdf" && (i.setAttribute("draggable", "true"), i.addEventListener("dragstart", (e) => {
-						this.draggedIndex = n, this.isDraggingCard = !0, i.classList.add("card-dragging"), e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", String(n));
+					i.className = "docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow", i.setAttribute("data-file-id", t.id), this.activeTool === "merge_pdf" && (i.setAttribute("draggable", "true"), i.addEventListener("dragstart", (e) => {
+						this.draggedIndex = n, this.isDraggingCard = !0, this.cardDragMoved = !0, i.classList.add("card-dragging"), document.getElementById("pdfStudioRoot")?.classList.add("is-card-drag-active"), e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", String(n));
 					}), i.addEventListener("dragend", () => {
-						i.classList.remove("card-dragging"), this.draggedIndex = null, document.querySelectorAll(".card-drag-over").forEach((e) => e.classList.remove("card-drag-over")), setTimeout(() => {
-							this.isDraggingCard = !1;
-						}, 80);
+						i.classList.remove("card-dragging"), document.getElementById("pdfStudioRoot")?.classList.remove("is-card-drag-active"), this.draggedIndex = null, document.querySelectorAll(".card-drag-over").forEach((e) => e.classList.remove("card-drag-over")), setTimeout(() => {
+							this.isDraggingCard = !1, this.cardDragMoved = !1;
+						}, 120);
 					}), i.addEventListener("dragover", (e) => {
-						e.preventDefault(), e.stopPropagation(), e.dataTransfer.dropEffect = "move", i.classList.add("card-drag-over");
+						e.preventDefault(), e.stopPropagation(), e.dataTransfer.dropEffect = "move", this.draggedIndex !== null && this.draggedIndex !== n && i.classList.add("card-drag-over");
 					}), i.addEventListener("dragleave", (e) => {
 						e.stopPropagation(), i.classList.remove("card-drag-over");
 					}), i.addEventListener("drop", (e) => {
-						if (e.preventDefault(), e.stopPropagation(), i.classList.remove("card-drag-over"), this.draggedIndex !== null && this.draggedIndex !== n) {
-							let e = this.files.splice(this.draggedIndex, 1)[0];
-							this.files.splice(n, 0, e), this.updateSmartMergeFilename(), this.renderQueue(), r.show("Reordered", `Moved "${e.name}" to position ${n + 1}.`, "info");
+						if (e.preventDefault(), e.stopPropagation(), i.classList.remove("card-drag-over"), document.getElementById("pdfStudioRoot")?.classList.remove("is-card-drag-active"), this.draggedIndex !== null && this.draggedIndex !== n) {
+							let e = this.draggedIndex, t = n, i = this.files.splice(e, 1)[0];
+							this.files.splice(t, 0, i), this.draggedIndex = null, this.updateSmartMergeFilename(), this.renderQueue(), r.show("Reordered", `Moved "${i.name}" to position ${t + 1}.`, "info");
 						}
 					}));
-					let c = document.createElement("div");
-					c.className = "flex items-center justify-between gap-1 mb-1.5";
-					let l = /\.(jpe?g)$/i.test(t.name), u = /\.(png|webp)$/i.test(t.name), d = document.createElement("span");
-					l ? (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", d.textContent = "JPG") : u ? (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", d.textContent = "PNG") : (d.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", d.textContent = "PDF");
-					let f = document.createElement("div");
-					if (f.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
+					let a = document.createElement("div");
+					a.className = "flex items-center justify-between gap-1 mb-1.5";
+					let o = /\.(jpe?g)$/i.test(t.name), s = /\.(png|webp)$/i.test(t.name), c = document.createElement("span");
+					o ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", c.textContent = "JPG") : s ? (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", c.textContent = "PNG") : (c.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", c.textContent = "PDF");
+					let l = document.createElement("div");
+					if (l.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
 						let e = document.createElement("span");
-						e.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0", e.textContent = `#${n + 1}`, e.title = `Merge Sequence: Document ${n + 1} of ${this.files.length}`, f.appendChild(e);
+						e.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 text-white font-mono shadow-xs border border-blue-500 shrink-0", e.textContent = `#${n + 1}`, e.title = `Merge Sequence: Document ${n + 1} of ${this.files.length}`, l.appendChild(e);
 					}
-					f.appendChild(d), c.appendChild(f);
-					let p = document.createElement("div");
-					if (p.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
+					l.appendChild(c), a.appendChild(l);
+					let u = document.createElement("div");
+					if (u.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
 						let e = this.targetKb * 1024, n = document.createElement("span");
-						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", p.appendChild(n);
+						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", u.appendChild(n);
 					}
-					let m = document.createElement("button");
-					m.type = "button", m.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", m.title = "Rotate 90° Clockwise";
-					let h = document.createElement("span");
-					h.className = "material-symbols-outlined text-[13px]", h.textContent = "rotate_right", m.appendChild(h), m.addEventListener("click", (e) => {
+					let d = document.createElement("button");
+					d.type = "button", d.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", d.title = "Rotate 90° Clockwise";
+					let f = document.createElement("span");
+					f.className = "material-symbols-outlined text-[13px]", f.textContent = "rotate_right", d.appendChild(f), d.addEventListener("click", (e) => {
 						e.stopPropagation(), this.rotateSingleFile(n);
-					}), p.appendChild(m);
-					let g = document.createElement("button");
-					g.type = "button", g.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", g.title = "Remove File";
-					let _ = document.createElement("span");
-					_.className = "material-symbols-outlined text-[13px]", _.textContent = "close", g.appendChild(_), g.addEventListener("click", (e) => {
+					}), u.appendChild(d);
+					let p = document.createElement("button");
+					p.type = "button", p.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", p.title = "Remove File";
+					let m = document.createElement("span");
+					m.className = "material-symbols-outlined text-[13px]", m.textContent = "close", p.appendChild(m), p.addEventListener("click", (e) => {
 						e.stopPropagation(), this.removeFile(n);
-					}), p.appendChild(g), c.appendChild(p), i.appendChild(c);
-					let v = document.createElement("div");
-					v.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
-					let y = document.createElement("canvas");
-					if (y.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all", v.appendChild(y), this.activeTool === "compress_pdf") {
+					}), u.appendChild(p), a.appendChild(u), i.appendChild(a);
+					let h = document.createElement("div");
+					h.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors";
+					let g = document.createElement("canvas");
+					if (g.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none", g.setAttribute("draggable", "false"), h.appendChild(g), this.activeTool === "compress_pdf") {
 						let e = document.createElement("div");
-						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", v.appendChild(e);
+						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", h.appendChild(e);
 						let t = document.createElement("div");
-						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", v.appendChild(t);
+						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", h.appendChild(t);
 					}
 					if (t.thumbUrl) {
 						let e = new Image();
 						e.onload = () => {
-							y.width = e.width, y.height = e.height, y.getContext("2d").drawImage(e, 0, 0);
+							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
 						}, e.src = t.thumbUrl;
 					} else if (t.bytes && window.pdfjsLib && !t.name.match(/\.(jpe?g|png|webp)$/i)) window.pdfjsLib.getDocument({ data: t.bytes.slice() }).promise.then((e) => {
 						t.pageCount = e.numPages, e.getPage(1).then((e) => {
@@ -11574,48 +11558,48 @@ var Yt = class {
 								scale: .5,
 								rotation: t.rotation || 0
 							});
-							y.height = n.height, y.width = n.width, e.render({
-								canvasContext: y.getContext("2d"),
+							g.height = n.height, g.width = n.width, e.render({
+								canvasContext: g.getContext("2d"),
 								viewport: n
 							}).promise.then(() => {
 								try {
-									t.thumbUrl = y.toDataURL("image/jpeg", .85);
+									t.thumbUrl = g.toDataURL("image/jpeg", .85);
 								} catch {}
 							}).catch(() => {});
 						});
 					}).catch((e) => {
-						console.warn("PDF.js thumbnail render error:", e), y.style.display = "none";
+						console.warn("PDF.js thumbnail render error:", e), g.style.display = "none";
 						let t = document.createElement("span");
-						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", v.appendChild(t);
+						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", h.appendChild(t);
 					});
 					else if (t.bytes && t.name.match(/\.(jpe?g|png|webp)$/i)) {
-						let e = new Image(), n = new Blob([t.bytes.slice()], { type: u ? "image/png" : "image/jpeg" });
+						let e = new Image(), n = new Blob([t.bytes.slice()], { type: s ? "image/png" : "image/jpeg" });
 						e.src = URL.createObjectURL(n), e.onload = () => {
-							y.width = e.width, y.height = e.height, y.getContext("2d").drawImage(e, 0, 0);
+							g.width = e.width, g.height = e.height, g.getContext("2d").drawImage(e, 0, 0);
 							try {
-								t.thumbUrl = y.toDataURL("image/jpeg", .85);
+								t.thumbUrl = g.toDataURL("image/jpeg", .85);
 							} catch {}
 							URL.revokeObjectURL(e.src);
 						};
 					}
-					i.appendChild(v);
-					let b = document.createElement("div");
-					b.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", b.title = t.name, b.textContent = t.name, i.appendChild(b);
-					let x = document.createElement("div");
-					x.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
-					let S = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, C = document.createElement("span");
-					if (C.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", C.textContent = `Orig ${S}`, x.appendChild(C), this.activeTool === "compress_pdf") {
-						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : S, r = document.createElement("span");
-						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, x.appendChild(r);
+					i.appendChild(h);
+					let _ = document.createElement("div");
+					_.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", _.title = t.name, _.textContent = t.name, i.appendChild(_);
+					let v = document.createElement("div");
+					v.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
+					let y = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, b = document.createElement("span");
+					if (b.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", b.textContent = `Orig ${y}`, v.appendChild(b), this.activeTool === "compress_pdf") {
+						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : y, r = document.createElement("span");
+						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, v.appendChild(r);
 					} else if (this.activeTool === "merge_pdf") {
 						let e = document.createElement("span"), n = t.name && /\.(jpe?g|png|webp)$/i.test(t.name), r = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, x.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, v.appendChild(e);
 					} else {
 						let e = document.createElement("span"), n = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, x.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, v.appendChild(e);
 					}
-					i.appendChild(x), i.addEventListener("click", (e) => {
-						this.isDraggingCard || s ? (e.preventDefault(), e.stopPropagation()) : this.openPreviewModal(n);
+					i.appendChild(v), i.addEventListener("click", (e) => {
+						e.target.closest("button") || (this.isDraggingCard || this.cardDragMoved ? (e.preventDefault(), e.stopPropagation()) : this.openPreviewModal(n));
 					}), e.appendChild(i);
 				} catch (e) {
 					console.error(`[PDF-STUDIO] Failed to render card for ${t ? t.name : n}:`, e);

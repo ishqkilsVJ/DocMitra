@@ -104,6 +104,17 @@
   cursor: grabbing;
 }
 
+.pdf-studio-scope.is-card-drag-active .docket-card * {
+  pointer-events: none !important;
+}
+
+.pdf-studio-scope .docket-card canvas,
+.pdf-studio-scope .docket-card img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .pdf-studio-scope .card-dragging {
   opacity: 0.55 !important;
   transform: scale(1.03) !important;

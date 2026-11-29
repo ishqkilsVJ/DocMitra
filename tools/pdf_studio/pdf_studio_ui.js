@@ -1305,44 +1305,35 @@ export class PdfStudioUIManager {
         card.className = 'docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow';
         card.setAttribute('data-file-id', file.id);
 
-        // Choice 3-A: Pointer threshold guard preventing accidental preview modal open during drags
-        let ptrStartX = 0;
-        let ptrStartY = 0;
-        let ptrHasMoved = false;
-
-        card.addEventListener('pointerdown', (e) => {
-          ptrStartX = e.clientX;
-          ptrStartY = e.clientY;
-          ptrHasMoved = false;
-        });
-
-        card.addEventListener('pointermove', (e) => {
-          if (!ptrHasMoved && Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 5) {
-            ptrHasMoved = true;
-          }
-        });
-
         // Drag-to-reorder for Merge Tool
         if (this.activeTool === 'merge_pdf') {
           card.setAttribute('draggable', 'true');
           card.addEventListener('dragstart', (e) => {
             this.draggedIndex = idx;
             this.isDraggingCard = true;
+            this.cardDragMoved = true;
             card.classList.add('card-dragging');
+            document.getElementById('pdfStudioRoot')?.classList.add('is-card-drag-active');
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', String(idx));
           });
           card.addEventListener('dragend', () => {
             card.classList.remove('card-dragging');
+            document.getElementById('pdfStudioRoot')?.classList.remove('is-card-drag-active');
             this.draggedIndex = null;
             document.querySelectorAll('.card-drag-over').forEach(c => c.classList.remove('card-drag-over'));
-            setTimeout(() => { this.isDraggingCard = false; }, 80);
+            setTimeout(() => {
+              this.isDraggingCard = false;
+              this.cardDragMoved = false;
+            }, 120);
           });
           card.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.stopPropagation();
             e.dataTransfer.dropEffect = 'move';
-            card.classList.add('card-drag-over');
+            if (this.draggedIndex !== null && this.draggedIndex !== idx) {
+              card.classList.add('card-drag-over');
+            }
           });
           card.addEventListener('dragleave', (e) => {
             e.stopPropagation();
@@ -1352,12 +1343,16 @@ export class PdfStudioUIManager {
             e.preventDefault();
             e.stopPropagation();
             card.classList.remove('card-drag-over');
+            document.getElementById('pdfStudioRoot')?.classList.remove('is-card-drag-active');
             if (this.draggedIndex !== null && this.draggedIndex !== idx) {
-              const moved = this.files.splice(this.draggedIndex, 1)[0];
-              this.files.splice(idx, 0, moved);
+              const fromIdx = this.draggedIndex;
+              const toIdx = idx;
+              const moved = this.files.splice(fromIdx, 1)[0];
+              this.files.splice(toIdx, 0, moved);
+              this.draggedIndex = null;
               this.updateSmartMergeFilename();
               this.renderQueue();
-              toast.show('Reordered', `Moved "${moved.name}" to position ${idx + 1}.`, 'info');
+              toast.show('Reordered', `Moved "${moved.name}" to position ${toIdx + 1}.`, 'info');
             }
           });
         }
@@ -1451,7 +1446,8 @@ export class PdfStudioUIManager {
         thumbBox.className = 'relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors';
 
         const canvas = document.createElement('canvas');
-        canvas.className = 'max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all';
+        canvas.className = 'max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none';
+        canvas.setAttribute('draggable', 'false');
         thumbBox.appendChild(canvas);
 
         // Already in Limit Badge & Blur Warning (Strictly ONLY for Compress PDF!)
@@ -1569,9 +1565,10 @@ export class PdfStudioUIManager {
 
         card.appendChild(footerPills);
 
-        // Click card opens Bento Preview Modal (suppressed if card was dragged or moved > 5px)
+        // Click card opens Bento Preview Modal (suppressed if card was dragged or if button clicked)
         card.addEventListener('click', (e) => {
-          if (this.isDraggingCard || ptrHasMoved) {
+          if (e.target.closest('button')) return;
+          if (this.isDraggingCard || this.cardDragMoved) {
             e.preventDefault();
             e.stopPropagation();
             return;

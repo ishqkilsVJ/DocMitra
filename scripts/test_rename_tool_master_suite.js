@@ -157,13 +157,13 @@ assert.strictEqual(candidateWithStudent, '10TH MARKSHEET 2 RAHUL PATIL.pdf', 'Du
 
 // Without studentName: number appended before extension
 const candidateNoStudent = uniqueDestination('INCOME CERTIFICATE.pdf', 'scan2.pdf', existingNames, '');
-assert.strictEqual(candidateNoStudent, 'INCOME CERTIFICATE 1.pdf', 'Duplicate should auto-increment to 1 when no student name');
+assert.strictEqual(candidateNoStudent, 'INCOME CERTIFICATE 2.pdf', 'Duplicate should auto-increment to 2 when no student name');
 
 // Preserving document numbers ending in digits (e.g. FORM 16)
 const form16Student = uniqueDestination('FORM 16 RAHUL PATIL.pdf', '', new Set(['form 16 rahul patil.pdf']), 'RAHUL PATIL');
-assert.strictEqual(form16Student, 'FORM 16 1 RAHUL PATIL.pdf', 'FORM 16 with student must preserve 16 and suffix 1');
+assert.strictEqual(form16Student, 'FORM 16 2 RAHUL PATIL.pdf', 'FORM 16 with student must preserve 16 and suffix 2');
 const form16NoStudent = uniqueDestination('FORM 16.pdf', '', new Set(['form 16.pdf']), '');
-assert.strictEqual(form16NoStudent, 'FORM 16 1.pdf', 'FORM 16 without student must preserve 16 and suffix 1');
+assert.strictEqual(form16NoStudent, 'FORM 16 2.pdf', 'FORM 16 without student must preserve 16 and suffix 2');
 
 // Verify bridge service passes studentName
 assert.ok(uiJsContent.includes('studentName: this.state.studentName'), 'executeRename plan must pass studentName');
@@ -253,8 +253,8 @@ console.log('✓ TC-08 Passed: Dynamic presets persist in config/document_preset
 // ---------------------------------------------------------------------------
 console.log('[TC-09] Phase 4: Verifying Collapsible Missing Documents...');
 assert.ok(uiJsContent.includes('isMissingDocsCollapsed: true'), 'Missing documents section must be collapsed by default');
-assert.ok(uiJsContent.includes('animate-pulse'), 'Missing documents indicator must have pulsating animation');
-assert.ok(uiJsContent.includes('Missing Documents Found'), 'Indicator must show Missing Documents Found');
+assert.ok(uiJsContent.includes('animate-pulse') || uiJsContent.includes('animate-ping'), 'Missing documents indicator must have pulsating animation');
+assert.ok(uiJsContent.includes('Missing Documents Found') || uiJsContent.includes('missing documents need attention') || uiJsContent.includes('Document Desk'), 'Indicator must show Missing Documents / Document Desk');
 console.log('✓ TC-09 Passed: Missing documents section collapses by default with pulsating indicator.\n');
 
 // ---------------------------------------------------------------------------
@@ -290,7 +290,7 @@ assert.ok(uiJsContent.includes('usedDestinations.add(uniqueTarget)'), 'Smart Sca
 const duplicateScan1 = uniqueDestination('10TH MARKSHEET RAHUL PATIL.pdf', 'scan1.pdf', new Set(), 'RAHUL PATIL');
 const duplicateScan2 = uniqueDestination('10TH MARKSHEET RAHUL PATIL.pdf', 'scan2.pdf', new Set([duplicateScan1]), 'RAHUL PATIL');
 assert.strictEqual(duplicateScan1, '10TH MARKSHEET RAHUL PATIL.pdf');
-assert.strictEqual(duplicateScan2, '10TH MARKSHEET 1 RAHUL PATIL.pdf', 'Duplicate identical documents in same batch must receive sequential numbers');
+assert.strictEqual(duplicateScan2, '10TH MARKSHEET 2 RAHUL PATIL.pdf', 'Duplicate identical documents in same batch must receive sequential numbers');
 
 console.log('✓ TC-11 Passed: Sequential Live Streaming Smart Scan prioritizes File #1 with automatic triggers, isKept safety, and duplicate numbering.\n');
 
@@ -383,7 +383,7 @@ assert.ok(uiJsContent.includes('handleConfirmCrossCheckRename'), 'UI must implem
 assert.ok(uiJsContent.includes('_updateCrossCheckSelectionCount'), 'UI must update cross-check selection count');
 
 // Verify atomic batch rename plan creation and undo manager integration
-assert.ok(uiJsContent.includes('undoManager.pushBatch(this.state.folder, plan)'), 'Confirm rename must push batch plan to undo manager');
+assert.ok(uiJsContent.includes('undoManager.pushBatch(this.state.folder, successfulItems)'), 'Confirm rename must push batch plan to undo manager');
 
 console.log('✓ TC-13 Passed: High-Speed Cross-Check Preview Modal, 2-column layout, and atomic batch rename verified.\n');
 

@@ -251,8 +251,7 @@ export class RenamerUIManager {
       activePdfUrl: null,
       isSmartScanning: false,
       isMissingDocsCollapsed: true,
-      isMissingModalOpen: false,
-      addSequencePrefix: (localStorage.getItem('docmitra_rename_seq_prefix') === 'true')
+      isMissingModalOpen: false
     };
     this._scanAbortController = null;
     this.missingModal = null;
@@ -351,22 +350,6 @@ export class RenamerUIManager {
         this.updateTelemetry();
         const statusMsg = chkInclude.checked ? 'Folder name included in files' : 'Folder name removed from files';
         toast.show('Filename Setting', statusMsg, 'info');
-      });
-    }
-
-    // 2b. Memory Persistent Checkbox for Sequence Prefix (01-, 02-)
-    const chkSeq = document.getElementById('chkAddSequencePrefix');
-    if (chkSeq) {
-      chkSeq.checked = !!this.state.addSequencePrefix;
-      chkSeq.addEventListener('change', () => {
-        this.state.addSequencePrefix = chkSeq.checked;
-        localStorage.setItem('docmitra_rename_seq_prefix', String(chkSeq.checked));
-        this._recalculateTargetNames(true);
-        this.renderQueue();
-        this.renderCurrentPreview();
-        this.updateTelemetry();
-        const statusMsg = chkSeq.checked ? 'Sequence prefix (01-, 02-) enabled' : 'Sequence prefix disabled';
-        toast.show('Sequence Setting', statusMsg, 'info');
       });
     }
 
@@ -1239,6 +1222,30 @@ export class RenamerUIManager {
   }
 
   /**
+   * Choice 2-D: Recursively traverses subfolders up to maxDepth and collects all valid documents
+   */
+  async collectFilesRecursively(dirPath, currentDepth = 0, maxDepth = 4) {
+    if (!dirPath || currentDepth > maxDepth) return [];
+    try {
+      const res = await listNativeDirectory(dirPath);
+      if (!res || !res.success) return [];
+      let found = (res.files || []).filter(f => !isJunkFile(f.name));
+      if (res.subfolders && res.subfolders.length > 0) {
+        for (const sub of res.subfolders) {
+          const subPath = typeof sub === 'string' ? sub : (sub.path || '');
+          if (subPath) {
+            const deeper = await this.collectFilesRecursively(subPath, currentDepth + 1, maxDepth);
+            found = found.concat(deeper);
+          }
+        }
+      }
+      return found;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
    * Triggers native OS folder picker with ZERO browser sandbox prompts
    */
   async handleSelectFolder() {
@@ -1269,7 +1276,6 @@ export class RenamerUIManager {
         this.state.subfolders = res.subfolders;
         this.state.currentSubfolderIndex = 0;
         await this.loadSubfolder(0);
-        toast.show('Student Folder Loaded', res.subfolders[0].name, 'success');
         return;
       }
 
@@ -1282,8 +1288,20 @@ export class RenamerUIManager {
         return;
       }
 
-      // 4. Otherwise folder is empty
-      toast.show('Selected Folder is Empty', 'Remaining on previous folder.', 'warning');
+      // 4. Nested Subfolder Flattening (Choice 2-D):
+      // If root folder has 0 direct files, recursively traverse subfolders (e.g. extracted 11zon / zip directories)
+      toast.show('Scanning Nested Folders', 'Searching for admission document files...', 'info');
+      const nestedFiles = await this.collectFilesRecursively(res.path);
+      if (nestedFiles.length > 0) {
+        res.files = nestedFiles;
+        this.state.subfolders = [];
+        this.loadFolderData(res);
+        toast.show('Folder Loaded', `${nestedFiles.length} files found across subfolders`, 'success');
+        return;
+      }
+
+      // 5. Otherwise folder is empty
+      toast.show('Selected Folder is Empty', 'No valid documents found in selected folder or subfolders.', 'warning');
     } catch (err) {
       toast.show('Folder Error', err.message, 'error');
     }
@@ -1298,9 +1316,14 @@ export class RenamerUIManager {
     try {
       const res = await listNativeDirectory(subPath);
       if (res.success) {
-        const validFiles = (res.files || []).filter(f => !isJunkFile(f.name));
+        let validFiles = (res.files || []).filter(f => !isJunkFile(f.name));
+        // Choice 2-D: If subfolder has 0 direct files but has nested subfolders, flatten them
+        if (validFiles.length === 0 && res.subfolders && res.subfolders.length > 0) {
+          validFiles = await this.collectFilesRecursively(subPath);
+        }
         res.files = validFiles;
         this.loadFolderData(res);
+        toast.show('Student Folder Loaded', res.name || (sub.name || 'Subfolder'), 'success');
       }
     } catch (err) {
       toast.show('Subfolder Error', err.message, 'error');
@@ -1681,13 +1704,6 @@ export class RenamerUIManager {
         let newBase = f.hasUserEdited && f.userEditedName
           ? f.userEditedName
           : buildName(docBase, effStudent, this.state.settings?.groups, this.state.style);
-
-        if (this.state.addSequencePrefix && (f.isMatched || f.status === 'matched')) {
-          const prefix = this.getSequencePrefixForDoc(f.docType || f.smartDocType || docBase);
-          if (prefix && !newBase.startsWith(prefix)) {
-            newBase = `${prefix}${newBase}`;
-          }
-        }
 
         const desired = newBase.endsWith(currentExt) ? newBase : `${newBase}${currentExt}`;
         const unique = uniqueDestination(desired, f.name, usedDestinations, effStudent);
@@ -3200,36 +3216,6 @@ export class RenamerUIManager {
   }
 
   getSequencePrefixForDoc(docName) {
-    if (!this.state.addSequencePrefix || !docName) return '';
-    const activeDocs = this.getActivePresetDocuments();
-    const cleanTarget = cleanName(docName).toUpperCase().trim();
-
-    // 1. Exact canonical name match
-    let idx = activeDocs.findIndex(d => {
-      const dName = (d.name || '').trim().toUpperCase();
-      return dName === cleanTarget || cleanName(dName) === cleanTarget;
-    });
-
-    // 2. Token containment match
-    if (idx === -1) {
-      idx = activeDocs.findIndex(d => {
-        const dName = cleanName(d.name || '').toUpperCase().trim();
-        return dName && (cleanTarget.startsWith(dName) || dName.startsWith(cleanTarget));
-      });
-    }
-
-    // 3. Fallback to keyword match
-    if (idx === -1) {
-      const targetLower = cleanTarget.toLowerCase();
-      idx = activeDocs.findIndex(d => {
-        return Array.isArray(d.keywords) && d.keywords.some(k => k && targetLower.includes(k.toLowerCase()));
-      });
-    }
-
-    if (idx !== -1) {
-      // Dash format per User Choice 2-D: "01-", "02-", ...
-      return `${String(idx + 1).padStart(2, '0')}-`;
-    }
     return '';
   }
 
@@ -6251,27 +6237,6 @@ export class RenamerUIManager {
       });
     }
 
-    // Pattern Bar: Sequence Prefix Toggle (01-, 02-)
-    const btnSeqToggle = document.getElementById('btnToggleCrossCheckSeqPrefix');
-    const seqToggleLabel = document.getElementById('crossCheckSeqPrefixToggleLabel');
-    if (btnSeqToggle) {
-      btnSeqToggle.addEventListener('click', () => {
-        this.state.addSequencePrefix = !this.state.addSequencePrefix;
-        localStorage.setItem('docmitra_rename_seq_prefix', String(this.state.addSequencePrefix));
-        const isOn = this.state.addSequencePrefix;
-        if (seqToggleLabel) {
-          seqToggleLabel.textContent = isOn ? 'ON' : 'OFF';
-        }
-        btnSeqToggle.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer ${isOn ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
-          }`;
-        const chkSeq = document.getElementById('chkAddSequencePrefix');
-        if (chkSeq) chkSeq.checked = isOn;
-        this._recalculateTargetNames(true);
-        this.renderQueue();
-        this._recalculateAndRenderCrossCheck(true);
-      });
-    }
-
     // Pattern Bar: Casing pills
     modal.querySelectorAll('[data-pattern-case]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -6539,23 +6504,16 @@ export class RenamerUIManager {
     const rawStudent = (this.state.studentName || '').replace(/\.[a-zA-Z0-9]+$/i, '').trim();
     const extension = f.ext || ext(f.name) || '';
     const baseDoc = this._getCrossCheckTargetBase(f);
-    const prefix = (this.state.addSequencePrefix && (f.isMatched || f.status === 'matched'))
-      ? this.getSequencePrefixForDoc(f.docType || f.smartDocType || baseDoc)
-      : '';
 
     let cleanTarget = '';
     if (this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(f.id)) {
       cleanTarget = applyCase(baseDoc, this._crossCheckState.casing);
-      if (prefix && !cleanTarget.startsWith(prefix)) {
-        cleanTarget = `${prefix}${cleanTarget}`;
-      }
     } else {
       cleanTarget = formatPatternName(baseDoc, rawStudent, {
         order: this._crossCheckState ? this._crossCheckState.order : 'doc_student',
         separator: this._crossCheckState ? this._crossCheckState.separator : ' ',
         includeStudent: this._crossCheckState ? this._crossCheckState.includeStudent : true,
-        casing: this._crossCheckState ? this._crossCheckState.casing : (this.state.style || 'upper'),
-        prefix
+        casing: this._crossCheckState ? this._crossCheckState.casing : (this.state.style || 'upper')
       });
     }
 
@@ -6609,13 +6567,6 @@ export class RenamerUIManager {
     const btnStudentToggle = document.getElementById('btnToggleCrossCheckStudent');
     if (btnStudentToggle) {
       btnStudentToggle.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
-    }
-
-    const seqToggleLabel = document.getElementById('crossCheckSeqPrefixToggleLabel');
-    if (seqToggleLabel) seqToggleLabel.textContent = this.state.addSequencePrefix ? 'ON' : 'OFF';
-    const btnSeqToggle = document.getElementById('btnToggleCrossCheckSeqPrefix');
-    if (btnSeqToggle) {
-      btnSeqToggle.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-all cursor-pointer ${this.state.addSequencePrefix ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}`;
     }
 
     this._renderCrossCheckRows();

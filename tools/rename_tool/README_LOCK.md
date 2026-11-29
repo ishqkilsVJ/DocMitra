@@ -1,12 +1,12 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **FROZEN & FULLY SEALED PRODUCTION MILESTONE UNDER CHECKPOINT `CP-064`**  
+> **FROZEN & FULLY SEALED PRODUCTION MILESTONE UNDER CHECKPOINT `CP-068`**  
 > **Status:** `LOCKED — PRODUCTION STABLE`  
 > **Governance Policy:** `AGENTS.md` (RULE 7) & `RENAME_TOOL_AGENT.md`  
 > **Module Integrity:** 100% Passing Across All Verification Tests via Dual-MCP QA (Playwright MCP + Chrome DevTools MCP: 0 Console Errors)  
-> **Verification Date:** 2026-11-28  
-> **Core Architecture:** Complete Production Suite (Physical Windows Folder Rename, Exact Casing, Circular Queue, 3-Tab Settings Modal with Deduplicated 58 Canonical Documents, Linked Documents Manager with Dynamic Zero-Error Exclusion, Bento Document Desk with Universal 1-0 and A-Z Natural Auto-Sort, In-App Notepad Report with Windows Notepad Launcher, 3-Way Unlimited Rotation Toolkit, Pure Standard English Matching Engine, Choice 1-B Direct Typed Word + Student Name Appending Engine, Choice 1-A & 2-B Strict Stop-Word Isolation, Choice 1-A & 2-A Complete Purge of Phonetic Sound Matching & Regional Desi Terms, Choice 1-A & 2-A Multi-Layer Student Deduplication & Auto-Assign `✓ Perfect` to Existing Formatted Files, CP-063 4 Targeted Improvements, CP-064 4 Robustness Improvements: Unified 50% Cutoff, Expanded Stopwords, Windows File-Lock Auto-Retry, Batch Folder Name Guard).
+> **Verification Date:** 2026-11-29  
+> **Core Architecture:** Complete Production Suite with Recursive Nested Subfolder Flattening (Choice 2-D) and 100% Sequence Prefix Purge (Choice 3-A).  
 >
 > **LOCKED BY POLICY (`AGENTS.md` Rule 3):**  
 > Strict Feature Freeze in effect. Zero direct file modifications permitted inside `tools/rename_tool/` without explicit user unlock command:  
