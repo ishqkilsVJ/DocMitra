@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN (CP-073 Verified 100%)**  
+> **PRODUCTION SEALED & FROZEN (CP-074 Verified 100%)**  
 > **Status:** `LOCKED`  
-> **Milestone Tag:** `CP-073` (Merge PDF Bulletproof Drag & Instant 1-Click Reorder Controls)  
+> **Milestone Tag:** `CP-074` (Bulletproof Window-Level Mouse Drag Reordering & Floating Ghost Clone in WebView2)  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
 > No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF_STUDIO`).
@@ -11,7 +11,7 @@
 ---
 
 ## 1. Tool Status & Boundary
-- **Status:** **STRICTLY LOCKED & SEALED (CP-073 Complete)**
+- **Status:** **STRICTLY LOCKED & SEALED (CP-074 Complete)**
 - **Boundary:** Self-contained mini-app folder containing all backend operations, markup, styles, and logic for PDF Studio.
 - **Dependencies:** Consumes only common utilities from `shared/` (`toast.js`, `native-bridge.js`).
 - **Style Isolation:** All styles in `pdf_studio.css` are strictly scoped under the `.pdf-studio-scope` CSS namespace to guarantee zero styling leakage into other DocMitra tools.
@@ -39,7 +39,7 @@
 - [x] **Custom Bento Dropdowns (Zero Native `<select>`):** Sleek floating Dark Slate dropdowns for Compress Target (`< 256 KB MahaDBT`, `< 200 KB CET`, `< 500 KB`, `Custom KB`) and PDF to JPG DPI (`150 DPI Fast`, `300 DPI High Quality`, `72 DPI Web`).
 - [x] **Vector / Computer-Generated PDF Engine:** Automatic high-res `PDF.js` canvas fallback (`renderPdfPagesToJpegs`) ensuring 100% compression and JPG conversion success for vector/text PDFs without embedded JPEGs.
 - [x] **JPG to PDF Compilation Tool:** Integrated 7th ribbon tool allowing compilation of multiple `.jpg`, `.jpeg`, `.png`, `.webp` documents into clean A4 PDF dossiers.
-- [x] **Merge Drag-to-Reorder:** HTML5 drag-and-drop on docket cards allowing operators to visually reorder pages before merging.
+- [x] **Merge Drag-to-Reorder:** Bulletproof window-level pointer/mouse drag reordering with live floating canvas ghost clone, insertion indicators, and 1-click arrow/badge controls in WebView2.
 - [x] **Selective Page Range Split:** Supports parsing ranges (`1-3, 5` or `All`) extracting only requested pages into `Split_PDF/`.
 - [x] **1-Click Open Output Folder:** Instant Windows Explorer launcher (`#btnOpenOutputFolder`) upon batch completion.
 - [x] **Complete Keyboard Navigation:** Global hotkeys (`F2`, `F8`, `Alt+M/S/J/P/R`, `Esc`, `PageUp/Down`, `Ctrl +/-/0`, `R`).

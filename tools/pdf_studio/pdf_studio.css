@@ -94,6 +94,7 @@
    6. Drag-to-Reorder Styles (Merge Queue - Choice 2-A Fluid Kanban)
    ========================================================================== */
 
+.pdf-studio-scope .docket-card.merge-reorderable,
 .pdf-studio-scope .docket-card[draggable="true"] {
   cursor: grab;
   transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms ease, border-color 200ms ease, opacity 200ms ease;
@@ -102,6 +103,7 @@
   touch-action: none;
 }
 
+.pdf-studio-scope .docket-card.merge-reorderable *,
 .pdf-studio-scope .docket-card[draggable="true"] * {
   user-select: none;
   -webkit-user-drag: none;
@@ -117,6 +119,7 @@
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
 }
 
+.pdf-studio-scope .docket-card.merge-reorderable:active,
 .pdf-studio-scope .docket-card[draggable="true"]:active {
   cursor: grabbing;
 }
@@ -139,6 +142,21 @@
   box-shadow: 0 12px 28px -4px rgba(0, 55, 176, 0.28), 0 8px 16px -4px rgba(0, 0, 0, 0.1) !important;
   border: 2px dashed #2563eb !important;
   z-index: 30;
+}
+
+.pdf-studio-scope .card-drag-ghost,
+.card-drag-ghost {
+  position: fixed !important;
+  pointer-events: none !important;
+  z-index: 999999 !important;
+  opacity: 0.94 !important;
+  transform: scale(1.04) rotate(1.5deg) !important;
+  box-shadow: 0 20px 40px -5px rgba(0, 55, 176, 0.38), 0 12px 24px -5px rgba(0, 0, 0, 0.2) !important;
+  border: 2px solid #2563eb !important;
+  background-color: #ffffff !important;
+  border-radius: 0.75rem !important;
+  transition: none !important;
+  will-change: transform, left, top !important;
 }
 
 .pdf-studio-scope .card-drag-over {
