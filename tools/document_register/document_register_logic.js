@@ -2,7 +2,7 @@
  * Document Register Logic & Data Engine (DocMitra Suite)
  * Hybrid Deomogra Nursing School & Administrative Bento Architecture
  * Pure Data Models, LocalStorage Persistence, Dynamic CSV/Excel Generator & Parser,
- * Category Presets, Student Roster, In-Sheet Live Sync, and Batch Print Engine.
+ * 1-Page Fit Calculator, JSON Backup/Restore, Interactive Row Manipulation & Smart Toggles.
  * 
  * STRICT RULE: Pure business logic, zero direct DOM manipulation.
  */
@@ -21,7 +21,7 @@ export const STORAGE_KEYS = {
   ACADEMIC_YEAR: 'docmitra_docreg_academic_year'
 };
 
-// Default Deomogra Checklist
+// Default Deomogra Checklist (18 Documents)
 export const DEOMOGRA_DEFAULT_DOCS = [
   ['AADHAAR CARD', '✓', ''],
   ['PAN CARD', '', ''],
@@ -166,13 +166,15 @@ export const BUILTIN_PRESETS = {
   ]
 };
 
-// Default Settings & Template Configuration (Aligned with Deomogra reference + Hybrid Photo)
+// Default Settings & Template Configuration (V2 Bento Workstation)
 export const DEFAULT_SETTINGS = {
   collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
   docTitle: "LIST OF DOCUMENT (ORIGNAL)",
   batchTitle: "BATCH YEAR",
   academicYear: "2026-27",
   schoolNo: "45",
+  badgeShape: "circle", // 'circle' | 'stamp' | 'box'
+  badgeLabel: "NO.",    // 'NO.' | 'ADM. NO.' | 'ROLL NO.' | 'FORM NO.'
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
@@ -180,11 +182,21 @@ export const DEFAULT_SETTINGS = {
   dateLabel: "DATE OF ADMISSION",
   showRoll: false,
   showAadhar: true,
-  showPhoto: true, // Choice 1-B: Hybrid Deomogra + Photo Box
-  tableSide: 6, // mm
-  signatureGap: 45, // mm
+  showPhoto: true,      // Hybrid Deomogra + Photo Box
+  tableStyle: "academic", // 'academic' | 'bento' | 'minimalist' | 'compact' | 'ledger'
+  tableSide: 6,         // mm
+  rowHeight: 7.0,       // mm
+  tableFontSize: 11.0,  // px
+  headerSpacing: 2.0,   // mm
+  signatureGap: 45,     // mm
+  studentFieldsLayout: "1-col", // '1-col' | '2-col'
   logoDataUrl: "",
   layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
+  headerLines: [
+    { id: "1", text: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR", size: 17, bold: true, color: "#0d3859", enabled: true },
+    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 16, bold: true, color: "#111111", enabled: true },
+    { id: "3", text: "BATCH YEAR 2026-27", size: 15, bold: true, color: "#334155", enabled: true }
+  ],
   enabledFields: [
     { key: "admissionNo", label: "Admission No", enabled: true, required: true },
     { key: "rollNo", label: "Roll No", enabled: false, required: false },
@@ -262,7 +274,7 @@ export class DocumentRegisterEngine {
     this.students = [];
     this.settings = { ...DEFAULT_SETTINGS };
     this.presets = { ...BUILTIN_PRESETS };
-    this.records = {}; // studentId -> ReceiptRecord
+    this.records = {}; // studentId_preset -> ReceiptRecord
     this.activeStudentId = null;
     this.activePreset = "DEOMOGRA NURSING";
     this.schoolNo = "45";
@@ -466,7 +478,12 @@ export class DocumentRegisterEngine {
 
   deleteStudent(id) {
     this.students = this.students.filter(s => s.id !== id);
-    delete this.records[id];
+    // Remove records matching this student
+    Object.keys(this.records).forEach(key => {
+      if (key.startsWith(`${id}_`)) {
+        delete this.records[key];
+      }
+    });
     this.saveStudents();
     this.saveRecords();
     if (this.activeStudentId === id) {
@@ -555,7 +572,7 @@ export class DocumentRegisterEngine {
     const recordKey = `${studentId}_${presetName}`;
     let record = this.records[recordKey];
 
-    // If no existing record or preset mismatch, initialize fresh document list from preset
+    // If no existing record, initialize fresh document list from preset
     if (!record) {
       let documents = [];
       if (presetName === "DEOMOGRA NURSING") {
@@ -565,7 +582,7 @@ export class DocumentRegisterEngine {
           submitted: docItem[1] === '✓',
           status: docItem[1] === '✓' ? '✓' : '',
           date: docItem[1] === '✓' ? getTodayDateString() : '',
-          remarks: docItem[2] || '',
+          remarks: docItem[2] || (docItem[1] === '✓' ? 'SUBMITTED' : ''),
           order: idx + 1
         }));
       } else {
@@ -574,7 +591,7 @@ export class DocumentRegisterEngine {
           id: generateUUID(),
           name: docName,
           submitted: false,
-          status: '✓',
+          status: '',
           date: '',
           remarks: '',
           order: idx + 1
@@ -616,13 +633,201 @@ export class DocumentRegisterEngine {
     return record;
   }
 
+  // --- INTERACTIVE ROW OPERATIONS & SMART TOGGLE (CHOICE 3-A) ---
+
+  toggleDocumentStatus(studentId, presetName, docIdx) {
+    const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+    if (!receipt || !receipt.documents[docIdx]) return null;
+
+    const doc = receipt.documents[docIdx];
+    const newStatus = !doc.submitted;
+    doc.submitted = newStatus;
+    doc.status = newStatus ? '✓' : '';
+
+    if (newStatus) {
+      if (!doc.date) doc.date = getTodayDateString();
+      if (!doc.remarks || doc.remarks.trim() === '') {
+        doc.remarks = 'SUBMITTED';
+      }
+    } else {
+      if (doc.remarks === 'SUBMITTED') {
+        doc.remarks = '';
+      }
+    }
+
+    this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
+    return doc;
+  }
+
+  insertDocumentAt(studentId, presetName, afterIdx, newDocData = 'NEW DOCUMENT') {
+    const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+    if (!receipt) return null;
+
+    let docName = 'NEW DOCUMENT';
+    let docSubmitted = false;
+    let docRemarks = '';
+    let docStatus = '';
+    let docDate = '';
+
+    if (typeof newDocData === 'string') {
+      docName = newDocData || 'NEW DOCUMENT';
+    } else if (typeof newDocData === 'object' && newDocData !== null) {
+      docName = newDocData.name || 'NEW DOCUMENT';
+      docSubmitted = !!newDocData.submitted;
+      docRemarks = newDocData.remarks || '';
+      docStatus = newDocData.status || '';
+      docDate = newDocData.date || '';
+    }
+
+    const newDoc = {
+      id: generateUUID(),
+      name: String(docName).trim().toUpperCase(),
+      submitted: docSubmitted,
+      status: docStatus,
+      date: docDate,
+      remarks: docRemarks,
+      order: afterIdx + 2
+    };
+
+    receipt.documents.splice(afterIdx + 1, 0, newDoc);
+    // Recalculate orders
+    receipt.documents.forEach((d, idx) => d.order = idx + 1);
+
+    this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
+    return { newDoc, newIdx: afterIdx + 1 };
+  }
+
+  deleteDocumentAt(studentId, presetName, docIdx) {
+    const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+    if (!receipt || !receipt.documents[docIdx]) return null;
+
+    receipt.documents.splice(docIdx, 1);
+    receipt.documents.forEach((d, idx) => d.order = idx + 1);
+
+    this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
+    return receipt.documents;
+  }
+
+  reorderDocument(studentId, presetName, fromIdx, toIdx) {
+    const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+    if (!receipt || fromIdx < 0 || toIdx < 0 || fromIdx >= receipt.documents.length || toIdx >= receipt.documents.length) {
+      return null;
+    }
+
+    const item = receipt.documents.splice(fromIdx, 1)[0];
+    receipt.documents.splice(toIdx, 0, item);
+    receipt.documents.forEach((d, idx) => d.order = idx + 1);
+
+    this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
+    return receipt.documents;
+  }
+
+  // --- 1-CLICK "FIT TO 1 A4 PAGE" SMART ALGORITHM (CHOICE 2-A) ---
+
+  calculate1PageFit(docCount) {
+    // Printable A4 height: 297mm minus outer margins (10mm top + 9mm bottom + 4mm double border buffer) = ~274mm
+    // Header height: ~36mm
+    // Student Details: ~20mm
+    // Table Header: ~7mm
+    // Quick Add row buffer: ~7mm
+    // Date of Admission: ~6mm
+    // Available remaining height for [Rows + Signature Gap]: ~274 - 76 = ~198mm
+    const availableSpace = 198;
+
+    let targetRowHeight = 7.0;
+    let targetFontSize = 11.0;
+    let targetSigGap = 45;
+
+    if (docCount <= 18) {
+      targetRowHeight = 7.0;
+      targetFontSize = 11.0;
+      targetSigGap = Math.max(35, Math.min(55, Math.round(availableSpace - (docCount * targetRowHeight))));
+    } else if (docCount <= 24) {
+      targetRowHeight = 6.0;
+      targetFontSize = 10.0;
+      targetSigGap = Math.max(25, Math.min(42, Math.round(availableSpace - (docCount * targetRowHeight))));
+    } else if (docCount <= 30) {
+      targetRowHeight = 5.2;
+      targetFontSize = 9.5;
+      targetSigGap = Math.max(18, Math.min(30, Math.round(availableSpace - (docCount * targetRowHeight))));
+    } else {
+      // 30+ items up to 36
+      targetRowHeight = 4.7;
+      targetFontSize = 8.5;
+      targetSigGap = 15;
+    }
+
+    return {
+      rowHeight: Math.round(targetRowHeight * 10) / 10,
+      tableFontSize: Math.round(targetFontSize * 10) / 10,
+      signatureGap: targetSigGap
+    };
+  }
+
+  // --- JSON DATABASE BACKUP & RESTORE ENGINE ---
+
+  exportDatabaseToJson() {
+    const exportData = {
+      version: "2.0",
+      app: "DocMitra Document Register",
+      exportedAt: new Date().toISOString(),
+      schoolNo: this.schoolNo,
+      academicYear: this.academicYear,
+      activePreset: this.activePreset,
+      settings: this.settings,
+      presets: this.presets,
+      students: this.students,
+      records: this.records
+    };
+    return JSON.stringify(exportData, null, 2);
+  }
+
+  importDatabaseFromJson(jsonStr) {
+    if (!jsonStr) return { success: false, error: "Empty file" };
+    try {
+      const data = JSON.parse(jsonStr);
+      if (!data.students || !Array.isArray(data.students)) {
+        return { success: false, error: "Invalid backup format: students array missing" };
+      }
+
+      if (data.settings) this.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+      if (data.presets) this.presets = { ...BUILTIN_PRESETS, ...data.presets };
+      if (data.students) this.students = data.students;
+      if (data.records) this.records = data.records;
+      if (data.schoolNo) this.schoolNo = data.schoolNo;
+      if (data.academicYear) this.academicYear = data.academicYear;
+      if (data.activePreset) this.activePreset = data.activePreset;
+
+      this.saveSettings(this.settings);
+      this.savePresets();
+      this.saveStudents();
+      this.saveRecords();
+      localStorage.setItem(STORAGE_KEYS.SCHOOL_NO, this.schoolNo);
+      localStorage.setItem(STORAGE_KEYS.ACADEMIC_YEAR, this.academicYear);
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+
+      if (this.students.length > 0) {
+        this.activeStudentId = this.students[0].id;
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_STUDENT_ID, this.activeStudentId);
+      }
+
+      return {
+        success: true,
+        studentCount: this.students.length,
+        presetCount: Object.keys(this.presets).length
+      };
+    } catch (e) {
+      console.error('Failed to import database JSON:', e);
+      return { success: false, error: e.message };
+    }
+  }
+
   // --- DYNAMIC EXCEL / CSV ENGINE (RFC 4180 with UTF-8 BOM) ---
 
   generateCsvTemplate() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
     const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
     
-    // Sample demonstration row
     const sampleValues = enabledFields.map(f => {
       switch (f.key) {
         case 'admissionNo': return `"ADM-2026-0001"`;

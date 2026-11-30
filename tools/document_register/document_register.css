@@ -1,6 +1,6 @@
 /**
  * DocMitra — Document Register Scoped Stylesheet & @media print Engine
- * Authentic Deomogra School of Nursing & Administrative Bento Hybrid Layout
+ * Authentic Deomogra School of Nursing & Administrative Bento Hybrid Layout (V2)
  * Strictly scoped under .document-register-scope
  */
 
@@ -30,7 +30,7 @@
   background: rgba(100, 116, 139, 0.5);
 }
 
-/* Bento Workstation Card */
+/* Bento Control Dock Card */
 .document-register-scope .docreg-card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
@@ -44,21 +44,34 @@
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
 }
 
-/* Checklist Table Rows */
-.document-register-scope .docreg-table-row {
-  transition: background-color 0.15s ease;
+/* Control Dock Tab Buttons */
+.document-register-scope .dock-tab-btn {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 2px solid transparent;
+  color: #64748b;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
-.document-register-scope .docreg-table-row:hover {
-  background-color: #f8fafc;
+.document-register-scope .dock-tab-btn:hover {
+  color: #0f172a;
+  background-color: rgba(0, 0, 0, 0.02);
 }
-.dark .document-register-scope .docreg-table-row:hover {
-  background-color: #1e293b;
+.dark .document-register-scope .dock-tab-btn:hover {
+  color: #f8fafc;
+  background-color: rgba(255, 255, 255, 0.04);
 }
-.document-register-scope .docreg-table-row.row-checked {
-  background-color: rgba(239, 246, 255, 0.6);
+.document-register-scope .dock-tab-btn.active {
+  color: #0037b0;
+  border-bottom-color: #0037b0;
 }
-.dark .document-register-scope .docreg-table-row.row-checked {
-  background-color: rgba(30, 58, 138, 0.2);
+.dark .document-register-scope .dock-tab-btn.active {
+  color: #60a5fa;
+  border-bottom-color: #60a5fa;
 }
 
 /* ================================================= */
@@ -109,66 +122,111 @@
   object-fit: contain;
 }
 
-/* Right Circular School / Form / Serial Badge */
+/* Selectable School / Serial Badge Shapes */
 .document-register-scope .serial {
   position: absolute;
   right: 1mm;
   top: 1mm;
-  width: 14mm;
-  height: 14mm;
-  border: 2px solid #111111;
-  border-radius: 50%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
-  font-weight: bold;
   font-family: Arial, Helvetica, sans-serif;
   color: #111111;
   background: #ffffff;
+  padding: 2px 4px;
 }
 
-/* College Name, Document Title, Batch */
-.document-register-scope .school {
-  font-size: 17px;
-  font-weight: bold;
-  line-height: 1.15;
-  color: #0d3859;
-  letter-spacing: 0.2px;
+/* Circle Badge */
+.document-register-scope .serial.badge-shape-circle {
+  width: 15mm;
+  height: 15mm;
+  border: 2px solid #111111;
+  border-radius: 50%;
+}
+.document-register-scope .serial.badge-shape-circle .badge-lbl {
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
   text-transform: uppercase;
 }
-
-.document-register-scope .title {
-  font-size: 16px;
-  font-weight: bold;
-  line-height: 1.15;
-  margin-top: 1.5mm;
-  color: #111111;
-  letter-spacing: 0.2px;
+.document-register-scope .serial.badge-shape-circle .badge-num {
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
 }
 
-.document-register-scope .batch {
-  font-size: 15px;
-  font-weight: bold;
-  margin-top: 1.5mm;
-  color: #334155;
-  letter-spacing: 0.3px;
+/* Rounded Stamp Badge */
+.document-register-scope .serial.badge-shape-stamp {
+  min-width: 18mm;
+  height: 14mm;
+  border: 2px dashed #111111;
+  border-radius: 6px;
+}
+.document-register-scope .serial.badge-shape-stamp .badge-lbl {
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+.document-register-scope .serial.badge-shape-stamp .badge-num {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* Crisp Box Badge */
+.document-register-scope .serial.badge-shape-box {
+  min-width: 16mm;
+  height: 14mm;
+  border: 2px solid #111111;
+  border-radius: 2px;
+}
+.document-register-scope .serial.badge-shape-box .badge-lbl {
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+.document-register-scope .serial.badge-shape-box .badge-num {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+/* Dynamic Header Lines */
+.document-register-scope .header-line {
+  line-height: 1.18;
+  letter-spacing: 0.2px;
+  transition: all 0.15s ease;
 }
 
 /* Details Section with Bullets */
 .document-register-scope .details {
   position: relative;
   z-index: 1;
-  margin: 3mm 8mm 4mm;
+  margin: 2mm 8mm 3mm;
   font-weight: bold;
   font-size: 12px;
   color: #111111;
 }
 
-.document-register-scope .details .row {
+.document-register-scope .details.layout-1-col .row {
   display: flex;
   gap: 8px;
-  margin: 4px 0;
+  margin: 3.5px 0;
+  align-items: center;
+}
+
+.document-register-scope .details.layout-2-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+.document-register-scope .details.layout-2-col .row {
+  display: flex;
+  gap: 6px;
+  margin: 0;
   align-items: center;
 }
 
@@ -176,6 +234,10 @@
   width: 48mm;
   flex-shrink: 0;
   color: #111111;
+}
+.document-register-scope .details.layout-2-col .tag {
+  width: auto;
+  min-width: 28mm;
 }
 
 /* Direct In-Sheet Editable Fields */
@@ -196,7 +258,7 @@
   border-bottom: 2px solid #0037b0;
 }
 
-/* Student Photo Box (Choice 1-B: Hybrid Deomogra + Photo Box) */
+/* Student Photo Box */
 .document-register-scope .student-photo-box {
   width: 22mm;
   height: 26mm;
@@ -226,74 +288,244 @@
   line-height: 1.1;
 }
 
-/* 4-Column Document Table */
+/* ================================================= */
+/* 5 SELECTABLE TABLE STYLES & INTERACTIVE CONTROLS  */
+/* ================================================= */
+
 .document-register-scope .doc-table {
-  width: calc(100% - 12mm);
-  margin: 0 6mm;
+  width: calc(100% - (var(--table-side, 6mm) * 2));
+  margin: 0 var(--table-side, 6mm);
   border-collapse: collapse;
   position: relative;
   z-index: 1;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 11px;
+  font-size: var(--table-font-size, 11px);
 }
 
 .document-register-scope .doc-table th,
 .document-register-scope .doc-table td {
-  border: 1px solid #111111;
-  padding: 2.5px 4px;
-  height: 6.8mm;
+  padding: 2px 4px;
+  height: var(--row-height, 7mm);
+  box-sizing: border-box;
 }
 
-.document-register-scope .doc-table th {
+/* Style 1: Classic Academic Grid */
+.document-register-scope .style-academic .doc-table {
+  border: 1px solid #111111;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.document-register-scope .style-academic .doc-table th,
+.document-register-scope .style-academic .doc-table td {
+  border: 1px solid #111111;
+}
+.document-register-scope .style-academic .doc-table th {
   background: #d9d9d9;
   text-align: center;
   font-weight: bold;
   color: #000000;
-  font-size: 11px;
 }
 
+/* Style 2: Modern Striped Bento */
+.document-register-scope .style-bento .doc-table {
+  border: 1px solid #cbd5e1;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.document-register-scope .style-bento .doc-table th,
+.document-register-scope .style-bento .doc-table td {
+  border: 1px solid #e2e8f0;
+}
+.document-register-scope .style-bento .doc-table th {
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: center;
+}
+.document-register-scope .style-bento .doc-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.document-register-scope .style-bento .doc-table tbody tr:hover {
+  background: #f1f5f9;
+}
+
+/* Style 3: Minimalist Horizontal Lines */
+.document-register-scope .style-minimalist .doc-table {
+  border-top: 2px solid #111111;
+  border-bottom: 2px solid #111111;
+}
+.document-register-scope .style-minimalist .doc-table th {
+  border-bottom: 1.5px solid #111111;
+  border-left: 0;
+  border-right: 0;
+  background: transparent;
+  font-weight: bold;
+  text-align: center;
+}
+.document-register-scope .style-minimalist .doc-table td {
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  border-left: 0;
+  border-right: 0;
+}
+
+/* Style 4: Compact High-Density */
+.document-register-scope .style-compact .doc-table {
+  border: 1px solid #334155;
+  font-size: 10px;
+}
+.document-register-scope .style-compact .doc-table th,
+.document-register-scope .style-compact .doc-table td {
+  border: 1px solid #334155;
+  padding: 1px 3px;
+  height: 5.2mm;
+}
+.document-register-scope .style-compact .doc-table th {
+  background: #e2e8f0;
+  font-weight: bold;
+}
+
+/* Style 5: Official Double-Border Ledger */
+.document-register-scope .style-ledger .doc-table {
+  border: 2px solid #0037b0;
+  font-family: Georgia, serif;
+}
+.document-register-scope .style-ledger .doc-table th,
+.document-register-scope .style-ledger .doc-table td {
+  border: 1px solid #94a3b8;
+}
+.document-register-scope .style-ledger .doc-table th {
+  background: #eff6ff;
+  color: #0037b0;
+  font-weight: bold;
+  border-bottom: 2px solid #0037b0;
+}
+
+/* Table Column Widths */
 .document-register-scope .doc-table td:first-child,
 .document-register-scope .doc-table th:first-child {
-  width: 13mm;
+  width: 14mm;
   text-align: center;
 }
 
 .document-register-scope .doc-table td:nth-child(2),
 .document-register-scope .doc-table th:nth-child(2) {
-  width: 92mm;
+  width: 90mm;
   font-weight: bold;
   text-align: left;
 }
 
 .document-register-scope .doc-table td:nth-child(3),
 .document-register-scope .doc-table th:nth-child(3) {
-  width: 16mm;
+  width: 18mm;
   text-align: center;
 }
 
-.document-register-scope .doc-table td:nth-child(4) {
-  min-width: 35mm;
+.document-register-scope .doc-table td:nth-child(4),
+.document-register-scope .doc-table th:nth-child(4) {
+  min-width: 32mm;
   text-align: left;
 }
 
+.document-register-scope .doc-table td:nth-child(5),
+.document-register-scope .doc-table th:nth-child(5) {
+  width: 24mm;
+  text-align: center;
+}
+
+/* Cell Inputs */
 .document-register-scope .cell-input {
   width: 100%;
   border: 0;
   background: transparent;
   outline: 0;
   font: inherit;
-  font-size: 11px;
   padding: 1px 2px;
 }
 .document-register-scope .cell-input:focus {
   background: #fffbd6;
 }
 
-.document-register-scope .ok-input {
-  text-align: center;
-  font-weight: bold;
+/* 1-Click OK Toggle Button (Choice 3-A) */
+.document-register-scope .btn-ok-toggle {
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  width: 24px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   font-size: 12px;
+  font-weight: 800;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+.document-register-scope .btn-ok-toggle.is-ok {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+.document-register-scope .btn-ok-toggle.is-ok:hover {
+  background: #bbf7d0;
+}
+.document-register-scope .btn-ok-toggle.is-pending {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-color: #fecdd3;
+}
+.document-register-scope .btn-ok-toggle.is-pending:hover {
+  background: #fecdd3;
+}
+
+/* In-Row Action Buttons (Insert Below, Delete, Drag) */
+.document-register-scope .row-action-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 1px 4px;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.document-register-scope .row-action-btn.btn-insert-row {
   color: #006948;
+}
+.document-register-scope .row-action-btn.btn-insert-row:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+.document-register-scope .row-action-btn.btn-del-row {
+  color: #e11d48;
+}
+.document-register-scope .row-action-btn.btn-del-row:hover {
+  background: #ffe4e6;
+  border-color: #fda4af;
+}
+.document-register-scope .drag-handle {
+  cursor: grab;
+  color: #64748b;
+  font-size: 13px;
+  margin-right: 2px;
+  user-select: none;
+}
+.document-register-scope .drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Quick-Add Bottom Row */
+.document-register-scope .add-row td {
+  background: #f8fafc;
+  border-style: dashed;
+}
+.document-register-scope .add-row input {
+  font-style: italic;
+  color: #475569;
+}
+.document-register-scope .add-row input:focus {
+  font-style: normal;
+  color: #0f172a;
 }
 
 /* Bottom Signatures Block */
@@ -323,6 +555,17 @@
   margin: 4mm 10mm 0;
   font-weight: bold;
   font-size: 12px;
+}
+
+/* Date Picker Trigger Button */
+.document-register-scope .btn-date-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #0037b0;
+  margin-left: 4px;
+  vertical-align: middle;
 }
 
 /* Dual Split Layout Divider */
@@ -373,7 +616,7 @@
   #main-nav,
   .view-pane:not(#view-document-register),
   .no-print,
-  #docregWorkstationLeft,
+  #docregControlDock,
   #docregBottomBar,
   #docregRosterModal,
   #docregSettingsModal,
@@ -383,7 +626,10 @@
   footer,
   nav,
   .action-col,
-  .drag-handle {
+  .remove-col,
+  .drag-handle,
+  .add-row,
+  .btn-date-picker {
     display: none !important;
   }
 
@@ -401,7 +647,8 @@
   }
 
   #docregPreviewContainer,
-  #docregPreviewViewport {
+  #docregPreviewViewport,
+  #docregMainStage {
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -438,6 +685,13 @@
     border: 0 !important;
     outline: 0 !important;
     background: transparent !important;
+  }
+
+  .document-register-scope .btn-ok-toggle {
+    border: 0 !important;
+    background: transparent !important;
+    color: #000000 !important;
+    font-size: 13px !important;
   }
 
   .document-register-scope .doc-table {

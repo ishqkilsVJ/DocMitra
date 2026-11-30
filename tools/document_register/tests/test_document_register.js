@@ -1,7 +1,9 @@
 /**
- * Unit Test Suite for Document Register Engine
+ * Unit Test Suite for Document Register Engine (V2 Bento Workstation)
  * Tests roster management, quick copy-paste, dynamic CSV template generation & parsing,
- * category presets & rename tool sync, Deomogra Nursing presets, and revision tracking.
+ * category presets & rename tool sync, Deomogra Nursing presets, revision tracking,
+ * 1-Page Fit calculation, 1-Click OK Toggle automation, Insert/Delete row manipulation,
+ * and Full JSON Database Backup & Restore.
  */
 
 import assert from 'assert';
@@ -24,7 +26,7 @@ global.localStorage = {
 };
 
 async function runTests() {
-  console.log('🧪 Starting Document Register Unit Tests...\n');
+  console.log('🧪 Starting Document Register Unit Tests (V2 Bento Workstation)...\n');
 
   // --- Test 1: Initialization & Baseline Presets ---
   console.log('Test 1: Engine Initialization & Built-in Presets');
@@ -147,7 +149,92 @@ async function runTests() {
   assert.ok(!engine.students.some(s => s.id === studentToDelete.id));
   console.log('  ✓ Student deletion and context cleanup verified.');
 
-  console.log('\n🎉 ALL 8 UNIT TESTS PASSED 100%!\n');
+  // --- Test 9: Smart 1-Page Fit Geometry Calculation ---
+  console.log('\nTest 9: Smart 1-Page Fit Dynamic Geometry Scaling');
+  const fit18 = engine.calculate1PageFit(18);
+  assert.strictEqual(fit18.rowHeight, 7.0, '18 docs should have 7.0mm row height');
+  assert.strictEqual(fit18.tableFontSize, 11.0, '18 docs should have 11.0px font size');
+  assert.strictEqual(fit18.signatureGap, 55, '18 docs should have 55mm signature gap');
+
+  const fit25 = engine.calculate1PageFit(25);
+  assert.strictEqual(fit25.rowHeight, 5.2, '25 docs should scale to 5.2mm row height');
+  assert.strictEqual(fit25.tableFontSize, 9.5, '25 docs should scale to 9.5px font size');
+  assert.strictEqual(fit25.signatureGap, 30, '25 docs should scale to 30mm signature gap');
+
+  const fit35 = engine.calculate1PageFit(35);
+  assert.strictEqual(fit35.rowHeight, 4.7, '35 docs should scale to 4.7mm row height');
+  assert.strictEqual(fit35.tableFontSize, 8.5, '35 docs should scale to 8.5px font size');
+  assert.strictEqual(fit35.signatureGap, 15, '35 docs should scale to 15mm signature gap');
+  console.log('  ✓ 1-Page Fit calculated exact millimeter dimensions for all density bands.');
+
+  // --- Test 10: 1-Click OK Toggle Automation & Smart Remarks ---
+  console.log('\nTest 10: 1-Click OK Toggle Automation & Non-Destructive Remarks');
+  const studentForToggle = engine.students[0];
+  const rBefore = engine.getOrCreateStudentReceipt(studentForToggle.id, 'DEOMOGRA NURSING');
+  // Doc 2 is 10TH MARKSHEET (submitted: true, remarks: '')
+  // Let's toggle doc 3 (10TH CERTIFICATE) which is unsubmitted initially
+  rBefore.documents[2].submitted = false;
+  rBefore.documents[2].remarks = '';
+
+  // Toggle OFF -> ON
+  const toggledOn = engine.toggleDocumentStatus(studentForToggle.id, 'DEOMOGRA NURSING', 2);
+  assert.strictEqual(toggledOn.submitted, true, 'Doc 3 should be submitted');
+  assert.strictEqual(toggledOn.remarks, 'SUBMITTED', 'Remarks should auto-populate with SUBMITTED');
+
+  // Toggle ON -> OFF (since remarks is SUBMITTED, it should clear it)
+  const toggledOff = engine.toggleDocumentStatus(studentForToggle.id, 'DEOMOGRA NURSING', 2);
+  assert.strictEqual(toggledOff.submitted, false, 'Doc 3 should be unsubmitted');
+  assert.strictEqual(toggledOff.remarks, '', 'Auto SUBMITTED remarks should clear when toggled off');
+
+  // Non-destructive check: custom remark should NEVER be overwritten
+  rBefore.documents[2].remarks = 'ORIGINAL IN RDO OFFICE';
+  rBefore.documents[2].submitted = false;
+  const toggledCustom = engine.toggleDocumentStatus(studentForToggle.id, 'DEOMOGRA NURSING', 2);
+  assert.strictEqual(toggledCustom.submitted, true);
+  assert.strictEqual(toggledCustom.remarks, 'ORIGINAL IN RDO OFFICE', 'Custom remark must be preserved');
+  console.log('  ✓ 1-Click OK Toggle & non-destructive remarks logic verified.');
+
+  // --- Test 11: In-Row Insert Below & Auto-Renumbering ---
+  console.log('\nTest 11: In-Row Insert Below & Auto-Renumbering');
+  const docsBeforeInsert = engine.getOrCreateStudentReceipt(studentForToggle.id, 'DEOMOGRA NURSING').documents.length;
+  const newRow = engine.insertDocumentAt(studentForToggle.id, 'DEOMOGRA NURSING', 2, {
+    name: 'DOMICILE CERTIFICATE (REVISED)',
+    submitted: true,
+    remarks: 'SUBMITTED'
+  });
+  const docsAfterInsert = engine.getOrCreateStudentReceipt(studentForToggle.id, 'DEOMOGRA NURSING').documents;
+  assert.strictEqual(docsAfterInsert.length, docsBeforeInsert + 1, 'Length should increase by 1');
+  assert.strictEqual(docsAfterInsert[3].name, 'DOMICILE CERTIFICATE (REVISED)', 'Should be inserted right after index 2');
+  console.log('  ✓ In-Row Insert Below properly inserted new document row.');
+
+  // --- Test 12: In-Row Delete Row ---
+  console.log('\nTest 12: In-Row Delete Row');
+  const docsBeforeDelete = docsAfterInsert.length;
+  engine.deleteDocumentAt(studentForToggle.id, 'DEOMOGRA NURSING', 3);
+  const docsAfterDelete = engine.getOrCreateStudentReceipt(studentForToggle.id, 'DEOMOGRA NURSING').documents;
+  assert.strictEqual(docsAfterDelete.length, docsBeforeDelete - 1, 'Length should decrease by 1');
+  assert.notStrictEqual(docsAfterDelete[3].name, 'DOMICILE CERTIFICATE (REVISED)', 'Inserted row should be deleted');
+  console.log('  ✓ In-Row Delete Row properly removed row.');
+
+  // --- Test 13: Full JSON Database Backup & Restore ---
+  console.log('\nTest 13: Full JSON Database Backup & Restore');
+  const backupJson = engine.exportDatabaseToJson();
+  assert.ok(backupJson.includes('"version": "2.0"'), 'Backup must have version 2.0');
+  assert.ok(backupJson.includes('"DocMitra Document Register"'), 'Backup must have app identifier');
+  assert.ok(backupJson.includes('"students"'), 'Backup must include students');
+  assert.ok(backupJson.includes('"presets"'), 'Backup must include presets');
+
+  // Test restore into fresh engine
+  const freshEngine = new DocumentRegisterEngine();
+  freshEngine.init();
+  const restoreResult = freshEngine.importDatabaseFromJson(backupJson);
+  assert.strictEqual(restoreResult.success, true, 'Restore should succeed');
+  assert.strictEqual(freshEngine.students.length, engine.students.length, 'Restored students count must match');
+  assert.strictEqual(freshEngine.schoolNo, engine.schoolNo, 'Restored School No must match');
+  assert.strictEqual(freshEngine.academicYear, engine.academicYear, 'Restored Academic Year must match');
+  console.log('  ✓ Full JSON Database Backup & Restore verified successfully.');
+
+  console.log('\n🎉 ALL 13 UNIT TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => {
