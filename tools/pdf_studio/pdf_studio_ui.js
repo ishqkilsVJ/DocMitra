@@ -1391,13 +1391,22 @@ export class PdfStudioUIManager {
         // Choice 1-A & 2-A: Bulletproof Window-Level Pointer/Mouse Drag Reordering
         let ptrStartX = 0;
         let ptrStartY = 0;
+        let grabOffsetX = 0;
+        let grabOffsetY = 0;
+        let lastMoveX = -1;
+        let lastMoveY = -1;
         let ptrHasMoved = false;
         let pointerDragActive = false;
         let ghostEl = null;
-        let currentTargetIdx = null;
+        let currentTargetSlot = null;
 
         const handleDragMove = (e) => {
           if (ptrStartX === 0 && ptrStartY === 0) return;
+          // De-duplicate identical coordinates to avoid redundant elementFromPoint calls
+          if (e.clientX === lastMoveX && e.clientY === lastMoveY) return;
+          lastMoveX = e.clientX;
+          lastMoveY = e.clientY;
+
           const dist = Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY);
           if (Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 5) {
             ptrHasMoved = true;
@@ -1412,14 +1421,19 @@ export class PdfStudioUIManager {
             const scopeEl = document.querySelector('.pdf-studio-scope') || document.getElementById('view-pdf-studio');
             scopeEl?.classList.add('is-card-drag-active');
 
-            // Spawn floating drag ghost clone with live canvas copy
+            // Exact grab offset inside the card for seamless cursor alignment
             const cardRect = card.getBoundingClientRect();
+            grabOffsetX = ptrStartX - cardRect.left;
+            grabOffsetY = ptrStartY - cardRect.top;
+
+            // Spawn floating drag ghost clone with live canvas copy
             ghostEl = card.cloneNode(true);
+            ghostEl.classList.remove('card-dragging');
             ghostEl.classList.add('card-drag-ghost');
             ghostEl.style.width = `${cardRect.width}px`;
             ghostEl.style.height = `${cardRect.height}px`;
-            ghostEl.style.left = `${e.clientX - (ptrStartX - cardRect.left)}px`;
-            ghostEl.style.top = `${e.clientY - (ptrStartY - cardRect.top)}px`;
+            ghostEl.style.left = `${e.clientX - grabOffsetX}px`;
+            ghostEl.style.top = `${e.clientY - grabOffsetY}px`;
 
             const srcCanvas = card.querySelector('canvas');
             const ghostCanvas = ghostEl.querySelector('canvas');
@@ -1437,9 +1451,22 @@ export class PdfStudioUIManager {
 
           if (pointerDragActive) {
             if (ghostEl) {
-              const cardRect = card.getBoundingClientRect();
-              ghostEl.style.left = `${e.clientX - (ptrStartX - cardRect.left)}px`;
-              ghostEl.style.top = `${e.clientY - (ptrStartY - cardRect.top)}px`;
+              ghostEl.style.left = `${e.clientX - grabOffsetX}px`;
+              ghostEl.style.top = `${e.clientY - grabOffsetY}px`;
+            }
+
+            // Smooth vertical auto-scroll when dragging near viewport boundaries
+            const gridContainer = document.getElementById('pdfCardsGridContainer');
+            if (gridContainer) {
+              const gRect = gridContainer.getBoundingClientRect();
+              const edgeZone = 70;
+              if (e.clientY >= gRect.top && e.clientY < gRect.top + edgeZone) {
+                const intensity = (gRect.top + edgeZone - e.clientY) / edgeZone;
+                gridContainer.scrollTop -= Math.round(intensity * 14) + 2;
+              } else if (e.clientY <= gRect.bottom && e.clientY > gRect.bottom - edgeZone) {
+                const intensity = (e.clientY - (gRect.bottom - edgeZone)) / edgeZone;
+                gridContainer.scrollTop += Math.round(intensity * 14) + 2;
+              }
             }
 
             // Penetrating element inspection using document.elementFromPoint
@@ -1447,33 +1474,85 @@ export class PdfStudioUIManager {
             const targetCard = elUnder?.closest('#pdfCardsGrid .docket-card');
 
             document.querySelectorAll('#pdfCardsGrid .docket-card').forEach(c => {
-              if (c !== targetCard) c.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
+              c.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
             });
 
-            currentTargetIdx = null;
+            currentTargetSlot = null;
 
             if (targetCard && targetCard !== card) {
               const tIdx = parseInt(targetCard.getAttribute('data-idx'), 10);
               if (!isNaN(tIdx)) {
-                currentTargetIdx = tIdx;
-                targetCard.classList.add('card-drag-over');
                 const tRect = targetCard.getBoundingClientRect();
                 if (e.clientX < tRect.left + tRect.width / 2) {
-                  targetCard.classList.add('card-drag-over-left');
+                  const slot = tIdx;
+                  if (slot !== idx && slot !== idx + 1) {
+                    currentTargetSlot = slot;
+                    targetCard.classList.add('card-drag-over', 'card-drag-over-left');
+                  }
                 } else {
-                  targetCard.classList.add('card-drag-over-right');
+                  const slot = tIdx + 1;
+                  if (slot !== idx && slot !== idx + 1) {
+                    currentTargetSlot = slot;
+                    targetCard.classList.add('card-drag-over', 'card-drag-over-right');
+                  }
                 }
               }
             } else if (!targetCard) {
-              // If dragged near the top/left before the first card, target slot 0 (#1)
-              const gridContainer = document.getElementById('pdfCardsGridContainer');
-              if (gridContainer) {
-                const firstCard = gridContainer.querySelector('.docket-card');
-                if (firstCard && firstCard !== card) {
-                  const fRect = firstCard.getBoundingClientRect();
-                  if (e.clientX <= fRect.right && e.clientY <= fRect.bottom + 50) {
-                    currentTargetIdx = 0;
-                    firstCard.classList.add('card-drag-over-left');
+              const grid = document.getElementById('pdfCardsGrid');
+              const cards = grid ? Array.from(grid.querySelectorAll('.docket-card')) : [];
+              if (cards.length > 0) {
+                const firstCard = cards[0];
+                const lastCard = cards[cards.length - 1];
+                const fRect = firstCard.getBoundingClientRect();
+                const lRect = lastCard.getBoundingClientRect();
+
+                // If above or to the left of the first card -> Slot 0 (#1)
+                if (e.clientY < fRect.top || (e.clientY <= fRect.bottom + 40 && e.clientX <= fRect.left + 20)) {
+                  if (idx !== 0) {
+                    currentTargetSlot = 0;
+                    firstCard.classList.add('card-drag-over', 'card-drag-over-left');
+                  }
+                }
+                // If below the last card or to the right of the last card -> Slot N (Last position)
+                else if (e.clientY > lRect.bottom || (e.clientY >= lRect.top && e.clientX >= lRect.right - 20)) {
+                  if (idx !== this.files.length - 1) {
+                    currentTargetSlot = this.files.length;
+                    lastCard.classList.add('card-drag-over', 'card-drag-over-right');
+                  }
+                }
+                // Otherwise find nearest card in the grid based on Euclidean distance
+                else {
+                  let closestCard = null;
+                  let closestDist = Infinity;
+                  cards.forEach(c => {
+                    if (c === card) return;
+                    const r = c.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+                    if (d < closestDist) {
+                      closestDist = d;
+                      closestCard = c;
+                    }
+                  });
+                  if (closestCard) {
+                    const cIdx = parseInt(closestCard.getAttribute('data-idx'), 10);
+                    if (!isNaN(cIdx)) {
+                      const cRect = closestCard.getBoundingClientRect();
+                      if (e.clientX < cRect.left + cRect.width / 2) {
+                        const slot = cIdx;
+                        if (slot !== idx && slot !== idx + 1) {
+                          currentTargetSlot = slot;
+                          closestCard.classList.add('card-drag-over', 'card-drag-over-left');
+                        }
+                      } else {
+                        const slot = cIdx + 1;
+                        if (slot !== idx && slot !== idx + 1) {
+                          currentTargetSlot = slot;
+                          closestCard.classList.add('card-drag-over', 'card-drag-over-right');
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -1486,6 +1565,8 @@ export class PdfStudioUIManager {
           window.removeEventListener('mousemove', handleDragMove);
           window.removeEventListener('pointerup', handleDragEnd);
           window.removeEventListener('mouseup', handleDragEnd);
+          window.removeEventListener('pointercancel', handleDragEnd);
+          window.removeEventListener('keydown', handleKeyDown);
 
           document.body.style.userSelect = '';
           document.body.style.cursor = '';
@@ -1503,15 +1584,20 @@ export class PdfStudioUIManager {
               c.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
             });
 
-            if (currentTargetIdx !== null && currentTargetIdx !== idx) {
-              this.reorderFile(idx, currentTargetIdx);
+            if (currentTargetSlot !== null) {
+              if (currentTargetSlot !== idx && currentTargetSlot !== idx + 1) {
+                const targetIdx = idx < currentTargetSlot ? currentTargetSlot - 1 : currentTargetSlot;
+                this.reorderFile(idx, targetIdx);
+              }
             }
           }
 
           ptrStartX = 0;
           ptrStartY = 0;
+          lastMoveX = -1;
+          lastMoveY = -1;
           pointerDragActive = false;
-          currentTargetIdx = null;
+          currentTargetSlot = null;
 
           setTimeout(() => {
             this.isDraggingCard = false;
@@ -1520,19 +1606,32 @@ export class PdfStudioUIManager {
           }, 150);
         };
 
+        const handleKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            currentTargetSlot = null;
+            handleDragEnd(e);
+          }
+        };
+
         const handleDragStart = (e) => {
           if (e.button !== 0) return; // Left mouse click only
           if (e.target.closest('button, input, select, textarea, a, .badge-merge-seq, .btn-reorder-left, .btn-reorder-right')) return;
+          if (ptrStartX !== 0 && ptrStartY !== 0) return; // Already active
+
           ptrStartX = e.clientX;
           ptrStartY = e.clientY;
+          lastMoveX = e.clientX;
+          lastMoveY = e.clientY;
           ptrHasMoved = false;
           pointerDragActive = false;
-          currentTargetIdx = null;
+          currentTargetSlot = null;
 
           window.addEventListener('pointermove', handleDragMove);
           window.addEventListener('mousemove', handleDragMove);
           window.addEventListener('pointerup', handleDragEnd);
           window.addEventListener('mouseup', handleDragEnd);
+          window.addEventListener('pointercancel', handleDragEnd);
+          window.addEventListener('keydown', handleKeyDown);
         };
 
         card.addEventListener('pointerdown', handleDragStart);

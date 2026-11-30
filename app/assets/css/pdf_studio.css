@@ -149,14 +149,20 @@
   position: fixed !important;
   pointer-events: none !important;
   z-index: 999999 !important;
-  opacity: 0.94 !important;
+  opacity: 0.96 !important;
   transform: scale(1.04) rotate(1.5deg) !important;
   box-shadow: 0 20px 40px -5px rgba(0, 55, 176, 0.38), 0 12px 24px -5px rgba(0, 0, 0, 0.2) !important;
   border: 2px solid #2563eb !important;
   background-color: #ffffff !important;
   border-radius: 0.75rem !important;
   transition: none !important;
+  margin: 0 !important;
   will-change: transform, left, top !important;
+}
+
+.pdf-studio-scope .card-drag-ghost *,
+.card-drag-ghost * {
+  pointer-events: none !important;
 }
 
 .pdf-studio-scope .card-drag-over {

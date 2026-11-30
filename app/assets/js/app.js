@@ -882,7 +882,7 @@ function O(e) {
 		e && (w[e.toUpperCase()] = e);
 	}
 }
-var ee = {
+var k = {
 	marskheet: "marksheet",
 	markshet: "marksheet",
 	markshit: "marksheet",
@@ -915,7 +915,7 @@ var ee = {
 	phot: "photo",
 	foto: "photo",
 	woter: "voter"
-}, k = {
+}, A = {
 	"MAHA DBT": [
 		["PHOTO", [
 			"photo",
@@ -1581,8 +1581,8 @@ var ee = {
 		]]
 	]
 };
-k["MAHA DBT FORM"] = k["MAHA DBT"], k.SWAYAM = k["SWAYAM DEENDAYAL YOJANA"], k["SWAYAM FORM"] = k["SWAYAM DEENDAYAL YOJANA"], k.EDUCATIONAL = k["EDUCATIONAL DOCUMENTS"];
-var A = [
+A["MAHA DBT FORM"] = A["MAHA DBT"], A.SWAYAM = A["SWAYAM DEENDAYAL YOJANA"], A["SWAYAM FORM"] = A["SWAYAM DEENDAYAL YOJANA"], A.EDUCATIONAL = A["EDUCATIONAL DOCUMENTS"];
+var j = [
 	{
 		id: "photo",
 		displayName: "PHOTO",
@@ -2161,17 +2161,17 @@ var A = [
 		outputName: "MINORITY CERTIFICATE"
 	}
 ];
-function te(e = null) {
-	return e ? A.map((t) => {
+function ee(e = null) {
+	return e ? j.map((t) => {
 		let n = e[t.outputName];
 		return n && Array.isArray(n) && n.length > 0 ? {
 			...t,
 			primaryShortcut: n[0].toUpperCase(),
 			alternateKeywords: n.slice(1)
 		} : t;
-	}) : A;
+	}) : j;
 }
-var ne = {
+var M = {
 	"10th": [
 		"ssc",
 		"10",
@@ -2382,7 +2382,7 @@ var ne = {
 	],
 	attendance: ["attendance certificate", "attendance report"],
 	hostel: ["hostel certificate", "hostel receipt"]
-}, re = /* @__PURE__ */ new Set(/* @__PURE__ */ "pramanpatra.dakhla.dakhala.utpanna.utpann.jati.samaj.adivas.adhiwas.rehivasi.rahavasi.rashtriyatva.sanad.patrika.shidha.dahavi.dahawi.baravi.barawi.padtalani.padtalni.hamipatra.swayam.palak.mrutyu.arogya.janma.janam.apang.divyang.alpsankhyank.charitra.vasatigruh.shikshanit.rajpatra.sahi.pratigya.pratigyapatra".split(".")), j = /* @__PURE__ */ new Set([
+}, te = /* @__PURE__ */ new Set(/* @__PURE__ */ "pramanpatra.dakhla.dakhala.utpanna.utpann.jati.samaj.adivas.adhiwas.rehivasi.rahavasi.rashtriyatva.sanad.patrika.shidha.dahavi.dahawi.baravi.barawi.padtalani.padtalni.hamipatra.swayam.palak.mrutyu.arogya.janma.janam.apang.divyang.alpsankhyank.charitra.vasatigruh.shikshanit.rajpatra.sahi.pratigya.pratigyapatra".split(".")), N = /* @__PURE__ */ new Set([
 	"certificate",
 	"pramanpatra",
 	"dakhla",
@@ -2404,9 +2404,9 @@ var ne = {
 	"img",
 	"page",
 	"file",
-	...re
+	...te
 ]);
-function M(e, t = []) {
+function ne(e, t = []) {
 	if (!e || typeof e != "string") return "";
 	let n = e.toLowerCase().trim().replace(/[^a-z0-9\s_-]/g, " ").split(/[\s_-]+/).filter((e) => e.length > 0);
 	if (n.length === 0) return "";
@@ -2414,15 +2414,15 @@ function M(e, t = []) {
 	if (r.add(i), Array.isArray(t)) {
 		for (let e of t) if (e && typeof e == "string") {
 			let t = e.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
-			t.length >= 2 && !j.has(t) && r.add(t);
+			t.length >= 2 && !N.has(t) && r.add(t);
 		}
 	}
-	for (let [e, t] of Object.entries(ne)) {
+	for (let [e, t] of Object.entries(M)) {
 		let a = RegExp(`\\b${e}\\b`, "i");
 		if (a.test(i)) {
 			for (let e of t) if (r.add(i.replace(a, e)), n.length <= 4) {
 				let t = e.trim().toLowerCase();
-				j.has(t) || r.add(e);
+				N.has(t) || r.add(e);
 			}
 		}
 	}
@@ -2433,15 +2433,15 @@ function M(e, t = []) {
 		"the",
 		"from",
 		"with"
-	].includes(e) && !j.has(e) && r.add(e);
-	let a = Array.from(r).map((e) => e.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g, "").replace(/\s+/g, " ")).filter((e) => e.length >= 2 && !j.has(e));
+	].includes(e) && !N.has(e) && r.add(e);
+	let a = Array.from(r).map((e) => e.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g, "").replace(/\s+/g, " ")).filter((e) => e.length >= 2 && !N.has(e));
 	return Array.from(new Set(a)).slice(0, 25).join(", ");
 }
-function N(e, t = null) {
+function P(e, t = null) {
 	if (!e || typeof e != "string") return null;
 	let n = e.toLowerCase().trim();
 	if (!n) return null;
-	let r = n.replace(/\s+/g, ""), i = te(t);
+	let r = n.replace(/\s+/g, ""), i = ee(t);
 	for (let e of i) {
 		let t = e.primaryShortcut.toLowerCase();
 		if (n === t || r.length >= 2 && r.length <= 6 && r === t) return e.outputName;
@@ -2460,7 +2460,7 @@ function N(e, t = null) {
 	}
 	return null;
 }
-var ie = [
+var re = [
 	{
 		id: "12th-marksheet-passing-combined",
 		outputName: "12TH MARKSHEET AND PASSING CERTIFICATE",
@@ -3083,9 +3083,9 @@ var ie = [
 		]
 	}
 ];
-function ae(e, t, n = null) {
+function ie(e, t, n = null) {
 	if (!e || !t) return;
-	let r = e.toUpperCase().trim(), i = ie.find((e) => e.shortcut && e.shortcut.toUpperCase() === r);
+	let r = e.toUpperCase().trim(), i = re.find((e) => e.shortcut && e.shortcut.toUpperCase() === r);
 	if (i && (i.outputName = t.toUpperCase().trim(), n && Array.isArray(n))) for (let e of n) {
 		let t = e.trim().toLowerCase();
 		if (t.length >= 2) {
@@ -3094,7 +3094,7 @@ function ae(e, t, n = null) {
 		}
 	}
 }
-function P(e, t = null) {
+function F(e, t = null) {
 	if (!e || typeof e != "string") return {
 		docType: null,
 		confidence: 0,
@@ -3109,7 +3109,7 @@ function P(e, t = null) {
 			matchedPattern: t
 		};
 	}
-	for (let e of ie) for (let t of e.patterns) if (t.test(n) || r.length >= 2 && r.length <= 6 && t.test(r)) return {
+	for (let e of re) for (let t of e.patterns) if (t.test(n) || r.length >= 2 && r.length <= 6 && t.test(r)) return {
 		docType: e.outputName,
 		confidence: 90,
 		matchedPattern: t.toString()
@@ -3120,28 +3120,28 @@ function P(e, t = null) {
 		matchedPattern: null
 	};
 }
-function F(e) {
+function I(e) {
 	if (!e) return "";
 	let t = e.lastIndexOf(".");
 	return t > 0 ? e.slice(t) : "";
 }
-function I(e) {
+function L(e) {
 	return !e || typeof e != "string" ? "" : e.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 }
-function oe(e, t) {
-	let n = P(e, t);
-	return n && n.docType ? n.docType : N(e, t) || null;
+function ae(e, t) {
+	let n = F(e, t);
+	return n && n.docType ? n.docType : P(e, t) || null;
 }
-function L(e, t = "preserve", n = null) {
+function R(e, t = "preserve", n = null) {
 	let r = e, i = t;
 	return n !== null && (r = t, i = n), r ? i === "upper" ? r.toUpperCase() : i === "lower" ? r.toLowerCase() : i === "title" ? r.toLowerCase().replace(/(^|[\s\-_])\S/g, (e) => e.toUpperCase()) : r : "";
 }
-function R(e, t, n, r = "preserve") {
+function z(e, t, n, r = "preserve") {
 	let i = "", a = (e || "").trim().toUpperCase();
 	if (w[a]) i = w[a];
 	else {
-		let t = oe(e, n);
-		i = t ? w[t.toUpperCase()] || t : I(e);
+		let t = ae(e, n);
+		i = t ? w[t.toUpperCase()] || t : L(e);
 	}
 	let o = i;
 	if (t && t.trim()) {
@@ -3152,9 +3152,9 @@ function R(e, t, n, r = "preserve") {
 			o = RegExp(`(^|\\s)${t}(\\s|$)`, "i").test(n) ? i : `${i} ${e}`;
 		}
 	}
-	return L(o, r);
+	return R(o, r);
 }
-function z(e) {
+function B(e) {
 	if (!e || !e.trim()) return "File name cannot be empty.";
 	let t = e.trim();
 	if (e.endsWith(".") || e.endsWith(" ") || t.endsWith(".")) return "File name cannot end with a period or space.";
@@ -3186,11 +3186,11 @@ function z(e) {
 		"LPT9"
 	].includes(n) ? "This file name is reserved by Windows OS." : "";
 }
-function B(e, t, n, r = "") {
+function V(e, t, n, r = "") {
 	let i = /* @__PURE__ */ new Map();
 	if (n) for (let e of n) e && i.set(e.toLowerCase(), e);
 	if (!i.has(e.toLowerCase())) return e;
-	let a = F(e), o = I(e), s = o, c = 2, l = "", u = (r || "").trim();
+	let a = I(e), o = L(e), s = o, c = 2, l = "", u = (r || "").trim();
 	if (u) {
 		let e = u.toLowerCase(), t = o.toLowerCase();
 		if (t.endsWith(e)) {
@@ -3207,7 +3207,7 @@ function B(e, t, n, r = "") {
 	for (; i.has(f.toLowerCase());) c++, f = `${s} ${c}${l}${a}`;
 	return f;
 }
-var V = new class {
+var H = new class {
 	constructor(e = 10) {
 		this.history = [], this.maxHistory = e;
 	}
@@ -3231,21 +3231,21 @@ var V = new class {
 	clear() {
 		this.history = [];
 	}
-}(), se = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function ce(e, t) {
+}(), oe = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function se(e, t) {
 	return e === e.toUpperCase() ? t.toUpperCase() : e === e.toLowerCase() ? t.toLowerCase() : e[0] === e[0].toUpperCase() ? t[0].toUpperCase() + t.slice(1).toLowerCase() : t;
 }
-function le(e, t) {
+function ce(e, t) {
 	if (!e || typeof e != "string") return e;
 	let n = e;
 	for (let [e, r] of Object.entries(t || {})) {
 		if (!e) continue;
-		let t = RegExp(`(^|[^a-zA-Z0-9])(${se(e)})([^a-zA-Z0-9]|$)`, "gi");
-		n = n.replace(t, (e, t, n, i) => t + ce(n, r) + i);
+		let t = RegExp(`(^|[^a-zA-Z0-9])(${oe(e)})([^a-zA-Z0-9]|$)`, "gi");
+		n = n.replace(t, (e, t, n, i) => t + se(n, r) + i);
 	}
 	return n;
 }
-async function ue(e, t, n = null) {
+async function le(e, t, n = null) {
 	let r = [], i = [];
 	try {
 		let a = 0;
@@ -3298,7 +3298,7 @@ async function ue(e, t, n = null) {
 			if (!l) {
 				let t = o.next, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
 				if (n) {
-					let r = F(t), i = I(t).replace(/\s+\d+$/, ""), a = 1;
+					let r = I(t), i = L(t).replace(/\s+\d+$/, ""), a = 1;
 					for (t = `${i} ${a}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null); n;) a++, t = `${i} ${a}${r}`, n = await e.getFileHandle(t, { create: !1 }).catch(() => null);
 					o.next = t;
 				}
@@ -3336,7 +3336,7 @@ async function ue(e, t, n = null) {
 		throw e;
 	}
 }
-async function de(e, t, n = null) {
+async function ue(e, t, n = null) {
 	let r = [...t].reverse(), i = 0;
 	for (let t of r) {
 		let a = e && (e.nativePath || e.path) || "", o = t.file && (t.file.path || t.file.nativePath) || (a ? `${a}/${t.next}` : null) || (t.nativePath ? t.nativePath.replace(/[^\\\/]+$/, t.next) : null);
@@ -3375,7 +3375,7 @@ async function de(e, t, n = null) {
 		i++, n && n(Math.round(i / r.length * 100), `Undo: ${i}/${r.length}`);
 	}
 }
-var fe = [
+var de = [
 	{
 		canonical: "AADHAAR CARD",
 		code: "ADR",
@@ -3707,7 +3707,7 @@ var fe = [
 		]
 	}
 ];
-function pe({ canonical: e, code: t = "", primaryKeywords: n = [], secondaryKeywords: r = [] }) {
+function fe({ canonical: e, code: t = "", primaryKeywords: n = [], secondaryKeywords: r = [] }) {
 	if (!e || typeof e != "string") return null;
 	let i = e.trim().toUpperCase(), a = (t || "").trim().toUpperCase() || i.slice(0, 3);
 	w[i] = i;
@@ -3730,10 +3730,10 @@ function pe({ canonical: e, code: t = "", primaryKeywords: n = [], secondaryKeyw
 		patterns: s,
 		primaryKeywords: c,
 		secondaryKeywords: l
-	}, d = fe.findIndex((e) => e.canonical === i);
-	return d === -1 ? fe.push(u) : fe[d] = u, u;
+	}, d = de.findIndex((e) => e.canonical === i);
+	return d === -1 ? de.push(u) : de[d] = u, u;
 }
-function me(e, t) {
+function pe(e, t) {
 	if (e === t) return 0;
 	if (!e || !e.length) return (t || "").length;
 	if (!t || !t.length) return e.length;
@@ -3746,17 +3746,17 @@ function me(e, t) {
 	}
 	return i[n.length][r.length];
 }
-function he(e, t) {
+function me(e, t) {
 	if (!e && !t) return 1;
 	if (!e || !t) return 0;
 	let n = e.toLowerCase().trim(), r = t.toLowerCase().trim();
 	if (n === r) return 1;
 	let i = Math.max(n.length, r.length);
 	if (i === 0) return 1;
-	let a = me(n, r);
+	let a = pe(n, r);
 	return Math.max(0, 1 - a / i);
 }
-function H(e) {
+function he(e) {
 	return !e || typeof e != "string" ? [] : e.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/[^a-zA-Z0-9]+/g, " ").toLowerCase().split(/\s+/).filter((e) => e.length > 0);
 }
 var ge = [
@@ -3869,7 +3869,7 @@ function xe(e, t = "", n = null, r = null) {
 		isConfident: !1,
 		reason: "Empty filename"
 	};
-	let i = I(e).trim();
+	let i = L(e).trim();
 	if (!i) return {
 		docType: null,
 		canonical: null,
@@ -3878,7 +3878,7 @@ function xe(e, t = "", n = null, r = null) {
 		isConfident: !1,
 		reason: "Empty basename"
 	};
-	let a = U(i), o = le(i, ee), s = o.replace(/[_\-\.\+,\(\)\[\]]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), c = H(o), l = H(a), u = Array.from(/* @__PURE__ */ new Set([...c, ...l])), d = ve(u);
+	let a = U(i), o = ce(i, k), s = o.replace(/[_\-\.\+,\(\)\[\]]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), c = he(o), l = he(a), u = Array.from(/* @__PURE__ */ new Set([...c, ...l])), d = ve(u);
 	if (r) {
 		let e = Array.isArray(r) ? r : Object.values(r);
 		for (let t of e) {
@@ -3886,7 +3886,7 @@ function xe(e, t = "", n = null, r = null) {
 			let e = (typeof t == "string" ? t : t.name || t.canonical || (Array.isArray(t) ? t[0] : "")).trim().toUpperCase();
 			if (!e) continue;
 			let n = (t.code || Array.isArray(t) && t[2] || "").trim().toUpperCase(), r = t.keywords || Array.isArray(t) && t[1] || [], c = Array.isArray(r) ? r : typeof r == "string" ? r.split(",").map((e) => e.trim()) : [];
-			if (ye(d, ve(H(e)))) continue;
+			if (ye(d, ve(he(e)))) continue;
 			if (n) {
 				let t = RegExp(`(^|[^a-z0-9])${n}([^a-z0-9]|$)`, "i");
 				if (t.test(o) || t.test(i) || t.test(a)) return {
@@ -3911,7 +3911,7 @@ function xe(e, t = "", n = null, r = null) {
 				let r = t.toLowerCase().trim();
 				if (!r) continue;
 				let c = U(r);
-				if (!(j.has(r) || j.has(c))) {
+				if (!(N.has(r) || N.has(c))) {
 					if (r.length <= 3) {
 						let t = RegExp(`(^|[^a-z0-9])${r}([^a-z0-9]|$)`, "i");
 						if (t.test(o) || t.test(i) || t.test(a)) return {
@@ -3925,7 +3925,7 @@ function xe(e, t = "", n = null, r = null) {
 					} else {
 						let t = r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), i = RegExp(`(^|[^a-z0-9])${t}([^a-z0-9]|$)`, "i"), o = !1;
 						if (i.test(s) || i.test(a)) o = !0;
-						else if (c && c.length >= 4 && !j.has(c)) {
+						else if (c && c.length >= 4 && !N.has(c)) {
 							let e = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 							RegExp(`(^|[^a-z0-9])${e}([^a-z0-9]|$)`, "i").test(a) && (o = !0);
 						}
@@ -3942,9 +3942,9 @@ function xe(e, t = "", n = null, r = null) {
 			}
 		}
 	}
-	let f = P(o, n);
-	f.docType || (f = P(a, n)), f.docType || (f = P(i, n));
-	let p = N(o, n) || N(a, n) || N(i, n);
+	let f = F(o, n);
+	f.docType || (f = F(a, n)), f.docType || (f = F(i, n));
+	let p = P(o, n) || P(a, n) || P(i, n);
 	if (f && f.docType) {
 		let e = f.docType.toUpperCase(), n = w[e] || e, r = n.toUpperCase(), a = i.toUpperCase().replace(/\s+/g, " ").trim(), o = !1;
 		if (t && typeof t == "string" && t.trim()) {
@@ -4883,11 +4883,11 @@ function xe(e, t = "", n = null, r = null) {
 			if (!e) continue;
 			let n = (t.code || Array.isArray(t) && t[2] || "").toUpperCase(), r = t.keywords || Array.isArray(t) && t[1] || [], i = (Array.isArray(r) ? r : typeof r == "string" ? r.split(",").map((e) => e.trim()) : []).filter((e) => {
 				let t = String(e).toLowerCase().trim();
-				return t && !j.has(t) && !re.has(t);
+				return t && !N.has(t) && !te.has(t);
 			}), a = m.find((t) => t.type === e || t.code && n && t.code.toUpperCase() === n);
 			if (a) a.type = e, a.code = n, a.tokens = [e.toLowerCase(), ...i.map((e) => e.toLowerCase())];
 			else {
-				let t = H(e), r = ve(t), a = r.size > 0 ? Array.from(r)[0] : null;
+				let t = he(e), r = ve(t), a = r.size > 0 ? Array.from(r)[0] : null;
 				m.push({
 					type: e,
 					code: n,
@@ -4906,7 +4906,7 @@ function xe(e, t = "", n = null, r = null) {
 	}
 	let h = null, g = 0;
 	for (let e of m) {
-		if (ye(d, e.standard ? /* @__PURE__ */ new Set([e.standard]) : ve(H(e.type))) || e.type === "CASTE CERTIFICATE" && (/\b(validity|validiti|cvc|val)\b/i.test(s) || /\b(validity|validiti|cvc|val)\b/i.test(a) || u.some((e) => [
+		if (ye(d, e.standard ? /* @__PURE__ */ new Set([e.standard]) : ve(he(e.type))) || e.type === "CASTE CERTIFICATE" && (/\b(validity|validiti|cvc|val)\b/i.test(s) || /\b(validity|validiti|cvc|val)\b/i.test(a) || u.some((e) => [
 			"validity",
 			"validiti",
 			"cvc",
@@ -4934,7 +4934,7 @@ function xe(e, t = "", n = null, r = null) {
 				break;
 			}
 		}
-		let n = H(e.type);
+		let n = he(e.type);
 		if (n.length > 0) {
 			let e = 0, r = 0;
 			for (let t of n) {
@@ -4962,7 +4962,7 @@ function xe(e, t = "", n = null, r = null) {
 					(n === r || e === r || n === t) && (i = Math.max(i, .95));
 					let a = be(e, t);
 					a > i && (i = a);
-					let o = he(e, t);
+					let o = me(e, t);
 					o > i && (i = o);
 				}
 				i >= .8 && (e++, r += i);
@@ -4979,12 +4979,12 @@ function xe(e, t = "", n = null, r = null) {
 			].includes(n[0]) && u.some((e) => e === n[0] || be(e, n[0]) >= .85 || U(e) === n[0]) && (t = Math.max(t, 85));
 		}
 		if (e.primary && e.qualifier) {
-			let n = e.primary.some((e) => u.some((t) => t === e || be(t, e) >= .85 || U(t) === e || he(t, e) >= .8)), r = e.qualifier.some((e) => {
+			let n = e.primary.some((e) => u.some((t) => t === e || be(t, e) >= .85 || U(t) === e || me(t, e) >= .8)), r = e.qualifier.some((e) => {
 				let t = RegExp(`(^|[^a-z0-9])${e}([^a-z0-9]|$)`, "i");
 				return t.test(s) || t.test(a);
 			});
 			n && r ? t = Math.max(t, 90) : n && !r && !e.standard && (t = Math.max(t, 50));
-		} else e.primary && e.primary.some((e) => u.some((t) => t === e || be(t, e) >= .85 || U(t) === e || he(t, e) >= .8)) && (t = Math.max(t, 85));
+		} else e.primary && e.primary.some((e) => u.some((t) => t === e || be(t, e) >= .85 || U(t) === e || me(t, e) >= .8)) && (t = Math.max(t, 85));
 		t > g && (g = t, h = e);
 	}
 	if (t && t.trim() && g > 0 && t.trim().toLowerCase().split(/\s+/).filter((e) => e.length > 2).some((e) => s.includes(e) || a.includes(e)) && (g = Math.min(100, g + 5)), h && g >= 50) {
@@ -5017,7 +5017,7 @@ function W(e) {
 	return e ? String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;") : "";
 }
 function Se(e, t, n = "") {
-	let r = I(e), i = I(t);
+	let r = L(e), i = L(t);
 	if (r === i) return {
 		oldHtml: W(r),
 		newHtml: W(i),
@@ -5051,25 +5051,25 @@ function Se(e, t, n = "") {
 }
 function Ce(e, t, n = {}) {
 	let { order: r = "doc_student", separator: i = " ", includeStudent: a = !0, casing: o = "upper", prefix: s = "" } = n, c = (e || "").trim(), l = (t || "").trim(), u = "";
-	if (!a || !l) u = L(c, o);
+	if (!a || !l) u = R(c, o);
 	else {
 		let e = c.replace(/[_\-]+/g, " ").replace(/\s+/g, " "), t = l.replace(/[_\-]+/g, " ").replace(/\s+/g, " ").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-		if (RegExp(`(^|\\s)${t}(\\s|$)`, "i").test(e)) u = L(c, o);
+		if (RegExp(`(^|\\s)${t}(\\s|$)`, "i").test(e)) u = R(c, o);
 		else {
 			let e = [];
-			e = r === "student_doc" ? [l, c] : [c, l], u = L(e.filter(Boolean).join(i), o);
+			e = r === "student_doc" ? [l, c] : [c, l], u = R(e.filter(Boolean).join(i), o);
 		}
 	}
 	return s && typeof s == "string" && (u.startsWith(s) || (u = `${s}${u}`)), u;
 }
 function we(e) {
 	if (!e) return "";
-	let t = I(e);
+	let t = L(e);
 	return t = t.replace(/WhatsApp\s*Image\s*\d{4}[-_]\d{2}[-_]\d{2}\s*(at\s*[\d\.]+)?/gi, ""), t = t.replace(/(IMG|VID|DOC)[-_]\d{8}[-_]\d{4,6}/gi, ""), t = t.replace(/\bSCAN\s*\(\d+\)/gi, ""), t = t.replace(/\bSCAN[-_]?\d+/gi, ""), t = t.replace(/\(\s*\)/g, ""), t = t.replace(/[_\-]+/g, " "), t = t.replace(/\s+/g, " ").trim(), t;
 }
 function Te(e) {
 	if (!e) return "";
-	let t = I(e);
+	let t = L(e);
 	return t = t.replace(/[^a-zA-Z0-9\s\-_]/g, " "), t = t.replace(/\s+/g, " ").trim(), t;
 }
 function Ee(e, t, n = "") {
@@ -5077,7 +5077,7 @@ function Ee(e, t, n = "") {
 		errorPercent: 0,
 		isShortName: !1
 	};
-	let r = I(e).trim(), i = I(t).trim(), a = (n || "").trim();
+	let r = L(e).trim(), i = L(t).trim(), a = (n || "").trim();
 	if (a) {
 		let e = a.toLowerCase();
 		if (!r.toLowerCase().includes(e)) {
@@ -5096,7 +5096,7 @@ function Ee(e, t, n = "") {
 		errorPercent: 0,
 		isShortName: !0
 	};
-	let u = me(o, s), d = Math.max(o.length, s.length);
+	let u = pe(o, s), d = Math.max(o.length, s.length);
 	if (d === 0) return {
 		errorPercent: 0,
 		isShortName: !1
@@ -5126,14 +5126,14 @@ function De(e) {
 		return n >= 0 ? n : 0;
 	}, r = /* @__PURE__ */ new Map();
 	e.forEach((e) => {
-		let t = Number(e.size) || 0, n = (e.ext || F(e.name) || "").toLowerCase();
+		let t = Number(e.size) || 0, n = (e.ext || I(e.name) || "").toLowerCase();
 		if (t > 0 && n) {
 			let i = `${t}_${n}`;
 			r.has(i) || r.set(i, []), r.get(i).push(e);
 		}
 	}), r.forEach((e) => {
 		if (e.length >= 2) {
-			let r = n(e, (e) => I(e.targetName || e.name || ""));
+			let r = n(e, (e) => L(e.targetName || e.name || ""));
 			e.forEach((e, n) => {
 				let i = e.id || e.name;
 				if (n === r) {
@@ -5155,7 +5155,7 @@ function De(e) {
 		e.sha256 && (i.has(e.sha256) || i.set(e.sha256, []), i.get(e.sha256).push(e));
 	}), i.forEach((e) => {
 		if (e.length >= 2) {
-			let r = n(e, (e) => I(e.targetName || e.name || ""));
+			let r = n(e, (e) => L(e.targetName || e.name || ""));
 			e.forEach((e, n) => {
 				let i = e.id || e.name;
 				if (n === r) {
@@ -5172,7 +5172,7 @@ function De(e) {
 	let a = /* @__PURE__ */ new Map();
 	return e.forEach((e) => {
 		if (!(e.isMatched === !0 || e.status === "matched" || e.status === "ready" || e.smartConfidence !== void 0 && e.smartConfidence >= 50)) return;
-		let t = I(e.targetName || e.name || ""), n = t.toLowerCase().replace(/[\s_\-]+(\d+|\(\d+\))(?=\s|$)/gi, "").replace(/[\s_\-]+/g, " ").trim(), r = `${n}|${(e.ext || F(e.name) || "").toLowerCase()}`;
+		let t = L(e.targetName || e.name || ""), n = t.toLowerCase().replace(/[\s_\-]+(\d+|\(\d+\))(?=\s|$)/gi, "").replace(/[\s_\-]+/g, " ").trim(), r = `${n}|${(e.ext || I(e.name) || "").toLowerCase()}`;
 		n.length >= 1 && (a.has(r) || a.set(r, []), a.get(r).push({
 			file: e,
 			originalName: t
@@ -6409,7 +6409,7 @@ function pt(e) {
 		"HST"
 	].includes(t) ? "bg-slate-700 text-white font-extrabold" : "bg-primary text-on-primary font-extrabold";
 }
-var mt = A.map((e) => ({
+var mt = j.map((e) => ({
 	code: e.primaryShortcut,
 	codes: [e.primaryShortcut, ...e.alternateShortcuts || []],
 	label: e.outputName,
@@ -6707,30 +6707,30 @@ var ht = {
 		D && D.addEventListener("click", () => this.closeAddLinkRuleModal());
 		let O = document.getElementById("btnCancelLinkRuleModal");
 		O && O.addEventListener("click", () => this.closeAddLinkRuleModal());
-		let ee = document.getElementById("btnSaveLinkRule");
-		ee && ee.addEventListener("click", () => this.handleSaveLinkRule());
-		let k = document.getElementById("inputSearchLinkedRules");
-		k && k.addEventListener("input", (e) => {
+		let k = document.getElementById("btnSaveLinkRule");
+		k && k.addEventListener("click", () => this.handleSaveLinkRule());
+		let A = document.getElementById("inputSearchLinkedRules");
+		A && A.addEventListener("input", (e) => {
 			this._linkedRulesSearchQuery = e.target.value, this.renderLinkedRulesTable();
 		});
-		let A = document.getElementById("selectActivePreset");
-		A && A.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
-		let te = document.getElementById("btnNewPreset");
-		te && te.addEventListener("click", () => this.handleNewPreset());
-		let ne = document.getElementById("btnCopyPreset");
-		ne && ne.addEventListener("click", () => this.handleCopyPreset());
-		let re = document.getElementById("btnRenamePreset");
-		re && re.addEventListener("click", () => this.handleRenamePreset());
-		let j = document.getElementById("btnDeletePreset");
-		j && j.addEventListener("click", () => this.handleDeletePreset());
-		let M = document.getElementById("btnResetPresetsDefault");
-		M && M.addEventListener("click", () => this.handleResetPresetsDefault());
-		let N = document.getElementById("btnAddDocToPreset");
-		N && N.addEventListener("click", () => this.openAddDocumentModal());
-		let ie = document.getElementById("btnAddNewShortcut");
-		ie && ie.addEventListener("click", () => this.openAddDocumentModal(null, !0));
-		let ae = document.getElementById("btnAddDocOrShortcut");
-		ae && ae.addEventListener("click", () => {
+		let j = document.getElementById("selectActivePreset");
+		j && j.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
+		let ee = document.getElementById("btnNewPreset");
+		ee && ee.addEventListener("click", () => this.handleNewPreset());
+		let M = document.getElementById("btnCopyPreset");
+		M && M.addEventListener("click", () => this.handleCopyPreset());
+		let te = document.getElementById("btnRenamePreset");
+		te && te.addEventListener("click", () => this.handleRenamePreset());
+		let N = document.getElementById("btnDeletePreset");
+		N && N.addEventListener("click", () => this.handleDeletePreset());
+		let ne = document.getElementById("btnResetPresetsDefault");
+		ne && ne.addEventListener("click", () => this.handleResetPresetsDefault());
+		let P = document.getElementById("btnAddDocToPreset");
+		P && P.addEventListener("click", () => this.openAddDocumentModal());
+		let re = document.getElementById("btnAddNewShortcut");
+		re && re.addEventListener("click", () => this.openAddDocumentModal(null, !0));
+		let ie = document.getElementById("btnAddDocOrShortcut");
+		ie && ie.addEventListener("click", () => {
 			let e = this.state.settingsActiveTab === "shortcuts" || document.getElementById("tabContentShortcuts") && !document.getElementById("tabContentShortcuts").classList.contains("hidden");
 			this.openAddDocumentModal(null, e);
 		}), document.addEventListener("keydown", (e) => {
@@ -6745,15 +6745,15 @@ var ht = {
 		}), document.addEventListener("click", (e) => {
 			e.target.closest(".keyword-popover-container") || document.querySelectorAll(".keyword-popover-card:not(.hidden)").forEach((e) => e.classList.add("hidden"));
 		});
-		let P = document.getElementById("inputSearchPresetDocs");
-		P && P.addEventListener("input", (e) => {
+		let F = document.getElementById("inputSearchPresetDocs");
+		F && F.addEventListener("input", (e) => {
 			this._presetDocsSearchQuery = e.target.value.trim().toLowerCase(), this.renderPresetDocsTable();
 		});
-		let F = document.getElementById("inputSearchShortcuts");
-		F && F.addEventListener("input", (e) => {
+		let I = document.getElementById("inputSearchShortcuts");
+		I && I.addEventListener("input", (e) => {
 			this._shortcutsSearchQuery = e.target.value.trim().toLowerCase(), this.renderShortcutsTable();
 		}), this._initCrossCheckEvents();
-		let oe = () => {
+		let ae = () => {
 			document.querySelectorAll("#casingRadiosGroup label").forEach((e) => {
 				let t = e.querySelector("input");
 				e.className = t && t.checked ? "flex items-center cursor-pointer text-white bg-primary font-mono-code text-[11px] px-2 py-0.5 rounded shadow-xs select-none font-bold transition-all casing-pill-active" : "flex items-center cursor-pointer text-secondary hover:text-on-surface font-mono-code text-[11px] px-2 py-0.5 rounded transition-all select-none";
@@ -6763,26 +6763,26 @@ var ht = {
 			e.value === (this.state.style || "upper") && (e.checked = !0), e.addEventListener("change", (e) => {
 				if (e.target.checked) {
 					let t = e.target.value;
-					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), oe();
-					for (let e of this.state.files) !e.isRenamed && !e.isKept && (e.userEditedName = L(e.userEditedName || I(e.name), t));
+					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), ae();
+					for (let e of this.state.files) !e.isRenamed && !e.isKept && (e.userEditedName = R(e.userEditedName || L(e.name), t));
 					this._recalculateTargetNames(), this.renderQueue(), this.renderCurrentPreview();
 					let n = this.state.files.filter((e) => !e.isRenamed && !e.isKept).length, i = t.toUpperCase() === "UPPER" ? "UPPERCASE" : t.toUpperCase() === "LOWER" ? "LOWERCASE" : "TITLE CASE";
 					r.show("Case Style Changed", `Applied ${i} to ${n} pending files`, "info");
 				}
 			});
-		}), oe();
-		let R = document.getElementById("btnClearWorkspace");
-		R && R.addEventListener("click", () => this.handleClearQueue());
-		let z = document.getElementById("btnClearQueue");
+		}), ae();
+		let z = document.getElementById("btnClearWorkspace");
 		z && z.addEventListener("click", () => this.handleClearQueue());
-		let B = document.getElementById("btnEmptySelectFolder");
-		B && B.addEventListener("click", () => this.handleSelectFolder());
-		let V = document.getElementById("btnEmptyAddFiles");
-		V && V.addEventListener("click", () => this.handleAddFiles());
-		let se = document.querySelector("#col-queue input");
-		se && (se.addEventListener("keydown", (e) => {
+		let B = document.getElementById("btnClearQueue");
+		B && B.addEventListener("click", () => this.handleClearQueue());
+		let V = document.getElementById("btnEmptySelectFolder");
+		V && V.addEventListener("click", () => this.handleSelectFolder());
+		let H = document.getElementById("btnEmptyAddFiles");
+		H && H.addEventListener("click", () => this.handleAddFiles());
+		let oe = document.querySelector("#col-queue input");
+		oe && (oe.addEventListener("keydown", (e) => {
 			(e.key === "Tab" || e.key === "Enter") && (e.preventDefault(), r.show("Intake Folder Needed", "Press \"Select Folder\" (F2) to choose admission documents.", "info")), /[\\/:*?"<>|]/.test(e.key) && (e.preventDefault(), r.show("Character Not Allowed", `Windows filenames cannot contain ${e.key}`, "warning"));
-		}), se.addEventListener("input", (e) => {
+		}), oe.addEventListener("input", (e) => {
 			/[\\/:*?"<>|]/.test(e.target.value) && (e.target.value = e.target.value.replace(/[\\/:*?"<>|]/g, ""), r.show("Character Not Allowed", "Illegal characters removed", "warning"));
 		})), document.querySelectorAll("#col-queue .grid-cols-3 button").forEach((e) => {
 			e.addEventListener("click", () => {
@@ -7095,12 +7095,12 @@ var ht = {
 				}
 				this.state.folder?.path;
 				let n = new Set(this.state.files.map((e) => e.targetName)), i = t.map((e, t) => {
-					let r = e.ext || F(e.name), i = I(e.name), a = xe(e.name, this.state.studentName, this.state.settings?.groups, this.getAllPresetDocuments()), o = a.docType, s = a.confidence >= 50, c = i;
-					c = o ? R(o, this.state.studentName, this.state.settings?.groups, this.state.style) : R(i, this.state.studentName, null, this.state.style);
-					let l = B(c.endsWith(r) ? c : c + r, e.name, n, this.state.studentName);
+					let r = e.ext || I(e.name), i = L(e.name), a = xe(e.name, this.state.studentName, this.state.settings?.groups, this.getAllPresetDocuments()), o = a.docType, s = a.confidence >= 50, c = i;
+					c = o ? z(o, this.state.studentName, this.state.settings?.groups, this.state.style) : z(i, this.state.studentName, null, this.state.style);
+					let l = V(c.endsWith(r) ? c : c + r, e.name, n, this.state.studentName);
 					n.add(l);
 					let u = a.confidence;
-					return i.toUpperCase() === I(c).toUpperCase() && (u = 100), {
+					return i.toUpperCase() === L(c).toUpperCase() && (u = 100), {
 						id: `file_append_${Date.now()}_${t}`,
 						name: e.name,
 						path: e.path,
@@ -7137,14 +7137,14 @@ var ht = {
 		return e && !e.checked ? "" : this.state.studentName || "";
 	}
 	formatCustomTypedName(e, t, n = "upper") {
-		let r = I((e || "").trim());
+		let r = L((e || "").trim());
 		if (!r) return "";
 		let i = r;
 		if (t && t.trim()) {
 			let e = t.trim().replace(/[_\-]+/g, " ").replace(/\s+/g, " "), n = r.replace(/[_\-]+/g, " ").replace(/\s+/g, " "), a = e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 			i = RegExp(`(^|\\s)${a}(\\s|$)`, "i").test(n) ? r : `${r} ${e}`;
 		}
-		return L(i, n);
+		return R(i, n);
 	}
 	loadFolderData(e, t = null) {
 		let n = e.path || "", i = e.name || (n ? n.split(/[\\/]/).pop() : "Selected Folder"), a = i.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/^(?:roll\s*no\.?|student|candidate|sr\.?\s*no\.?)\s*[\d\w]*[\s_\.\-]+/i, "").replace(/^[0-9]+[_\.\s-]+/, "").replace(/\s*[\(\[][^\)\]]*(?:final|new|copy|admission|cet|dbt|\d{4})[^\)\]]*[\)\]]/gi, "").trim(), o = a.replace(/\.[a-zA-Z0-9]+$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -7164,7 +7164,7 @@ var ht = {
 		u && (u.value = o || a);
 		let d = (e.files || []).filter((e) => !X(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
 		this.state.files = d.map((e, r) => {
-			let i = e.ext || F(e.name), a = I(e.name), o = t ? t.get(e.name) : null;
+			let i = e.ext || I(e.name), a = L(e.name), o = t ? t.get(e.name) : null;
 			if (o) return f.add(o.targetName), {
 				id: `file_${r}_${Date.now()}`,
 				name: e.name,
@@ -7184,11 +7184,11 @@ var ht = {
 				isKept: o.isKept
 			};
 			let s = xe(e.name, p, this.state.settings?.groups, this.getAllPresetDocuments()), c = s.docType, l = s.confidence >= 50, u = a;
-			u = c ? R(c, p, this.state.settings?.groups, this.state.style) : R(a, p, null, this.state.style);
-			let d = B(u.endsWith(i) ? u : u + i, e.name, f, p);
+			u = c ? z(c, p, this.state.settings?.groups, this.state.style) : z(a, p, null, this.state.style);
+			let d = V(u.endsWith(i) ? u : u + i, e.name, f, p);
 			f.add(d);
 			let m = s.confidence;
-			return a.toUpperCase() === I(u).toUpperCase() && (m = 100), {
+			return a.toUpperCase() === L(u).toUpperCase() && (m = 100), {
 				id: `file_${r}_${Date.now()}`,
 				name: e.name,
 				path: e.path || `${n}/${e.name}`,
@@ -7216,7 +7216,7 @@ var ht = {
 		if (!this.state.files || this.state.files.length === 0) return;
 		let e = /* @__PURE__ */ new Map();
 		this.state.files.forEach((t) => {
-			let n = Number(t.size) || 0, r = (t.ext || F(t.name) || "").toLowerCase();
+			let n = Number(t.size) || 0, r = (t.ext || I(t.name) || "").toLowerCase();
 			if (n > 0 && r) {
 				let i = `${n}_${r}`;
 				e.has(i) || e.set(i, []), e.get(i).push(t);
@@ -7256,9 +7256,9 @@ var ht = {
 				let e = xe(i.name, n, this.state.settings?.groups, r);
 				e.confidence >= 50 && (i.docType = e.docType, i.smartDocType = e.docType, i.smartConfidence = e.confidence, i.isMatched = !0, i.status = e.confidence >= 80 ? "matched" : "needs_review");
 			}
-			i.docType && (i.docType = L(i.docType, this.state.style), i.smartDocType = L(i.smartDocType || i.docType, this.state.style)), i.hasUserEdited && i.userEditedName && (i.userEditedName = L(i.userEditedName, this.state.style));
-			let a = i.docType || I(i.name), o = i.ext || ("." + i.name.split(".").pop()).toLowerCase(), s = i.hasUserEdited && i.userEditedName ? i.userEditedName : R(a, n, this.state.settings?.groups, this.state.style), c = B(s.endsWith(o) ? s : `${s}${o}`, i.name, t, n);
-			t.add(c), i.targetName = c, I(i.name).toUpperCase() === I(s).toUpperCase() && (i.smartConfidence = 100);
+			i.docType && (i.docType = R(i.docType, this.state.style), i.smartDocType = R(i.smartDocType || i.docType, this.state.style)), i.hasUserEdited && i.userEditedName && (i.userEditedName = R(i.userEditedName, this.state.style));
+			let a = i.docType || L(i.name), o = i.ext || ("." + i.name.split(".").pop()).toLowerCase(), s = i.hasUserEdited && i.userEditedName ? i.userEditedName : z(a, n, this.state.settings?.groups, this.state.style), c = V(s.endsWith(o) ? s : `${s}${o}`, i.name, t, n);
+			t.add(c), i.targetName = c, L(i.name).toUpperCase() === L(s).toUpperCase() && (i.smartConfidence = 100);
 		}
 	}
 	updateTelemetry() {
@@ -7410,9 +7410,9 @@ var ht = {
 			l.className = "flex items-center gap-1.5";
 			let u = document.createElement("span");
 			u.id = "activeFileLiveBadge", n.status === "needs_review" ? (u.className = "confidence-badge confidence-badge-med", u.textContent = "🟡 Needs Review") : n.smartConfidence !== void 0 && n.smartConfidence >= 50 ? n.smartConfidence >= 80 ? (u.className = "confidence-badge confidence-badge-high", u.textContent = `🟢 ${n.smartConfidence}% ${n.smartDocType || n.docType || "DOCUMENT"}`) : (u.className = "confidence-badge confidence-badge-med", u.textContent = `🟡 ${n.smartConfidence}% ${n.smartDocType || n.docType || "DOCUMENT"}`) : n.isMatched && n.docType ? (u.className = "confidence-badge confidence-badge-high", u.textContent = `🟢 Matched: ${n.docType}`) : (u.className = "confidence-badge confidence-badge-low", u.textContent = "🔴 Unmatched"), l.appendChild(u);
-			let d = I(n.name), f = I(n.targetName || n.suggestedName || "");
+			let d = L(n.name), f = L(n.targetName || n.suggestedName || "");
 			if (f && d.toLowerCase() !== f.toLowerCase()) {
-				let e = he(d, f);
+				let e = me(d, f);
 				if (e >= .4 && e < .99) {
 					let t = Math.round((1 - e) * 100), n = document.createElement("span");
 					n.className = "px-1.5 py-0.5 rounded text-[10px] font-mono-code font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30", n.textContent = `~${t}% Typo/Diff`, l.appendChild(n);
@@ -7426,8 +7426,8 @@ var ht = {
 			let h = document.createElement("span");
 			h.className = "shrink-0 select-none text-secondary", h.textContent = "Original:", m.appendChild(h);
 			let g = document.createElement("strong");
-			g.className = "text-on-surface truncate min-w-0 flex-1 cursor-pointer hover:underline hover:text-primary transition-colors font-medium", g.title = "Click to reset input to original name", g.textContent = I(n.name), g.addEventListener("click", () => {
-				let e = I(n.name);
+			g.className = "text-on-surface truncate min-w-0 flex-1 cursor-pointer hover:underline hover:text-primary transition-colors font-medium", g.title = "Click to reset input to original name", g.textContent = L(n.name), g.addEventListener("click", () => {
+				let e = L(n.name);
 				delete n.userEditedName, n.hasUserEdited = !1, n.targetName = n.name, w.value = e, this.updateTelemetry(), this.renderCoreShortcuts(""), r.show("Input Reset", e, "info");
 			}), m.appendChild(g), p.appendChild(m);
 			let _ = document.createElement("div");
@@ -7445,17 +7445,17 @@ var ht = {
 			let C = document.createElement("div");
 			C.className = "relative flex items-center w-full shadow-sm";
 			let w = document.createElement("input");
-			w.id = "inputRenameTarget", w.type = "text", w.autocomplete = "new-password", w.setAttribute("autocomplete", "new-password"), w.setAttribute("autocorrect", "off"), w.setAttribute("autocapitalize", "off"), w.setAttribute("spellcheck", "false"), w.setAttribute("name", `docmitra_rename_${Date.now()}`), w.className = "w-full h-10 px-3 rounded-lg bg-surface-container-lowest font-mono-code text-[13px] text-on-surface font-semibold border-2 border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-xs", w.value = L(n.userEditedName === void 0 ? n.targetName ? I(n.targetName) : I(n.name) : n.userEditedName, this.state.style || "upper"), w.addEventListener("keydown", (e) => {
+			w.id = "inputRenameTarget", w.type = "text", w.autocomplete = "new-password", w.setAttribute("autocomplete", "new-password"), w.setAttribute("autocorrect", "off"), w.setAttribute("autocapitalize", "off"), w.setAttribute("spellcheck", "false"), w.setAttribute("name", `docmitra_rename_${Date.now()}`), w.className = "w-full h-10 px-3 rounded-lg bg-surface-container-lowest font-mono-code text-[13px] text-on-surface font-semibold border-2 border-primary focus:ring-1 focus:ring-primary outline-none transition-all shadow-xs", w.value = R(n.userEditedName === void 0 ? n.targetName ? L(n.targetName) : L(n.name) : n.userEditedName, this.state.style || "upper"), w.addEventListener("keydown", (e) => {
 				if (e.key === "Delete") e.preventDefault(), this.handleMoveFileToDuplicates(n);
 				else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.preventDefault(), this.handleRenameSingleFile(n);
 				else if (e.key === "Tab" && !e.shiftKey) {
 					e.preventDefault();
 					let t = w.value.trim(), r = this.getEffectiveStudentName(), i = this.resolveShortcut(t);
 					if (i) {
-						let e = R(i.canonical || i.label, r, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+						let e = z(i.canonical || i.label, r, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 						w.value = e, this.handleConfirmCurrentName(e);
 					} else {
-						let e = (t || n.targetName || n.suggestedName || I(n.name)).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.formatCustomTypedName(e, r, this.state.style);
+						let e = (t || n.targetName || n.suggestedName || L(n.name)).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.formatCustomTypedName(e, r, this.state.style);
 						w.value = i, this.handleConfirmCurrentName(i);
 					}
 				} else if (e.key === "Tab" && e.shiftKey) e.preventDefault(), this.handleNavigateBackward();
@@ -7463,17 +7463,17 @@ var ht = {
 					e.preventDefault();
 					let t = w.value.trim(), r = this.getEffectiveStudentName(), i = this.resolveShortcut(t);
 					if (i) {
-						let e = R(i.canonical || i.label, r, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+						let e = z(i.canonical || i.label, r, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 						w.value = e, this.handleConfirmCurrentName(e);
 					} else {
-						let e = (t || n.targetName || n.suggestedName || I(n.name)).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.formatCustomTypedName(e, r, this.state.style);
+						let e = (t || n.targetName || n.suggestedName || L(n.name)).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.formatCustomTypedName(e, r, this.state.style);
 						w.value = i, this.handleConfirmCurrentName(i);
 					}
 				} else /[\\/:*?"<>|]/.test(e.key) && (e.preventDefault(), r.show("Character Not Allowed", `Windows filenames cannot contain ${e.key}`, "warning"));
 			}), w.addEventListener("input", (e) => {
 				let t = e.target.value;
 				/[\\/:*?"<>|]/.test(t) && (t = t.replace(/[\\/:*?"<>|]/g, ""), e.target.value = t, r.show("Character Not Allowed", "Illegal Windows filename characters removed", "warning")), n.hasUserEdited = !0, n.userEditedName = t;
-				let i = n.ext || F(n.name), a = t.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), o = document.getElementById("activeFileLiveBadge");
+				let i = n.ext || I(n.name), a = t.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), o = document.getElementById("activeFileLiveBadge");
 				if (!a) {
 					n.targetName = n.name, n.docType = null, n.isMatched = !1, o && (o.className = "confidence-badge confidence-badge-low", o.textContent = "🔴 Unmatched"), this.updateTelemetry(), this.renderCoreShortcuts("");
 					return;
@@ -7482,7 +7482,7 @@ var ht = {
 				if (c) {
 					let e = c.canonical || c.label;
 					n.docType = e, n.isMatched = !0, o && (o.className = "confidence-badge confidence-badge-high", o.textContent = `🟢 Matched: ${e}`);
-					let t = R(e, this.getEffectiveStudentName(), this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+					let t = z(e, this.getEffectiveStudentName(), this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 					n.targetName = `${t}${i}`;
 				} else {
 					n.docType = a, n.isMatched = !1, o && (o.className = "confidence-badge confidence-badge-med", o.textContent = `✏️ Custom: ${a}`);
@@ -7491,7 +7491,7 @@ var ht = {
 				}
 				this.updateTelemetry();
 				let l = document.querySelector("#previewContainerStage .font-headline-sm");
-				l && (l.textContent = I(n.targetName)), this.renderCoreShortcuts(t);
+				l && (l.textContent = L(n.targetName)), this.renderCoreShortcuts(t);
 			}), C.appendChild(w), _.appendChild(C), p.appendChild(_), e.appendChild(p), t.appendChild(e), requestAnimationFrame(() => {
 				w.focus(), w.select(), e.scrollIntoView({
 					behavior: "smooth",
@@ -7514,7 +7514,7 @@ var ht = {
 		let d = De(this.state.files);
 		this.state.files.forEach((e, t) => {
 			let n = t === this.state.currentIndex, r = !!e.isRenamed, i = document.createElement("article");
-			i.dataset.index = String(t), i.className = n ? "h-8 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/50 ring-1 ring-primary/30 shadow-xs flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 font-semibold active-queue-item" : r ? "h-8 px-2.5 py-1 rounded-lg bg-surface-container-lowest/80 border border-emerald-500/30 shadow-xs flex items-center justify-between gap-2 hover:bg-surface-container-low transition-colors cursor-pointer shrink-0 text-secondary" : "h-8 px-2.5 py-1 rounded-lg bg-surface-container-lowest shadow-xs flex items-center justify-between gap-2 hover:bg-surface-container-low transition-colors border border-outline-variant/30 cursor-pointer shrink-0", i.title = `Original: ${I(e.name)}\nTarget: ${I(e.targetName || e.name)} (Click to jump & edit)`, i.addEventListener("click", () => {
+			i.dataset.index = String(t), i.className = n ? "h-8 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/50 ring-1 ring-primary/30 shadow-xs flex items-center justify-between gap-2 transition-all cursor-pointer shrink-0 font-semibold active-queue-item" : r ? "h-8 px-2.5 py-1 rounded-lg bg-surface-container-lowest/80 border border-emerald-500/30 shadow-xs flex items-center justify-between gap-2 hover:bg-surface-container-low transition-colors cursor-pointer shrink-0 text-secondary" : "h-8 px-2.5 py-1 rounded-lg bg-surface-container-lowest shadow-xs flex items-center justify-between gap-2 hover:bg-surface-container-low transition-colors border border-outline-variant/30 cursor-pointer shrink-0", i.title = `Original: ${L(e.name)}\nTarget: ${L(e.targetName || e.name)} (Click to jump & edit)`, i.addEventListener("click", () => {
 				this.state.currentIndex = t, this.renderQueue(), this.renderCurrentPreview();
 			});
 			let a = document.createElement("div");
@@ -7522,7 +7522,7 @@ var ht = {
 			let o = document.createElement("span");
 			o.className = r ? "w-4 h-4 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-mono-code font-bold text-[10px] flex items-center justify-center shrink-0 border border-emerald-300 dark:border-emerald-700" : n ? "w-4 h-4 rounded bg-primary text-on-primary font-mono-code font-bold text-[10px] flex items-center justify-center shrink-0 shadow-2xs" : "w-4 h-4 rounded bg-surface-container text-secondary font-mono-code font-bold text-[10px] flex items-center justify-center shrink-0", o.textContent = String(t + 1), a.appendChild(o);
 			let s = document.createElement("span");
-			s.className = n ? "font-mono-code text-[11px] text-primary font-bold truncate flex-1 min-w-0" : r ? "font-mono-code text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate flex-1 min-w-0" : "font-mono-code text-[11px] text-on-surface font-medium truncate flex-1 min-w-0", s.textContent = I(r ? e.name : e.hasUserEdited && e.targetName ? e.targetName : L(I(e.name), this.state.style)), a.appendChild(s), i.appendChild(a), this.getShortCodeForDoc(e.smartDocType || e.docType);
+			s.className = n ? "font-mono-code text-[11px] text-primary font-bold truncate flex-1 min-w-0" : r ? "font-mono-code text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate flex-1 min-w-0" : "font-mono-code text-[11px] text-on-surface font-medium truncate flex-1 min-w-0", s.textContent = L(r ? e.name : e.hasUserEdited && e.targetName ? e.targetName : R(L(e.name), this.state.style)), a.appendChild(s), i.appendChild(a), this.getShortCodeForDoc(e.smartDocType || e.docType);
 			let c = e.smartConfidence === void 0 ? e.isMatched ? 90 : 0 : e.smartConfidence, l = d.get(e.id || e.name), f = l ? l.status : null;
 			if (f === "confirmed") {
 				let e = document.createElement("span");
@@ -7680,7 +7680,7 @@ var ht = {
 		}
 		let t = this.getActivePresetDocuments(), n = /* @__PURE__ */ new Set(), r = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
 		for (let e of this.state.files) if (e.docType && n.add(T(e.docType)), e.smartDocType && n.add(T(e.smartDocType)), e.isRenamed || e.isMatched || e.status === "ready" || e.status === "renamed") {
-			let t = I(e.name);
+			let t = L(e.name);
 			if (r) {
 				let e = r.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
 				t = t.replace(RegExp(`(^|\\s)${e}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
@@ -7739,7 +7739,7 @@ var ht = {
 		if (!t) return;
 		for (; t.firstChild;) t.removeChild(t.firstChild);
 		if (this.state.files.length === 0) return;
-		let n = this.state.files[this.state.currentIndex], r = n ? I(n.name) : "", i = (e || "").trim();
+		let n = this.state.files[this.state.currentIndex], r = n ? L(n.name) : "", i = (e || "").trim();
 		!n?.hasUserEdited && i.toLowerCase() === r.toLowerCase() && (i = "");
 		let a = this.getAllPresetDocuments(), o = [], s = /* @__PURE__ */ new Set();
 		for (let e of this.shortcuts21 || []) {
@@ -7792,7 +7792,7 @@ var ht = {
 			n.className = "flex items-center justify-between p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/50 hover:bg-surface-container-low transition-all cursor-pointer shadow-xs group", n.title = `Click or type ${e.code} to rename`;
 			let r = document.createElement("div");
 			r.className = "flex items-center gap-2 min-w-0 flex-1";
-			let i = this.state.style || "upper", a = i === "lower" ? e.code.toLowerCase() : i === "title" ? e.code.length <= 4 && /\d/.test(e.code) ? e.code.toUpperCase() : L(e.code, "title") : e.code.toUpperCase(), o = L(e.label || e.canonical, i), s = document.createElement("span");
+			let i = this.state.style || "upper", a = i === "lower" ? e.code.toLowerCase() : i === "title" ? e.code.length <= 4 && /\d/.test(e.code) ? e.code.toUpperCase() : R(e.code, "title") : e.code.toUpperCase(), o = R(e.label || e.canonical, i), s = document.createElement("span");
 			s.className = `px-2 py-0.5 rounded font-mono-code font-bold text-[11px] shrink-0 ${pt(e.code)}`, s.textContent = a, r.appendChild(s);
 			let c = document.createElement("span");
 			c.className = "text-[12px] font-semibold text-on-surface truncate flex-1", c.textContent = o, r.appendChild(c), n.appendChild(r);
@@ -7816,7 +7816,7 @@ var ht = {
 			label: e.name,
 			keywords: e.keywords
 		};
-		for (let e of A || []) {
+		for (let e of j || []) {
 			let n = [e.primaryShortcut, ...e.alternateShortcuts || []];
 			if (n.some((e) => e && e.toUpperCase() === t)) return {
 				code: e.primaryShortcut,
@@ -7831,7 +7831,7 @@ var ht = {
 	applyShortcutToCurrentFile(e) {
 		let t = this.state.files[this.state.currentIndex];
 		if (!t) return;
-		let n = this.resolveShortcut(e), i = n ? (n.canonical || n.outputName || n.label || n.name).toUpperCase() : e.toUpperCase(), a = t.ext || ("." + t.name.split(".").pop()).toLowerCase(), o = R(i, this.getEffectiveStudentName(), this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+		let n = this.resolveShortcut(e), i = n ? (n.canonical || n.outputName || n.label || n.name).toUpperCase() : e.toUpperCase(), a = t.ext || ("." + t.name.split(".").pop()).toLowerCase(), o = z(i, this.getEffectiveStudentName(), this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 		t.targetName = `${o}${a}`, t.userEditedName = o, t.hasUserEdited = !0, t.isMatched = !0, t.docType = i, t.smartDocType = i, t.smartConfidence = 100, t.status = "ready";
 		let s = document.getElementById("inputRenameTarget");
 		s && (s.value = o, s.focus(), s.select()), r.show("Selected Document", `${e} → ${o}`, "info"), this.updateTelemetry(), this.renderQueue();
@@ -7895,7 +7895,7 @@ var ht = {
 		t.forEach((e, t) => {
 			let r = (e.name || "").trim().toUpperCase();
 			r && !n.has(r) && n.set(r, t);
-			let i = I(r);
+			let i = L(r);
 			if (i && !n.has(i) && n.set(i, t), e.code) {
 				let r = e.code.trim().toUpperCase();
 				r && !n.has(r) && n.set(r, t);
@@ -7912,16 +7912,16 @@ var ht = {
 			if (e.docType) {
 				let t = e.docType.trim().toUpperCase();
 				if (n.has(t)) return n.get(t);
-				let r = I(t);
+				let r = L(t);
 				if (n.has(r)) return n.get(r);
 			}
 			if (e.smartDocType) {
 				let t = e.smartDocType.trim().toUpperCase();
 				if (n.has(t)) return n.get(t);
-				let r = I(t);
+				let r = L(t);
 				if (n.has(r)) return n.get(r);
 			}
-			let t = I(e.targetName || e.name || "").toUpperCase();
+			let t = L(e.targetName || e.name || "").toUpperCase();
 			for (let [e, r] of n.entries()) if (t.includes(e)) return r;
 			return 9990;
 		};
@@ -8060,7 +8060,7 @@ var ht = {
 	async handleConfirmCurrentName(e) {
 		let t = this.state.files[this.state.currentIndex];
 		if (!t) return;
-		let n = t.ext || F(t.name), i = (e || "").trim();
+		let n = t.ext || I(t.name), i = (e || "").trim();
 		if (!i) {
 			r.show("Document Name Required", "Please provide a valid filename.", "warning");
 			return;
@@ -8068,7 +8068,7 @@ var ht = {
 		let a = i.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), o = this.getEffectiveStudentName(), s = this.resolveShortcut(a);
 		if (s) {
 			let e = s.canonical || s.label;
-			a = R(e, o, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), t.docType = e, t.isMatched = !0;
+			a = z(e, o, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), t.docType = e, t.isMatched = !0;
 		} else {
 			a = this.formatCustomTypedName(a, o, this.state.style);
 			let e = i.replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
@@ -8081,14 +8081,14 @@ var ht = {
 		}
 		let c = `${a}${n}`, l = /* @__PURE__ */ new Set();
 		for (let e of this.state.files) e !== t && (e.isRenamed || e.isKept ? l.add(e.targetName || e.name) : e.name && l.add(e.name));
-		let u = B(c, t.name, l, o), d = u.toLowerCase() !== c.toLowerCase();
+		let u = V(c, t.name, l, o), d = u.toLowerCase() !== c.toLowerCase();
 		c = u;
-		let f = I(c), p = z(c);
+		let f = L(c), p = B(c);
 		if (p) {
 			r.show("Validation Error", `${f}: ${p}`, "error");
 			return;
 		}
-		let h = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "", g = t.nativePath || t.path || (h ? `${h}/${t.name}` : null), _ = I(t.name) !== f, v = t.rotation && t.rotation % 360 != 0, y = typeof window < "u" && (window.location?.search?.includes("test_mode=1") || window.__DOCMITRA_TEST_MODE__);
+		let h = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "", g = t.nativePath || t.path || (h ? `${h}/${t.name}` : null), _ = L(t.name) !== f, v = t.rotation && t.rotation % 360 != 0, y = typeof window < "u" && (window.location?.search?.includes("test_mode=1") || window.__DOCMITRA_TEST_MODE__);
 		if (g && (_ || v)) {
 			let e = o || t.studentName || "", i = t.rotation || 0;
 			r.show("Renaming Document", `Renaming to ${f}...`, "info");
@@ -8107,13 +8107,13 @@ var ht = {
 					studentName: e,
 					rotation: i
 				};
-				if (V.pushBatch(this.state.folder, [u]), t.name = s, t.targetName = s, t.userEditedName = I(s), t.path = l, t.nativePath = l, t.isRenamed = !0, t.status = "renamed", t.smartConfidence = 100, t.docType = T(t.docType || t.smartDocType || cleanDocOnly || I(s)), t.smartDocType = t.docType, t.hasUserEdited = !0, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (H.pushBatch(this.state.folder, [u]), t.name = s, t.targetName = s, t.userEditedName = L(s), t.path = l, t.nativePath = l, t.isRenamed = !0, t.status = "renamed", t.smartConfidence = 100, t.docType = T(t.docType || t.smartDocType || cleanDocOnly || L(s)), t.smartDocType = t.docType, t.hasUserEdited = !0, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(t._blobUrl);
 					} catch {}
 					t._blobUrl = null;
 				}
-				t.url = `${typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000"}/api/serve-file?path=${encodeURIComponent(l)}`, d || s.toLowerCase() !== `${a}${n}`.toLowerCase() ? r.show("Duplicate Auto-Numbered", `Saved as: ${I(s)}`, "info") : r.show("Renamed Successfully", I(s), "success");
+				t.url = `${typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000"}/api/serve-file?path=${encodeURIComponent(l)}`, d || s.toLowerCase() !== `${a}${n}`.toLowerCase() ? r.show("Duplicate Auto-Numbered", `Saved as: ${L(s)}`, "info") : r.show("Renamed Successfully", L(s), "success");
 			} catch (e) {
 				r.show("Rename Error", e.message, "error");
 				return;
@@ -8131,8 +8131,8 @@ var ht = {
 		if (!t.targetName || t.targetName === t.name) {
 			let e = document.getElementById("inputRenameTarget");
 			if (e && e.value.trim()) {
-				let n = t.ext || F(t.name), r = e.value.trim().replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.getEffectiveStudentName(), a = this.resolveShortcut(r), o = r;
-				o = a ? R(a.canonical || a.label, i, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim() : this.formatCustomTypedName(r, i, this.state.style), t.targetName = `${o}${n}`, t.userEditedName = o, t.hasUserEdited = !0, t.isMatched = !0, t.status = "ready", t.smartConfidence = 100;
+				let n = t.ext || I(t.name), r = e.value.trim().replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim(), i = this.getEffectiveStudentName(), a = this.resolveShortcut(r), o = r;
+				o = a ? z(a.canonical || a.label, i, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim() : this.formatCustomTypedName(r, i, this.state.style), t.targetName = `${o}${n}`, t.userEditedName = o, t.hasUserEdited = !0, t.isMatched = !0, t.status = "ready", t.smartConfidence = 100;
 				let s = r;
 				if (i) {
 					let e = i.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
@@ -8145,9 +8145,9 @@ var ht = {
 			r.show("Document Name Required", "Please enter a target name first.", "warning");
 			return;
 		}
-		let n = z(t.targetName);
+		let n = B(t.targetName);
 		if (n) {
-			r.show("Validation Error", `${I(t.name)}: ${n}`, "error");
+			r.show("Validation Error", `${L(t.name)}: ${n}`, "error");
 			return;
 		}
 		let i = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "", a = t.nativePath || t.path || (i ? `${i}/${t.name}` : null);
@@ -8156,7 +8156,7 @@ var ht = {
 			return;
 		}
 		let o = this.state.studentName || t.studentName || "", s = t.rotation || 0;
-		r.show("Renaming File", `Renaming to ${I(t.targetName)}...`, "info");
+		r.show("Renaming File", `Renaming to ${L(t.targetName)}...`, "info");
 		try {
 			let e = await m(a, t.targetName, o, s);
 			if (!e.success) throw Error(e.error || `Failed to rename ${t.name}`);
@@ -8168,13 +8168,13 @@ var ht = {
 				studentName: o,
 				rotation: s
 			};
-			if (V.pushBatch(this.state.folder, [c]), t.name = n, t.targetName = n, t.userEditedName = I(n), t.isRenamed = !0, t.status = "renamed", t.path = i, t.nativePath = i, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+			if (H.pushBatch(this.state.folder, [c]), t.name = n, t.targetName = n, t.userEditedName = L(n), t.isRenamed = !0, t.status = "renamed", t.path = i, t.nativePath = i, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 				try {
 					URL.revokeObjectURL(t._blobUrl);
 				} catch {}
 				t._blobUrl = null;
 			}
-			t.url = `${typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000"}/api/serve-file?path=${encodeURIComponent(i)}`, r.show("Renamed Successfully", I(n), "success");
+			t.url = `${typeof window < "u" && window.location?.origin && !window.location.origin.startsWith("file:") && !window.location.origin.includes("tauri") ? window.location.origin : "http://localhost:3000"}/api/serve-file?path=${encodeURIComponent(i)}`, r.show("Renamed Successfully", L(n), "success");
 			let l = this.state.files.findIndex((e, t) => t > this.state.currentIndex && !e.isRenamed && !e.isKept);
 			l === -1 ? this.state.currentIndex < this.state.files.length - 1 && this.state.currentIndex++ : this.state.currentIndex = l, this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview();
 		} catch (e) {
@@ -8188,9 +8188,9 @@ var ht = {
 			return;
 		}
 		for (let t of e) {
-			let e = z(t.targetName);
+			let e = B(t.targetName);
 			if (e) {
-				r.show("Validation Error", `${I(t.name)}: ${e}`, "error");
+				r.show("Validation Error", `${L(t.name)}: ${e}`, "error");
 				return;
 			}
 		}
@@ -8204,14 +8204,14 @@ var ht = {
 		}));
 		r.show("Executing Batch Rename", `Processing ${t.length} files atomically...`, "info");
 		try {
-			let n = await ue(this.state.folder, t, (e, t) => {
+			let n = await le(this.state.folder, t, (e, t) => {
 				console.log(`[Rename Progress] ${e}%: ${t}`);
 			}), i = n.failures || [], a = n;
-			a.length > 0 && V.pushBatch(this.state.folder, a);
+			a.length > 0 && H.pushBatch(this.state.folder, a);
 			let o = new Set(a.map((e) => e.old));
 			e.forEach((e) => {
 				if (!o.has(e.name)) return;
-				if (e.name = e.targetName, e.isRenamed = !0, e.status = "renamed", e.docType = T(e.docType || e.smartDocType || I(e.name)), e.smartDocType = e.docType, e.rotation = 0, e._pdfBytes = null, e._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (e.name = e.targetName, e.isRenamed = !0, e.status = "renamed", e.docType = T(e.docType || e.smartDocType || L(e.name)), e.smartDocType = e.docType, e.rotation = 0, e._pdfBytes = null, e._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(e._blobUrl);
 					} catch {}
@@ -8226,14 +8226,14 @@ var ht = {
 		}
 	}
 	async handleUndo() {
-		if (!V.canUndo()) {
+		if (!H.canUndo()) {
 			r.show("Undo Stack Empty", "No previous rename batch to undo.", "info");
 			return;
 		}
-		let e = V.pop();
+		let e = H.pop();
 		r.show("Reverting Changes", `Restoring ${e.plan.length} files...`, "info");
 		try {
-			await de(e.dir, e.plan, (e, t) => {
+			await ue(e.dir, e.plan, (e, t) => {
 				console.log(`[Undo Progress] ${e}%: ${t}`);
 			}), e.plan.forEach((e) => {
 				let t = this.state.files.find((t) => t.targetName === e.next || t.name === e.next || e.file && t.id === e.file.id);
@@ -8307,7 +8307,7 @@ var ht = {
 						let e = xe(r.name, this.state.studentName, this.state.settings?.groups, this.getActivePresetDocuments());
 						if (r.smartEvaluation = e, r.smartConfidence = e.confidence, r.smartDocType = e.docType, e.confidence >= 50 && e.docType) {
 							r.docType = e.docType, r.isMatched = !0, e.confidence >= 80 && o++;
-							let t = B(`${R(e.docType, this.state.studentName, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim()}${r.ext || ("." + r.name.split(".").pop()).toLowerCase()}`, r.name, a, this.state.studentName);
+							let t = V(`${z(e.docType, this.state.studentName, this.state.settings?.groups, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim()}${r.ext || ("." + r.name.split(".").pop()).toLowerCase()}`, r.name, a, this.state.studentName);
 							a.add(t), r.targetName = t, r.status = e.confidence >= 80 ? "matched" : "needs_review";
 						} else r.isMatched = !1, r.docType = null, r.status = "unmatched";
 					} catch (e) {
@@ -8391,7 +8391,7 @@ var ht = {
 					e.keywords = e.keywords.filter((e) => {
 						if (!e || typeof e != "string") return !1;
 						let t = e.trim().toLowerCase();
-						return !j.has(t);
+						return !N.has(t);
 					}), e.keywords.length !== t && (r = !0);
 				}
 			}
@@ -8410,19 +8410,19 @@ var ht = {
 				e.keywords = e.keywords.filter((e) => {
 					if (!e || typeof e != "string") return !1;
 					let t = e.trim().toLowerCase();
-					return !j.has(t);
+					return !N.has(t);
 				}), e.keywords.length !== t && (r = !0);
 			}
 		}
 		if (Array.isArray(this.shortcuts21)) for (let e of this.shortcuts21) e && e.code && (e.code = i(e.code)), e && Array.isArray(e.codes) && (e.codes = e.codes.map((e) => i(e))), e && Array.isArray(e.keywords) && (e.keywords = e.keywords.filter((e) => {
 			if (!e || typeof e != "string") return !1;
 			let t = e.trim().toLowerCase();
-			return !j.has(t);
+			return !N.has(t);
 		}));
 		r && this.savePresetsAndSettings(), this.syncPresetsToShortcuts();
 		let a = this.getAllPresetDocuments();
 		O(a);
-		for (let e of a) e && e.code && e.name && (ae(e.code, e.name, e.keywords), E(e.name, e.name));
+		for (let e of a) e && e.code && e.name && (ie(e.code, e.name, e.keywords), E(e.name, e.name));
 		try {
 			let e = localStorage.getItem("docmitra_rename_linked_rules");
 			e && (this.state.linkedRules = JSON.parse(e));
@@ -8522,7 +8522,7 @@ var ht = {
 			r = /* @__PURE__ */ new Set();
 			let e = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
 			for (let t of this.state.files || []) if (t.docType && r.add(T(t.docType)), t.smartDocType && r.add(T(t.smartDocType)), t.isRenamed || t.isMatched || t.status === "ready" || t.status === "renamed") {
-				let n = I(t.name);
+				let n = L(t.name);
 				if (e) {
 					let t = e.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
 					n = n.replace(RegExp(`(^|\\s)${t}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
@@ -9211,7 +9211,7 @@ var ht = {
 				o.type = "button", o.className = "hover:bg-white/20 rounded p-0.5 inline-flex items-center justify-center cursor-pointer text-white/80 hover:text-white transition-colors", o.title = `Remove ${n}`, o.innerHTML = "<span class=\"material-symbols-outlined text-[13px]\">close</span>", o.addEventListener("click", (e) => {
 					e.preventDefault(), e.stopPropagation(), this._currentShortcutCodes = this._currentShortcutCodes.filter((e) => e !== n), this.renderShortcutChips();
 					let t = document.getElementById("inputAddDocName"), r = document.getElementById("inputAddDocAliases");
-					!this._aliasesManuallyEdited && t?.value.trim() && (r && (r.value = M(t.value, this._currentShortcutCodes)), this.validateKeywordsInput());
+					!this._aliasesManuallyEdited && t?.value.trim() && (r && (r.value = ne(t.value, this._currentShortcutCodes)), this.validateKeywordsInput());
 				}), i.appendChild(o), t.appendChild(i);
 			});
 		}
@@ -9271,12 +9271,12 @@ var ht = {
 		} else this._editingDocIdx = null, this._editingShortcutCode = null, this._currentShortcutCodes = [], !t && this.state.activePreset && this._selectedPresetKeys.add(this.state.activePreset), l && (l.textContent = "Add Document Type"), a && (a.value = ""), o && (o.value = ""), s && (s.value = "");
 		this.renderShortcutChips(), this.renderPresetPills();
 		let d = () => {
-			let e = R(o?.value.trim() || "DOCUMENT", this.getEffectiveStudentName(), null, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
+			let e = z(o?.value.trim() || "DOCUMENT", this.getEffectiveStudentName(), null, this.state.style).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim();
 			c && (c.textContent = e);
 		};
 		o && (o.oninput = () => {
 			if (d(), !this._aliasesManuallyEdited) {
-				let e = M(o.value, this._currentShortcutCodes);
+				let e = ne(o.value, this._currentShortcutCodes);
 				s && (s.value = e);
 			}
 			this.validateKeywordsInput();
@@ -9303,7 +9303,7 @@ var ht = {
 				this._currentShortcutCodes.push(i), this.renderShortcutChips(i), r.show("Auto-Numbered Code", `Code "${e}" is assigned to "${n}". Auto-assigned "${i}".`, "info");
 			} else this._currentShortcutCodes.push(e), this.renderShortcutChips();
 			if (!this._aliasesManuallyEdited && o?.value.trim()) {
-				let e = M(o.value, this._currentShortcutCodes);
+				let e = ne(o.value, this._currentShortcutCodes);
 				s && (s.value = e);
 			}
 			this.validateKeywordsInput(), a && (a.value = ""), a?.focus();
@@ -9323,7 +9323,7 @@ var ht = {
 				r.show("Document Name Required", "Please enter Full Document Name first to generate smart keywords.", "info"), o?.focus();
 				return;
 			}
-			let n = M(t, this._currentShortcutCodes);
+			let n = ne(t, this._currentShortcutCodes);
 			s && (s.value = n, this._aliasesManuallyEdited = !1, this.validateKeywordsInput(), r.show("Keywords Auto-Generated", "Smart Indian academic aliases generated.", "success"));
 		}), s && (s.oninput = () => {
 			this._aliasesManuallyEdited = !0, this.validateKeywordsInput();
@@ -9382,7 +9382,7 @@ var ht = {
 			keywords: c
 		};
 		this.shortcuts21.push(m), this.state.customShortcuts || (this.state.customShortcuts = []), this.state.customShortcuts.push(m), u.forEach((e) => {
-			pe({
+			fe({
 				canonical: a,
 				code: e,
 				primaryKeywords: [a.toLowerCase(), e.toLowerCase()],
@@ -9396,7 +9396,7 @@ var ht = {
 				e = e.filter((e) => !t.has(String(e).trim().toUpperCase())), localStorage.setItem("docmitra_deleted_shortcuts", JSON.stringify(e));
 			}
 		} catch {}
-		if (E(a, a), ae(d, a, c), Z.set(d, {
+		if (E(a, a), ie(d, a, c), Z.set(d, {
 			code: d,
 			canonical: a,
 			label: a,
@@ -9573,16 +9573,16 @@ var ht = {
 	}
 	_getCrossCheckTargetBase(e) {
 		if (this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id)) return this._crossCheckState.overrides.get(e.id);
-		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.docType || e.smartDocType || e.smartMatchedDoc || I(e.name);
+		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.docType || e.smartDocType || e.smartMatchedDoc || L(e.name);
 		if (t) {
 			let e = t.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&"), r = RegExp(`(^|\\s)${e}(\\s|$)`, "gi");
 			n = n.replace(r, " ").replace(/\s+/g, " ").trim();
 		}
-		return n || I(e.name);
+		return n || L(e.name);
 	}
 	_getCrossCheckTargetName(e) {
-		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.ext || F(e.name) || "", r = this._getCrossCheckTargetBase(e), i = "";
-		if (i = this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id) ? L(r, this._crossCheckState.casing) : Ce(r, t, {
+		let t = (this.state.studentName || "").replace(/\.[a-zA-Z0-9]+$/i, "").trim(), n = e.ext || I(e.name) || "", r = this._getCrossCheckTargetBase(e), i = "";
+		if (i = this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id) ? R(r, this._crossCheckState.casing) : Ce(r, t, {
 			order: this._crossCheckState ? this._crossCheckState.order : "doc_student",
 			separator: this._crossCheckState ? this._crossCheckState.separator : " ",
 			includeStudent: !this._crossCheckState || this._crossCheckState.includeStudent,
@@ -9611,7 +9611,7 @@ var ht = {
 			userToggled: /* @__PURE__ */ new Map(),
 			focusedIndex: 0
 		}, e.forEach((e) => {
-			let t = this._getCrossCheckTargetName(e), n = I(e.name) === I(t), r = e.isMatched === !1 || e.status === "unmatched" || e.smartConfidence !== void 0 && e.smartConfidence < 50;
+			let t = this._getCrossCheckTargetName(e), n = L(e.name) === L(t), r = e.isMatched === !1 || e.status === "unmatched" || e.smartConfidence !== void 0 && e.smartConfidence < 50;
 			this._crossCheckState.userToggled.set(e.id, !n && !r);
 		}), t.querySelectorAll("[data-pattern-order]").forEach((e) => e.classList.toggle("active", e.dataset.patternOrder === "doc_student")), t.querySelectorAll("[data-pattern-case]").forEach((e) => e.classList.toggle("active", e.dataset.patternCase === this._crossCheckState.casing)), t.querySelectorAll("[data-pattern-filter]").forEach((e) => e.classList.toggle("active", e.dataset.patternFilter === "all"));
 		let n = document.getElementById("crossCheckStudentToggleLabel");
@@ -9623,7 +9623,7 @@ var ht = {
 		if (!this._crossCheckState) return;
 		let t = this._getMatchedCrossCheckFiles();
 		e && t.forEach((e) => {
-			let t = this._getCrossCheckTargetName(e), n = I(e.name) === I(t), r = e.isMatched === !1 || e.status === "unmatched" || e.smartConfidence !== void 0 && e.smartConfidence < 50;
+			let t = this._getCrossCheckTargetName(e), n = L(e.name) === L(t), r = e.isMatched === !1 || e.status === "unmatched" || e.smartConfidence !== void 0 && e.smartConfidence < 50;
 			this._crossCheckState.userToggled.set(e.id, !n && !r);
 		}), this._renderCrossCheckRows();
 	}
@@ -9634,7 +9634,7 @@ var ht = {
 		let a = this._getMatchedCrossCheckFiles();
 		t && (t.textContent = String(a.length));
 		let o = this._crossCheckState ? this._crossCheckState.filter : "all", s = a.filter((e) => {
-			let t = (e.ext || F(e.name) || "").toLowerCase();
+			let t = (e.ext || I(e.name) || "").toLowerCase();
 			return o === "pdf" ? t === ".pdf" : o !== "images" || [
 				".jpg",
 				".jpeg",
@@ -9651,7 +9651,7 @@ var ht = {
 		});
 		let u = document.getElementById("btnModalMoveDuplicates"), d = document.getElementById("modalMoveDuplicatesLabel");
 		u && (l > 0 ? (u.classList.remove("hidden"), d && (d.textContent = `Move Duplicates (${l})`)) : u.classList.add("hidden")), s.forEach((t, n) => {
-			let r = this._getCrossCheckTargetName(t), i = I(t.name) === I(r), a = this._crossCheckState.userToggled.has(t.id) ? this._crossCheckState.userToggled.get(t.id) : !i, o = this._crossCheckState.focusedIndex === n, s = Se(t.name, r, this.state.studentName), l = document.createElement("div");
+			let r = this._getCrossCheckTargetName(t), i = L(t.name) === L(r), a = this._crossCheckState.userToggled.has(t.id) ? this._crossCheckState.userToggled.get(t.id) : !i, o = this._crossCheckState.focusedIndex === n, s = Se(t.name, r, this.state.studentName), l = document.createElement("div");
 			l.dataset.fileId = t.id;
 			let u = "grid grid-cols-[32px_minmax(0,1fr)_22px_minmax(0,1.1fr)_104px] items-center gap-2 px-3 min-h-[38px] py-1.5 rounded-lg border transition-all cursor-pointer ";
 			u += o ? "border-blue-600 bg-blue-50/35 shadow-2xs" : i && !a ? "border-transparent bg-slate-50/45 hover:bg-slate-100/60" : "border-transparent hover:bg-slate-50 border-b-slate-100", l.className = u;
@@ -9664,7 +9664,7 @@ var ht = {
 			let p = document.createElement("div");
 			p.className = "font-mono-code text-[12px] flex items-center justify-between gap-1.5 min-w-0";
 			let m = document.createElement("span");
-			m.className = "truncate flex-1 min-w-0", m.title = I(t.name), m.innerHTML = i ? `<span class="text-slate-400">${W(I(t.name))}</span>` : s.oldHtml, p.appendChild(m);
+			m.className = "truncate flex-1 min-w-0", m.title = L(t.name), m.innerHTML = i ? `<span class="text-slate-400">${W(L(t.name))}</span>` : s.oldHtml, p.appendChild(m);
 			let h = document.createElement("div");
 			h.className = "flex items-center gap-1 shrink-0";
 			let g = c.get(t.id || t.name), _ = g ? g.status : null;
@@ -9693,7 +9693,7 @@ var ht = {
 			let y = document.createElement("div");
 			y.className = "flex items-center justify-center text-slate-300 font-bold select-none", y.innerHTML = "<svg class=\"w-3.5 h-3.5 text-slate-300\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M14 5l7 7m0 0l-7 7m7-7H3\"/></svg>", l.appendChild(y);
 			let b = document.createElement("div");
-			b.className = "font-mono-code text-[12px] truncate", b.title = I(r), b.innerHTML = i ? `<span class="text-slate-400 font-medium">${W(I(r))}</span>` : s.newHtml, l.appendChild(b);
+			b.className = "font-mono-code text-[12px] truncate", b.title = L(r), b.innerHTML = i ? `<span class="text-slate-400 font-medium">${W(L(r))}</span>` : s.newHtml, l.appendChild(b);
 			let x = document.createElement("div");
 			if (x.className = "flex justify-end", i) x.innerHTML = "\n          <span class=\"inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50/90 text-emerald-700 border border-emerald-200/90 whitespace-nowrap\">\n            <svg class=\"w-3 h-3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 13l4 4L19 7\"/></svg>\n            <span>Perfect</span>\n          </span>\n        ";
 			else {
@@ -9758,9 +9758,9 @@ var ht = {
 		}
 		let i = [];
 		for (let e of n) {
-			let t = this._getCrossCheckTargetName(e), n = z(t);
+			let t = this._getCrossCheckTargetName(e), n = B(t);
 			if (n) {
-				r.show("Validation Error", `${I(e.name)}: ${n}`, "error");
+				r.show("Validation Error", `${L(e.name)}: ${n}`, "error");
 				return;
 			}
 			i.push({
@@ -9773,15 +9773,15 @@ var ht = {
 			});
 		}
 		try {
-			let e = await ue(this.state.folder, i, (e, t) => {
+			let e = await le(this.state.folder, i, (e, t) => {
 				console.log(`[Batch Rename Progress] ${e}%: ${t}`);
 			}), t = e.failures || [], n = e;
-			n.length > 0 && V.pushBatch(this.state.folder, n);
+			n.length > 0 && H.pushBatch(this.state.folder, n);
 			let a = new Set(n.map((e) => e.old));
 			i.forEach((e) => {
 				if (!a.has(e.old)) return;
 				let t = e.file;
-				if (t.name = e.next, t.targetName = e.next, t.isRenamed = !0, t.status = "renamed", t.docType = T(t.docType || t.smartDocType || I(t.name)), t.smartDocType = t.docType, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
+				if (t.name = e.next, t.targetName = e.next, t.isRenamed = !0, t.status = "renamed", t.docType = T(t.docType || t.smartDocType || L(t.name)), t.smartDocType = t.docType, t.rotation = 0, t._pdfBytes = null, t._blobUrl && typeof URL < "u" && URL.revokeObjectURL) {
 					try {
 						URL.revokeObjectURL(t._blobUrl);
 					} catch {}
@@ -10031,7 +10031,7 @@ var ht = {
 		o.className = "material-symbols-outlined text-[64px] text-primary opacity-40", o.textContent = "description", a.appendChild(o);
 		let s = document.createElement("div");
 		s.className = "font-mono-code text-[12px] text-secondary";
-		let c = t.ext || F(t.name) || "DOC";
+		let c = t.ext || I(t.name) || "DOC";
 		s.textContent = `Size: ${t.size ? (t.size / 1024).toFixed(1) : "0.0"} KB • Type: ${c.toUpperCase().replace(/^\./, "")}`, a.appendChild(s);
 		let l = document.createElement("div");
 		l.className = t.isMatched ? "px-3 py-1 rounded bg-tertiary-fixed text-on-tertiary-fixed font-bold font-mono-code text-[11px]" : "px-3 py-1 rounded bg-surface-variant text-on-surface-variant font-bold font-mono-code text-[11px]", l.textContent = t.isMatched ? `Matched: ${t.docType}` : "Unmatched File", a.appendChild(l), e.appendChild(a);
@@ -10075,7 +10075,7 @@ var ht = {
 			try {
 				let t = await f("All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*", `Select File for ${e}`);
 				if (!t.success || !t.files || t.files.length === 0) return;
-				let n = t.files[0], i = n.ext || F(n.name), a = this.state.folder.path, o = document.getElementById("chkIncludeFolderName"), s = (o ? o.checked : this.state.settings?.includeFolderNameInFile !== !1) && (this.state.studentName || this.state.folder?.name) || "", c = this.state.style || "upper", l = `${R(e || I(n.name), s, this.state.settings?.groups, c).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim()}${i}`, u = null;
+				let n = t.files[0], i = n.ext || I(n.name), a = this.state.folder.path, o = document.getElementById("chkIncludeFolderName"), s = (o ? o.checked : this.state.settings?.includeFolderNameInFile !== !1) && (this.state.studentName || this.state.folder?.name) || "", c = this.state.style || "upper", l = `${z(e || L(n.name), s, this.state.settings?.groups, c).replace(/(\.[a-zA-Z0-9]+)+$/i, "").trim()}${i}`, u = null;
 				if (a && n.path && (u = await y({
 					sourcePath: n.path,
 					targetDir: a,
@@ -10149,7 +10149,7 @@ var ht = {
 			"EDUCATIONAL DOCUMENTS"
 		], i = this.getActivePresetDocuments(), a = /* @__PURE__ */ new Set(), o = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "";
 		for (let e of this.state.files) if (e.docType && a.add(T(e.docType)), e.smartDocType && a.add(T(e.smartDocType)), e.isRenamed || e.isMatched || e.status === "ready" || e.status === "renamed") {
-			let t = I(e.name);
+			let t = L(e.name);
 			if (o) {
 				let e = o.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
 				t = t.replace(RegExp(`(^|\\s)${e}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
@@ -10168,7 +10168,7 @@ var ht = {
 					break;
 				}
 			}
-			let a = e.ext || F(e.name) || "pdf", o = e.dateModified || e.lastModified || e.modified || Date.now(), s = e.dateCreated || e.ctime || e.birthtime || o, c = e.path || e.filePath || e.nativePath || (t ? `${t.replace(/[\\/]+$/, "")}\\${e.name}` : e.name);
+			let a = e.ext || I(e.name) || "pdf", o = e.dateModified || e.lastModified || e.modified || Date.now(), s = e.dateCreated || e.ctime || e.birthtime || o, c = e.path || e.filePath || e.nativePath || (t ? `${t.replace(/[\\/]+$/, "")}\\${e.name}` : e.name);
 			return {
 				name: e.name,
 				docType: n,
@@ -10196,7 +10196,7 @@ var ht = {
 					return r && (t === r || t.includes(r) || r.includes(t));
 				}) || this.state.files[0];
 				if (i) {
-					let e = i.ext || F(i.name) || "pdf", n = i.path || i.filePath || i.nativePath || "";
+					let e = i.ext || I(i.name) || "pdf", n = i.path || i.filePath || i.nativePath || "";
 					c.push({
 						name: `${i.name} (${t})`,
 						docType: t,
@@ -11796,116 +11796,154 @@ var Yt = class {
 				try {
 					let r = document.createElement("div");
 					r.className = `docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group ${this.activeTool === "merge_pdf" ? "cursor-grab merge-reorderable" : "cursor-pointer"} stitch-paper-shadow`, r.setAttribute("data-file-id", t.id), r.setAttribute("data-idx", String(n));
-					let i = 0, a = 0, o = !1, s = !1, c = null, l = null, u = (e) => {
-						if (i === 0 && a === 0) return;
+					let i = 0, a = 0, o = 0, s = 0, c = -1, l = -1, u = !1, d = !1, f = null, p = null, m = (e) => {
+						if (i === 0 && a === 0 || e.clientX === c && e.clientY === l) return;
+						c = e.clientX, l = e.clientY;
 						let t = Math.hypot(e.clientX - i, e.clientY - a);
-						if (Math.hypot(e.clientX - i, e.clientY - a) > 5 && (o = !0), this.activeTool === "merge_pdf" && t > 8 && !s) {
-							s = !0, this.isDraggingCard = !0, this.cardDragMoved = !0, this.draggedIndex = n, r.classList.add("card-dragging"), (document.querySelector(".pdf-studio-scope") || document.getElementById("view-pdf-studio"))?.classList.add("is-card-drag-active");
+						if (Math.hypot(e.clientX - i, e.clientY - a) > 5 && (u = !0), this.activeTool === "merge_pdf" && t > 8 && !d) {
+							d = !0, this.isDraggingCard = !0, this.cardDragMoved = !0, this.draggedIndex = n, r.classList.add("card-dragging"), (document.querySelector(".pdf-studio-scope") || document.getElementById("view-pdf-studio"))?.classList.add("is-card-drag-active");
 							let t = r.getBoundingClientRect();
-							c = r.cloneNode(!0), c.classList.add("card-drag-ghost"), c.style.width = `${t.width}px`, c.style.height = `${t.height}px`, c.style.left = `${e.clientX - (i - t.left)}px`, c.style.top = `${e.clientY - (a - t.top)}px`;
-							let o = r.querySelector("canvas"), l = c.querySelector("canvas");
-							o && l && (l.width = o.width, l.height = o.height, l.getContext("2d").drawImage(o, 0, 0)), document.body.appendChild(c), document.body.style.userSelect = "none", document.body.style.cursor = "grabbing";
+							o = i - t.left, s = a - t.top, f = r.cloneNode(!0), f.classList.remove("card-dragging"), f.classList.add("card-drag-ghost"), f.style.width = `${t.width}px`, f.style.height = `${t.height}px`, f.style.left = `${e.clientX - o}px`, f.style.top = `${e.clientY - s}px`;
+							let c = r.querySelector("canvas"), l = f.querySelector("canvas");
+							c && l && (l.width = c.width, l.height = c.height, l.getContext("2d").drawImage(c, 0, 0)), document.body.appendChild(f), document.body.style.userSelect = "none", document.body.style.cursor = "grabbing";
 						}
-						if (s) {
-							if (c) {
-								let t = r.getBoundingClientRect();
-								c.style.left = `${e.clientX - (i - t.left)}px`, c.style.top = `${e.clientY - (a - t.top)}px`;
-							}
-							let t = document.elementFromPoint(e.clientX, e.clientY)?.closest("#pdfCardsGrid .docket-card");
-							if (document.querySelectorAll("#pdfCardsGrid .docket-card").forEach((e) => {
-								e !== t && e.classList.remove("card-drag-over", "card-drag-over-left", "card-drag-over-right");
-							}), l = null, t && t !== r) {
-								let n = parseInt(t.getAttribute("data-idx"), 10);
-								if (!isNaN(n)) {
-									l = n, t.classList.add("card-drag-over");
-									let r = t.getBoundingClientRect();
-									e.clientX < r.left + r.width / 2 ? t.classList.add("card-drag-over-left") : t.classList.add("card-drag-over-right");
+						if (d) {
+							f && (f.style.left = `${e.clientX - o}px`, f.style.top = `${e.clientY - s}px`);
+							let t = document.getElementById("pdfCardsGridContainer");
+							if (t) {
+								let n = t.getBoundingClientRect();
+								if (e.clientY >= n.top && e.clientY < n.top + 70) {
+									let r = (n.top + 70 - e.clientY) / 70;
+									t.scrollTop -= Math.round(r * 14) + 2;
+								} else if (e.clientY <= n.bottom && e.clientY > n.bottom - 70) {
+									let r = (e.clientY - (n.bottom - 70)) / 70;
+									t.scrollTop += Math.round(r * 14) + 2;
 								}
-							} else if (!t) {
-								let t = document.getElementById("pdfCardsGridContainer");
-								if (t) {
-									let n = t.querySelector(".docket-card");
-									if (n && n !== r) {
-										let t = n.getBoundingClientRect();
-										e.clientX <= t.right && e.clientY <= t.bottom + 50 && (l = 0, n.classList.add("card-drag-over-left"));
+							}
+							let i = document.elementFromPoint(e.clientX, e.clientY)?.closest("#pdfCardsGrid .docket-card");
+							if (document.querySelectorAll("#pdfCardsGrid .docket-card").forEach((e) => {
+								e.classList.remove("card-drag-over", "card-drag-over-left", "card-drag-over-right");
+							}), p = null, i && i !== r) {
+								let t = parseInt(i.getAttribute("data-idx"), 10);
+								if (!isNaN(t)) {
+									let r = i.getBoundingClientRect();
+									if (e.clientX < r.left + r.width / 2) {
+										let e = t;
+										e !== n && e !== n + 1 && (p = e, i.classList.add("card-drag-over", "card-drag-over-left"));
+									} else {
+										let e = t + 1;
+										e !== n && e !== n + 1 && (p = e, i.classList.add("card-drag-over", "card-drag-over-right"));
+									}
+								}
+							} else if (!i) {
+								let t = document.getElementById("pdfCardsGrid"), i = t ? Array.from(t.querySelectorAll(".docket-card")) : [];
+								if (i.length > 0) {
+									let t = i[0], a = i[i.length - 1], o = t.getBoundingClientRect(), s = a.getBoundingClientRect();
+									if (e.clientY < o.top || e.clientY <= o.bottom + 40 && e.clientX <= o.left + 20) n !== 0 && (p = 0, t.classList.add("card-drag-over", "card-drag-over-left"));
+									else if (e.clientY > s.bottom || e.clientY >= s.top && e.clientX >= s.right - 20) n !== this.files.length - 1 && (p = this.files.length, a.classList.add("card-drag-over", "card-drag-over-right"));
+									else {
+										let t = null, a = Infinity;
+										if (i.forEach((n) => {
+											if (n === r) return;
+											let i = n.getBoundingClientRect(), o = i.left + i.width / 2, s = i.top + i.height / 2, c = Math.hypot(e.clientX - o, e.clientY - s);
+											c < a && (a = c, t = n);
+										}), t) {
+											let r = parseInt(t.getAttribute("data-idx"), 10);
+											if (!isNaN(r)) {
+												let i = t.getBoundingClientRect();
+												if (e.clientX < i.left + i.width / 2) {
+													let e = r;
+													e !== n && e !== n + 1 && (p = e, t.classList.add("card-drag-over", "card-drag-over-left"));
+												} else {
+													let e = r + 1;
+													e !== n && e !== n + 1 && (p = e, t.classList.add("card-drag-over", "card-drag-over-right"));
+												}
+											}
+										}
 									}
 								}
 							}
 						}
-					}, d = (e) => {
-						window.removeEventListener("pointermove", u), window.removeEventListener("mousemove", u), window.removeEventListener("pointerup", d), window.removeEventListener("mouseup", d), document.body.style.userSelect = "", document.body.style.cursor = "", c && c.parentNode && (c.parentNode.removeChild(c), c = null), s && (r.classList.remove("card-dragging"), (document.querySelector(".pdf-studio-scope") || document.getElementById("view-pdf-studio"))?.classList.remove("is-card-drag-active"), document.querySelectorAll("#pdfCardsGrid .docket-card").forEach((e) => {
+					}, h = (e) => {
+						if (window.removeEventListener("pointermove", m), window.removeEventListener("mousemove", m), window.removeEventListener("pointerup", h), window.removeEventListener("mouseup", h), window.removeEventListener("pointercancel", h), window.removeEventListener("keydown", g), document.body.style.userSelect = "", document.body.style.cursor = "", f && f.parentNode && (f.parentNode.removeChild(f), f = null), d && (r.classList.remove("card-dragging"), (document.querySelector(".pdf-studio-scope") || document.getElementById("view-pdf-studio"))?.classList.remove("is-card-drag-active"), document.querySelectorAll("#pdfCardsGrid .docket-card").forEach((e) => {
 							e.classList.remove("card-drag-over", "card-drag-over-left", "card-drag-over-right");
-						}), l !== null && l !== n && this.reorderFile(n, l)), i = 0, a = 0, s = !1, l = null, setTimeout(() => {
+						}), p !== null && p !== n && p !== n + 1)) {
+							let e = n < p ? p - 1 : p;
+							this.reorderFile(n, e);
+						}
+						i = 0, a = 0, c = -1, l = -1, d = !1, p = null, setTimeout(() => {
 							this.isDraggingCard = !1, this.cardDragMoved = !1, this.draggedIndex = null;
 						}, 150);
-					}, f = (e) => {
-						e.button === 0 && (e.target.closest("button, input, select, textarea, a, .badge-merge-seq, .btn-reorder-left, .btn-reorder-right") || (i = e.clientX, a = e.clientY, o = !1, s = !1, l = null, window.addEventListener("pointermove", u), window.addEventListener("mousemove", u), window.addEventListener("pointerup", d), window.addEventListener("mouseup", d)));
+					}, g = (e) => {
+						e.key === "Escape" && (p = null, h(e));
+					}, _ = (e) => {
+						e.button === 0 && (e.target.closest("button, input, select, textarea, a, .badge-merge-seq, .btn-reorder-left, .btn-reorder-right") || (i === 0 || a === 0) && (i = e.clientX, a = e.clientY, c = e.clientX, l = e.clientY, u = !1, d = !1, p = null, window.addEventListener("pointermove", m), window.addEventListener("mousemove", m), window.addEventListener("pointerup", h), window.addEventListener("mouseup", h), window.addEventListener("pointercancel", h), window.addEventListener("keydown", g)));
 					};
-					r.addEventListener("pointerdown", f), r.addEventListener("mousedown", f), this.activeTool === "merge_pdf" && (r.setAttribute("draggable", "false"), r.addEventListener("dragstart", (e) => {
+					r.addEventListener("pointerdown", _), r.addEventListener("mousedown", _), this.activeTool === "merge_pdf" && (r.setAttribute("draggable", "false"), r.addEventListener("dragstart", (e) => {
 						e.dataTransfer && (e.dataTransfer.effectAllowed = "move", e.dataTransfer.setData("text/plain", String(n))), e.preventDefault();
 					}), r.addEventListener("drop", (e) => {
 						e.preventDefault();
 						let t = this.draggedIndex;
 						t !== null && t !== n && this.reorderFile(t, n);
 					}));
-					let p = document.createElement("div");
-					p.className = "flex items-center justify-between gap-1 mb-1.5";
-					let m = /\.(jpe?g)$/i.test(t.name), h = /\.(png|webp)$/i.test(t.name), g = document.createElement("span");
-					m ? (g.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", g.textContent = "JPG") : h ? (g.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", g.textContent = "PNG") : (g.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", g.textContent = "PDF");
-					let _ = document.createElement("div");
-					if (_.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
+					let v = document.createElement("div");
+					v.className = "flex items-center justify-between gap-1 mb-1.5";
+					let y = /\.(jpe?g)$/i.test(t.name), b = /\.(png|webp)$/i.test(t.name), x = document.createElement("span");
+					y ? (x.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-600 text-white font-mono uppercase", x.textContent = "JPG") : b ? (x.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono uppercase", x.textContent = "PNG") : (x.className = "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-white font-mono uppercase", x.textContent = "PDF");
+					let S = document.createElement("div");
+					if (S.className = "flex items-center gap-1.5 min-w-0", this.activeTool === "merge_pdf") {
 						let e = document.createElement("span");
-						e.className = "material-symbols-outlined text-[15px] text-slate-400 group-hover:text-blue-500 cursor-grab select-none transition-colors shrink-0", e.textContent = "drag_indicator", e.title = "Click and drag to reorder", _.appendChild(e);
+						e.className = "material-symbols-outlined text-[15px] text-slate-400 group-hover:text-blue-500 cursor-grab select-none transition-colors shrink-0", e.textContent = "drag_indicator", e.title = "Click and drag to reorder", S.appendChild(e);
 						let t = document.createElement("button");
 						t.type = "button", t.className = "badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 hover:bg-blue-700 text-white font-mono shadow-xs border border-blue-500 shrink-0 cursor-pointer transition-all flex items-center gap-1", t.textContent = `#${n + 1}`, t.title = n === 0 ? "Document #1 (First in merge queue)" : "Click to make Document #1 (Move to First)", t.addEventListener("click", (e) => {
 							e.stopPropagation(), n !== 0 && this.reorderFile(n, 0);
-						}), _.appendChild(t);
+						}), S.appendChild(t);
 					}
-					_.appendChild(g), p.appendChild(_);
-					let v = document.createElement("div");
-					if (v.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
+					S.appendChild(x), v.appendChild(S);
+					let C = document.createElement("div");
+					if (C.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
 						let e = this.targetKb * 1024, n = document.createElement("span");
-						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", v.appendChild(n);
+						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", C.appendChild(n);
 					}
-					let y = document.createElement("button");
-					y.type = "button", y.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", y.title = "Rotate 90° Clockwise";
-					let b = document.createElement("span");
-					b.className = "material-symbols-outlined text-[13px]", b.textContent = "rotate_right", y.appendChild(b), y.addEventListener("click", (e) => {
+					let w = document.createElement("button");
+					w.type = "button", w.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", w.title = "Rotate 90° Clockwise";
+					let T = document.createElement("span");
+					T.className = "material-symbols-outlined text-[13px]", T.textContent = "rotate_right", w.appendChild(T), w.addEventListener("click", (e) => {
 						e.stopPropagation(), this.rotateSingleFile(n);
-					}), v.appendChild(y);
-					let x = document.createElement("button");
-					x.type = "button", x.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", x.title = "Remove File";
-					let S = document.createElement("span");
-					if (S.className = "material-symbols-outlined text-[13px]", S.textContent = "close", x.appendChild(S), x.addEventListener("click", (e) => {
+					}), C.appendChild(w);
+					let E = document.createElement("button");
+					E.type = "button", E.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", E.title = "Remove File";
+					let D = document.createElement("span");
+					if (D.className = "material-symbols-outlined text-[13px]", D.textContent = "close", E.appendChild(D), E.addEventListener("click", (e) => {
 						e.stopPropagation(), this.removeFile(n);
-					}), v.appendChild(x), this.activeTool === "merge_pdf") {
+					}), C.appendChild(E), this.activeTool === "merge_pdf") {
 						let e = document.createElement("button");
 						e.type = "button", e.className = `btn-reorder-left w-5 h-5 rounded flex items-center justify-center transition-colors shadow-2xs ${n === 0 ? "bg-slate-50 text-slate-300 cursor-not-allowed opacity-40" : "bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 cursor-pointer opacity-80 hover:opacity-100"}`, e.title = n === 0 ? "Already at position #1" : `Move left to position #${n}`, e.disabled = n === 0;
 						let t = document.createElement("span");
 						t.className = "material-symbols-outlined text-[13px]", t.textContent = "arrow_back", e.appendChild(t), e.addEventListener("click", (e) => {
 							e.stopPropagation(), n > 0 && this.reorderFile(n, n - 1);
-						}), v.appendChild(e);
+						}), C.appendChild(e);
 						let r = document.createElement("button");
 						r.type = "button", r.className = `btn-reorder-right w-5 h-5 rounded flex items-center justify-center transition-colors shadow-2xs ${n === this.files.length - 1 ? "bg-slate-50 text-slate-300 cursor-not-allowed opacity-40" : "bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 cursor-pointer opacity-80 hover:opacity-100"}`, r.title = n === this.files.length - 1 ? "Already at last position" : `Move right to position #${n + 2}`, r.disabled = n === this.files.length - 1;
 						let i = document.createElement("span");
 						i.className = "material-symbols-outlined text-[13px]", i.textContent = "arrow_forward", r.appendChild(i), r.addEventListener("click", (e) => {
 							e.stopPropagation(), n < this.files.length - 1 && this.reorderFile(n, n + 1);
-						}), v.appendChild(r);
+						}), C.appendChild(r);
 					}
-					p.appendChild(v), r.appendChild(p);
-					let C = document.createElement("div");
-					C.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors pointer-events-auto";
-					let w = document.createElement("canvas");
-					if (w.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none", C.appendChild(w), this.activeTool === "compress_pdf") {
+					v.appendChild(C), r.appendChild(v);
+					let O = document.createElement("div");
+					O.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors pointer-events-auto";
+					let k = document.createElement("canvas");
+					if (k.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none", O.appendChild(k), this.activeTool === "compress_pdf") {
 						let e = document.createElement("div");
-						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", C.appendChild(e);
+						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", O.appendChild(e);
 						let t = document.createElement("div");
-						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", C.appendChild(t);
+						t.className = "card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden", O.appendChild(t);
 					}
 					if (t.thumbUrl) {
 						let e = new Image();
 						e.onload = () => {
-							w.width = e.width, w.height = e.height, w.getContext("2d").drawImage(e, 0, 0);
+							k.width = e.width, k.height = e.height, k.getContext("2d").drawImage(e, 0, 0);
 						}, e.src = t.thumbUrl;
 					} else if (t.bytes && window.pdfjsLib && !t.name.match(/\.(jpe?g|png|webp)$/i)) window.pdfjsLib.getDocument({ data: t.bytes.slice() }).promise.then((e) => {
 						t.pageCount = e.numPages, e.getPage(1).then((e) => {
@@ -11913,48 +11951,48 @@ var Yt = class {
 								scale: .5,
 								rotation: t.rotation || 0
 							});
-							w.height = n.height, w.width = n.width, e.render({
-								canvasContext: w.getContext("2d"),
+							k.height = n.height, k.width = n.width, e.render({
+								canvasContext: k.getContext("2d"),
 								viewport: n
 							}).promise.then(() => {
 								try {
-									t.thumbUrl = w.toDataURL("image/jpeg", .85);
+									t.thumbUrl = k.toDataURL("image/jpeg", .85);
 								} catch {}
 							}).catch(() => {});
 						});
 					}).catch((e) => {
-						console.warn("PDF.js thumbnail render error:", e), w.style.display = "none";
+						console.warn("PDF.js thumbnail render error:", e), k.style.display = "none";
 						let t = document.createElement("span");
-						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", C.appendChild(t);
+						t.className = "material-symbols-outlined text-[36px] text-blue-500 opacity-40", t.textContent = "picture_as_pdf", O.appendChild(t);
 					});
 					else if (t.bytes && t.name.match(/\.(jpe?g|png|webp)$/i)) {
-						let e = new Image(), n = new Blob([t.bytes.slice()], { type: h ? "image/png" : "image/jpeg" });
+						let e = new Image(), n = new Blob([t.bytes.slice()], { type: b ? "image/png" : "image/jpeg" });
 						e.src = URL.createObjectURL(n), e.onload = () => {
-							w.width = e.width, w.height = e.height, w.getContext("2d").drawImage(e, 0, 0);
+							k.width = e.width, k.height = e.height, k.getContext("2d").drawImage(e, 0, 0);
 							try {
-								t.thumbUrl = w.toDataURL("image/jpeg", .85);
+								t.thumbUrl = k.toDataURL("image/jpeg", .85);
 							} catch {}
 							URL.revokeObjectURL(e.src);
 						};
 					}
-					r.appendChild(C);
-					let T = document.createElement("div");
-					T.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", T.title = t.name, T.textContent = t.name, r.appendChild(T);
-					let E = document.createElement("div");
-					E.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
-					let D = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, O = document.createElement("span");
-					if (O.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", O.textContent = `Orig ${D}`, E.appendChild(O), this.activeTool === "compress_pdf") {
-						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : D, r = document.createElement("span");
-						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, E.appendChild(r);
+					r.appendChild(O);
+					let A = document.createElement("div");
+					A.className = "font-sans text-xs font-bold text-slate-800 truncate mb-1.5", A.title = t.name, A.textContent = t.name, r.appendChild(A);
+					let j = document.createElement("div");
+					j.className = "flex items-center justify-between gap-1 pt-1 border-t border-slate-100";
+					let ee = t.size > 1048576 ? `${(t.size / 1048576).toFixed(2)} MB` : `${Math.round(t.size / 1024)} KB`, M = document.createElement("span");
+					if (M.className = "badge-orig-size px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded font-mono text-[10px] font-bold truncate", M.textContent = `Orig ${ee}`, j.appendChild(M), this.activeTool === "compress_pdf") {
+						let e = this.targetKb * 1024, n = t.size > e ? this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB` : ee, r = document.createElement("span");
+						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, j.appendChild(r);
 					} else if (this.activeTool === "merge_pdf") {
 						let e = document.createElement("span"), n = t.name && /\.(jpe?g|png|webp)$/i.test(t.name), r = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, E.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, j.appendChild(e);
 					} else {
 						let e = document.createElement("span"), n = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, E.appendChild(e);
+						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, j.appendChild(e);
 					}
-					r.appendChild(E), r.addEventListener("click", (e) => {
-						e.target.closest("button") || (this.isDraggingCard || o || this.cardDragMoved ? (e.preventDefault(), e.stopPropagation()) : this.openPreviewModal(n));
+					r.appendChild(j), r.addEventListener("click", (e) => {
+						e.target.closest("button") || (this.isDraggingCard || u || this.cardDragMoved ? (e.preventDefault(), e.stopPropagation()) : this.openPreviewModal(n));
 					}), e.appendChild(r);
 				} catch (e) {
 					console.error(`[PDF-STUDIO] Failed to render card for ${t ? t.name : n}:`, e);
