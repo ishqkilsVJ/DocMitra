@@ -1259,6 +1259,8 @@ export class RenamerUIManager {
    * Triggers native OS folder picker with ZERO browser sandbox prompts
    */
   async handleSelectFolder() {
+    if (this._isSelectingFolder) return;
+    this._isSelectingFolder = true;
     toast.show('Opening Folder Picker', 'Navigating Windows Explorer...', 'info');
     try {
       const res = await selectNativeFolder();
@@ -1314,6 +1316,8 @@ export class RenamerUIManager {
       toast.show('Selected Folder is Empty', 'No valid documents found in selected folder or subfolders.', 'warning');
     } catch (err) {
       toast.show('Folder Error', err.message, 'error');
+    } finally {
+      this._isSelectingFolder = false;
     }
   }
 
@@ -1368,6 +1372,8 @@ export class RenamerUIManager {
    * Adds external files in-place to the current queue
    */
   async handleAddFiles() {
+    if (this._isAddingFiles) return;
+    this._isAddingFiles = true;
     toast.show('Opening File Picker', 'Select files to append in-place...', 'info');
     try {
       const res = await selectNativeFiles('All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*', 'Select Files to Add');
@@ -1440,6 +1446,8 @@ export class RenamerUIManager {
       }
     } catch (err) {
       toast.show('Add Files Error', err.message, 'error');
+    } finally {
+      this._isAddingFiles = false;
     }
   }
 

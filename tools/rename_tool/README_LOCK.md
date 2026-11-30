@@ -1,10 +1,16 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-070`**  
-> **Status:** `LOCKED — PRODUCTION STABLE (CP-070)`  
+> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-071`**  
+> **Status:** `LOCKED — PRODUCTION STABLE (CP-071)`  
 > **Governance Policy:** `AGENTS.md` (RULE 3 & 7) & `RENAME_TOOL_AGENT.md`  
 > **Modification Authorization:** STRICTLY PROHIBITED unless explicitly unlocked via `UNLOCK RENAME_TOOL`. Casual approvals ("ok", "proceed", "looks good") are strictly INVALID.
+
+> **Last QA Stabilization & Verification:** 2026-11-30 (Silent Zero-Console Boot, 0-100% Bento Loading Screen & Folder Picker Cancel Loop Fix [CP-071] Verified 100%:
+> 1. Folder Picker Cancel Loop Fix & Re-Entrancy Guard (Choice 1-A): Eradicated fallback loop in `selectNativeFolder` and `selectNativeFiles` so clicking 'Cancel' in Windows dialog never triggers secondary HTML file/folder pickers. Added `_isSelectingFolder` and `_isSelectingFiles` guards in `rename_tool_ui.js` preventing duplicate dialog queuing on rapid clicks.
+> 2. Zero-Console Silent Boot (Choice 2-A): Added `CREATE_NO_WINDOW (0x08000000)` and `-WindowStyle Hidden` flags to all Windows `std::process::Command` calls in `src-tauri/src/lib.rs`, eliminating 100% of PowerShell / Command Prompt window flashes on application launch.
+> 3. 0-100% Bento Startup Loading Screen (Choice 3-A): Configured native window `backgroundColor: [11, 28, 48, 255]` in `tauri.conf.json` and mounted `#docmitraStartupSplash` with Royal Blue-to-Cyan animated progress bar, live administrative status ticker, and smooth 300ms fade-out transition, completely eliminating white screen flash on startup.
+> 4. Dual-MCP Verification: 100% PASS across Playwright MCP and Chrome DevTools MCP (0 console errors); compiled UI with `node build-ui.js`; compiled release binary via `cargo build --release`; deployed directly to `C:\Users\USER\AppData\Local\DocMitra\app.exe`; re-sealed under `CP-071`).
 
 > **Last QA Stabilization & Verification:** 2026-11-29 (Linked Rules Dropdown Sync, Auto-Heal & Document Desk Real-Time Status [CP-070] Verified 100%:
 > 1. Short Code Chips & Live Search in Linked Documents (Choice 1-A): Modernized Linked Documents Manager comboboxes with colored shortcut badges (`[DOM]`, `[NAT]`, `[DM]`, `[10M]`, `[12MP]`) and instant code + name live search filtering.

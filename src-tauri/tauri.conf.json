@@ -20,7 +20,8 @@
         "minHeight": 768,
         "resizable": true,
         "fullscreen": false,
-        "generalAutofillEnabled": false
+        "generalAutofillEnabled": false,
+        "backgroundColor": [11, 28, 48, 255]
       }
     ],
     "security": {

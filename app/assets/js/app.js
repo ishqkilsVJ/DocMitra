@@ -337,7 +337,11 @@ async function d() {
 			cancelled: !0
 		};
 	} catch (e) {
-		console.warn("[NativeBridge] Tauri pick_native_folder failed, falling back:", e);
+		return console.warn("[NativeBridge] Tauri pick_native_folder failed or cancelled:", e), {
+			success: !1,
+			cancelled: !0,
+			error: e?.message || String(e)
+		};
 	}
 	if (typeof window < "u" && typeof window.showDirectoryPicker == "function") try {
 		let e = await window.showDirectoryPicker(), t = [], n = [];
@@ -407,9 +411,18 @@ async function d() {
 async function f(e = "All Files (*.*)|*.*", t = "Select Files") {
 	let n = c();
 	if (n) try {
-		return await n("pick_native_files");
+		return await n("pick_native_files") || {
+			success: !1,
+			cancelled: !0,
+			files: []
+		};
 	} catch (e) {
-		console.warn("[NativeBridge] Tauri pick_native_files failed, falling back:", e);
+		return console.warn("[NativeBridge] Tauri pick_native_files failed or cancelled:", e), {
+			success: !1,
+			cancelled: !0,
+			files: [],
+			error: e?.message || String(e)
+		};
 	}
 	if (typeof window < "u" && typeof window.showOpenFilePicker == "function") try {
 		let e = await window.showOpenFilePicker({ multiple: !0 }), t = [];
@@ -7014,35 +7027,39 @@ var ht = {
 		}
 	}
 	async handleSelectFolder() {
-		r.show("Opening Folder Picker", "Navigating Windows Explorer...", "info");
-		try {
-			let e = await d();
-			if (!e.success) {
-				e.cancelled || r.show("Folder Select Error", e.error || "Failed to select folder", "error");
-				return;
+		if (!this._isSelectingFolder) {
+			this._isSelectingFolder = !0, r.show("Opening Folder Picker", "Navigating Windows Explorer...", "info");
+			try {
+				let e = await d();
+				if (!e.success) {
+					e.cancelled || r.show("Folder Select Error", e.error || "Failed to select folder", "error");
+					return;
+				}
+				let t = (e.files || []).filter((e) => !X(e.name));
+				if (e.subfolders && e.subfolders.length > 1) {
+					this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0), r.show("Batch Folder Loaded", `${e.subfolders.length} student folders detected`, "success");
+					return;
+				}
+				if (e.subfolders && e.subfolders.length === 1 && t.length === 0) {
+					this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0);
+					return;
+				}
+				if (t.length > 0) {
+					e.files = t, this.state.subfolders = e.subfolders || [], this.loadFolderData(e), r.show("Folder Loaded", `${t.length} files found`, "success");
+					return;
+				}
+				r.show("Scanning Nested Folders", "Searching for admission document files...", "info");
+				let n = await this.collectFilesRecursively(e.path);
+				if (n.length > 0) {
+					e.files = n, this.state.subfolders = [], this.loadFolderData(e), r.show("Folder Loaded", `${n.length} files found across subfolders`, "success");
+					return;
+				}
+				r.show("Selected Folder is Empty", "No valid documents found in selected folder or subfolders.", "warning");
+			} catch (e) {
+				r.show("Folder Error", e.message, "error");
+			} finally {
+				this._isSelectingFolder = !1;
 			}
-			let t = (e.files || []).filter((e) => !X(e.name));
-			if (e.subfolders && e.subfolders.length > 1) {
-				this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0), r.show("Batch Folder Loaded", `${e.subfolders.length} student folders detected`, "success");
-				return;
-			}
-			if (e.subfolders && e.subfolders.length === 1 && t.length === 0) {
-				this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0);
-				return;
-			}
-			if (t.length > 0) {
-				e.files = t, this.state.subfolders = e.subfolders || [], this.loadFolderData(e), r.show("Folder Loaded", `${t.length} files found`, "success");
-				return;
-			}
-			r.show("Scanning Nested Folders", "Searching for admission document files...", "info");
-			let n = await this.collectFilesRecursively(e.path);
-			if (n.length > 0) {
-				e.files = n, this.state.subfolders = [], this.loadFolderData(e), r.show("Folder Loaded", `${n.length} files found across subfolders`, "success");
-				return;
-			}
-			r.show("Selected Folder is Empty", "No valid documents found in selected folder or subfolders.", "warning");
-		} catch (e) {
-			r.show("Folder Error", e.message, "error");
 		}
 	}
 	async loadSubfolder(e) {
@@ -7066,46 +7083,50 @@ var ht = {
 		this.state.subfolders.length === 0 ? r.show("Single Folder Mode", "No parent batch subfolders active.", "info") : this.state.currentSubfolderIndex < this.state.subfolders.length - 1 ? this.loadSubfolder(this.state.currentSubfolderIndex + 1) : r.show("Last Folder", "Already on the last student folder.", "info");
 	}
 	async handleAddFiles() {
-		r.show("Opening File Picker", "Select files to append in-place...", "info");
-		try {
-			let e = await f("All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*", "Select Files to Add");
-			if (!e.success) return;
-			let t = (e.files || []).filter((e) => !X(e.name));
-			if (t.length === 0) {
-				r.show("No Files Selected", "0 valid documents selected.", "info");
-				return;
+		if (!this._isAddingFiles) {
+			this._isAddingFiles = !0, r.show("Opening File Picker", "Select files to append in-place...", "info");
+			try {
+				let e = await f("All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*", "Select Files to Add");
+				if (!e.success) return;
+				let t = (e.files || []).filter((e) => !X(e.name));
+				if (t.length === 0) {
+					r.show("No Files Selected", "0 valid documents selected.", "info");
+					return;
+				}
+				this.state.folder?.path;
+				let n = new Set(this.state.files.map((e) => e.targetName)), i = t.map((e, t) => {
+					let r = e.ext || F(e.name), i = I(e.name), a = xe(e.name, this.state.studentName, this.state.settings?.groups, this.getAllPresetDocuments()), o = a.docType, s = a.confidence >= 50, c = i;
+					c = o ? R(o, this.state.studentName, this.state.settings?.groups, this.state.style) : R(i, this.state.studentName, null, this.state.style);
+					let l = B(c.endsWith(r) ? c : c + r, e.name, n, this.state.studentName);
+					n.add(l);
+					let u = a.confidence;
+					return i.toUpperCase() === I(c).toUpperCase() && (u = 100), {
+						id: `file_append_${Date.now()}_${t}`,
+						name: e.name,
+						path: e.path,
+						size: e.size || 0,
+						ext: r,
+						fileObj: e.fileObj || null,
+						url: Y(e),
+						docType: o,
+						smartDocType: o,
+						smartConfidence: u,
+						isMatched: s,
+						suggestedName: l,
+						targetName: l,
+						status: s ? u >= 80 ? "matched" : "needs_review" : "unmatched",
+						isRenamed: !1,
+						isKept: !1,
+						rotation: 0,
+						isScanning: !1
+					};
+				});
+				this.state.files.push(...i), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), r.show("Files Appended", `${i.length} files added to queue in-place`, "success"), i.length > 0 && this.handleSmartScanBatch();
+			} catch (e) {
+				r.show("Add Files Error", e.message, "error");
+			} finally {
+				this._isAddingFiles = !1;
 			}
-			this.state.folder?.path;
-			let n = new Set(this.state.files.map((e) => e.targetName)), i = t.map((e, t) => {
-				let r = e.ext || F(e.name), i = I(e.name), a = xe(e.name, this.state.studentName, this.state.settings?.groups, this.getAllPresetDocuments()), o = a.docType, s = a.confidence >= 50, c = i;
-				c = o ? R(o, this.state.studentName, this.state.settings?.groups, this.state.style) : R(i, this.state.studentName, null, this.state.style);
-				let l = B(c.endsWith(r) ? c : c + r, e.name, n, this.state.studentName);
-				n.add(l);
-				let u = a.confidence;
-				return i.toUpperCase() === I(c).toUpperCase() && (u = 100), {
-					id: `file_append_${Date.now()}_${t}`,
-					name: e.name,
-					path: e.path,
-					size: e.size || 0,
-					ext: r,
-					fileObj: e.fileObj || null,
-					url: Y(e),
-					docType: o,
-					smartDocType: o,
-					smartConfidence: u,
-					isMatched: s,
-					suggestedName: l,
-					targetName: l,
-					status: s ? u >= 80 ? "matched" : "needs_review" : "unmatched",
-					isRenamed: !1,
-					isKept: !1,
-					rotation: 0,
-					isScanning: !1
-				};
-			});
-			this.state.files.push(...i), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), r.show("Files Appended", `${i.length} files added to queue in-place`, "success"), i.length > 0 && this.handleSmartScanBatch();
-		} catch (e) {
-			r.show("Add Files Error", e.message, "error");
 		}
 	}
 	handleOpenInExplorer() {

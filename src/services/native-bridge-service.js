@@ -42,7 +42,7 @@ export async function isNativeAvailable() {
 export async function selectNativeFolder() {
   const invoke = getTauriInvoke();
 
-  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES)
+  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, ZERO FALLBACK LEAKS)
   if (invoke) {
     try {
       const folderPath = await invoke('pick_native_folder');
@@ -53,7 +53,8 @@ export async function selectNativeFolder() {
       const dirData = await invoke('list_native_directory', { path: folderPath });
       return dirData;
     } catch (err) {
-      console.warn('[NativeBridge] Tauri pick_native_folder failed, falling back:', err);
+      console.warn('[NativeBridge] Tauri pick_native_folder failed or cancelled:', err);
+      return { success: false, cancelled: true, error: err?.message || String(err) };
     }
   }
 
@@ -158,13 +159,14 @@ export async function selectNativeFolder() {
 export async function selectNativeFiles(filter = 'All Files (*.*)|*.*', title = 'Select Files') {
   const invoke = getTauriInvoke();
 
-  // 1. TAURI RUST NATIVE DIALOG
+  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, ZERO FALLBACK LEAKS)
   if (invoke) {
     try {
       const res = await invoke('pick_native_files');
-      return res;
+      return res || { success: false, cancelled: true, files: [] };
     } catch (err) {
-      console.warn('[NativeBridge] Tauri pick_native_files failed, falling back:', err);
+      console.warn('[NativeBridge] Tauri pick_native_files failed or cancelled:', err);
+      return { success: false, cancelled: true, files: [], error: err?.message || String(err) };
     }
   }
 

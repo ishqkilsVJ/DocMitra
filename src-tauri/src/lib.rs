@@ -657,11 +657,14 @@ fn hash_hardware_string(input: &str) -> String {
 fn get_machine_hardware_id() -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
         let mut raw_guid = String::new();
-        if let Ok(output) = std::process::Command::new("reg")
-            .args(&["query", r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "/v", "MachineGuid"])
-            .output()
-        {
+        let mut cmd_reg = std::process::Command::new("reg");
+        cmd_reg.args(&["query", r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "/v", "MachineGuid"]);
+        cmd_reg.creation_flags(CREATE_NO_WINDOW);
+        if let Ok(output) = cmd_reg.output() {
             let text = String::from_utf8_lossy(&output.stdout);
             for line in text.lines() {
                 if line.contains("MachineGuid") {
@@ -674,10 +677,10 @@ fn get_machine_hardware_id() -> Result<String, String> {
         }
 
         let mut raw_uuid = String::new();
-        if let Ok(output) = std::process::Command::new("powershell")
-            .args(&["-NoProfile", "-Command", "(Get-CimInstance Win32_ComputerSystemProduct).UUID"])
-            .output()
-        {
+        let mut cmd_ps = std::process::Command::new("powershell");
+        cmd_ps.args(&["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", "(Get-CimInstance Win32_ComputerSystemProduct).UUID"]);
+        cmd_ps.creation_flags(CREATE_NO_WINDOW);
+        if let Ok(output) = cmd_ps.output() {
             raw_uuid = String::from_utf8_lossy(&output.stdout).trim().to_string();
         }
 

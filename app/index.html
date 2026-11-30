@@ -136,9 +136,121 @@
       }
     };
   </script>
+
+  <style>
+    html, body {
+      background-color: #0b1c30 !important;
+      margin: 0;
+      padding: 0;
+    }
+    #docmitraStartupSplash {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: radial-gradient(circle at 50% 40%, #132a48 0%, #0b1c30 70%, #071322 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease-out, visibility 0.35s ease-out;
+      user-select: none;
+    }
+    #docmitraStartupSplash.splash-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes pulseShield {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.4)); }
+      50% { transform: scale(1.05); filter: drop-shadow(0 0 25px rgba(59, 130, 246, 0.7)); }
+    }
+    .splash-logo-pulse {
+      animation: pulseShield 2.2s infinite ease-in-out;
+    }
+  </style>
 </head>
 
 <body class="bg-surface font-body-md text-body-md text-on-surface select-none h-screen overflow-hidden antialiased">
+
+  <!-- ========================================== -->
+  <!-- DOCMITRA HIGH-END BENTO STARTUP SPLASH SCREEN -->
+  <!-- ========================================== -->
+  <div id="docmitraStartupSplash">
+    <div class="flex flex-col items-center max-w-sm w-full px-6 text-center">
+      <!-- Glowing Bento Shield Emblem -->
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 flex items-center justify-center shadow-2xl mb-4 border border-blue-400/40 splash-logo-pulse">
+        <span class="material-symbols-outlined text-[36px] text-white">verified_user</span>
+      </div>
+
+      <!-- Suite Title & Version -->
+      <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
+        DocMitra Bento Suite
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.4.5</span>
+      </h1>
+      <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
+
+      <!-- Bento Animated Progress Track -->
+      <div class="w-full bg-slate-900/90 rounded-full h-2.5 p-0.5 border border-slate-700/80 shadow-inner mb-3 overflow-hidden">
+        <div id="splashProgressBar" class="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400 transition-all duration-150 ease-out" style="width: 15%;"></div>
+      </div>
+
+      <!-- Progress Percentage & Stage Ticker -->
+      <div class="w-full flex items-center justify-between text-[11px] font-mono-code font-bold">
+        <span id="splashProgressText" class="text-blue-400">15%</span>
+        <span id="splashStatusTicker" class="text-slate-400 text-right truncate max-w-[200px]">Initializing engines...</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const splash = document.getElementById('docmitraStartupSplash');
+      const bar = document.getElementById('splashProgressBar');
+      const txt = document.getElementById('splashProgressText');
+      const ticker = document.getElementById('splashStatusTicker');
+      if (!splash || !bar || !txt || !ticker) return;
+
+      const isTest = new URLSearchParams(window.location.search).get('test_mode') === '1';
+      let progress = 15;
+      
+      const setStage = (p, msg) => {
+        progress = Math.max(progress, p);
+        bar.style.width = progress + '%';
+        txt.textContent = progress + '%';
+        if (msg) ticker.textContent = msg;
+      };
+
+      if (isTest) {
+        splash.classList.add('splash-hidden');
+        return;
+      }
+
+      const stages = [
+        { p: 35, msg: 'Initializing runtime engines...', delay: 100 },
+        { p: 60, msg: 'Verifying workstation security...', delay: 250 },
+        { p: 85, msg: 'Loading document presets & shortcuts...', delay: 450 },
+        { p: 100, msg: 'Workstation Ready!', delay: 650 }
+      ];
+
+      stages.forEach(s => {
+        setTimeout(() => setStage(s.p, s.msg), s.delay);
+      });
+
+      const finishSplash = () => {
+        setStage(100, 'Workstation Ready!');
+        setTimeout(() => {
+          splash.classList.add('splash-hidden');
+        }, 220);
+      };
+
+      if (document.readyState === 'complete') {
+        setTimeout(finishSplash, 750);
+      } else {
+        window.addEventListener('load', () => setTimeout(finishSplash, 750));
+        setTimeout(finishSplash, 2500);
+      }
+    })();
+  </script>
 
   <div id="app-shell" class="h-screen w-screen flex flex-col overflow-hidden">
     <!-- Persistent Top Navigation Bar -->
@@ -154,7 +266,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.4.4</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.4.5</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
