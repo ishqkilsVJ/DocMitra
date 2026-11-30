@@ -398,36 +398,96 @@
   border-bottom: 2px solid #0037b0;
 }
 
-/* Table Column Widths */
+/* Table Column Widths (V3 5-Column Ledger) */
 .document-register-scope .doc-table td:first-child,
 .document-register-scope .doc-table th:first-child {
-  width: 14mm;
+  width: 12mm;
   text-align: center;
 }
 
 .document-register-scope .doc-table td:nth-child(2),
 .document-register-scope .doc-table th:nth-child(2) {
-  width: 90mm;
+  width: 78mm;
   font-weight: bold;
   text-align: left;
 }
 
 .document-register-scope .doc-table td:nth-child(3),
 .document-register-scope .doc-table th:nth-child(3) {
-  width: 18mm;
+  width: 16mm;
   text-align: center;
 }
 
 .document-register-scope .doc-table td:nth-child(4),
 .document-register-scope .doc-table th:nth-child(4) {
-  min-width: 32mm;
-  text-align: left;
+  width: 26mm;
+  text-align: center;
 }
 
 .document-register-scope .doc-table td:nth-child(5),
 .document-register-scope .doc-table th:nth-child(5) {
-  width: 24mm;
+  min-width: 32mm;
+  text-align: left;
+}
+
+.document-register-scope .doc-table td:nth-child(6),
+.document-register-scope .doc-table th:nth-child(6) {
+  width: 22mm;
   text-align: center;
+}
+
+/* Inline Date Picker Button in Table Cell */
+.document-register-scope .btn-row-date-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: transparent;
+  color: #64748b;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 11px;
+}
+.document-register-scope .btn-row-date-picker:hover {
+  background: #e2e8f0;
+  color: #0037b0;
+  border-color: #cbd5e1;
+}
+
+/* Student Detail Underlines */
+.document-register-scope .student-val.has-underline {
+  display: inline-block;
+  min-width: 60mm;
+  border-bottom: 1px dotted #111111;
+  padding-bottom: 1px;
+}
+.document-register-scope .student-val.has-underline.underline-solid {
+  border-bottom: 1px solid #111111;
+}
+
+/* Student Passport Photo Box */
+.document-register-scope .student-photo-box {
+  position: absolute;
+  right: 4mm;
+  top: 36mm;
+  width: 24mm;
+  height: 28mm;
+  border: 1px solid #334155;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 2;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.document-register-scope .student-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Cell Inputs */

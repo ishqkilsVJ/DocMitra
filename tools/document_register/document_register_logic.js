@@ -166,7 +166,7 @@ export const BUILTIN_PRESETS = {
   ]
 };
 
-// Default Settings & Template Configuration (V2 Bento Workstation)
+// Default Settings & Template Configuration (V3 Master Workstation)
 export const DEFAULT_SETTINGS = {
   collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
   docTitle: "LIST OF DOCUMENT (ORIGNAL)",
@@ -183,6 +183,22 @@ export const DEFAULT_SETTINGS = {
   showRoll: false,
   showAadhar: true,
   showPhoto: true,      // Hybrid Deomogra + Photo Box
+  showUnderline: true,  // Underline toggle for student details
+  underlineStyle: "dotted", // 'dotted' | 'solid'
+  labels: {
+    studentName: "NAME OF STUDENT",
+    admissionNo: "ADMISSION NO.",
+    rollNo: "ROLL NO.",
+    aadhaarNo: "AADHAAR CARD NO.",
+    dob: "DATE OF BIRTH",
+    course: "COURSE",
+    category: "CATEGORY",
+    batch: "BATCH YEAR"
+  },
+  headerFontScale: 1.0,
+  studentFontScale: 1.0,
+  photoPosition: "right", // 'right' | 'left' | 'none'
+  logoPosition: "left",   // 'left' | 'center' | 'right'
   tableStyle: "academic", // 'academic' | 'bento' | 'minimalist' | 'compact' | 'ledger'
   tableSide: 6,         // mm
   rowHeight: 7.0,       // mm
@@ -216,6 +232,130 @@ export const DEFAULT_SETTINGS = {
   showSealBox: false,
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
+
+// 10 Pre-loaded Realistic Maharashtrian Student Records
+export const DEFAULT_STUDENTS_LIST = [
+  {
+    name: "RAHUL RAMESH PATIL",
+    admissionNo: "ADM-2026-0001",
+    rollNo: "101",
+    aadhaarNo: "9876 5432 1001",
+    category: "ST",
+    course: "GNM Nursing",
+    dob: "2005-06-15",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "SNEHA SURESH DESHMUKH",
+    admissionNo: "ADM-2026-0002",
+    rollNo: "102",
+    aadhaarNo: "9876 5432 1002",
+    category: "OBC",
+    course: "GNM Nursing",
+    dob: "2005-08-22",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "VIJAY PUNVASI YADAV",
+    admissionNo: "ADM-2026-0003",
+    rollNo: "103",
+    aadhaarNo: "9876 5432 1003",
+    category: "OPEN",
+    course: "GNM Nursing",
+    dob: "2004-12-10",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "POOJA SANTOSH SHINDE",
+    admissionNo: "ADM-2026-0004",
+    rollNo: "104",
+    aadhaarNo: "9876 5432 1004",
+    category: "ST",
+    course: "GNM Nursing",
+    dob: "2005-03-18",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "AMIT KUMAR SHARMA",
+    admissionNo: "ADM-2026-0005",
+    rollNo: "105",
+    aadhaarNo: "9876 5432 1005",
+    category: "OPEN",
+    course: "GNM Nursing",
+    dob: "2005-01-25",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "KIRAN DILIP JADHAV",
+    admissionNo: "ADM-2026-0006",
+    rollNo: "106",
+    aadhaarNo: "9876 5432 1006",
+    category: "OBC",
+    course: "GNM Nursing",
+    dob: "2005-07-30",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "MANISH MOHAN KALE",
+    admissionNo: "ADM-2026-0007",
+    rollNo: "107",
+    aadhaarNo: "9876 5432 1007",
+    category: "SC",
+    course: "GNM Nursing",
+    dob: "2004-11-05",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "ANJALI SURESH PADVI",
+    admissionNo: "ADM-2026-0008",
+    rollNo: "108",
+    aadhaarNo: "5076 0835 5179",
+    category: "ST",
+    course: "GNM Nursing",
+    dob: "2005-09-12",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "ROHAN SUNITA GAIKWAD",
+    admissionNo: "ADM-2026-0009",
+    rollNo: "109",
+    aadhaarNo: "9876 5432 1009",
+    category: "SC",
+    course: "GNM Nursing",
+    dob: "2005-04-03",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  },
+  {
+    name: "KAVITA SANJAY SHINDE",
+    admissionNo: "ADM-2026-0010",
+    rollNo: "110",
+    aadhaarNo: "9876 5432 1010",
+    category: "NT / VJ",
+    course: "GNM Nursing",
+    dob: "2005-10-20",
+    admissionDate: "16/07/2026",
+    clerkName: "VIJAY YADAV",
+    photoDataUrl: ""
+  }
+];
 
 /**
  * Generates an RFC 4122 v4 UUID
@@ -326,7 +466,23 @@ export class DocumentRegisterEngine {
   }
 
   saveSettings(newSettings) {
+    if (!newSettings) newSettings = {};
+
+    // 2-Way Sync between collegeName and headerLines[0].text
+    if (newSettings.collegeName && newSettings.collegeName !== this.settings.collegeName) {
+      if (this.settings.headerLines && this.settings.headerLines[0]) {
+        this.settings.headerLines[0].text = newSettings.collegeName;
+      }
+    }
+    if (newSettings.headerLines && newSettings.headerLines[0] && newSettings.headerLines[0].text) {
+      newSettings.collegeName = newSettings.headerLines[0].text;
+    }
+
     this.settings = { ...this.settings, ...newSettings };
+    if (this.settings.headerLines && this.settings.headerLines[0]) {
+      this.settings.headerLines[0].text = this.settings.collegeName;
+    }
+
     try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(this.settings));
     } catch (e) {
@@ -411,29 +567,30 @@ export class DocumentRegisterEngine {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.STUDENTS);
       if (data) {
-        this.students = JSON.parse(data);
-      } else {
-        // Sample initial student roster matching Deomogra reference
-        this.students = [
-          {
-            id: generateUUID(),
-            name: "ANJALI SURESH PADVI",
-            admissionNo: "ADM-2026-0001",
-            rollNo: "",
-            aadhaarNo: "5076 0835 5179",
-            category: "ST",
-            course: "GNM Nursing",
-            admissionDate: "16/07/2026",
-            clerkName: "VIJAY YADAV",
-            photoDataUrl: "",
-            createdAt: new Date().toISOString()
-          }
-        ];
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          this.students = parsed;
+          return;
+        }
       }
+      this.resetStudentsToDefault();
     } catch (e) {
-      console.warn('[DocRegister] Failed to load students:', e);
-      this.students = [];
+      console.warn('[DocRegister] Failed to load students, resetting to default:', e);
+      this.resetStudentsToDefault();
     }
+  }
+
+  resetStudentsToDefault() {
+    this.students = DEFAULT_STUDENTS_LIST.map((s, idx) => ({
+      ...s,
+      id: generateUUID(),
+      createdAt: new Date().toISOString()
+    }));
+    this.saveStudents();
+  }
+
+  updateStudentPhoto(studentId, photoDataUrl) {
+    return this.updateStudent(studentId, { photoDataUrl: photoDataUrl || '' });
   }
 
   saveStudents() {
@@ -645,11 +802,14 @@ export class DocumentRegisterEngine {
     doc.status = newStatus ? '✓' : '';
 
     if (newStatus) {
-      if (!doc.date) doc.date = getTodayDateString();
+      if (!doc.date || doc.date.trim() === '') {
+        doc.date = getTodayDateString();
+      }
       if (!doc.remarks || doc.remarks.trim() === '') {
         doc.remarks = 'SUBMITTED';
       }
     } else {
+      doc.date = '';
       if (doc.remarks === 'SUBMITTED') {
         doc.remarks = '';
       }
@@ -657,6 +817,14 @@ export class DocumentRegisterEngine {
 
     this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
     return doc;
+  }
+
+  updateDocumentDate(studentId, presetName, docIdx, newDate) {
+    const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+    if (!receipt || !receipt.documents[docIdx]) return null;
+    receipt.documents[docIdx].date = String(newDate || '').trim();
+    this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
+    return receipt.documents[docIdx];
   }
 
   insertDocumentAt(studentId, presetName, afterIdx, newDocData = 'NEW DOCUMENT') {
@@ -827,7 +995,7 @@ export class DocumentRegisterEngine {
   generateCsvTemplate() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
     const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
-    
+
     const sampleValues = enabledFields.map(f => {
       switch (f.key) {
         case 'admissionNo': return `"ADM-2026-0001"`;
@@ -849,7 +1017,7 @@ export class DocumentRegisterEngine {
   exportRosterToCsv() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
     const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
-    
+
     const rows = this.students.map(student => {
       return enabledFields.map(f => {
         let val = student[f.key] || '';
