@@ -56,6 +56,7 @@ export class PdfStudioUIManager {
     this.sortDesc = true;
     this.draggedIndex = null;
     this.isDraggingCard = false;
+    this.cardDragMoved = false;
     this.targetSizeMode = 'kb'; // 'kb' | 'mb' (Strict Mutual-Exclusive Lock)
     this.completionSummary = null; // Stored on 100% completion
     this.mergeOutputFilename = 'Merged Document.pdf'; // Zero underscore default
@@ -77,6 +78,7 @@ export class PdfStudioUIManager {
     this._bindRibbonTools();
     this._bindActions();
     this._bindDropzone();
+    this._bindGridDragReorder();
     this._bindTargetSizeControls();
     this._bindMergeControls();
     this._bindBentoDropdowns();
@@ -242,6 +244,25 @@ export class PdfStudioUIManager {
     if (input) {
       input.value = this.mergeOutputFilename;
     }
+  }
+
+  reorderFile(fromIdx, destSlot) {
+    if (fromIdx === null || fromIdx === undefined || destSlot === null || destSlot === undefined) return;
+    if (fromIdx < 0 || fromIdx >= this.files.length) return;
+    destSlot = Math.max(0, Math.min(destSlot, this.files.length));
+
+    // If destination slot is the same as current position or immediately after current position, no change
+    if (fromIdx === destSlot || fromIdx === destSlot - 1) return;
+
+    const [moved] = this.files.splice(fromIdx, 1);
+    if (!moved) return;
+
+    const insertAt = fromIdx < destSlot ? destSlot - 1 : destSlot;
+    this.files.splice(insertAt, 0, moved);
+
+    this.updateSmartMergeFilename();
+    this.renderQueue();
+    toast.show('Document Reordered', `Moved "${moved.name}" to position #${insertAt + 1}.`, 'info');
   }
 
   _bindTargetSizeControls() {
@@ -632,6 +653,70 @@ export class PdfStudioUIManager {
     if (btnStart) {
       btnStart.addEventListener('click', () => this.handleStartProcess());
     }
+  }
+
+  _bindGridDragReorder() {
+    const gridContainer = document.getElementById('pdfCardsGridContainer');
+    if (!gridContainer || gridContainer._hasGridDragBound) return;
+    gridContainer._hasGridDragBound = true;
+
+    gridContainer.addEventListener('dragover', (e) => {
+      if (this.isDraggingCard && this.activeTool === 'merge_pdf') {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+
+        // Visual indicator on first card if dragging near top/left of queue area
+        const firstCard = gridContainer.querySelector('.docket-card');
+        if (firstCard) {
+          const firstRect = firstCard.getBoundingClientRect();
+          if (e.clientX <= firstRect.right && e.clientY <= firstRect.bottom + 40) {
+            firstCard.classList.add('card-drag-over-left');
+          }
+        }
+      }
+    });
+
+    gridContainer.addEventListener('drop', (e) => {
+      if (this.isDraggingCard && this.activeTool === 'merge_pdf' && this.draggedIndex !== null) {
+        // If drop was NOT already handled by a docket-card
+        if (!e.target.closest('.docket-card')) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const fromIdx = this.draggedIndex;
+          this.draggedIndex = null;
+
+          const scopeEl = document.querySelector('.pdf-studio-scope') || document.getElementById('view-pdf-studio');
+          scopeEl?.classList.remove('is-card-drag-active');
+          document.querySelectorAll('.card-drag-over, .card-drag-over-left, .card-drag-over-right').forEach(c => {
+            c.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
+          });
+
+          const firstCard = gridContainer.querySelector('.docket-card');
+          if (firstCard) {
+            const firstRect = firstCard.getBoundingClientRect();
+            // If dropped to the left or above the first card -> Slot 0 (Position #1)
+            if (e.clientX <= firstRect.right && e.clientY <= firstRect.bottom + 40) {
+              this.reorderFile(fromIdx, 0);
+              return;
+            }
+
+            // Otherwise determine closest slot based on card positions
+            const cards = Array.from(gridContainer.querySelectorAll('.docket-card'));
+            let targetSlot = 0;
+            for (let i = 0; i < cards.length; i++) {
+              const r = cards[i].getBoundingClientRect();
+              if (e.clientY > r.bottom || (e.clientY >= r.top && e.clientX > (r.left + r.width / 2))) {
+                targetSlot = i + 1;
+              }
+            }
+            this.reorderFile(fromIdx, Math.min(targetSlot, this.files.length));
+          } else {
+            this.reorderFile(fromIdx, 0);
+          }
+        }
+      }
+    });
   }
 
   _bindBentoDropdowns() {
@@ -1305,6 +1390,23 @@ export class PdfStudioUIManager {
         card.className = 'docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group cursor-pointer stitch-paper-shadow';
         card.setAttribute('data-file-id', file.id);
 
+        // Pointer threshold guard preventing accidental preview modal open during drags
+        let ptrStartX = 0;
+        let ptrStartY = 0;
+        let ptrHasMoved = false;
+
+        card.addEventListener('pointerdown', (e) => {
+          ptrStartX = e.clientX;
+          ptrStartY = e.clientY;
+          ptrHasMoved = false;
+        });
+
+        card.addEventListener('pointermove', (e) => {
+          if (!ptrHasMoved && Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 5) {
+            ptrHasMoved = true;
+          }
+        });
+
         // Drag-to-reorder for Merge Tool
         if (this.activeTool === 'merge_pdf') {
           card.setAttribute('draggable', 'true');
@@ -1312,16 +1414,24 @@ export class PdfStudioUIManager {
             this.draggedIndex = idx;
             this.isDraggingCard = true;
             this.cardDragMoved = true;
-            card.classList.add('card-dragging');
-            document.getElementById('pdfStudioRoot')?.classList.add('is-card-drag-active');
+            const scopeEl = document.querySelector('.pdf-studio-scope') || document.getElementById('view-pdf-studio');
+            scopeEl?.classList.add('is-card-drag-active');
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', String(idx));
+            setTimeout(() => {
+              if (this.isDraggingCard) {
+                card.classList.add('card-dragging');
+              }
+            }, 0);
           });
           card.addEventListener('dragend', () => {
             card.classList.remove('card-dragging');
-            document.getElementById('pdfStudioRoot')?.classList.remove('is-card-drag-active');
+            const scopeEl = document.querySelector('.pdf-studio-scope') || document.getElementById('view-pdf-studio');
+            scopeEl?.classList.remove('is-card-drag-active');
             this.draggedIndex = null;
-            document.querySelectorAll('.card-drag-over').forEach(c => c.classList.remove('card-drag-over'));
+            document.querySelectorAll('.card-drag-over, .card-drag-over-left, .card-drag-over-right').forEach(c => {
+              c.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
+            });
             setTimeout(() => {
               this.isDraggingCard = false;
               this.cardDragMoved = false;
@@ -1332,27 +1442,34 @@ export class PdfStudioUIManager {
             e.stopPropagation();
             e.dataTransfer.dropEffect = 'move';
             if (this.draggedIndex !== null && this.draggedIndex !== idx) {
-              card.classList.add('card-drag-over');
+              const rect = card.getBoundingClientRect();
+              const isLeftHalf = (e.clientX - rect.left) < (rect.width / 2);
+              if (isLeftHalf) {
+                card.classList.add('card-drag-over-left');
+                card.classList.remove('card-drag-over-right');
+              } else {
+                card.classList.add('card-drag-over-right');
+                card.classList.remove('card-drag-over-left');
+              }
             }
           });
           card.addEventListener('dragleave', (e) => {
             e.stopPropagation();
-            card.classList.remove('card-drag-over');
+            card.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
           });
           card.addEventListener('drop', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            card.classList.remove('card-drag-over');
-            document.getElementById('pdfStudioRoot')?.classList.remove('is-card-drag-active');
-            if (this.draggedIndex !== null && this.draggedIndex !== idx) {
+            card.classList.remove('card-drag-over', 'card-drag-over-left', 'card-drag-over-right');
+            const scopeEl = document.querySelector('.pdf-studio-scope') || document.getElementById('view-pdf-studio');
+            scopeEl?.classList.remove('is-card-drag-active');
+            if (this.draggedIndex !== null) {
+              const rect = card.getBoundingClientRect();
+              const isLeftHalf = (e.clientX - rect.left) < (rect.width / 2);
+              const destSlot = isLeftHalf ? idx : idx + 1;
               const fromIdx = this.draggedIndex;
-              const toIdx = idx;
-              const moved = this.files.splice(fromIdx, 1)[0];
-              this.files.splice(toIdx, 0, moved);
               this.draggedIndex = null;
-              this.updateSmartMergeFilename();
-              this.renderQueue();
-              toast.show('Reordered', `Moved "${moved.name}" to position ${toIdx + 1}.`, 'info');
+              this.reorderFile(fromIdx, destSlot);
             }
           });
         }
@@ -1565,10 +1682,10 @@ export class PdfStudioUIManager {
 
         card.appendChild(footerPills);
 
-        // Click card opens Bento Preview Modal (suppressed if card was dragged or if button clicked)
+        // Click card opens Bento Preview Modal (suppressed if card was dragged or moved > 5px)
         card.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
-          if (this.isDraggingCard || this.cardDragMoved) {
+          if (this.isDraggingCard || ptrHasMoved || this.cardDragMoved) {
             e.preventDefault();
             e.stopPropagation();
             return;

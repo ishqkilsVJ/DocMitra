@@ -104,7 +104,8 @@
   cursor: grabbing;
 }
 
-.pdf-studio-scope.is-card-drag-active .docket-card * {
+.pdf-studio-scope.is-card-drag-active .docket-card *,
+.is-card-drag-active .docket-card * {
   pointer-events: none !important;
 }
 
@@ -128,6 +129,20 @@
   background-color: #eff6ff !important;
   box-shadow: 0 0 0 3px rgba(0, 55, 176, 0.2), 0 8px 20px rgba(0, 55, 176, 0.15) !important;
   transform: scale(0.98) translateY(-2px) !important;
+}
+
+.pdf-studio-scope .card-drag-over-left {
+  border-left: 5px solid #2563eb !important;
+  background-color: #eff6ff !important;
+  box-shadow: -4px 0 12px rgba(37, 99, 235, 0.28) !important;
+  transform: translateX(3px) !important;
+}
+
+.pdf-studio-scope .card-drag-over-right {
+  border-right: 5px solid #2563eb !important;
+  background-color: #eff6ff !important;
+  box-shadow: 4px 0 12px rgba(37, 99, 235, 0.28) !important;
+  transform: translateX(-3px) !important;
 }
 
 /* ==========================================================================
