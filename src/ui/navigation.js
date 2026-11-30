@@ -16,6 +16,7 @@ export class NavigationManager {
       'image-studio': document.getElementById('view-image-studio'),
       'print-studio': document.getElementById('view-print-studio'),
       'follow-up': document.getElementById('view-follow-up'),
+      'document-register': document.getElementById('view-document-register'),
     };
     this.navTabs = document.querySelectorAll('.nav-tab[data-view]');
   }
@@ -57,6 +58,9 @@ export class NavigationManager {
         } else if (e.key === '5') {
           e.preventDefault();
           this.switchView('follow-up');
+        } else if (e.key === '6') {
+          e.preventDefault();
+          this.switchView('document-register');
         }
       }
     });

@@ -1,0 +1,731 @@
+/**
+ * Document Register Logic & Data Engine (DocMitra Suite)
+ * Pure Data Models, LocalStorage Persistence, Dynamic CSV/Excel Generator & Parser,
+ * Category Presets, Student Roster, and Receipt Revision History.
+ * 
+ * STRICT RULE: Pure business logic, zero direct DOM manipulation.
+ */
+
+import { DEFAULT_CHECKLISTS_DATA } from '../rename_tool/rename_tool_logic.js';
+
+// LocalStorage Keys
+export const STORAGE_KEYS = {
+  STUDENTS: 'docmitra_docreg_students',
+  SETTINGS: 'docmitra_docreg_settings',
+  PRESETS: 'docmitra_docreg_presets',
+  RECORDS: 'docmitra_docreg_records',
+  ACTIVE_STUDENT_ID: 'docmitra_docreg_active_student_id',
+  ACTIVE_PRESET: 'docmitra_docreg_active_preset'
+};
+
+// Default Built-in Presets
+export const BUILTIN_PRESETS = {
+  "MAHA DBT": [
+    "PHOTO",
+    "SIGNATURE",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH PASSING CERTIFICATE",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
+    "NON CREAMY LAYER CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "RATION CARD",
+    "BANK PASSBOOK",
+    "CAP ALLOTMENT LETTER",
+    "BONAFIDE CERTIFICATE",
+    "FEE RECEIPT",
+    "ATTENDANCE CERTIFICATE",
+    "SELF DECLARATION"
+  ],
+  "SWAYAM DEENDAYAL YOJANA": [
+    "PHOTO",
+    "SIGNATURE",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "HOSTEL CERTIFICATE",
+    "BANK PASSBOOK",
+    "CAP ALLOTMENT LETTER",
+    "BONAFIDE CERTIFICATE",
+    "FEE RECEIPT",
+    "SELF DECLARATION"
+  ],
+  "CET CELL ADMISSION": [
+    "CAP ALLOTMENT LETTER",
+    "CET SCORE CARD",
+    "CET ADMIT CARD",
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "CASTE CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
+    "NON CREAMY LAYER CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "AADHAAR CARD",
+    "PASSPORT SIZE PHOTO",
+    "GAP CERTIFICATE"
+  ],
+  "ST CATEGORY": [
+    "PHOTO",
+    "SIGNATURE",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "TRIBE VALIDITY CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "RATION CARD",
+    "BANK PASSBOOK",
+    "CAP ALLOTMENT LETTER",
+    "FEE RECEIPT"
+  ],
+  "OBC CATEGORY": [
+    "PHOTO",
+    "SIGNATURE",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
+    "NON CREAMY LAYER CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "RATION CARD",
+    "BANK PASSBOOK",
+    "CAP ALLOTMENT LETTER",
+    "FEE RECEIPT"
+  ],
+  "OPEN CATEGORY": [
+    "PHOTO",
+    "SIGNATURE",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "EWS CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "RATION CARD",
+    "BANK PASSBOOK",
+    "CAP ALLOTMENT LETTER",
+    "FEE RECEIPT"
+  ],
+  "GNM BATCH 2026": [
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "CASTE CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
+    "NON CREAMY LAYER CERTIFICATE",
+    "MEDICAL FITNESS CERTIFICATE",
+    "AADHAAR CARD",
+    "PASSPORT PHOTO (5 COPIES)",
+    "UNDERTAKING FORM"
+  ]
+};
+
+// Default Settings & Template Configuration
+export const DEFAULT_SETTINGS = {
+  collegeName: "GOVERNMENT INSTITUTE OF MEDICAL & ADMINISTRATIVE SCIENCES",
+  collegeSubtitle: "AFFILIATED TO MAHARASHTRA STATE BOARD OF TECHNICAL EDUCATION",
+  collegeAddress: "Station Road, Shivaji Nagar, Pune - 411005 (M.S.)",
+  academicYear: "2026 - 2027",
+  logoDataUrl: "",
+  logoPosition: "left", // 'left' | 'center' | 'right'
+  layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
+  enabledFields: [
+    { key: "admissionNo", label: "Admission No", enabled: true, required: true },
+    { key: "rollNo", label: "Roll No", enabled: true, required: false },
+    { key: "name", label: "Student Full Name", enabled: true, required: true },
+    { key: "category", label: "Category / Caste", enabled: true, required: false },
+    { key: "dob", label: "Date of Birth", enabled: true, required: false },
+    { key: "aadhaarNo", label: "Aadhaar Card No", enabled: true, required: false },
+    { key: "panNo", label: "PAN Card No", enabled: false, required: false },
+    { key: "mobile", label: "Mobile / Contact", enabled: true, required: false },
+    { key: "course", label: "Course / Branch", enabled: true, required: false }
+  ],
+  signatures: {
+    student: { enabled: true, label: "Candidate's Signature" },
+    clerk: { enabled: true, label: "Dealing Clerk / Receiver", clerkName: "Administrative Desk Officer" },
+    principal: { enabled: true, label: "Principal / Competent Authority" }
+  },
+  showSealBox: true,
+  acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
+};
+
+/**
+ * Generates an RFC 4122 v4 UUID
+ */
+export function generateUUID() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+/**
+ * Returns today's date formatted as YYYY-MM-DD
+ */
+export function getTodayDateString() {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returns formatted date string DD-MM-YYYY
+ */
+export function formatDisplayDate(dateStr) {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return dateStr;
+}
+
+/**
+ * DocumentRegisterEngine manages state, persistence, import/export, and revisions.
+ */
+export class DocumentRegisterEngine {
+  constructor() {
+    this.students = [];
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.presets = { ...BUILTIN_PRESETS };
+    this.records = {}; // studentId -> ReceiptRecord
+    this.activeStudentId = null;
+    this.activePreset = "MAHA DBT";
+  }
+
+  /**
+   * Initializes and loads all data from LocalStorage
+   */
+  init() {
+    this.loadSettings();
+    this.loadPresets();
+    this.loadStudents();
+    this.loadRecords();
+
+    // Set initial active student if available
+    const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_STUDENT_ID);
+    if (savedActiveId && this.students.some(s => s.id === savedActiveId)) {
+      this.activeStudentId = savedActiveId;
+    } else if (this.students.length > 0) {
+      this.activeStudentId = this.students[0].id;
+    }
+
+    const savedPreset = localStorage.getItem(STORAGE_KEYS.ACTIVE_PRESET);
+    if (savedPreset && this.presets[savedPreset]) {
+      this.activePreset = savedPreset;
+    }
+  }
+
+  // --- SETTINGS ---
+  loadSettings() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      if (data) {
+        this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
+      } else {
+        this.settings = { ...DEFAULT_SETTINGS };
+      }
+    } catch (e) {
+      console.warn('[DocRegister] Failed to load settings:', e);
+      this.settings = { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  saveSettings(newSettings) {
+    this.settings = { ...this.settings, ...newSettings };
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(this.settings));
+    } catch (e) {
+      console.error('[DocRegister] Failed to save settings:', e);
+    }
+    return this.settings;
+  }
+
+  // --- PRESETS ---
+  loadPresets() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.PRESETS);
+      if (data) {
+        this.presets = { ...BUILTIN_PRESETS, ...JSON.parse(data) };
+      } else {
+        this.presets = { ...BUILTIN_PRESETS };
+      }
+    } catch (e) {
+      console.warn('[DocRegister] Failed to load presets:', e);
+      this.presets = { ...BUILTIN_PRESETS };
+    }
+  }
+
+  savePresets() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(this.presets));
+    } catch (e) {
+      console.error('[DocRegister] Failed to save presets:', e);
+    }
+  }
+
+  addCustomPreset(presetName, docList) {
+    if (!presetName || !Array.isArray(docList)) return false;
+    this.presets[presetName.trim()] = docList.map(d => String(d).trim()).filter(Boolean);
+    this.savePresets();
+    return true;
+  }
+
+  deletePreset(presetName) {
+    if (this.presets[presetName]) {
+      delete this.presets[presetName];
+      this.savePresets();
+      if (this.activePreset === presetName) {
+        this.activePreset = Object.keys(this.presets)[0] || "MAHA DBT";
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Syncs / Imports presets directly from rename_tool's DEFAULT_CHECKLISTS_DATA
+   */
+  importRenameToolPresets() {
+    let count = 0;
+    if (typeof DEFAULT_CHECKLISTS_DATA === 'object' && DEFAULT_CHECKLISTS_DATA !== null) {
+      for (const [key, items] of Object.entries(DEFAULT_CHECKLISTS_DATA)) {
+        if (!this.presets[key]) {
+          const docNames = items.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean);
+          this.presets[key] = docNames;
+          count++;
+        }
+      }
+      this.savePresets();
+    }
+    return count;
+  }
+
+  // --- STUDENTS ---
+  loadStudents() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+      if (data) {
+        this.students = JSON.parse(data);
+      } else {
+        // Initial sample student roster if empty
+        this.students = [];
+      }
+    } catch (e) {
+      console.warn('[DocRegister] Failed to load students:', e);
+      this.students = [];
+    }
+  }
+
+  saveStudents() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(this.students));
+    } catch (e) {
+      console.error('[DocRegister] Failed to save students:', e);
+    }
+  }
+
+  addStudent(studentData) {
+    const student = {
+      id: generateUUID(),
+      admissionNo: studentData.admissionNo || '',
+      rollNo: studentData.rollNo || '',
+      name: (studentData.name || '').trim(),
+      category: studentData.category || 'OPEN',
+      dob: studentData.dob || '',
+      aadhaarNo: studentData.aadhaarNo || '',
+      panNo: studentData.panNo || '',
+      mobile: studentData.mobile || '',
+      course: studentData.course || '',
+      photoDataUrl: studentData.photoDataUrl || '',
+      createdAt: new Date().toISOString()
+    };
+    this.students.push(student);
+    this.saveStudents();
+    return student;
+  }
+
+  updateStudent(id, updateData) {
+    const idx = this.students.findIndex(s => s.id === id);
+    if (idx !== -1) {
+      this.students[idx] = { ...this.students[idx], ...updateData };
+      this.saveStudents();
+      return this.students[idx];
+    }
+    return null;
+  }
+
+  deleteStudent(id) {
+    this.students = this.students.filter(s => s.id !== id);
+    delete this.records[id];
+    this.saveStudents();
+    this.saveRecords();
+    if (this.activeStudentId === id) {
+      this.activeStudentId = this.students[0]?.id || null;
+      if (this.activeStudentId) {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_STUDENT_ID, this.activeStudentId);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_STUDENT_ID);
+      }
+    }
+    return true;
+  }
+
+  getActiveStudent() {
+    if (!this.activeStudentId) return null;
+    return this.students.find(s => s.id === this.activeStudentId) || null;
+  }
+
+  setActiveStudent(id) {
+    if (this.students.some(s => s.id === id)) {
+      this.activeStudentId = id;
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_STUDENT_ID, id);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Bulk adds students from copy-pasted multi-line text (one per line)
+   */
+  parseQuickPasteNames(text, defaultCategory = "OPEN", defaultCourse = "") {
+    if (!text) return 0;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let addedCount = 0;
+    const currentYear = new Date().getFullYear();
+    const existingCount = this.students.length;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      // Clean leading numbers like "1.", "1)", "01." if present
+      const cleanName = line.replace(/^\d+[\.\)\-\s]+/, '').trim();
+      if (cleanName.length > 0) {
+        const autoAdmNo = `ADM-${currentYear}-${String(existingCount + addedCount + 1).padStart(4, '0')}`;
+        this.addStudent({
+          name: cleanName,
+          admissionNo: autoAdmNo,
+          rollNo: '',
+          category: defaultCategory,
+          course: defaultCourse
+        });
+        addedCount++;
+      }
+    }
+    return addedCount;
+  }
+
+  // --- RECORDS & REVISION HISTORY ---
+  loadRecords() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.RECORDS);
+      if (data) {
+        this.records = JSON.parse(data);
+      } else {
+        this.records = {};
+      }
+    } catch (e) {
+      console.warn('[DocRegister] Failed to load records:', e);
+      this.records = {};
+    }
+  }
+
+  saveRecords() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(this.records));
+    } catch (e) {
+      console.error('[DocRegister] Failed to save records:', e);
+    }
+  }
+
+  /**
+   * Gets or initializes the receipt record for the given student and preset.
+   */
+  getOrCreateStudentReceipt(studentId, presetName = this.activePreset) {
+    if (!studentId) return null;
+
+    const recordKey = `${studentId}_${presetName}`;
+    let record = this.records[recordKey];
+
+    // If no existing record or preset mismatch, initialize fresh document list from preset
+    if (!record) {
+      const presetDocs = this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"];
+      const documents = presetDocs.map((docName, idx) => ({
+        id: generateUUID(),
+        name: docName,
+        submitted: false,
+        status: "Original", // 'Original' | 'Attested Copy' | 'Self Attested' | 'Pending'
+        date: "",
+        remarks: "",
+        order: idx + 1
+      }));
+
+      record = {
+        studentId,
+        presetName,
+        documents,
+        revision: 0,
+        lastSaved: new Date().toISOString()
+      };
+      this.records[recordKey] = record;
+      this.saveRecords();
+    }
+
+    return record;
+  }
+
+  /**
+   * Saves updated document checklist items for the student
+   */
+  saveStudentReceipt(studentId, presetName, documents, incrementRevision = false) {
+    const recordKey = `${studentId}_${presetName}`;
+    const prevRecord = this.records[recordKey] || { revision: 0 };
+    const revision = incrementRevision ? (prevRecord.revision || 0) + 1 : (prevRecord.revision || 0);
+
+    const record = {
+      studentId,
+      presetName,
+      documents,
+      revision,
+      lastSaved: new Date().toISOString()
+    };
+
+    this.records[recordKey] = record;
+    this.saveRecords();
+    return record;
+  }
+
+  // --- DYNAMIC EXCEL / CSV ENGINE (RFC 4180 with UTF-8 BOM) ---
+
+  /**
+   * Generates a dynamic CSV template whose columns match the enabled fields in Settings.
+   */
+  generateCsvTemplate() {
+    const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
+    const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
+    
+    // Sample demonstration row
+    const sampleValues = enabledFields.map(f => {
+      switch (f.key) {
+        case 'admissionNo': return `"ADM-2026-0001"`;
+        case 'rollNo': return `"101"`;
+        case 'name': return `"Rahul Ramesh Patil"`;
+        case 'category': return `"OBC"`;
+        case 'dob': return `"2006-05-15"`;
+        case 'aadhaarNo': return `"1234 5678 9012"`;
+        case 'panNo': return `"ABCDE1234F"`;
+        case 'mobile': return `"9876543210"`;
+        case 'course': return `"GNM Nursing"`;
+        default: return `""`;
+      }
+    });
+
+    // UTF-8 Byte Order Mark (\uFEFF) ensures Excel opens without character corruption
+    const csvContent = '\uFEFF' + headers.join(',') + '\r\n' + sampleValues.join(',') + '\r\n';
+    return csvContent;
+  }
+
+  /**
+   * Exports the entire active student roster to CSV
+   */
+  exportRosterToCsv() {
+    const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
+    const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
+    
+    const rows = this.students.map(student => {
+      return enabledFields.map(f => {
+        let val = student[f.key] || '';
+        return `"${String(val).replace(/"/g, '""')}"`;
+      }).join(',');
+    });
+
+    return '\uFEFF' + headers.join(',') + '\r\n' + rows.join('\r\n') + '\r\n';
+  }
+
+  /**
+   * Parses imported CSV text and returns an array of parsed student objects.
+   */
+  parseCsvData(csvText) {
+    if (!csvText) return [];
+    
+    // Strip BOM if present
+    const cleanText = csvText.replace(/^\uFEFF/, '').trim();
+    const lines = cleanText.split(/\r?\n/).filter(line => line.trim().length > 0);
+    if (lines.length < 2) return [];
+
+    // Parse header line respecting quotes
+    const headerLine = lines[0];
+    const headers = this._parseCsvLine(headerLine).map(h => h.toLowerCase().trim());
+
+    // Map headers to student field keys
+    const fieldMapping = {};
+    const enabledFields = this.settings.enabledFields;
+
+    headers.forEach((hdr, colIdx) => {
+      for (const f of enabledFields) {
+        const lbl = f.label.toLowerCase();
+        const key = f.key.toLowerCase();
+        if (hdr === lbl || hdr === key || hdr.includes(key) || lbl.includes(hdr)) {
+          fieldMapping[colIdx] = f.key;
+          break;
+        }
+      }
+      // Common aliases
+      if (!fieldMapping[colIdx]) {
+        if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
+        else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
+        else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
+        else if (hdr.includes('cat') || hdr.includes('caste')) fieldMapping[colIdx] = 'category';
+        else if (hdr.includes('birth') || hdr.includes('dob')) fieldMapping[colIdx] = 'dob';
+        else if (hdr.includes('aadhaar') || hdr.includes('aadhar') || hdr.includes('uid')) fieldMapping[colIdx] = 'aadhaarNo';
+        else if (hdr.includes('mobile') || hdr.includes('phone') || hdr.includes('contact')) fieldMapping[colIdx] = 'mobile';
+        else if (hdr.includes('course') || hdr.includes('branch') || hdr.includes('class')) fieldMapping[colIdx] = 'course';
+      }
+    });
+
+    const parsedStudents = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = this._parseCsvLine(lines[i]);
+      if (cols.length === 0) continue;
+
+      const studentObj = {
+        name: '',
+        admissionNo: '',
+        rollNo: '',
+        category: 'OPEN',
+        dob: '',
+        aadhaarNo: '',
+        panNo: '',
+        mobile: '',
+        course: ''
+      };
+
+      cols.forEach((val, colIdx) => {
+        const fieldKey = fieldMapping[colIdx];
+        if (fieldKey) {
+          studentObj[fieldKey] = val.trim();
+        }
+      });
+
+      if (studentObj.name) {
+        parsedStudents.push(studentObj);
+      }
+    }
+
+    return parsedStudents;
+  }
+
+  /**
+   * Helper: parses a single CSV row with quotation and comma handling
+   */
+  _parseCsvLine(line) {
+    const result = [];
+    let cur = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          cur += '"';
+          i++; // skip escaped quote
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (c === ',' && !inQuotes) {
+        result.push(cur);
+        cur = '';
+      } else {
+        cur += c;
+      }
+    }
+    result.push(cur);
+    return result;
+  }
+
+  /**
+   * Imports parsed student records into the roster
+   */
+  importStudents(studentsList) {
+    let count = 0;
+    const currentYear = new Date().getFullYear();
+    const existingCount = this.students.length;
+
+    studentsList.forEach(item => {
+      if (item.name && item.name.trim()) {
+        const autoAdmNo = item.admissionNo || `ADM-${currentYear}-${String(existingCount + count + 1).padStart(4, '0')}`;
+        this.addStudent({
+          name: item.name.trim(),
+          admissionNo: autoAdmNo,
+          rollNo: item.rollNo || '',
+          category: item.category || 'OPEN',
+          dob: item.dob || '',
+          aadhaarNo: item.aadhaarNo || '',
+          panNo: item.panNo || '',
+          mobile: item.mobile || '',
+          course: item.course || ''
+        });
+        count++;
+      }
+    });
+    return count;
+  }
+
+  /**
+   * Compresses an image File or DataUrl and returns a base64 DataUrl (≤ 80 KB)
+   */
+  async compressImage(imageFile, maxWidth = 300, maxHeight = 360, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth || h > maxHeight) {
+            const ratio = Math.min(maxWidth / w, maxHeight / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl);
+        };
+        img.onerror = () => reject(new Error('Failed to load image for compression'));
+        img.src = e.target.result;
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(imageFile);
+    });
+  }
+}

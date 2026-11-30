@@ -14,6 +14,7 @@ import { initPdfStudioUI } from '../../tools/pdf_studio/pdf_studio_ui.js';
 import { initImageStudioUI } from './image-studio-ui.js';
 import { initPrintStudioUI } from './print-studio-ui.js';
 import { initFollowUpUI } from './followup-ui.js';
+import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
 
 export function initAppShell() {
   // Initialize View Navigation
@@ -62,6 +63,12 @@ export function initAppShell() {
 
   // Initialize Follow-up Desk UI
   const followUpUI = initFollowUpUI();
+
+  // Initialize Document Register UI
+  const documentRegisterUI = initDocumentRegisterUI();
+  if (typeof window !== 'undefined') {
+    window.documentRegisterUI = documentRegisterUI;
+  }
 
   // Wire Placeholder Action Buttons to Toast
   wirePlaceholderActions();

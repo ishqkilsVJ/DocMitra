@@ -1,0 +1,191 @@
+/**
+ * DocMitra — Document Register Scoped Stylesheet & @media print Engine
+ * Strictly scoped under .document-register-scope
+ */
+
+.document-register-scope {
+  --docreg-primary: #0037b0;
+  --docreg-primary-hover: #002c8c;
+  --docreg-emerald: #006948;
+  --docreg-slate: #0f172a;
+  --docreg-slate-border: #334155;
+  --docreg-card-bg: #ffffff;
+  --docreg-border: #e2e8f0;
+}
+
+/* Scrollbars */
+.document-register-scope ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.document-register-scope ::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+}
+.document-register-scope ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.3);
+  border-radius: 4px;
+}
+.document-register-scope ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.5);
+}
+
+/* Bento Cards */
+.document-register-scope .docreg-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+  transition: all 0.15s ease-in-out;
+}
+.dark .document-register-scope .docreg-card {
+  background-color: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Checklist Table Rows */
+.document-register-scope .docreg-table-row {
+  transition: background-color 0.15s ease;
+}
+.document-register-scope .docreg-table-row:hover {
+  background-color: #f8fafc;
+}
+.dark .document-register-scope .docreg-table-row:hover {
+  background-color: #1e293b;
+}
+.document-register-scope .docreg-table-row.row-checked {
+  background-color: rgba(239, 246, 255, 0.6);
+}
+.dark .document-register-scope .docreg-table-row.row-checked {
+  background-color: rgba(30, 58, 138, 0.2);
+}
+
+/* Live A4 Preview Page Frame */
+.document-register-scope .a4-preview-page {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+  padding: 12mm 14mm;
+  color: #0f172a;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transform-origin: top center;
+  transition: transform 0.2s ease-out;
+  box-sizing: border-box;
+}
+
+/* A4 Receipt Border & Formal Typography */
+.document-register-scope .a4-receipt-box {
+  border: 1.5px solid #1e293b;
+  padding: 10px;
+  background: #ffffff;
+  position: relative;
+}
+
+.document-register-scope .receipt-double-rule {
+  border-top: 2px solid #0f172a;
+  border-bottom: 1px solid #0f172a;
+  height: 5px;
+  margin: 6px 0;
+}
+
+/* Dual Split Layout Divider */
+.document-register-scope .dual-split-divider {
+  border-top: 2px dashed #64748b;
+  position: relative;
+  margin: 18px 0;
+}
+.document-register-scope .dual-split-divider::after {
+  content: '✂ Cut Here for Candidate Acknowledgement';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  padding: 0 10px;
+  font-size: 10px;
+  color: #64748b;
+  font-family: monospace;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* Print Specific Rules */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm 8mm;
+  }
+
+  /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+  }
+
+  #docmitraStartupSplash,
+  #app-header,
+  #main-nav,
+  .view-pane:not(#view-document-register),
+  .no-print,
+  #docregWorkstationLeft,
+  #docregBottomBar,
+  #docregRosterModal,
+  #docregSettingsModal,
+  #docregEditAllModal,
+  .modal-backdrop,
+  header,
+  footer,
+  nav {
+    display: none !important;
+  }
+
+  #app-shell,
+  #view-container,
+  #view-document-register {
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  #docregPreviewContainer {
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    display: block !important;
+  }
+
+  .document-register-scope .a4-preview-page {
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .document-register-scope .a4-receipt-box {
+    border: 1.5px solid #000000 !important;
+  }
+
+  .document-register-scope table {
+    border-collapse: collapse !important;
+  }
+
+  .document-register-scope th,
+  .document-register-scope td {
+    border-color: #334155 !important;
+  }
+}

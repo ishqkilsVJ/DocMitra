@@ -34,6 +34,12 @@ async function run() {
     fs.copyFileSync(pdfStudioCss, targetPdfCss);
   }
 
+  const docRegCss = resolve(__dirname, 'tools/document_register/document_register.css');
+  const targetDocRegCss = resolve(__dirname, 'app/assets/css/document_register.css');
+  if (fs.existsSync(docRegCss)) {
+    fs.copyFileSync(docRegCss, targetDocRegCss);
+  }
+
   console.log('[DocMitra] UI bundle built successfully -> app/assets/js/app.js');
 }
 
