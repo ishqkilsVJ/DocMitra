@@ -57,12 +57,11 @@ console.log('\n--- TEST GROUP 3: UI Manager Reorder Logic ---');
 const uiJsPath = path.resolve(__dirname, 'pdf_studio_ui.js');
 const uiJs = fs.readFileSync(uiJsPath, 'utf8');
 
-assert(uiJs.includes('reorderFile(fromIdx, destSlot)'), 'pdf_studio_ui.js defines reorderFile(fromIdx, destSlot) method');
+assert(uiJs.includes('reorderFile(fromIdx, targetIdx)'), 'pdf_studio_ui.js defines reorderFile(fromIdx, targetIdx) method');
 assert(uiJs.includes('_bindGridDragReorder()'), 'pdf_studio_ui.js defines _bindGridDragReorder() method');
 assert(uiJs.includes('this._bindGridDragReorder()'), 'pdf_studio_ui.js calls _bindGridDragReorder() in init()');
-assert(uiJs.includes('card-drag-over-left'), 'pdf_studio_ui.js toggles card-drag-over-left during dragover');
-assert(uiJs.includes('card-drag-over-right'), 'pdf_studio_ui.js toggles card-drag-over-right during dragover');
-assert(uiJs.includes('destSlot = isLeftHalf ? idx : idx + 1'), 'pdf_studio_ui.js accurately determines left/right insertion slot');
+assert(uiJs.includes('card-drag-over'), 'pdf_studio_ui.js toggles card-drag-over during dragover');
+assert(uiJs.includes('this.reorderFile(fromIdx, idx)'), 'pdf_studio_ui.js accurately reorders to target index');
 
 // ----------------------------------------------------
 // TEST GROUP 4: In-Memory Array Reorder Unit Test

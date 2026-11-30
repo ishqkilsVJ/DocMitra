@@ -98,6 +98,23 @@
   cursor: grab;
   transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms ease, border-color 200ms ease, opacity 200ms ease;
   user-select: none;
+  -webkit-user-drag: element !important;
+  touch-action: none;
+}
+
+.pdf-studio-scope .docket-card[draggable="true"] * {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pdf-studio-scope .badge-merge-seq {
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.pdf-studio-scope .badge-merge-seq:hover {
+  transform: scale(1.06);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
 }
 
 .pdf-studio-scope .docket-card[draggable="true"]:active {
