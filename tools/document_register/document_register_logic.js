@@ -1,7 +1,8 @@
 /**
  * Document Register Logic & Data Engine (DocMitra Suite)
+ * Hybrid Deomogra Nursing School & Administrative Bento Architecture
  * Pure Data Models, LocalStorage Persistence, Dynamic CSV/Excel Generator & Parser,
- * Category Presets, Student Roster, and Receipt Revision History.
+ * Category Presets, Student Roster, In-Sheet Live Sync, and Batch Print Engine.
  * 
  * STRICT RULE: Pure business logic, zero direct DOM manipulation.
  */
@@ -15,11 +16,36 @@ export const STORAGE_KEYS = {
   PRESETS: 'docmitra_docreg_presets',
   RECORDS: 'docmitra_docreg_records',
   ACTIVE_STUDENT_ID: 'docmitra_docreg_active_student_id',
-  ACTIVE_PRESET: 'docmitra_docreg_active_preset'
+  ACTIVE_PRESET: 'docmitra_docreg_active_preset',
+  SCHOOL_NO: 'docmitra_docreg_school_no',
+  ACADEMIC_YEAR: 'docmitra_docreg_academic_year'
 };
+
+// Default Deomogra Checklist
+export const DEOMOGRA_DEFAULT_DOCS = [
+  ['AADHAAR CARD', '✓', ''],
+  ['PAN CARD', '', ''],
+  ['BIRTH CERTIFICATE', '', ''],
+  ['10TH MARK SHEET', '✓', ''],
+  ['10TH PASSING CERTIFICATE', '✓', ''],
+  ['10TH LEAVING CERTIFICATE XEROX', '✓', ''],
+  ['11TH MARK SHEET', '', ''],
+  ['12TH MARK SHEET CUM CERTIFICATE', '✓', ''],
+  ['12TH LEAVING CERTIFICATE', '✓', ''],
+  ['CASTE CERTIFICATE', '', ''],
+  ['VALIDITY CERTIFICATE', '', ''],
+  ['INCOME CERTIFICATE', '✓', ''],
+  ['NATIONALITY & DOMICILE CERTIFICATE', '✓', ''],
+  ['RESIDENCE CERTIFICATE', '', ''],
+  ['RATION CARD XEROX', '✓', ''],
+  ['MEDICAL CERTIFICATE', '', ''],
+  ['ATTEMPT CERTIFICATE', '', ''],
+  ['STAMP PAPER 2', '✓', 'DONE BY FATHER']
+];
 
 // Default Built-in Presets
 export const BUILTIN_PRESETS = {
+  "DEOMOGRA NURSING": DEOMOGRA_DEFAULT_DOCS.map(d => d[0]),
   "MAHA DBT": [
     "PHOTO",
     "SIGNATURE",
@@ -140,18 +166,28 @@ export const BUILTIN_PRESETS = {
   ]
 };
 
-// Default Settings & Template Configuration
+// Default Settings & Template Configuration (Aligned with Deomogra reference + Hybrid Photo)
 export const DEFAULT_SETTINGS = {
-  collegeName: "GOVERNMENT INSTITUTE OF MEDICAL & ADMINISTRATIVE SCIENCES",
-  collegeSubtitle: "AFFILIATED TO MAHARASHTRA STATE BOARD OF TECHNICAL EDUCATION",
-  collegeAddress: "Station Road, Shivaji Nagar, Pune - 411005 (M.S.)",
-  academicYear: "2026 - 2027",
+  collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
+  docTitle: "LIST OF DOCUMENT (ORIGNAL)",
+  batchTitle: "BATCH YEAR",
+  academicYear: "2026-27",
+  schoolNo: "45",
+  studentLabel: "NAME OF STUDENT",
+  rollLabel: "ROLL NO.",
+  aadharLabel: "AADHAAR CARD NO.",
+  clerkLabel: "CLERK NAME",
+  dateLabel: "DATE OF ADMISSION",
+  showRoll: false,
+  showAadhar: true,
+  showPhoto: true, // Choice 1-B: Hybrid Deomogra + Photo Box
+  tableSide: 6, // mm
+  signatureGap: 45, // mm
   logoDataUrl: "",
-  logoPosition: "left", // 'left' | 'center' | 'right'
   layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
   enabledFields: [
     { key: "admissionNo", label: "Admission No", enabled: true, required: true },
-    { key: "rollNo", label: "Roll No", enabled: true, required: false },
+    { key: "rollNo", label: "Roll No", enabled: false, required: false },
     { key: "name", label: "Student Full Name", enabled: true, required: true },
     { key: "category", label: "Category / Caste", enabled: true, required: false },
     { key: "dob", label: "Date of Birth", enabled: true, required: false },
@@ -161,11 +197,11 @@ export const DEFAULT_SETTINGS = {
     { key: "course", label: "Course / Branch", enabled: true, required: false }
   ],
   signatures: {
-    student: { enabled: true, label: "Candidate's Signature" },
-    clerk: { enabled: true, label: "Dealing Clerk / Receiver", clerkName: "Administrative Desk Officer" },
-    principal: { enabled: true, label: "Principal / Competent Authority" }
+    student: { enabled: true, label: "STUDENT NAME" },
+    clerk: { enabled: true, label: "CLERK NAME", clerkName: "VIJAY YADAV" },
+    principal: { enabled: false, label: "PRINCIPAL SIGNATURE" }
   },
-  showSealBox: true,
+  showSealBox: false,
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
 
@@ -184,6 +220,17 @@ export function generateUUID() {
 }
 
 /**
+ * Returns today's date formatted as DD/MM/YYYY
+ */
+export function getTodayDisplayDate() {
+  const d = new Date();
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+/**
  * Returns today's date formatted as YYYY-MM-DD
  */
 export function getTodayDateString() {
@@ -195,10 +242,11 @@ export function getTodayDateString() {
 }
 
 /**
- * Returns formatted date string DD-MM-YYYY
+ * Formats date string to DD/MM/YYYY
  */
 export function formatDisplayDate(dateStr) {
   if (!dateStr) return '';
+  if (dateStr.includes('/')) return dateStr;
   const parts = dateStr.split('-');
   if (parts.length === 3) {
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -216,7 +264,9 @@ export class DocumentRegisterEngine {
     this.presets = { ...BUILTIN_PRESETS };
     this.records = {}; // studentId -> ReceiptRecord
     this.activeStudentId = null;
-    this.activePreset = "MAHA DBT";
+    this.activePreset = "DEOMOGRA NURSING";
+    this.schoolNo = "45";
+    this.academicYear = "2026-27";
   }
 
   /**
@@ -227,6 +277,12 @@ export class DocumentRegisterEngine {
     this.loadPresets();
     this.loadStudents();
     this.loadRecords();
+
+    const savedSchoolNo = localStorage.getItem(STORAGE_KEYS.SCHOOL_NO);
+    if (savedSchoolNo) this.schoolNo = savedSchoolNo;
+
+    const savedAcdYear = localStorage.getItem(STORAGE_KEYS.ACADEMIC_YEAR);
+    if (savedAcdYear) this.academicYear = savedAcdYear;
 
     // Set initial active student if available
     const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_STUDENT_ID);
@@ -267,6 +323,16 @@ export class DocumentRegisterEngine {
     return this.settings;
   }
 
+  setSchoolNo(val) {
+    this.schoolNo = String(val || '45').trim();
+    localStorage.setItem(STORAGE_KEYS.SCHOOL_NO, this.schoolNo);
+  }
+
+  setAcademicYear(val) {
+    this.academicYear = String(val || '2026-27').trim();
+    localStorage.setItem(STORAGE_KEYS.ACADEMIC_YEAR, this.academicYear);
+  }
+
   // --- PRESETS ---
   loadPresets() {
     try {
@@ -302,7 +368,7 @@ export class DocumentRegisterEngine {
       delete this.presets[presetName];
       this.savePresets();
       if (this.activePreset === presetName) {
-        this.activePreset = Object.keys(this.presets)[0] || "MAHA DBT";
+        this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING";
         localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
       }
       return true;
@@ -335,8 +401,22 @@ export class DocumentRegisterEngine {
       if (data) {
         this.students = JSON.parse(data);
       } else {
-        // Initial sample student roster if empty
-        this.students = [];
+        // Sample initial student roster matching Deomogra reference
+        this.students = [
+          {
+            id: generateUUID(),
+            name: "ANJALI SURESH PADVI",
+            admissionNo: "ADM-2026-0001",
+            rollNo: "",
+            aadhaarNo: "5076 0835 5179",
+            category: "ST",
+            course: "GNM Nursing",
+            admissionDate: "16/07/2026",
+            clerkName: "VIJAY YADAV",
+            photoDataUrl: "",
+            createdAt: new Date().toISOString()
+          }
+        ];
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load students:', e);
@@ -357,13 +437,15 @@ export class DocumentRegisterEngine {
       id: generateUUID(),
       admissionNo: studentData.admissionNo || '',
       rollNo: studentData.rollNo || '',
-      name: (studentData.name || '').trim(),
+      name: (studentData.name || '').trim().toUpperCase(),
       category: studentData.category || 'OPEN',
       dob: studentData.dob || '',
       aadhaarNo: studentData.aadhaarNo || '',
       panNo: studentData.panNo || '',
       mobile: studentData.mobile || '',
-      course: studentData.course || '',
+      course: studentData.course || 'GNM Nursing',
+      admissionDate: studentData.admissionDate || getTodayDisplayDate(),
+      clerkName: studentData.clerkName || this.settings.signatures.clerk.clerkName || 'VIJAY YADAV',
       photoDataUrl: studentData.photoDataUrl || '',
       createdAt: new Date().toISOString()
     };
@@ -415,7 +497,7 @@ export class DocumentRegisterEngine {
   /**
    * Bulk adds students from copy-pasted multi-line text (one per line)
    */
-  parseQuickPasteNames(text, defaultCategory = "OPEN", defaultCourse = "") {
+  parseQuickPasteNames(text, defaultCategory = "OPEN", defaultCourse = "GNM Nursing") {
     if (!text) return 0;
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let addedCount = 0;
@@ -425,7 +507,7 @@ export class DocumentRegisterEngine {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       // Clean leading numbers like "1.", "1)", "01." if present
-      const cleanName = line.replace(/^\d+[\.\)\-\s]+/, '').trim();
+      const cleanName = line.replace(/^\d+[\.\)\-\s]+/, '').trim().toUpperCase();
       if (cleanName.length > 0) {
         const autoAdmNo = `ADM-${currentYear}-${String(existingCount + addedCount + 1).padStart(4, '0')}`;
         this.addStudent({
@@ -475,16 +557,29 @@ export class DocumentRegisterEngine {
 
     // If no existing record or preset mismatch, initialize fresh document list from preset
     if (!record) {
-      const presetDocs = this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"];
-      const documents = presetDocs.map((docName, idx) => ({
-        id: generateUUID(),
-        name: docName,
-        submitted: false,
-        status: "Original", // 'Original' | 'Attested Copy' | 'Self Attested' | 'Pending'
-        date: "",
-        remarks: "",
-        order: idx + 1
-      }));
+      let documents = [];
+      if (presetName === "DEOMOGRA NURSING") {
+        documents = DEOMOGRA_DEFAULT_DOCS.map((docItem, idx) => ({
+          id: generateUUID(),
+          name: docItem[0],
+          submitted: docItem[1] === '✓',
+          status: docItem[1] === '✓' ? '✓' : '',
+          date: docItem[1] === '✓' ? getTodayDateString() : '',
+          remarks: docItem[2] || '',
+          order: idx + 1
+        }));
+      } else {
+        const presetDocs = this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"];
+        documents = presetDocs.map((docName, idx) => ({
+          id: generateUUID(),
+          name: docName,
+          submitted: false,
+          status: '✓',
+          date: '',
+          remarks: '',
+          order: idx + 1
+        }));
+      }
 
       record = {
         studentId,
@@ -523,9 +618,6 @@ export class DocumentRegisterEngine {
 
   // --- DYNAMIC EXCEL / CSV ENGINE (RFC 4180 with UTF-8 BOM) ---
 
-  /**
-   * Generates a dynamic CSV template whose columns match the enabled fields in Settings.
-   */
   generateCsvTemplate() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
     const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
@@ -535,10 +627,10 @@ export class DocumentRegisterEngine {
       switch (f.key) {
         case 'admissionNo': return `"ADM-2026-0001"`;
         case 'rollNo': return `"101"`;
-        case 'name': return `"Rahul Ramesh Patil"`;
-        case 'category': return `"OBC"`;
+        case 'name': return `"ANJALI SURESH PADVI"`;
+        case 'category': return `"ST"`;
         case 'dob': return `"2006-05-15"`;
-        case 'aadhaarNo': return `"1234 5678 9012"`;
+        case 'aadhaarNo': return `"5076 0835 5179"`;
         case 'panNo': return `"ABCDE1234F"`;
         case 'mobile': return `"9876543210"`;
         case 'course': return `"GNM Nursing"`;
@@ -546,14 +638,9 @@ export class DocumentRegisterEngine {
       }
     });
 
-    // UTF-8 Byte Order Mark (\uFEFF) ensures Excel opens without character corruption
-    const csvContent = '\uFEFF' + headers.join(',') + '\r\n' + sampleValues.join(',') + '\r\n';
-    return csvContent;
+    return '\uFEFF' + headers.join(',') + '\r\n' + sampleValues.join(',') + '\r\n';
   }
 
-  /**
-   * Exports the entire active student roster to CSV
-   */
   exportRosterToCsv() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
     const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
@@ -568,22 +655,15 @@ export class DocumentRegisterEngine {
     return '\uFEFF' + headers.join(',') + '\r\n' + rows.join('\r\n') + '\r\n';
   }
 
-  /**
-   * Parses imported CSV text and returns an array of parsed student objects.
-   */
   parseCsvData(csvText) {
     if (!csvText) return [];
-    
-    // Strip BOM if present
     const cleanText = csvText.replace(/^\uFEFF/, '').trim();
     const lines = cleanText.split(/\r?\n/).filter(line => line.trim().length > 0);
     if (lines.length < 2) return [];
 
-    // Parse header line respecting quotes
     const headerLine = lines[0];
     const headers = this._parseCsvLine(headerLine).map(h => h.toLowerCase().trim());
 
-    // Map headers to student field keys
     const fieldMapping = {};
     const enabledFields = this.settings.enabledFields;
 
@@ -596,7 +676,6 @@ export class DocumentRegisterEngine {
           break;
         }
       }
-      // Common aliases
       if (!fieldMapping[colIdx]) {
         if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
         else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
@@ -623,7 +702,7 @@ export class DocumentRegisterEngine {
         aadhaarNo: '',
         panNo: '',
         mobile: '',
-        course: ''
+        course: 'GNM Nursing'
       };
 
       cols.forEach((val, colIdx) => {
@@ -641,9 +720,6 @@ export class DocumentRegisterEngine {
     return parsedStudents;
   }
 
-  /**
-   * Helper: parses a single CSV row with quotation and comma handling
-   */
   _parseCsvLine(line) {
     const result = [];
     let cur = '';
@@ -654,7 +730,7 @@ export class DocumentRegisterEngine {
       if (c === '"') {
         if (inQuotes && line[i + 1] === '"') {
           cur += '"';
-          i++; // skip escaped quote
+          i++;
         } else {
           inQuotes = !inQuotes;
         }
@@ -669,9 +745,6 @@ export class DocumentRegisterEngine {
     return result;
   }
 
-  /**
-   * Imports parsed student records into the roster
-   */
   importStudents(studentsList) {
     let count = 0;
     const currentYear = new Date().getFullYear();
@@ -681,7 +754,7 @@ export class DocumentRegisterEngine {
       if (item.name && item.name.trim()) {
         const autoAdmNo = item.admissionNo || `ADM-${currentYear}-${String(existingCount + count + 1).padStart(4, '0')}`;
         this.addStudent({
-          name: item.name.trim(),
+          name: item.name.trim().toUpperCase(),
           admissionNo: autoAdmNo,
           rollNo: item.rollNo || '',
           category: item.category || 'OPEN',
@@ -689,7 +762,7 @@ export class DocumentRegisterEngine {
           aadhaarNo: item.aadhaarNo || '',
           panNo: item.panNo || '',
           mobile: item.mobile || '',
-          course: item.course || ''
+          course: item.course || 'GNM Nursing'
         });
         count++;
       }
@@ -697,9 +770,6 @@ export class DocumentRegisterEngine {
     return count;
   }
 
-  /**
-   * Compresses an image File or DataUrl and returns a base64 DataUrl (≤ 80 KB)
-   */
   async compressImage(imageFile, maxWidth = 300, maxHeight = 360, quality = 0.85) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

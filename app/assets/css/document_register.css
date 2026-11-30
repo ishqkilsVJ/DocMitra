@@ -1,5 +1,6 @@
 /**
  * DocMitra — Document Register Scoped Stylesheet & @media print Engine
+ * Authentic Deomogra School of Nursing & Administrative Bento Hybrid Layout
  * Strictly scoped under .document-register-scope
  */
 
@@ -29,12 +30,12 @@
   background: rgba(100, 116, 139, 0.5);
 }
 
-/* Bento Cards */
+/* Bento Workstation Card */
 .document-register-scope .docreg-card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 0.75rem;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
   transition: all 0.15s ease-in-out;
 }
 .dark .document-register-scope .docreg-card {
@@ -60,33 +61,268 @@
   background-color: rgba(30, 58, 138, 0.2);
 }
 
-/* Live A4 Preview Page Frame */
-.document-register-scope .a4-preview-page {
+/* ================================================= */
+/* AUTHENTIC DEOMOGRA A4 SHEET & INSET DOUBLE BORDER */
+/* ================================================= */
+
+.document-register-scope .sheet {
+  background: #ffffff;
   width: 210mm;
   min-height: 297mm;
-  background: #ffffff;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
-  padding: 12mm 14mm;
-  color: #0f172a;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0 auto;
+  padding: 10mm 10mm 9mm;
+  border: 1px solid #222222;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  position: relative;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111111;
   transform-origin: top center;
   transition: transform 0.2s ease-out;
-  box-sizing: border-box;
 }
 
-/* A4 Receipt Border & Formal Typography */
-.document-register-scope .a4-receipt-box {
-  border: 1.5px solid #1e293b;
-  padding: 10px;
-  background: #ffffff;
+/* Double Inset Outer Border (4mm margin from paper edge) */
+.document-register-scope .sheet:before {
+  content: "";
+  position: absolute;
+  inset: 4mm;
+  border: 1.5px solid #111111;
+  pointer-events: none;
+}
+
+/* Top Header */
+.document-register-scope .header {
   position: relative;
+  z-index: 1;
+  text-align: center;
+  min-height: 28mm;
+  padding: 2mm 18mm 0;
 }
 
-.document-register-scope .receipt-double-rule {
-  border-top: 2px solid #0f172a;
-  border-bottom: 1px solid #0f172a;
-  height: 5px;
-  margin: 6px 0;
+/* Left College Logo */
+.document-register-scope .logo {
+  position: absolute;
+  left: 2mm;
+  top: 0;
+  width: 24mm;
+  height: 24mm;
+  object-fit: contain;
+}
+
+/* Right Circular School / Form / Serial Badge */
+.document-register-scope .serial {
+  position: absolute;
+  right: 1mm;
+  top: 1mm;
+  width: 14mm;
+  height: 14mm;
+  border: 2px solid #111111;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: bold;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111111;
+  background: #ffffff;
+}
+
+/* College Name, Document Title, Batch */
+.document-register-scope .school {
+  font-size: 17px;
+  font-weight: bold;
+  line-height: 1.15;
+  color: #0d3859;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+.document-register-scope .title {
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.15;
+  margin-top: 1.5mm;
+  color: #111111;
+  letter-spacing: 0.2px;
+}
+
+.document-register-scope .batch {
+  font-size: 15px;
+  font-weight: bold;
+  margin-top: 1.5mm;
+  color: #334155;
+  letter-spacing: 0.3px;
+}
+
+/* Details Section with Bullets */
+.document-register-scope .details {
+  position: relative;
+  z-index: 1;
+  margin: 3mm 8mm 4mm;
+  font-weight: bold;
+  font-size: 12px;
+  color: #111111;
+}
+
+.document-register-scope .details .row {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+  align-items: center;
+}
+
+.document-register-scope .details .tag {
+  width: 48mm;
+  flex-shrink: 0;
+  color: #111111;
+}
+
+/* Direct In-Sheet Editable Fields */
+.document-register-scope .editable {
+  border: 0;
+  border-bottom: 1px solid #111111;
+  background: transparent;
+  outline: 0;
+  font: inherit;
+  font-size: 12px;
+  min-width: 80px;
+  flex: 1;
+  padding: 1px 4px;
+  color: #111111;
+}
+.document-register-scope .editable:focus {
+  background: #fffbd6;
+  border-bottom: 2px solid #0037b0;
+}
+
+/* Student Photo Box (Choice 1-B: Hybrid Deomogra + Photo Box) */
+.document-register-scope .student-photo-box {
+  width: 22mm;
+  height: 26mm;
+  border: 1px solid #334155;
+  position: absolute;
+  right: 8mm;
+  top: 31mm;
+  z-index: 2;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.document-register-scope .student-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.document-register-scope .student-photo-box .placeholder-text {
+  font-size: 8px;
+  font-weight: bold;
+  color: #64748b;
+  text-align: center;
+  line-height: 1.1;
+}
+
+/* 4-Column Document Table */
+.document-register-scope .doc-table {
+  width: calc(100% - 12mm);
+  margin: 0 6mm;
+  border-collapse: collapse;
+  position: relative;
+  z-index: 1;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+
+.document-register-scope .doc-table th,
+.document-register-scope .doc-table td {
+  border: 1px solid #111111;
+  padding: 2.5px 4px;
+  height: 6.8mm;
+}
+
+.document-register-scope .doc-table th {
+  background: #d9d9d9;
+  text-align: center;
+  font-weight: bold;
+  color: #000000;
+  font-size: 11px;
+}
+
+.document-register-scope .doc-table td:first-child,
+.document-register-scope .doc-table th:first-child {
+  width: 13mm;
+  text-align: center;
+}
+
+.document-register-scope .doc-table td:nth-child(2),
+.document-register-scope .doc-table th:nth-child(2) {
+  width: 92mm;
+  font-weight: bold;
+  text-align: left;
+}
+
+.document-register-scope .doc-table td:nth-child(3),
+.document-register-scope .doc-table th:nth-child(3) {
+  width: 16mm;
+  text-align: center;
+}
+
+.document-register-scope .doc-table td:nth-child(4) {
+  min-width: 35mm;
+  text-align: left;
+}
+
+.document-register-scope .cell-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 2px;
+}
+.document-register-scope .cell-input:focus {
+  background: #fffbd6;
+}
+
+.document-register-scope .ok-input {
+  text-align: center;
+  font-weight: bold;
+  font-size: 12px;
+  color: #006948;
+}
+
+/* Bottom Signatures Block */
+.document-register-scope .bottom {
+  position: relative;
+  z-index: 1;
+  margin: var(--sig-gap, 45mm) 10mm 0;
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.document-register-scope .bottom .sig {
+  width: 48mm;
+}
+
+.document-register-scope .bottom .sig-line {
+  border-bottom: 1px solid #111111;
+  margin-bottom: 4px;
+}
+
+.document-register-scope .date-row {
+  position: relative;
+  z-index: 1;
+  margin: 4mm 10mm 0;
+  font-weight: bold;
+  font-size: 12px;
 }
 
 /* Dual Split Layout Divider */
@@ -110,20 +346,28 @@
   letter-spacing: 0.05em;
 }
 
-/* Print Specific Rules */
+/* Multi-Page Batch Print Container */
+.document-register-scope .multi-page-print-wrapper {
+  display: block;
+}
+
+/* ================================================= */
+/* STRICT @media print RULES (ZERO APPLICATION CHROME)*/
+/* ================================================= */
+
 @media print {
   @page {
     size: A4 portrait;
     margin: 6mm 8mm;
   }
 
-  /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
   body {
     background-color: #ffffff !important;
     color: #000000 !important;
     overflow: visible !important;
   }
 
+  /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
   #docmitraStartupSplash,
   #app-header,
   #main-nav,
@@ -137,7 +381,9 @@
   .modal-backdrop,
   header,
   footer,
-  nav {
+  nav,
+  .action-col,
+  .drag-handle {
     display: none !important;
   }
 
@@ -154,7 +400,8 @@
     background: transparent !important;
   }
 
-  #docregPreviewContainer {
+  #docregPreviewContainer,
+  #docregPreviewViewport {
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -163,29 +410,42 @@
     display: block !important;
   }
 
-  .document-register-scope .a4-preview-page {
+  .document-register-scope .sheet {
     width: 100% !important;
     min-height: auto !important;
     box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
+    border: 1px solid #000000 !important;
+    margin: 0 0 10mm 0 !important;
+    padding: 10mm 10mm 9mm !important;
     transform: none !important;
-    page-break-after: avoid !important;
+    page-break-after: always !important;
     page-break-inside: avoid !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  .document-register-scope .a4-receipt-box {
+  .document-register-scope .sheet:last-child {
+    page-break-after: auto !important;
+  }
+
+  .document-register-scope .sheet:before {
     border: 1.5px solid #000000 !important;
   }
 
-  .document-register-scope table {
+  /* Remove all input borders on print */
+  .document-register-scope .editable,
+  .document-register-scope .cell-input {
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+  }
+
+  .document-register-scope .doc-table {
     border-collapse: collapse !important;
   }
 
-  .document-register-scope th,
-  .document-register-scope td {
-    border-color: #334155 !important;
+  .document-register-scope .doc-table th,
+  .document-register-scope .doc-table td {
+    border: 1px solid #000000 !important;
   }
 }
