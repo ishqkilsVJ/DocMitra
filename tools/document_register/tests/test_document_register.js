@@ -480,13 +480,15 @@ async function runTests() {
   assert.strictEqual(presetEngine.settings.labels[customCol.key], 'MOTHERS FULL NAME');
   console.log('  ✓ Dynamic Badge Value Source & Custom Column 1-to-1 sync verified.');
 
-  // --- Test 25: 14 Built-in Premium Layout Templates + Unlimited Custom Studio Presets ---
-  console.log('\nTest 25: Premium Layout Studio Templates & Custom Preset Persistence');
+  // --- Test 25: 14 Built-in Premium White-Paper Designer Themes + Unlimited Custom Studio Presets ---
+  console.log('\nTest 25: White-Paper Designer Studio Themes & Custom Preset Persistence');
   const { PREMIUM_LAYOUT_TEMPLATES } = await import('../document_register_logic.js');
   assert.ok(Array.isArray(PREMIUM_LAYOUT_TEMPLATES) && PREMIUM_LAYOUT_TEMPLATES.length >= 12, 'Must ship at least 12 curated premium A4 templates');
-  const appliedTpl = presetEngine.applyBuiltInPremiumTemplate('parchment-cream');
-  assert.strictEqual(appliedTpl.sheetTheme.id, 'parchment-cream');
-  assert.strictEqual(appliedTpl.sheetTheme.sheetBg, '#fdf8ee');
+  assert.strictEqual(PREMIUM_LAYOUT_TEMPLATES.every(t => t.sheetBg === '#ffffff'), true, 'All studio templates keep crisp #ffffff white paper background');
+  const appliedTpl = presetEngine.applyBuiltInPremiumTemplate('royal-sapphire');
+  assert.strictEqual(appliedTpl.sheetTheme.id, 'royal-sapphire');
+  assert.strictEqual(appliedTpl.sheetTheme.sheetBg, '#ffffff');
+  assert.strictEqual(appliedTpl.sheetTheme.tableHeaderBg, '#1e40af');
   presetEngine.saveMasterTemplate('College Annual Blue Edition');
   assert.ok(presetEngine.settings.savedTemplatePresets['College Annual Blue Edition'], 'Custom studio layout must persist cleanly');
   assert.strictEqual(presetEngine.deleteSavedMasterTemplate('College Annual Blue Edition'), true);

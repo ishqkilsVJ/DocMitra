@@ -179,6 +179,7 @@ export class DocumentRegisterUI {
     this.elBtnCloseEditStudentModalTop = document.getElementById('docregBtnCloseEditStudentModalTop');
     this.elBtnCancelEditStudent = document.getElementById('docregBtnCancelEditStudent');
     this.elBtnSaveEditStudent = document.getElementById('docregBtnSaveEditStudent');
+    this.elBtnEditStudentDeleteReceipt = document.getElementById('docregBtnEditStudentDeleteReceipt');
     this.elEditStudentPhotoPreview = document.getElementById('editStudentPhotoPreview');
     this.elEditStudentInputName = document.getElementById('editStudentInputName');
     this.elBtnEditStudentUploadPhoto = document.getElementById('docregBtnEditStudentUploadPhoto');
@@ -200,10 +201,10 @@ export class DocumentRegisterUI {
     this.elBtnMasterNewPreset = document.getElementById('docregBtnMasterNewPreset');
     this.elBtnMasterSaveCurrentTable = document.getElementById('docregBtnMasterSaveCurrentTable');
     this.elBtnMasterDeletePreset = document.getElementById('docregBtnMasterDeletePreset');
+    this.elMasterDocListScrollbox = document.getElementById('docregMasterDocListScrollbox');
     this.elMasterDocListTableBody = document.getElementById('docregMasterDocListTableBody');
     this.elMasterNewDocInput = document.getElementById('docregMasterNewDocInput');
     this.elBtnAddMasterDoc = document.getElementById('docregBtnAddMasterDoc');
-    this.elBtnSyncRenameMasterTab = document.getElementById('docregBtnSyncRenameMasterTab');
 
     // Save Preset & Delete Receipt Confirmation Modals
     this.elSavePresetModal = document.getElementById('docregSavePresetModal');
@@ -220,8 +221,11 @@ export class DocumentRegisterUI {
     this.elBtnCancelDeleteReceipt = document.getElementById('docregBtnCancelDeleteReceipt');
     this.elBtnConfirmDeleteReceipt = document.getElementById('docregBtnConfirmDeleteReceipt');
 
-    // Tab 3: Header & Footer
-    this.elMasterCollegeNameInput = document.getElementById('docregMasterCollegeNameInput');
+    // Tab 3: Header, Fields & Footer (Unified + Live Previews)
+    this.elTab3HeaderLivePreview = document.getElementById('docregTab3HeaderLivePreview');
+    this.elTab3FooterLivePreview = document.getElementById('docregTab3FooterLivePreview');
+    this.elTab3NewFieldInput = document.getElementById('docregTab3NewFieldInput');
+    this.elBtnTab3AddCustomField = document.getElementById('docregBtnTab3AddCustomField');
     this.elChkShowBatchLine = document.getElementById('chkShowBatchLine');
     this.elMasterBatchYearInput = document.getElementById('docregMasterBatchYearInput');
     this.elMasterLogoPreview = document.getElementById('docregMasterLogoPreview');
@@ -234,8 +238,6 @@ export class DocumentRegisterUI {
     this.elBtnMasterAddHeaderLine = document.getElementById('docregBtnMasterAddHeaderLine');
     this.elMasterHeaderLinesList = document.getElementById('docregMasterHeaderLinesList');
     this.elReceiptFieldCheckboxes = document.getElementById('docregReceiptFieldCheckboxes');
-    this.elSelectAddFieldToReceipt = document.getElementById('docregSelectAddFieldToReceipt');
-    this.elBtnAddFieldToReceipt = document.getElementById('docregBtnAddFieldToReceipt');
 
     // Tab 3 Section B: Footer Controls
     this.chkFooterClerkEnabled = document.getElementById('chkFooterClerkEnabled');
@@ -272,12 +274,16 @@ export class DocumentRegisterUI {
     this.elBtnCloseLayoutStudio = document.getElementById('docregBtnCloseLayoutStudio');
     this.elStudioBuiltInThemesGrid = document.getElementById('docregStudioBuiltInThemesGrid');
     this.elStudioCustomThemesList = document.getElementById('docregStudioCustomThemesList');
-    this.elStudioInputSheetBg = document.getElementById('studioInputSheetBg');
-    this.elStudioLabelSheetBg = document.getElementById('studioLabelSheetBg');
     this.elStudioInputBorderColor = document.getElementById('studioInputBorderColor');
     this.elStudioLabelBorderColor = document.getElementById('studioLabelBorderColor');
     this.elStudioInputHeaderBg = document.getElementById('studioInputHeaderBg');
     this.elBtnStudioClearHeaderBg = document.getElementById('docregBtnStudioClearHeaderBg');
+    this.elStudioInputTableHeaderBg = document.getElementById('studioInputTableHeaderBg');
+    this.elStudioInputTableHeaderText = document.getElementById('studioInputTableHeaderText');
+    this.elStudioSliderRowHeight = document.getElementById('studioSliderRowHeight');
+    this.elStudioLabelRowHeight = document.getElementById('studioLabelRowHeight');
+    this.elStudioSliderTableFont = document.getElementById('studioSliderTableFont');
+    this.elStudioLabelTableFont = document.getElementById('studioLabelTableFont');
     this.elStudioSelectBorderStyle = document.getElementById('studioSelectBorderStyle');
     this.elStudioSelectTableStyle = document.getElementById('studioSelectTableStyle');
     this.elStudioSelectFontFamily = document.getElementById('studioSelectFontFamily');
@@ -727,6 +733,11 @@ export class DocumentRegisterUI {
       this.editingStudentTempPhoto = '';
       this._renderEditModalPhotoPreview('');
     });
+    this.elBtnEditStudentDeleteReceipt?.addEventListener('click', () => {
+      const sid = this.editingStudentId;
+      this._closeEditStudentModal();
+      if (sid) this._openDeleteReceiptModal(sid);
+    });
 
     // Tab 2: Master Document List & Unlimited Presets Manager
     this.elMasterPresetSelect?.addEventListener('change', (e) => {
@@ -780,21 +791,17 @@ export class DocumentRegisterUI {
       }
     });
 
-    // Tab 3 Section A: Header & Receipt Fields
-    this.elMasterCollegeNameInput?.addEventListener('input', (e) => {
-      this.engine.saveSettings({ collegeName: e.target.value });
-      this._renderHeaderLinesRepeater();
-      this._renderLiveReceiptPreview();
-    });
-
+    // Tab 3 Section A: Header, Logo, Badge & Fields (Live Preview Sync)
     this.elChkShowBatchLine?.addEventListener('change', (e) => {
       this.engine.saveSettings({ showBatchLine: e.target.checked });
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
     });
 
     this.elMasterBatchYearInput?.addEventListener('input', (e) => {
       this.engine.setAcademicYear(e.target.value);
       if (this.elInputAcademicYear) this.elInputAcademicYear.value = e.target.value;
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
     });
 
@@ -829,11 +836,13 @@ export class DocumentRegisterUI {
 
     this.elMasterBadgeLabel?.addEventListener('input', (e) => {
       this.engine.saveSettings({ badgeLabel: e.target.value.trim().toUpperCase() });
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
     });
 
     this.elBadgeValueSourceSelect?.addEventListener('change', (e) => {
       this.engine.saveSettings({ badgeValueSource: e.target.value || 'schoolNo' });
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
       toast.success('Top-Right Badge source updated!');
     });
@@ -850,19 +859,28 @@ export class DocumentRegisterUI {
       });
       this.engine.saveSettings({ headerLines: lines });
       this._renderHeaderLinesRepeater();
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
     });
 
-    this.elBtnAddFieldToReceipt?.addEventListener('click', () => {
-      const key = this.elSelectAddFieldToReceipt?.value;
-      if (!key) {
-        toast.info('All available fields are already active or add a Custom Column in Student List first');
+    const addCustomFromTab3 = () => {
+      const label = (this.elTab3NewFieldInput?.value || '').trim();
+      if (!label) {
+        toast.warning('Enter a new column/field name (e.g. Blood Group)');
+        this.elTab3NewFieldInput?.focus();
         return;
       }
-      this.engine.toggleReceiptField(key, true);
-      this._renderReceiptFieldToggles();
-      this._renderLiveReceiptPreview();
-      toast.success('Added field to Receipt & Mail-Merge Canvas!');
+      const col = this.engine.addCustomColumn(label);
+      if (this.elTab3NewFieldInput) this.elTab3NewFieldInput.value = '';
+      this._renderAll();
+      toast.success(`Added custom column & receipt field "${col.label}"!`);
+    };
+    this.elBtnTab3AddCustomField?.addEventListener('click', addCustomFromTab3);
+    this.elTab3NewFieldInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomFromTab3();
+      }
     });
 
     // Tab 3 Section B: Editable Footer Inputs
@@ -898,6 +916,7 @@ export class DocumentRegisterUI {
         label: this.inputFooterDateLabel?.value || 'DATE OF ADMISSION :'
       };
       this.engine.saveSettings({ signatures, dateBlock });
+      this._renderTab3LivePreviews();
       this._renderLiveReceiptPreview();
     };
 
@@ -957,19 +976,33 @@ export class DocumentRegisterUI {
     });
 
     const updateThemeField = (patch) => {
-      const nextTheme = { ...(this.engine.settings.sheetTheme || {}), ...patch };
+      const nextTheme = { ...(this.engine.settings.sheetTheme || {}), sheetBg: '#ffffff', ...patch };
       this.engine.saveSettings({ sheetTheme: nextTheme });
-      if (this.elStudioLabelSheetBg) this.elStudioLabelSheetBg.textContent = nextTheme.sheetBg || '#ffffff';
       if (this.elStudioLabelBorderColor) this.elStudioLabelBorderColor.textContent = nextTheme.borderColor || '#111827';
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     };
-    this.elStudioInputSheetBg?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', sheetBg: e.target.value }));
     this.elStudioInputBorderColor?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', borderColor: e.target.value }));
     this.elStudioInputHeaderBg?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', headerBg: e.target.value }));
     this.elBtnStudioClearHeaderBg?.addEventListener('click', () => updateThemeField({ id: 'custom-studio', headerBg: 'transparent' }));
+    this.elStudioInputTableHeaderBg?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', tableHeaderBg: e.target.value }));
+    this.elStudioInputTableHeaderText?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', tableHeaderColor: e.target.value }));
     this.elStudioSelectBorderStyle?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', borderStyle: e.target.value }));
     this.elStudioSelectFontFamily?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', fontFamily: e.target.value }));
+    this.elStudioSliderRowHeight?.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (this.elStudioLabelRowHeight) this.elStudioLabelRowHeight.textContent = `${val.toFixed(1)}mm`;
+      this.engine.saveSettings({ rowHeight: val });
+      this._renderLayoutStudioCanvas();
+      this._applyTableStyleToSheet();
+    });
+    this.elStudioSliderTableFont?.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (this.elStudioLabelTableFont) this.elStudioLabelTableFont.textContent = `${val}px`;
+      this.engine.saveSettings({ tableFontSize: val });
+      this._renderLayoutStudioCanvas();
+      this._applyTableStyleToSheet();
+    });
     this.elStudioSelectTableStyle?.addEventListener('change', (e) => {
       this.engine.saveSettings({ tableStyle: e.target.value });
       this._renderLayoutStudioCanvas();
@@ -1836,21 +1869,21 @@ export class DocumentRegisterUI {
       this.elMasterRosterCountBadge.textContent = String(students.length);
     }
 
-    // Dynamic Table Header with clean non-cutting min-widths + Custom Columns
+    // Crisp Single-Screen Student List Table Header (No Lock Clutter, Only Actions = Edit & Delete)
     this.elSpreadsheetTableHead.innerHTML = `
       <tr>
-        <th class="py-2.5 px-2 text-center w-10">Sr.</th>
-        <th class="py-2.5 px-2 text-center w-14">Photo</th>
-        <th class="py-2.5 px-2 min-w-[205px]">Student Full Name</th>
-        <th class="py-2.5 px-2 min-w-[100px]">Year</th>
-        <th class="py-2.5 px-2 min-w-[140px]">Admission / Form No</th>
-        <th class="py-2.5 px-2 min-w-[85px]">Roll / PRN</th>
-        <th class="py-2.5 px-2 min-w-[120px]">Course</th>
-        <th class="py-2.5 px-2 min-w-[140px]">Aadhaar Card No</th>
-        <th class="py-2.5 px-2 min-w-[125px]">DOB</th>
-        <th class="py-2.5 px-2 min-w-[95px]">Category</th>
-        ${customCols.map(c => `<th class="py-2.5 px-2 min-w-[130px] text-primary">${this._escapeHtml(c.label)}</th>`).join('')}
-        <th class="py-2.5 px-2 text-center min-w-[195px]">Lock / Actions</th>
+        <th class="text-center w-9">Sr.</th>
+        <th class="text-center w-12">Photo</th>
+        <th class="min-w-[165px]">Student Full Name</th>
+        <th class="w-[74px]">Year</th>
+        <th class="w-[115px]">Admission No</th>
+        <th class="w-[62px]">Roll No</th>
+        <th class="w-[95px]">Course</th>
+        <th class="w-[115px]">Aadhaar No</th>
+        <th class="w-[86px]">DOB</th>
+        <th class="w-[68px] text-center">Cat</th>
+        ${customCols.map(c => `<th class="min-w-[105px] text-primary">${this._escapeHtml(c.label)}</th>`).join('')}
+        <th class="text-center w-[124px]">Actions</th>
       </tr>
     `;
 
@@ -1858,7 +1891,7 @@ export class DocumentRegisterUI {
       this.elSpreadsheetTableBody.innerHTML = `
         <tr>
           <td colspan="${11 + customCols.length}" class="py-8 text-center text-slate-400">
-            No students found in Student List. Click <strong>+ Add Student</strong> or <strong>Reset 10 Dummies</strong>.
+            No students found in Student List. Click <strong>+ Add Student</strong> or <strong>Import Excel / CSV</strong>.
           </td>
         </tr>
       `;
@@ -1867,87 +1900,37 @@ export class DocumentRegisterUI {
 
     this.elSpreadsheetTableBody.innerHTML = students.map((s, idx) => {
       const isActive = activeStudent && s.id === activeStudent.id;
-      const isUnlocked = this.unlockedStudentRows.has(s.id);
-      const roAttr = isUnlocked ? '' : 'readonly';
-      const disAttr = isUnlocked ? '' : 'disabled';
-      const recStatus = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
-
       const photoHtml = s.photoDataUrl
-        ? `<div class="relative group w-9 h-9 mx-auto">
-             <img src="${s.photoDataUrl}" class="w-9 h-9 rounded-md object-cover border border-slate-300 shadow-2xs">
-             ${isUnlocked ? `<button type="button" class="btn-clear-roster-photo absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" data-id="${s.id}" title="Remove Photo">✕</button>` : ''}
-           </div>`
-        : `<button type="button" class="btn-pick-roster-photo px-1.5 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 rounded text-[10px] font-bold text-secondary flex items-center justify-center gap-0.5 mx-auto ${isUnlocked ? 'cursor-pointer' : 'opacity-45 cursor-not-allowed'}" data-id="${s.id}" ${disAttr} title="${isUnlocked ? 'Upload Passport Photo' : 'Unlock row first to change photo'}">
-             <span class="material-symbols-outlined text-[13px]">add_a_photo</span>
-           </button>`;
+        ? `<img src="${s.photoDataUrl}" class="w-8 h-8 rounded-lg object-cover border border-slate-300 shadow-2xs mx-auto">`
+        : `<div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-[10px] font-bold flex items-center justify-center mx-auto">${this._escapeHtml(this._getInitials(s.name))}</div>`;
 
       const customCellsHtml = customCols.map(c => {
-        const val = s.customFields?.[c.key] || '';
-        return `
-          <td class="py-2 px-2">
-            <input class="cell-custom-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-custom-key="${c.key}" value="${this._escapeHtml(val)}" placeholder="—" ${roAttr}>
-          </td>
-        `;
+        const val = s.customFields?.[c.key] || '—';
+        return `<td class="text-[11px] font-medium text-on-surface truncate max-w-[130px]" title="${this._escapeHtml(val)}">${this._escapeHtml(val)}</td>`;
       }).join('');
 
       return `
-        <tr class="roster-grid-row ${isUnlocked ? 'bg-amber-50/40 dark:bg-amber-950/20' : 'docreg-row-locked'} ${isActive ? 'ring-1 ring-inset ring-blue-500/40 font-semibold' : 'hover:bg-surface-container-low'} transition-colors" data-id="${s.id}">
-          <td class="py-2 px-2 text-center font-mono-code text-secondary text-[11px]">${idx + 1}</td>
-          <td class="py-2 px-1 text-center">${photoHtml}</td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input font-bold text-on-surface uppercase w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="name" value="${this._escapeHtml(s.name)}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="year" ${disAttr}>
-              <option value="1st Year" ${(s.year || '1st Year') === '1st Year' ? 'selected' : ''}>1st Year</option>
-              <option value="2nd Year" ${s.year === '2nd Year' ? 'selected' : ''}>2nd Year</option>
-              <option value="3rd Year" ${s.year === '3rd Year' ? 'selected' : ''}>3rd Year</option>
-            </select>
-          </td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="admissionNo" value="${this._escapeHtml(s.admissionNo || '')}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="rollNo" value="${this._escapeHtml(s.rollNo || '')}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="course" value="${this._escapeHtml(s.course || 'GNM Nursing')}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="aadhaarNo" value="${this._escapeHtml(s.aadhaarNo || '')}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="dob" value="${this._escapeHtml(s.dob || '')}" ${roAttr}>
-          </td>
-          <td class="py-2 px-2">
-            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="category" ${disAttr}>
-              <option value="OPEN" ${s.category === 'OPEN' ? 'selected' : ''}>OPEN</option>
-              <option value="OBC" ${s.category === 'OBC' ? 'selected' : ''}>OBC</option>
-              <option value="SC" ${s.category === 'SC' ? 'selected' : ''}>SC</option>
-              <option value="ST" ${s.category === 'ST' ? 'selected' : ''}>ST</option>
-              <option value="NT / VJ" ${s.category === 'NT / VJ' ? 'selected' : ''}>NT / VJ</option>
-              <option value="EWS" ${s.category === 'EWS' ? 'selected' : ''}>EWS</option>
-            </select>
-          </td>
+        <tr class="roster-grid-row ${idx % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-900/40' : 'bg-surface'} ${isActive ? 'ring-1 ring-inset ring-primary/40 bg-blue-50/60 dark:bg-blue-950/30' : 'hover:bg-blue-50/30'} transition-colors" data-id="${s.id}">
+          <td class="text-center font-mono-code text-secondary text-[11px]">${idx + 1}</td>
+          <td class="text-center">${photoHtml}</td>
+          <td class="font-bold text-on-surface uppercase text-[11px] truncate max-w-[185px]" title="${this._escapeHtml(s.name)}">${this._escapeHtml(s.name)}</td>
+          <td class="text-[11px] font-semibold text-secondary whitespace-nowrap">${this._escapeHtml(s.year || '1st Year')}</td>
+          <td class="font-mono-code text-[10.5px] text-on-surface whitespace-nowrap">${this._escapeHtml(s.admissionNo || '—')}</td>
+          <td class="font-mono-code text-[11px] font-bold text-primary whitespace-nowrap">${this._escapeHtml(s.rollNo || '—')}</td>
+          <td class="text-[11px] text-on-surface truncate max-w-[100px]">${this._escapeHtml(s.course || 'GNM Nursing')}</td>
+          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(s.aadhaarNo || '—')}</td>
+          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(s.dob || '—')}</td>
+          <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-on-surface">${this._escapeHtml(s.category || 'OPEN')}</span></td>
           ${customCellsHtml}
-          <td class="py-2 px-2 text-center">
-            <div class="flex items-center justify-center gap-1">
-              <button type="button" class="btn-toggle-lock-row px-1.5 py-1 rounded text-[10px] font-bold flex items-center gap-0.5 cursor-pointer ${isUnlocked ? 'bg-emerald-600 text-white' : 'bg-surface-container text-secondary hover:text-amber-700'}" data-id="${s.id}" title="${isUnlocked ? 'Lock this row back' : 'Unlock row for inline editing'}">
-                <span class="material-symbols-outlined text-[13px]">${isUnlocked ? 'lock_open' : 'lock'}</span>
-              </button>
-              <button type="button" class="btn-edit-roster-student px-1.5 py-1 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded text-[10px] font-bold flex items-center gap-0.5 cursor-pointer" data-id="${s.id}" title="Edit Student Details Modal">
+          <td class="text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" class="btn-edit-roster-student px-2 py-1 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md text-[10.5px] font-bold inline-flex items-center gap-0.5 cursor-pointer transition-colors" data-id="${s.id}" title="Edit Student Details">
                 <span class="material-symbols-outlined text-[13px]">edit</span>
                 <span>Edit</span>
               </button>
-              <button type="button" class="btn-select-roster-student p-1 text-blue-600 hover:bg-blue-100 rounded cursor-pointer" data-id="${s.id}" title="Load on A4 Stage">
-                <span class="material-symbols-outlined text-[15px]">check_circle</span>
-              </button>
-              ${recStatus.isGenerated ? `
-              <button type="button" class="btn-del-roster-receipt px-1.5 py-1 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded text-[10px] font-bold cursor-pointer" data-id="${s.id}" title="Delete Generated Receipt (Move to Recycle Bin)">
-                Del Rcpt
-              </button>` : ''}
-              <button type="button" class="btn-del-roster-student p-1 text-rose-600 hover:bg-rose-100 rounded cursor-pointer" data-id="${s.id}" title="Move student to Recycle Bin">
-                <span class="material-symbols-outlined text-[15px]">delete</span>
+              <button type="button" class="btn-del-roster-student px-2 py-1 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-md text-[10.5px] font-bold inline-flex items-center gap-0.5 cursor-pointer transition-colors" data-id="${s.id}" title="Move student to Recycle Bin">
+                <span class="material-symbols-outlined text-[13px]">delete</span>
+                <span>Delete</span>
               </button>
             </div>
           </td>
@@ -1959,88 +1942,9 @@ export class DocumentRegisterUI {
   }
 
   _bindSpreadsheetEvents() {
-    this.elSpreadsheetTableBody.querySelectorAll('.cell-grid-input').forEach(input => {
-      input.addEventListener('change', () => {
-        const id = input.dataset.id;
-        const field = input.dataset.field;
-        const val = input.value.trim();
-        this.engine.updateStudent(id, { [field]: field === 'name' ? val.toUpperCase() : val });
-        this._renderActiveStudentPill();
-        this._renderLeftSidebar();
-        this._renderLiveReceiptPreview();
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.cell-custom-grid-input').forEach(input => {
-      input.addEventListener('change', () => {
-        const id = input.dataset.id;
-        const key = input.dataset.customKey;
-        const val = input.value.trim();
-        this.engine.updateStudent(id, { customFields: { [key]: val } });
-        this._renderLiveReceiptPreview();
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.cell-grid-select').forEach(sel => {
-      sel.addEventListener('change', () => {
-        const id = sel.dataset.id;
-        const field = sel.dataset.field || 'category';
-        this.engine.updateStudent(id, { [field]: sel.value });
-        this._renderActiveStudentPill();
-        this._renderLeftSidebar();
-        this._renderLiveReceiptPreview();
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.btn-pick-roster-photo').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.activePhotoUploadStudentId = btn.dataset.id;
-        this.elHiddenRosterPhotoInput?.click();
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.btn-clear-roster-photo').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.engine.updateStudentPhoto(btn.dataset.id, '');
-        this._renderAll();
-        toast.info('Student photo cleared');
-      });
-    });
-
-    // Explicit Row Lock/Unlock Toggle
-    this.elSpreadsheetTableBody.querySelectorAll('.btn-toggle-lock-row').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sid = btn.dataset.id;
-        if (this.unlockedStudentRows.has(sid)) {
-          this.unlockedStudentRows.delete(sid);
-          toast.info('Student row locked 🔒');
-        } else {
-          this.unlockedStudentRows.add(sid);
-          toast.info('Student row unlocked for editing 🔓');
-        }
-        this._renderSpreadsheetRoster();
-      });
-    });
-
-    // Explicit Pencil Edit Sub-Modal Trigger (Unlocks row & opens Edit Modal)
     this.elSpreadsheetTableBody.querySelectorAll('.btn-edit-roster-student').forEach(btn => {
       btn.addEventListener('click', () => {
         this._openEditStudentModal(btn.dataset.id);
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.btn-select-roster-student').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.engine.setActiveStudent(btn.dataset.id);
-        this._renderAll();
-        toast.info(`Selected: ${this.engine.getActiveStudent()?.name}`);
-      });
-    });
-
-    this.elSpreadsheetTableBody.querySelectorAll('.btn-del-roster-receipt').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this._openDeleteReceiptModal(btn.dataset.id);
       });
     });
 
@@ -2061,6 +1965,11 @@ export class DocumentRegisterUI {
     this.editingStudentId = studentId;
     this.editingStudentTempPhoto = student.photoDataUrl || '';
     this._renderEditModalPhotoPreview(this.editingStudentTempPhoto);
+
+    const recStatus = this.engine.getStudentReceiptStatus(studentId, this.engine.activePreset);
+    if (this.elBtnEditStudentDeleteReceipt) {
+      this.elBtnEditStudentDeleteReceipt.classList.toggle('hidden', !recStatus.isGenerated);
+    }
 
     if (this.elEditStudentInputName) this.elEditStudentInputName.value = student.name || '';
     if (this.elEditStudentInputYear) this.elEditStudentInputYear.value = student.year || '1st Year';
@@ -2210,7 +2119,7 @@ export class DocumentRegisterUI {
       `;
     }).join('');
 
-    // Bulletproof Pointer Drag-and-Drop Reorder (Supports dragging row #18 straight to #1)
+    // Bulletproof Pointer Drag-and-Drop Reorder with Auto-Scroll at Top/Bottom Edges (#18 -> #1 seamlessly)
     this.elMasterDocListTableBody.querySelectorAll('.docreg-drag-handle').forEach(handle => {
       handle.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -2221,31 +2130,62 @@ export class DocumentRegisterUI {
         if (!sourceRow) return;
 
         let targetIdx = fromIdx;
+        let lastClientX = e.clientX;
+        let lastClientY = e.clientY;
+        let scrollRaf = null;
         sourceRow.classList.add('docreg-master-dragging');
 
-        const onMove = (mv) => {
+        const scrollContainer = this.elMasterDocListScrollbox || this.elMasterDocListTableBody.closest('.overflow-y-auto');
+
+        const updateHoverTarget = (cx, cy) => {
           rows.forEach(r => r.classList.remove('docreg-master-drag-over'));
-          const hovered = document.elementFromPoint(mv.clientX, mv.clientY)?.closest('.docreg-master-row');
+          const hovered = document.elementFromPoint(cx, cy)?.closest('.docreg-master-row');
           if (hovered && this.elMasterDocListTableBody.contains(hovered)) {
             const hIdx = parseInt(hovered.dataset.idx, 10);
             if (!Number.isNaN(hIdx)) {
               targetIdx = hIdx;
               if (hIdx !== fromIdx) hovered.classList.add('docreg-master-drag-over');
             }
-          } else if (rows.length > 0) {
-            const firstRect = rows[0].getBoundingClientRect();
-            const lastRect = rows[rows.length - 1].getBoundingClientRect();
-            if (mv.clientY <= firstRect.top + 8) {
+          } else if (rows.length > 0 && scrollContainer) {
+            const cRect = scrollContainer.getBoundingClientRect();
+            if (cy <= cRect.top + 38) {
               targetIdx = 0;
               if (fromIdx !== 0) rows[0].classList.add('docreg-master-drag-over');
-            } else if (mv.clientY >= lastRect.bottom - 8) {
+            } else if (cy >= cRect.bottom - 20) {
               targetIdx = rows.length - 1;
               if (fromIdx !== targetIdx) rows[targetIdx].classList.add('docreg-master-drag-over');
             }
           }
         };
 
+        const tickAutoScroll = () => {
+          if (scrollContainer) {
+            const rect = scrollContainer.getBoundingClientRect();
+            const edgeThreshold = 68;
+            let scrollDelta = 0;
+            if (lastClientY < rect.top + edgeThreshold) {
+              scrollDelta = -Math.max(4, Math.round(((rect.top + edgeThreshold) - lastClientY) * 0.35));
+            } else if (lastClientY > rect.bottom - edgeThreshold) {
+              scrollDelta = Math.max(4, Math.round((lastClientY - (rect.bottom - edgeThreshold)) * 0.35));
+            }
+            if (scrollDelta !== 0) {
+              scrollContainer.scrollTop += scrollDelta;
+              updateHoverTarget(lastClientX, lastClientY);
+            }
+          }
+          scrollRaf = requestAnimationFrame(tickAutoScroll);
+        };
+
+        scrollRaf = requestAnimationFrame(tickAutoScroll);
+
+        const onMove = (mv) => {
+          lastClientX = mv.clientX;
+          lastClientY = mv.clientY;
+          updateHoverTarget(lastClientX, lastClientY);
+        };
+
         const onUp = () => {
+          if (scrollRaf) cancelAnimationFrame(scrollRaf);
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           rows.forEach(r => r.classList.remove('docreg-master-dragging', 'docreg-master-drag-over'));
@@ -2355,13 +2295,10 @@ export class DocumentRegisterUI {
     });
   }
 
-  // --- TAB 3: HEADER & FOOTER ---
+  // --- TAB 3: UNIFIED HEADER, FIELDS & FOOTER WITH LIVE PREVIEWS ---
 
   _renderHeaderAndFooterTab() {
     const s = this.engine.settings;
-    if (this.elMasterCollegeNameInput) {
-      this.elMasterCollegeNameInput.value = s.collegeName || 'DEOMOGRA SCHOOL OF NURSING, NANDURBAR';
-    }
     if (this.elChkShowBatchLine) this.elChkShowBatchLine.checked = s.showBatchLine !== false;
     if (this.elMasterBatchYearInput) this.elMasterBatchYearInput.value = this.engine.academicYear || '2026-27';
     if (this.elMasterBadgeLabel) this.elMasterBadgeLabel.value = s.badgeLabel || 'NO.';
@@ -2390,10 +2327,96 @@ export class DocumentRegisterUI {
       `).join('');
     }
 
+    if (this.chkShowUnderline) this.chkShowUnderline.checked = s.showUnderline !== false;
+    const currentUnderline = s.underlineStyle || 'dotted';
+    this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
+    if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
+
     this._renderLogoPreviews();
     this._renderHeaderLinesRepeater();
     this._renderReceiptFieldToggles();
     this._renderFooterControls();
+    this._renderTab3LivePreviews();
+  }
+
+  _renderTab3LivePreviews() {
+    const s = this.engine.settings;
+    const student = this.engine.getActiveStudent() || this.engine.students[0];
+
+    // 1. Live Header Strip Preview
+    if (this.elTab3HeaderLivePreview) {
+      const logoHtml = s.logoDataUrl
+        ? `<img src="${s.logoDataUrl}" class="w-16 h-16 object-contain shrink-0">`
+        : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">SEAL</div>`;
+      const badgeVal = this.engine.getBadgeDisplayValue(student);
+      const shapeCls = s.badgeShape === 'stamp'
+        ? 'rounded-md border-2 border-dashed px-2.5 py-1'
+        : (s.badgeShape === 'box' ? 'rounded-sm border-2 px-2.5 py-1' : 'w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center');
+      const headerBg = (s.sheetTheme?.headerBg && s.sheetTheme.headerBg !== 'transparent') ? s.sheetTheme.headerBg : 'transparent';
+
+      const lines = (s.headerLines || []).filter(l => {
+        if (l.enabled === false) return false;
+        if (s.showBatchLine === false && String(l.text || '').toUpperCase().includes('BATCH')) return false;
+        return true;
+      });
+      const linesHtml = lines.map((l, i) => `
+        <div style="font-size: ${Math.max(11, Math.min(18, l.size || 14))}px; font-weight: ${l.bold ? 'bold' : 'normal'}; color: ${l.color || '#111'}; line-height: 1.25;">${this._escapeHtml(i === 0 ? (s.collegeName || l.text) : l.text)}</div>
+      `).join('');
+
+      this.elTab3HeaderLivePreview.innerHTML = `
+        ${logoHtml}
+        <div class="flex-1 text-center px-3 py-1 rounded" style="background-color: ${headerBg}; font-family: ${s.sheetTheme?.fontFamily === 'sans' ? 'Arial, sans-serif' : 'Georgia, serif'};">
+          ${linesHtml || `<div class="font-bold text-[15px] text-slate-900">${this._escapeHtml(s.collegeName)}</div>`}
+        </div>
+        <div class="${shapeCls} border-slate-900 text-center shrink-0">
+          <div class="text-[8px] font-extrabold uppercase">${this._escapeHtml(s.badgeLabel || 'NO.')}</div>
+          <div class="text-[13px] font-black">${this._escapeHtml(badgeVal)}</div>
+        </div>
+      `;
+    }
+
+    // 2. Live Footer Signature Preview
+    if (this.elTab3FooterLivePreview) {
+      const sig = s.signatures || {};
+      const db = s.dateBlock || { enabled: true, label: 'DATE OF ADMISSION :' };
+      const admDate = student?.admissionDate || formatDisplayDate(getTodayDateString());
+      const cols = [];
+      if (sig.clerk?.enabled !== false) {
+        cols.push(`
+          <div class="text-center w-44">
+            <div class="border-b border-slate-800 mb-1"></div>
+            <div class="text-[11px] font-bold">${this._escapeHtml(sig.clerk?.title || 'Dealing Clerk / Receiver')}</div>
+            ${sig.clerk?.clerkName ? `<div class="text-[10px] text-slate-600">(${this._escapeHtml(sig.clerk.clerkName)})</div>` : ''}
+            ${sig.clerk?.subtitle ? `<div class="text-[9px] text-slate-500">${this._escapeHtml(sig.clerk.subtitle)}</div>` : ''}
+          </div>
+        `);
+      }
+      if (sig.student?.enabled !== false) {
+        const sub = sig.student?.autoSyncName !== false ? (student?.name || 'CANDIDATE NAME') : (sig.student?.subtitle || '');
+        cols.push(`
+          <div class="text-center w-44">
+            <div class="border-b border-slate-800 mb-1"></div>
+            <div class="text-[11px] font-bold">${this._escapeHtml(sig.student?.title || "Candidate's Signature")}</div>
+            ${sub ? `<div class="text-[10px] font-bold text-slate-600 uppercase">(${this._escapeHtml(sub)})</div>` : ''}
+          </div>
+        `);
+      }
+      if (sig.principal?.enabled) {
+        cols.push(`
+          <div class="text-center w-44">
+            <div class="border-b border-slate-800 mb-1"></div>
+            <div class="text-[11px] font-bold">${this._escapeHtml(sig.principal?.title || 'Principal')}</div>
+            ${sig.principal?.subtitle ? `<div class="text-[9.5px] text-slate-500">(${this._escapeHtml(sig.principal.subtitle)})</div>` : ''}
+          </div>
+        `);
+      }
+      this.elTab3FooterLivePreview.innerHTML = `
+        <div class="space-y-4">
+          ${db.enabled !== false ? `<div class="text-[11px] font-bold">${this._escapeHtml(db.label || 'DATE OF ADMISSION :')} ${this._escapeHtml(admDate)}</div>` : ''}
+          <div class="flex flex-wrap items-end justify-between gap-4 pt-3">${cols.join('') || '<span class="text-[11px] text-slate-400">All signature blocks disabled</span>'}</div>
+        </div>
+      `;
+    }
   }
 
   _renderLogoPreviews() {
@@ -2412,49 +2435,54 @@ export class DocumentRegisterUI {
     this.elMasterHeaderLinesList.innerHTML = lines.map((line, idx) => `
       <div class="flex items-center gap-2 p-2 bg-surface rounded-lg border border-outline-variant/40 text-[11px]" data-idx="${idx}">
         <input type="checkbox" class="chk-line-enabled rounded text-primary" ${line.enabled !== false ? 'checked' : ''} title="Toggle Line">
-        <input type="text" class="input-line-text flex-1 px-2 py-1 font-bold rounded bg-surface-container border border-outline-variant/40 outline-none" value="${this._escapeHtml(line.text)}">
+        <span class="px-1.5 py-0.5 rounded bg-surface-container text-[9.5px] font-mono-code font-bold text-secondary shrink-0">${idx === 0 ? 'College Name' : 'Line ' + (idx + 1)}</span>
+        <input type="text" class="input-line-text flex-1 px-2 py-1 font-bold rounded bg-surface-container border border-outline-variant/40 outline-none" value="${this._escapeHtml(idx === 0 ? (this.engine.settings.collegeName || line.text) : line.text)}">
         <input type="number" class="input-line-size w-14 px-1 py-1 text-center rounded bg-surface-container border border-outline-variant/40 font-mono-code" value="${line.size || 14}" min="9" max="28">
         <input type="color" class="input-line-color w-7 h-7 p-0 rounded border border-outline-variant/40 cursor-pointer" value="${line.color || '#111111'}">
-        <button type="button" class="btn-remove-line p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Delete Line">
+        <button type="button" class="btn-remove-line p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="${idx === 0 ? 'Primary College Name cannot be deleted' : 'Delete Line'}">
           <span class="material-symbols-outlined text-[15px]">delete</span>
         </button>
       </div>
     `).join('');
 
-    this.elMasterHeaderLinesList.querySelectorAll('.flex').forEach(row => {
+    this.elMasterHeaderLinesList.querySelectorAll('[data-idx]').forEach(row => {
       const idx = parseInt(row.dataset.idx, 10);
       row.querySelector('.input-line-text')?.addEventListener('input', (e) => {
         lines[idx].text = e.target.value;
-        if (idx === 0) {
-          this.engine.settings.collegeName = e.target.value;
-          if (this.elMasterCollegeNameInput) this.elMasterCollegeNameInput.value = e.target.value;
-        }
-        this.engine.saveSettings({ headerLines: lines });
+        const patch = { headerLines: lines };
+        if (idx === 0) patch.collegeName = e.target.value;
+        this.engine.saveSettings(patch);
+        this._renderTab3LivePreviews();
         this._renderLiveReceiptPreview();
       });
 
       row.querySelector('.input-line-size')?.addEventListener('change', (e) => {
         lines[idx].size = parseInt(e.target.value, 10);
         this.engine.saveSettings({ headerLines: lines });
+        this._renderTab3LivePreviews();
         this._renderLiveReceiptPreview();
       });
 
       row.querySelector('.input-line-color')?.addEventListener('change', (e) => {
         lines[idx].color = e.target.value;
         this.engine.saveSettings({ headerLines: lines });
+        this._renderTab3LivePreviews();
         this._renderLiveReceiptPreview();
       });
 
       row.querySelector('.chk-line-enabled')?.addEventListener('change', (e) => {
         lines[idx].enabled = e.target.checked;
         this.engine.saveSettings({ headerLines: lines });
+        this._renderTab3LivePreviews();
         this._renderLiveReceiptPreview();
       });
 
       row.querySelector('.btn-remove-line')?.addEventListener('click', () => {
+        if (idx === 0) return;
         lines.splice(idx, 1);
         this.engine.saveSettings({ headerLines: lines });
         this._renderHeaderLinesRepeater();
+        this._renderTab3LivePreviews();
         this._renderLiveReceiptPreview();
       });
     });
@@ -2462,19 +2490,21 @@ export class DocumentRegisterUI {
 
   _getAllReceiptFieldDefinitions() {
     const builtIn = [
-      { key: 'name', label: 'Student Name', isCustom: false },
-      { key: 'course', label: 'Course', isCustom: false },
-      { key: 'aadhaarNo', label: 'Aadhaar Card No.', isCustom: false },
-      { key: 'rollNo', label: 'Roll No.', isCustom: false },
-      { key: 'admissionNo', label: 'Admission No.', isCustom: false },
-      { key: 'dob', label: 'Date of Birth', isCustom: false },
-      { key: 'category', label: 'Category', isCustom: false },
-      { key: 'year', label: 'Academic Year', isCustom: false },
-      { key: 'photo', label: 'Student Photo', isCustom: false }
+      { key: 'name', label: 'Student Name', labelKey: 'studentName', fallback: 'NAME OF STUDENT', isCustom: false },
+      { key: 'course', label: 'Course', labelKey: 'course', fallback: 'COURSE', isCustom: false },
+      { key: 'aadhaarNo', label: 'Aadhaar Card No.', labelKey: 'aadhaarNo', fallback: 'AADHAAR CARD NO.', isCustom: false },
+      { key: 'rollNo', label: 'Roll No.', labelKey: 'rollNo', fallback: 'ROLL NO.', isCustom: false },
+      { key: 'admissionNo', label: 'Admission No.', labelKey: 'admissionNo', fallback: 'ADMISSION NO.', isCustom: false },
+      { key: 'dob', label: 'Date of Birth', labelKey: 'dob', fallback: 'DATE OF BIRTH', isCustom: false },
+      { key: 'category', label: 'Category', labelKey: 'category', fallback: 'CATEGORY', isCustom: false },
+      { key: 'year', label: 'Academic Year', labelKey: 'year', fallback: 'ACADEMIC YEAR', isCustom: false },
+      { key: 'photo', label: 'Student Photo', labelKey: null, fallback: '', isCustom: false }
     ];
     const custom = (this.engine.settings.customColumns || []).map(c => ({
       key: c.key,
       label: c.label,
+      labelKey: c.key,
+      fallback: c.label.toUpperCase(),
       isCustom: true
     }));
     return [...builtIn, ...custom];
@@ -2482,17 +2512,28 @@ export class DocumentRegisterUI {
 
   _renderReceiptFieldToggles() {
     const visible = this.engine.settings.visibleReceiptFields || {};
+    const labels = this.engine.settings.labels || {};
     const allFields = this._getAllReceiptFieldDefinitions();
 
     if (this.elReceiptFieldCheckboxes) {
       this.elReceiptFieldCheckboxes.innerHTML = allFields.map(f => {
         const checked = visible[f.key] !== false && visible[f.key] !== undefined ? Boolean(visible[f.key]) : false;
+        const displayLabel = f.labelKey
+          ? (labels[f.labelKey] || labels[f.key] || f.fallback)
+          : '';
         return `
-          <label class="flex items-center gap-2 p-2 rounded-lg border ${checked ? 'border-primary/40 bg-primary/5' : 'border-outline-variant/30 bg-surface-container-low'} cursor-pointer transition-colors">
-            <input type="checkbox" class="chk-receipt-field-toggle rounded text-primary" data-field-key="${f.key}" ${checked ? 'checked' : ''}>
-            <span class="font-semibold text-on-surface truncate">${this._escapeHtml(f.label)}</span>
-            ${f.isCustom ? `<span class="text-[9px] px-1 rounded bg-blue-100 text-blue-700 font-mono-code">Custom</span>` : ''}
-          </label>
+          <div class="p-2 rounded-xl border ${checked ? 'border-primary/45 bg-primary/5' : 'border-outline-variant/30 bg-surface-container-low'} space-y-1.5 transition-colors">
+            <label class="flex items-center justify-between gap-1.5 cursor-pointer">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <input type="checkbox" class="chk-receipt-field-toggle rounded text-primary" data-field-key="${f.key}" ${checked ? 'checked' : ''}>
+                <span class="font-bold text-on-surface truncate text-[11px]">${this._escapeHtml(f.label)}</span>
+              </div>
+              ${f.isCustom ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 font-mono-code font-bold shrink-0">Custom</span>` : ''}
+            </label>
+            ${f.labelKey ? `
+              <input type="text" class="input-receipt-field-label w-full px-2 py-1 text-[10.5px] font-bold rounded bg-surface border border-outline-variant/40 focus:border-primary outline-none" data-field-key="${f.key}" data-label-key="${f.labelKey}" data-custom="${f.isCustom ? '1' : '0'}" value="${this._escapeHtml(displayLabel)}" placeholder="Display label on receipt...">
+            ` : '<div class="text-[10px] text-secondary italic px-0.5">Shows Student Passport Photo Box</div>'}
+          </div>
         `;
       }).join('');
 
@@ -2503,15 +2544,25 @@ export class DocumentRegisterUI {
           this._renderLiveReceiptPreview();
         });
       });
-    }
 
-    if (this.elSelectAddFieldToReceipt) {
-      const hiddenFields = allFields.filter(f => !visible[f.key]);
-      if (hiddenFields.length === 0) {
-        this.elSelectAddFieldToReceipt.innerHTML = `<option value="">(All fields enabled)</option>`;
-      } else {
-        this.elSelectAddFieldToReceipt.innerHTML = hiddenFields.map(f => `<option value="${f.key}">${this._escapeHtml(f.label)}${f.isCustom ? ' [Custom]' : ''}</option>`).join('');
-      }
+      this.elReceiptFieldCheckboxes.querySelectorAll('.input-receipt-field-label').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const key = inp.dataset.fieldKey;
+          const labelKey = inp.dataset.labelKey;
+          const isCustom = inp.dataset.custom === '1';
+          const newVal = e.target.value;
+          if (isCustom) {
+            this.engine.updateCustomColumnLabel(key, newVal || key);
+            this._renderCustomColumnsPills();
+            this._renderSpreadsheetRoster();
+          } else {
+            const nextLabels = { ...(this.engine.settings.labels || {}), [labelKey]: newVal };
+            if (labelKey === 'studentName') nextLabels.name = newVal;
+            this.engine.saveSettings({ labels: nextLabels });
+          }
+          this._renderLiveReceiptPreview();
+        });
+      });
     }
   }
 
@@ -2685,15 +2736,19 @@ export class DocumentRegisterUI {
     const canvas = s.canvasTemplate || {};
 
     if (this.elStudioActiveThemeBadge) {
-      this.elStudioActiveThemeBadge.textContent = canvas.activeMasterTemplateName || 'Deomogra Classic Crisp';
+      this.elStudioActiveThemeBadge.textContent = canvas.activeMasterTemplateName || 'Deomogra Classic Navy';
     }
-    if (this.elStudioInputSheetBg) this.elStudioInputSheetBg.value = theme.sheetBg || '#ffffff';
-    if (this.elStudioLabelSheetBg) this.elStudioLabelSheetBg.textContent = theme.sheetBg || '#ffffff';
     if (this.elStudioInputBorderColor) this.elStudioInputBorderColor.value = theme.borderColor || '#111827';
     if (this.elStudioLabelBorderColor) this.elStudioLabelBorderColor.textContent = theme.borderColor || '#111827';
     if (this.elStudioInputHeaderBg && theme.headerBg && theme.headerBg !== 'transparent') {
       this.elStudioInputHeaderBg.value = theme.headerBg;
     }
+    if (this.elStudioInputTableHeaderBg) this.elStudioInputTableHeaderBg.value = theme.tableHeaderBg || '#e2e8f0';
+    if (this.elStudioInputTableHeaderText) this.elStudioInputTableHeaderText.value = theme.tableHeaderColor || '#0f172a';
+    if (this.elStudioSliderRowHeight) this.elStudioSliderRowHeight.value = s.rowHeight || 7.0;
+    if (this.elStudioLabelRowHeight) this.elStudioLabelRowHeight.textContent = `${(s.rowHeight || 7.0).toFixed(1)}mm`;
+    if (this.elStudioSliderTableFont) this.elStudioSliderTableFont.value = s.tableFontSize || 11.0;
+    if (this.elStudioLabelTableFont) this.elStudioLabelTableFont.textContent = `${s.tableFontSize || 11}px`;
     if (this.elStudioSelectBorderStyle) this.elStudioSelectBorderStyle.value = theme.borderStyle || 'double';
     if (this.elStudioSelectTableStyle) this.elStudioSelectTableStyle.value = s.tableStyle || 'academic';
     if (this.elStudioSelectFontFamily) this.elStudioSelectFontFamily.value = theme.fontFamily || 'serif';
@@ -2719,8 +2774,8 @@ export class DocumentRegisterUI {
       return `
         <button type="button" class="docreg-studio-theme-card ${isActive ? 'is-active' : ''}" data-tpl-id="${this._escapeHtml(tpl.id)}" title="${this._escapeHtml(tpl.description)}">
           <div class="flex items-center gap-1.5 mb-1">
-            <span class="w-4 h-4 rounded border shadow-2xs shrink-0" style="background-color: ${tpl.sheetBg}; border-color: ${tpl.borderColor};"></span>
-            <span class="w-4 h-4 rounded shrink-0" style="background-color: ${tpl.headerBg === 'transparent' ? tpl.accentColor : tpl.headerBg}; border: 1px solid ${tpl.accentColor};"></span>
+            <span class="w-4 h-4 rounded border-2 shrink-0" style="background-color: #ffffff; border-color: ${tpl.borderColor};"></span>
+            <span class="w-4 h-4 rounded shrink-0" style="background-color: ${tpl.tableHeaderBg || tpl.accentColor};"></span>
             <span class="text-[9px] font-mono-code font-bold uppercase text-slate-500 ml-auto truncate">${this._escapeHtml(tpl.category)}</span>
           </div>
           <div class="text-[11px] font-bold text-slate-900 truncate">${this._escapeHtml(tpl.name)}</div>
@@ -2856,7 +2911,8 @@ export class DocumentRegisterUI {
 
     this.elStudioA4Page.classList.remove('style-academic', 'style-bento', 'style-minimalist', 'style-compact', 'style-ledger');
     this.elStudioA4Page.classList.add(`style-${settings.tableStyle || 'academic'}`, 'is-canvas-mode', 'is-canvas-unlocked', 'canvas-unlocked');
-    this.elStudioA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, false, this.studioSelectedElId);
+    // Pass forPdfExport = true inside Studio so the clerk designs against the exact clean PDF appearance without Action/+ Add noise
+    this.elStudioA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, true, this.studioSelectedElId);
     this._applyTableStyleToSheet(this.elStudioA4Page);
     this._applySheetThemeVariables(this.elStudioA4Page, settings);
     this._bindStudioDragEvents();
@@ -2913,19 +2969,25 @@ export class DocumentRegisterUI {
     if (!targetSheetEl) return;
     const t = settings.sheetTheme || {};
     const hasCustomTheme = Boolean(
-      (t.sheetBg && t.sheetBg !== '#ffffff') ||
       (t.headerBg && t.headerBg !== 'transparent') ||
       (t.borderColor && t.borderColor !== '#111827') ||
       (t.borderStyle && t.borderStyle !== 'double') ||
+      (t.tableHeaderBg && t.tableHeaderBg !== '#e2e8f0') ||
       (t.fontFamily && t.fontFamily !== 'serif')
     );
     targetSheetEl.classList.toggle('has-studio-theme', hasCustomTheme || Boolean(t.id && t.id !== 'deomogra-classic'));
-    targetSheetEl.style.setProperty('--docreg-sheet-bg', t.sheetBg || '#ffffff');
+    // ALWAYS pure crisp white sheet background (#ffffff) per clerk requirement
+    targetSheetEl.style.setProperty('--docreg-sheet-bg', '#ffffff');
     targetSheetEl.style.setProperty('--docreg-header-bg', t.headerBg || 'transparent');
     targetSheetEl.style.setProperty('--docreg-border-color', t.borderColor || '#111827');
     targetSheetEl.style.setProperty('--docreg-border-style', t.borderStyle || 'double');
     targetSheetEl.style.setProperty('--docreg-border-width', t.borderStyle === 'none' ? '0px' : (t.borderStyle === 'double' ? '3px' : '1.8px'));
     targetSheetEl.style.setProperty('--docreg-text-color', t.textColor || '#111827');
+    targetSheetEl.style.setProperty('--docreg-accent-color', t.accentColor || '#0d3859');
+    targetSheetEl.style.setProperty('--docreg-tbl-hdr-bg', t.tableHeaderBg || '#e2e8f0');
+    targetSheetEl.style.setProperty('--docreg-tbl-hdr-color', t.tableHeaderColor || '#0f172a');
+    targetSheetEl.style.setProperty('--docreg-tbl-stripe', t.tableStripeBg || '#ffffff');
+    targetSheetEl.style.setProperty('--docreg-tbl-border', t.tableBorderColor || '#1e293b');
     targetSheetEl.style.setProperty('--docreg-font-family', t.fontFamily === 'sans'
       ? '"Inter", "Segoe UI", Arial, sans-serif'
       : '"Times New Roman", Georgia, serif');
@@ -3075,19 +3137,19 @@ export class DocumentRegisterUI {
       const displayDate = doc.date ? formatDisplayDate(doc.date) : '';
 
       const nameCellInner = forPdfExport
-        ? `<span class="pdf-cell-text" style="font-weight: bold;">${this._escapeHtml(doc.name)}</span>`
+        ? `<span class="pdf-cell-text" style="font-weight: bold; position: relative; top: -1.5px;">${this._escapeHtml(doc.name)}</span>`
         : `<input class="cell-input in-sheet-doc-name" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">`;
 
       const okCellInner = forPdfExport
-        ? `<span style="font-weight: bold; color: #111111;">${isOk ? '✓' : '✗'}</span>`
+        ? `<span style="font-weight: bold; color: #111111; position: relative; top: -1.5px;">${isOk ? '✓' : '✗'}</span>`
         : `<button type="button" class="btn-ok-toggle ${isOk ? 'is-ok' : 'is-pending'}" data-idx="${idx}" title="Click to toggle Submitted (✓ / ✗)">${isOk ? '✓' : '✗'}</button>`;
 
       const dateCellInner = forPdfExport
-        ? `<span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span>`
+        ? `<span class="in-sheet-doc-date font-mono-code text-[11px]" style="position: relative; top: -1.5px;">${displayDate}</span>`
         : `<span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span><button type="button" class="btn-row-date-picker no-print" data-idx="${idx}" title="Change Submission Date">📅</button>`;
 
       const remarkCellInner = forPdfExport
-        ? `<span class="pdf-cell-text">${this._escapeHtml(doc.remarks || '')}</span>`
+        ? `<span class="pdf-cell-text" style="position: relative; top: -1.5px;">${this._escapeHtml(doc.remarks || '')}</span>`
         : `<input class="cell-input in-sheet-doc-remark" data-idx="${idx}" value="${this._escapeHtml(doc.remarks || '')}" placeholder="">`;
 
       const actionCellHtml = forPdfExport
@@ -3104,7 +3166,7 @@ export class DocumentRegisterUI {
       return `
         <tr ${forPdfExport ? '' : 'draggable="true"'} data-idx="${idx}" class="doc-item-row">
           <td class="col-sr cell-sr" style="font-weight: bold;">
-            <span>${idx + 1}</span>
+            <span style="${forPdfExport ? 'position: relative; top: -1.5px;' : ''}">${idx + 1}</span>
           </td>
           <td class="col-name">${nameCellInner}</td>
           <td class="col-ok">${okCellInner}</td>
@@ -3214,23 +3276,34 @@ export class DocumentRegisterUI {
       parts.push(wrapEl('photo', photoInner));
     }
 
-    // 6. Mail-Merge Student Fields (Built-in + Custom)
+    // 6. Mail-Merge Student Fields (Built-in + Custom) & prevent docTable overlap
     const allFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo');
+    let maxFieldBottomY = 64;
     allFields.forEach(f => {
       if (!visible[f.key]) return;
       const elId = `field_${f.key}`;
+      const fCfg = els[elId];
+      if (fCfg && typeof fCfg.yMm === 'number') {
+        maxFieldBottomY = Math.max(maxFieldBottomY, fCfg.yMm + 7);
+      }
       const labelText = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
       const valText = this._getStudentFieldDisplayValue(student, f.key);
       parts.push(wrapEl(elId, `
-        <div class="whitespace-nowrap overflow-hidden">
+        <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
           <span class="tag">&bull; ${this._escapeHtml(labelText)} :-</span>
-          <span class="student-val ${underlineClass}" style="min-width: 22mm;">${this._escapeHtml(valText)}</span>
+          <span class="student-val ${underlineClass}" style="min-width: 22mm;"><span style="position: relative; top: ${forPdfExport ? '-2px' : '0'};">${valText ? this._escapeHtml(valText) : '&nbsp;'}</span></span>
         </div>
       `));
     });
 
-    // 7. Document Table
-    parts.push(wrapEl('docTable', this._buildTableMarkup(docs, settings, forPdfExport)));
+    // 7. Document Table (ensure safe clearance below lowest visible field & photo box)
+    const tableCfg = { ...(els.docTable || { id: 'docTable', label: 'Document Table', xMm: 12, yMm: 70, wMm: 186, fontSize: 11, color: '#111111', align: 'left' }) };
+    if ((tableCfg.yMm || 70) < maxFieldBottomY) {
+      tableCfg.yMm = maxFieldBottomY;
+    }
+    const tableSel = selectedId === 'docTable' ? 'is-selected' : '';
+    const tableStyleStr = `left: ${tableCfg.xMm}mm; top: ${tableCfg.yMm}mm; width: ${tableCfg.wMm}mm; font-size: ${tableCfg.fontSize || 11}px; color: ${tableCfg.color || '#111111'}; font-weight: ${tableCfg.bold ? 'bold' : 'normal'}; font-style: ${tableCfg.italic ? 'italic' : 'normal'}; text-align: ${tableCfg.align || 'left'};`;
+    parts.push(`<div class="docreg-canvas-el ${tableSel}" data-el-id="docTable" style="${tableStyleStr}">${this._buildTableMarkup(docs, settings, forPdfExport)}</div>`);
 
     // 8. Admission Date Row
     if (dateBlock.enabled !== false) {
@@ -3374,7 +3447,7 @@ export class DocumentRegisterUI {
       return `
         <div class="inline-flex items-baseline gap-1 mr-4 mb-1.5">
           <span class="tag">&bull; ${this._escapeHtml(lbl)} :-</span>
-          <span class="student-val ${underlineClass} ${f.key === 'name' ? 'font-bold uppercase' : 'font-semibold'}" style="min-width: ${f.key === 'name' ? '52mm' : '24mm'};">${this._escapeHtml(val)}</span>
+          <span class="student-val ${underlineClass} ${f.key === 'name' ? 'font-bold uppercase' : 'font-semibold'}" style="min-width: ${f.key === 'name' ? '52mm' : '24mm'};"><span style="position: relative; top: ${forPdfExport ? '-2px' : '0'};">${val ? this._escapeHtml(val) : '&nbsp;'}</span></span>
         </div>
       `;
     }).join('');
@@ -3791,6 +3864,7 @@ export class DocumentRegisterUI {
       const pdfDoc = await PDFDocument.create();
       const A4_WIDTH_PT = 595.28;
       const A4_HEIGHT_PT = 841.89;
+      let lastRenderedCanvas = null;
 
       for (let i = 0; i < students.length; i++) {
         const student = students[i];
@@ -3842,7 +3916,7 @@ export class DocumentRegisterUI {
         const imgs = Array.from(sheetEl.querySelectorAll('img'));
         await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
 
-        const activeBg = settings.sheetTheme?.sheetBg || '#ffffff';
+        const activeBg = '#ffffff';
         const canvas = await html2canvas(sheetEl, {
           scale: 3,
           useCORS: true,
@@ -3857,6 +3931,7 @@ export class DocumentRegisterUI {
             clonedDoc.body.style.background = activeBg;
           }
         });
+        lastRenderedCanvas = canvas;
 
         const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
@@ -3877,7 +3952,8 @@ export class DocumentRegisterUI {
         window.__DOCREG_LAST_PDF = {
           fileName,
           pageCount: pdfDoc.getPageCount(),
-          byteLength: pdfBytes.length
+          byteLength: pdfBytes.length,
+          previewDataUrl: typeof lastRenderedCanvas?.toDataURL === 'function' ? lastRenderedCanvas.toDataURL('image/png') : null
         };
       }
 

@@ -241,8 +241,8 @@ body > #view-document-register.view-pane {
   position: relative;
   z-index: 1;
   text-align: center;
-  min-height: 28mm;
-  padding: 2mm 18mm 0;
+  min-height: 27mm;
+  padding: 2mm 28mm 2mm;
 }
 
 /* Left College Logo */
@@ -280,50 +280,53 @@ body > #view-document-register.view-pane {
 .document-register-scope .serial.badge-shape-circle .badge-lbl {
   font-size: 7px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.25;
+  margin-bottom: 1px;
   text-transform: uppercase;
 }
 .document-register-scope .serial.badge-shape-circle .badge-num {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 /* Rounded Stamp Badge */
 .document-register-scope .serial.badge-shape-stamp {
   min-width: 18mm;
-  height: 14mm;
+  min-height: 14mm;
   border: 2px dashed #111111;
   border-radius: 6px;
 }
 .document-register-scope .serial.badge-shape-stamp .badge-lbl {
-  font-size: 8px;
+  font-size: 7.5px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.25;
+  margin-bottom: 1px;
   letter-spacing: 0.5px;
 }
 .document-register-scope .serial.badge-shape-stamp .badge-num {
   font-size: 13px;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 /* Crisp Box Badge */
 .document-register-scope .serial.badge-shape-box {
   min-width: 16mm;
-  height: 14mm;
+  min-height: 14mm;
   border: 2px solid #111111;
   border-radius: 2px;
 }
 .document-register-scope .serial.badge-shape-box .badge-lbl {
   font-size: 7.5px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.25;
+  margin-bottom: 1px;
 }
 .document-register-scope .serial.badge-shape-box .badge-num {
   font-size: 13px;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 /* Dynamic Header Lines */
@@ -450,9 +453,11 @@ body > #view-document-register.view-pane {
 
 .document-register-scope .doc-table th,
 .document-register-scope .doc-table td {
-  padding: 2px 4px;
+  padding: 3px 6px;
   height: var(--row-height, 7mm);
   box-sizing: border-box;
+  vertical-align: middle;
+  line-height: 1.35;
 }
 
 /* Style 1: Classic Academic Grid */
@@ -547,8 +552,10 @@ body > #view-document-register.view-pane {
 
 /* Symmetric Centered Fixed Column Widths */
 .document-register-scope .doc-table .col-sr {
-  width: 11mm;
+  width: 13mm;
   text-align: center;
+  padding-left: 3px !important;
+  padding-right: 3px !important;
 }
 
 .document-register-scope .doc-table .col-name {
@@ -602,8 +609,10 @@ body > #view-document-register.view-pane {
 .document-register-scope .student-val.has-underline {
   display: inline-block;
   min-width: 20mm;
+  line-height: 1.4;
+  padding: 0 3px 3px 3px;
+  vertical-align: baseline;
   border-bottom: 1px dotted #111111;
-  padding-bottom: 1px;
 }
 .document-register-scope .student-val.has-underline.underline-solid {
   border-bottom: 1px solid #111111;
@@ -916,7 +925,7 @@ body > #view-document-register.view-pane {
   box-shadow: none !important;
   zoom: 1 !important;
   transform: none !important;
-  background-color: var(--docreg-sheet-bg, #ffffff) !important;
+  background-color: #ffffff !important;
   overflow: hidden !important;
 }
 
@@ -927,17 +936,73 @@ body > #view-document-register.view-pane {
 .document-register-scope .sheet.is-pdf-export .sheet-frame {
   height: 100% !important;
   min-height: 0 !important;
+  background-color: #ffffff !important;
   border-color: var(--docreg-border-color, #111111) !important;
 }
 
-/* Studio Canvas & Sheet Theme CSS Variables (PDF/html2canvas safe hex colors) */
+/* Fix html2canvas baseline offset so table borders & underlines NEVER slice text */
+.document-register-scope .sheet.is-pdf-export .doc-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+.document-register-scope .sheet.is-pdf-export .doc-table th,
+.document-register-scope .sheet.is-pdf-export .doc-table td {
+  height: auto !important;
+  padding: 2px 6px 7px 6px !important;
+  line-height: 1.22 !important;
+  vertical-align: top !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+}
+.document-register-scope .sheet.is-pdf-export .doc-table thead tr:first-child th {
+  border-top: 1px solid var(--docreg-tbl-border, #111111) !important;
+  padding: 2px 6px 8px 6px !important;
+}
+.document-register-scope .sheet.is-pdf-export .doc-table tr th:first-child,
+.document-register-scope .sheet.is-pdf-export .doc-table tr td:first-child {
+  border-left: 1px solid var(--docreg-tbl-border, #111111) !important;
+}
+.document-register-scope .sheet.is-pdf-export .pdf-cell-text {
+  display: block;
+  width: 100%;
+  font-size: inherit;
+  line-height: 1.22 !important;
+  color: inherit;
+  word-break: break-word;
+}
+.document-register-scope .sheet.is-pdf-export .student-val {
+  display: inline-block;
+  line-height: 1.15 !important;
+  vertical-align: top !important;
+  padding: 0 3px 4px 3px !important;
+}
+.document-register-scope .sheet.is-pdf-export .student-val.has-underline {
+  border-bottom: 1px dotted #475569 !important;
+  text-decoration: none !important;
+}
+.document-register-scope .sheet.is-pdf-export .student-val.has-underline.underline-solid {
+  border-bottom-style: solid !important;
+}
+.document-register-scope .sheet.is-pdf-export .docreg-canvas-el {
+  line-height: 1.25 !important;
+  padding-bottom: 4px !important;
+}
+.document-register-scope .sheet.is-pdf-export [data-el-id="collegeName"] > div,
+.document-register-scope .sheet.is-pdf-export .sheet-header-themed {
+  padding-top: 2px !important;
+  padding-bottom: 6px !important;
+  line-height: 1.18 !important;
+}
+
+/* Studio Canvas & White-Paper Designer Theme CSS Variables (PDF/html2canvas safe hex colors) */
 .document-register-scope .sheet.has-studio-theme {
-  background-color: var(--docreg-sheet-bg, #ffffff) !important;
+  background-color: #ffffff !important;
   color: var(--docreg-text-color, #111827);
   font-family: var(--docreg-font-family, "Times New Roman", Georgia, serif);
 }
 
 .document-register-scope .sheet.has-studio-theme .sheet-frame {
+  background-color: #ffffff !important;
   border-color: var(--docreg-border-color, #111827) !important;
   border-style: var(--docreg-border-style, double) !important;
   border-width: var(--docreg-border-width, 3px) !important;
@@ -949,10 +1014,46 @@ body > #view-document-register.view-pane {
   border-width: var(--docreg-border-width, 3px) !important;
 }
 
+.document-register-scope .sheet.has-studio-theme .doc-table {
+  border-color: var(--docreg-tbl-border, #1e293b) !important;
+}
+.document-register-scope .sheet.has-studio-theme .doc-table th {
+  background-color: var(--docreg-tbl-hdr-bg, #e2e8f0) !important;
+  color: var(--docreg-tbl-hdr-color, #0f172a) !important;
+  border-color: var(--docreg-tbl-border, #1e293b) !important;
+}
+.document-register-scope .sheet.has-studio-theme .doc-table td {
+  border-color: var(--docreg-tbl-border, #1e293b) !important;
+}
+.document-register-scope .sheet.has-studio-theme .doc-table tbody tr:nth-child(even):not(.add-row) {
+  background-color: var(--docreg-tbl-stripe, #ffffff) !important;
+}
+.document-register-scope .sheet.has-studio-theme .bottom .sig-line {
+  border-bottom-color: var(--docreg-accent-color, #111111) !important;
+}
+
 .document-register-scope .sheet-header-themed {
   background-color: var(--docreg-header-bg, transparent);
   padding: 3px 6px;
   border-radius: 4px;
+}
+
+/* Crisp Single-Screen Student List Table */
+.document-register-scope .docreg-roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.document-register-scope .docreg-roster-table th {
+  padding: 8px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.document-register-scope .docreg-roster-table td {
+  padding: 6px 6px;
+  vertical-align: middle;
 }
 
 /* Prominent Horizontal + Vertical Scrollbar for Tab 1 Student List */
