@@ -101,6 +101,12 @@ export class DocumentRegisterUI {
     this.elMainStage = document.getElementById('docregMainStage');
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
+    this.elPrintPreviewModal = document.getElementById('docregPrintPreviewModal');
+    this.elPrintPreviewTitle = document.getElementById('docregPrintPreviewTitle');
+    this.elPrintPreviewBody = document.getElementById('docregPrintPreviewBody');
+    this.elBtnTriggerSystemPrint = document.getElementById('docregBtnTriggerSystemPrint');
+    this.elBtnClosePrintPreview = document.getElementById('docregBtnClosePrintPreview');
+    this.previewZoomBtns = document.querySelectorAll('.docreg-preview-zoom-btn');
     this.elBatchPrintContainer = document.getElementById('docregBatchPrintContainer');
     this.elStageDocCountBadge = document.getElementById('docregStageDocCountBadge');
     this.elChecklistStatsBadge = document.getElementById('docregChecklistStatsBadge');
@@ -904,6 +910,29 @@ export class DocumentRegisterUI {
 
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
     this.elBtnPrintSelected?.addEventListener('click', () => this._executeBatchPrintSelected());
+
+    // In-App Multi-Page A4 Print Preview Modal Actions
+    this.elBtnClosePrintPreview?.addEventListener('click', () => this._closePrintPreviewModal());
+    this.elBtnTriggerSystemPrint?.addEventListener('click', () => this._triggerSystemPrint());
+    this.previewZoomBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = parseFloat(btn.dataset.zoom || '0.82');
+        this._setPrintPreviewZoom(z);
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden')) {
+        e.preventDefault();
+        this._closePrintPreviewModal();
+      }
+    });
+
+    if (typeof window !== 'undefined' && window.__TAURI__?.event?.listen) {
+      window.__TAURI__.event.listen('docmitra-close-print-preview', () => {
+        this._closePrintPreviewModal();
+      });
+    }
   }
 
   // --- ACTION HANDLERS ---
@@ -1907,10 +1936,11 @@ export class DocumentRegisterUI {
     }
 
     const safeSigGap = Math.max(8, Math.min(20, Math.round((s.signatureGap || 45) * 0.32)));
+    const safeTableSide = Math.max(0, Math.min(8, Number(s.tableSide ?? 2)));
     targetEl.style.setProperty('--row-height', `${s.rowHeight || 7.0}mm`);
     targetEl.style.setProperty('--table-font-size', `${s.tableFontSize || 11.0}px`);
     targetEl.style.setProperty('--sig-gap', `${safeSigGap}mm`);
-    targetEl.style.setProperty('--table-side', `${s.tableSide || 6}mm`);
+    targetEl.style.setProperty('--table-side', `${safeTableSide}mm`);
 
     if (targetEl === this.elA4Page && this.elTableStyleBadge) {
       this.elTableStyleBadge.textContent = `STYLE: ${style.toUpperCase()}`;
@@ -1933,7 +1963,7 @@ export class DocumentRegisterUI {
 
     if (!student) {
       this.elA4Page.innerHTML = `
-        <div class="h-full flex flex-col items-center justify-center py-24 text-center text-slate-400">
+        <div class="sheet-frame h-full flex flex-col items-center justify-center py-24 text-center text-slate-400">
           <span class="material-symbols-outlined text-[48px] text-slate-300 mb-2">receipt_long</span>
           <p class="font-bold text-[16px] text-slate-700">Receipt Preview Standby</p>
           <p class="text-[12px] max-w-sm mt-1">Select or add a candidate from Student List to generate the official A4 Document Checklist.</p>
@@ -1947,15 +1977,21 @@ export class DocumentRegisterUI {
 
     if (isDual) {
       this.elA4Page.innerHTML = `
-        <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY')}</div>
-        <div class="dual-split-divider"></div>
-        <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
+        <div class="sheet-frame">
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY')}</div>
+          <div class="dual-split-divider"></div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
+        </div>
       `;
     } else if (isCanvasMode) {
       this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings);
       this._bindCanvasDragEvents();
     } else {
-      this.elA4Page.innerHTML = this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)');
+      this.elA4Page.innerHTML = `
+        <div class="sheet-frame">
+          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)')}
+        </div>
+      `;
     }
 
     this._applyTableStyleToSheet(this.elA4Page);
@@ -1986,25 +2022,25 @@ export class DocumentRegisterUI {
 
       return `
         <tr draggable="true" data-idx="${idx}" class="doc-item-row">
-          <td class="cell-sr" style="text-align: center; font-weight: bold;">
+          <td class="col-sr cell-sr" style="font-weight: bold;">
             <span>${idx + 1}</span>
           </td>
-          <td>
+          <td class="col-name">
             <input class="cell-input in-sheet-doc-name" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">
           </td>
-          <td style="text-align: center;">
+          <td class="col-ok">
             <button type="button" class="btn-ok-toggle ${isOk ? 'is-ok' : 'is-pending'}" data-idx="${idx}" title="Click to toggle Submitted (✓ / ✗)">
               ${isOk ? '✓' : '✗'}
             </button>
           </td>
-          <td style="text-align: center; white-space: nowrap;">
+          <td class="col-date" style="white-space: nowrap;">
             <span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span>
             <button type="button" class="btn-row-date-picker no-print" data-idx="${idx}" title="Change Submission Date">📅</button>
           </td>
-          <td>
+          <td class="col-remark">
             <input class="cell-input in-sheet-doc-remark" data-idx="${idx}" value="${this._escapeHtml(doc.remarks || '')}" placeholder="">
           </td>
-          <td class="action-col remove-col no-print">
+          <td class="col-action action-col remove-col no-print">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="row-action-btn btn-insert-row" data-idx="${idx}" title="Insert new document row below">＋</button>
               <button type="button" class="row-action-btn btn-del-row" data-idx="${idx}" title="Delete this document row">🗑</button>
@@ -2016,18 +2052,18 @@ export class DocumentRegisterUI {
 
     const quickAddRowHtml = `
       <tr class="add-row no-print">
-        <td style="text-align: center; font-weight: bold; color: #64748b;">${docs.length + 1}</td>
-        <td>
+        <td class="col-sr" style="font-weight: bold; color: #64748b;">${docs.length + 1}</td>
+        <td class="col-name">
           <input id="quickAddDocName" class="cell-input" placeholder="＋ Type new document title here & press Enter...">
         </td>
-        <td style="text-align: center;">
-          <input id="quickAddDocOk" class="cell-input ok-input" placeholder="✓ / ✗" style="width: 24px; text-align: center;">
+        <td class="col-ok">
+          <input id="quickAddDocOk" class="cell-input ok-input" placeholder="✓ / ✗" style="width: 24px; text-align: center; margin: 0 auto;">
         </td>
-        <td style="text-align: center; color: #94a3b8; font-size: 10px;">Auto Today</td>
-        <td>
+        <td class="col-date" style="color: #94a3b8; font-size: 10px;">Auto Today</td>
+        <td class="col-remark">
           <input id="quickAddDocRemark" class="cell-input" placeholder="Remark...">
         </td>
-        <td class="action-col remove-col no-print">
+        <td class="col-action action-col remove-col no-print">
           <button id="btnQuickAddSubmit" type="button" class="row-action-btn btn-insert-row font-bold px-2" title="Add document">＋ Add</button>
         </td>
       </tr>
@@ -2037,12 +2073,12 @@ export class DocumentRegisterUI {
       <table class="doc-table">
         <thead>
           <tr>
-            <th style="width: 12mm;">SR.NO</th>
-            <th style="width: 78mm;">NAME OF DOCUMENT</th>
-            <th style="width: 16mm;">OK</th>
-            <th style="width: 26mm;">DATE</th>
-            <th>Remark</th>
-            <th class="action-col remove-col no-print" style="width: 22mm;">Action</th>
+            <th class="col-sr">SR.NO</th>
+            <th class="col-name">NAME OF DOCUMENT</th>
+            <th class="col-ok">OK</th>
+            <th class="col-date">DATE</th>
+            <th class="col-remark">Remark</th>
+            <th class="col-action action-col remove-col no-print">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -2586,6 +2622,121 @@ export class DocumentRegisterUI {
     reader.readAsDataURL(file);
   }
 
+  _setNativePrintPreviewGuard(open) {
+    try {
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      if (typeof invoke === 'function') {
+        invoke('set_print_preview_open', { open: Boolean(open) }).catch(() => {});
+      }
+    } catch {
+      // Non-Tauri browser environment
+    }
+  }
+
+  _setPrintPreviewZoom(scale = 0.82) {
+    const z = Math.max(0.5, Math.min(1.2, Number(scale) || 0.82));
+    if (this.elBatchPrintContainer) {
+      this.elBatchPrintContainer.style.setProperty('--preview-zoom', String(z));
+    }
+    this.previewZoomBtns?.forEach(btn => {
+      const btnZ = parseFloat(btn.dataset.zoom || '0.82');
+      const isActive = Math.abs(btnZ - z) < 0.02;
+      btn.className = isActive
+        ? 'docreg-preview-zoom-btn px-2 py-1 rounded bg-blue-600 text-white cursor-pointer'
+        : 'docreg-preview-zoom-btn px-2 py-1 rounded hover:bg-slate-700 cursor-pointer';
+    });
+  }
+
+  _openPrintPreviewModal(students, titleText = '') {
+    if (!Array.isArray(students) || students.length === 0) return;
+
+    if (this.engine.settings.canvasTemplate?.unlocked) {
+      this.engine.setCanvasUnlocked(false);
+    }
+
+    const settings = this.engine.settings;
+    const isDual = settings.layoutMode === 'dual';
+    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
+
+    const allReceiptsHtml = students.map(student => {
+      const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
+      let inner = '';
+      if (isDual) {
+        inner = `
+          <div class="sheet-frame">
+            <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY')}</div>
+            <div class="dual-split-divider"></div>
+            <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
+          </div>
+        `;
+      } else if (isCanvasMode) {
+        inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings);
+      } else {
+        inner = `
+          <div class="sheet-frame">
+            ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)')}
+          </div>
+        `;
+      }
+
+      const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
+      return `
+        <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean batch-page">
+          ${inner}
+        </div>
+      `;
+    }).join('');
+
+    if (this.elBatchPrintContainer) {
+      this.elBatchPrintContainer.innerHTML = allReceiptsHtml;
+      this._applyTableStyleToSheet(this.elBatchPrintContainer);
+    }
+
+    if (this.elPrintPreviewTitle) {
+      this.elPrintPreviewTitle.textContent = titleText || `A4 Print Preview — ${students.length} Page${students.length > 1 ? 's' : ''}`;
+    }
+
+    this._setPrintPreviewZoom(0.82);
+    this.elPrintPreviewModal?.classList.remove('hidden');
+    if (this.elPrintPreviewBody) this.elPrintPreviewBody.scrollTop = 0;
+    this._setNativePrintPreviewGuard(true);
+  }
+
+  _closePrintPreviewModal() {
+    this._isBatchPrinting = false;
+    document.body.classList.remove('docreg-is-batch-printing');
+    this.elPrintPreviewModal?.classList.add('hidden');
+    if (this.elBatchPrintContainer) {
+      this.elBatchPrintContainer.innerHTML = '';
+    }
+    this._setNativePrintPreviewGuard(false);
+  }
+
+  _triggerSystemPrint() {
+    if (!this.elBatchPrintContainer || this.elBatchPrintContainer.children.length === 0) return;
+    this._isBatchPrinting = true;
+    document.body.classList.add('docreg-is-batch-printing');
+
+    let cleaned = false;
+    const finishPrint = () => {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove('docreg-is-batch-printing');
+      this._isBatchPrinting = false;
+    };
+
+    const prevAfterPrint = window.onafterprint;
+    window.onafterprint = (evt) => {
+      finishPrint();
+      window.onafterprint = prevAfterPrint || null;
+      if (typeof prevAfterPrint === 'function') prevAfterPrint(evt);
+    };
+
+    requestAnimationFrame(() => {
+      window.print();
+    });
+  }
+
   _executeSaveAndPrint() {
     const student = this.engine.getActiveStudent();
     if (!student) {
@@ -2598,8 +2749,8 @@ export class DocumentRegisterUI {
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
-    toast.success(`Saved revision #${saved.revision} & opening print dialog...`);
-    window.print();
+    toast.success(`Saved revision #${saved.revision} — Opening A4 Print Preview...`);
+    this._openPrintPreviewModal([student], `A4 Print Preview — ${student.name} (Rev #${saved.revision})`);
   }
 
   _executeBatchPrintSelected(explicitStudents = null) {
@@ -2612,61 +2763,8 @@ export class DocumentRegisterUI {
       return;
     }
 
-    if (this.engine.settings.canvasTemplate?.unlocked) {
-      this.engine.setCanvasUnlocked(false);
-    }
-
-    this._isBatchPrinting = true;
-    const settings = this.engine.settings;
-    const isDual = settings.layoutMode === 'dual';
-    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
-
-    const allReceiptsHtml = students.map(student => {
-      const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      const inner = isDual
-        ? `<div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY')}</div><div class="dual-split-divider"></div><div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>`
-        : (isCanvasMode
-          ? this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings)
-          : this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)'));
-
-      const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
-      return `
-        <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} batch-page">
-          ${inner}
-        </div>
-      `;
-    }).join('');
-
-    if (this.elBatchPrintContainer) {
-      this.elBatchPrintContainer.innerHTML = allReceiptsHtml;
-      this._applyTableStyleToSheet(this.elBatchPrintContainer);
-    }
-
-    document.body.classList.add('docreg-is-batch-printing');
-
-    let cleaned = false;
-    const cleanupBatchPrint = () => {
-      if (cleaned) return;
-      cleaned = true;
-      document.body.classList.remove('docreg-is-batch-printing');
-      if (this.elBatchPrintContainer) {
-        this.elBatchPrintContainer.innerHTML = '';
-      }
-      this._isBatchPrinting = false;
-      this._renderLiveReceiptPreview();
-    };
-
-    const prevAfterPrint = window.onafterprint;
-    window.onafterprint = (evt) => {
-      cleanupBatchPrint();
-      window.onafterprint = prevAfterPrint || null;
-      if (typeof prevAfterPrint === 'function') prevAfterPrint(evt);
-    };
-
-    toast.info(`Preparing ${students.length} A4 page(s) for Chrome print preview...`);
-    requestAnimationFrame(() => {
-      window.print();
-    });
+    toast.info(`Prepared ${students.length} A4 page(s) in Print Preview.`);
+    this._openPrintPreviewModal(students, `Batch A4 Print Preview — ${students.length} Student${students.length > 1 ? 's' : ''}`);
   }
 
   _escapeHtml(str) {

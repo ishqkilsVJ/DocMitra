@@ -180,7 +180,7 @@ body > #view-document-register.view-pane {
 }
 
 /* ================================================= */
-/* AUTHENTIC DEOMOGRA A4 SHEET & INSET DOUBLE BORDER */
+/* AUTHENTIC DEOMOGRA A4 SHEET & REAL INNER FRAME     */
 /* ================================================= */
 
 .document-register-scope .sheet {
@@ -188,9 +188,9 @@ body > #view-document-register.view-pane {
   width: 210mm;
   min-height: 297mm;
   margin: 0 auto;
-  padding: 8mm;
-  border: 1px solid #222222;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  padding: 6mm;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
   position: relative;
   box-sizing: border-box;
   font-family: Arial, Helvetica, sans-serif;
@@ -205,11 +205,24 @@ body > #view-document-register.view-pane {
   flex-direction: column;
 }
 
-/* Single Clean Inner Border Frame (4mm inset inside 8mm padded sheet) */
-.document-register-scope .sheet:before {
+/* Real Box-Model Inner Border Frame (Guarantees 4 intact edges on screen & paper) */
+.document-register-scope .sheet-frame {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid #111111;
+  padding: 4mm 5mm;
+  box-sizing: border-box;
+  position: relative;
+  background: #ffffff;
+}
+
+/* Only Canvas Mode retains pseudo-element border */
+.document-register-scope .sheet.is-canvas-mode:before {
   content: "";
   position: absolute;
-  inset: 4mm;
+  inset: 6mm;
   border: 1.5px solid #111111;
   pointer-events: none;
 }
@@ -416,8 +429,10 @@ body > #view-document-register.view-pane {
 /* ================================================= */
 
 .document-register-scope .doc-table {
-  width: calc(100% - (var(--table-side, 6mm) * 2));
-  margin: 0 var(--table-side, 6mm);
+  width: calc(100% - (var(--table-side, 2mm) * 2));
+  max-width: 100%;
+  margin: 0 auto;
+  table-layout: fixed;
   border-collapse: collapse;
   position: relative;
   z-index: 1;
@@ -521,41 +536,36 @@ body > #view-document-register.view-pane {
   border-bottom: 2px solid #0037b0;
 }
 
-/* Table Column Widths (V3 5-Column Ledger) */
-.document-register-scope .doc-table td:first-child,
-.document-register-scope .doc-table th:first-child {
-  width: 12mm;
+/* Symmetric Centered Fixed Column Widths */
+.document-register-scope .doc-table .col-sr {
+  width: 11mm;
   text-align: center;
 }
 
-.document-register-scope .doc-table td:nth-child(2),
-.document-register-scope .doc-table th:nth-child(2) {
-  width: 78mm;
+.document-register-scope .doc-table .col-name {
+  width: auto;
   font-weight: bold;
   text-align: left;
+  word-break: break-word;
 }
 
-.document-register-scope .doc-table td:nth-child(3),
-.document-register-scope .doc-table th:nth-child(3) {
-  width: 16mm;
+.document-register-scope .doc-table .col-ok {
+  width: 13mm;
   text-align: center;
 }
 
-.document-register-scope .doc-table td:nth-child(4),
-.document-register-scope .doc-table th:nth-child(4) {
-  width: 26mm;
+.document-register-scope .doc-table .col-date {
+  width: 25mm;
   text-align: center;
 }
 
-.document-register-scope .doc-table td:nth-child(5),
-.document-register-scope .doc-table th:nth-child(5) {
-  min-width: 32mm;
+.document-register-scope .doc-table .col-remark {
+  width: 36mm;
   text-align: left;
 }
 
-.document-register-scope .doc-table td:nth-child(6),
-.document-register-scope .doc-table th:nth-child(6) {
-  width: 22mm;
+.document-register-scope .doc-table .col-action {
+  width: 19mm;
   text-align: center;
 }
 
@@ -614,6 +624,9 @@ body > #view-document-register.view-pane {
 /* Cell Inputs */
 .document-register-scope .cell-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   border: 0;
   background: transparent;
   outline: 0;
@@ -778,9 +791,39 @@ body > #view-document-register.view-pane {
   letter-spacing: 0.05em;
 }
 
-/* Multi-Page Batch Print Container (Hidden on screen; active only during Chrome Print) */
+/* Multi-Page Batch Print Container (Shown cleanly inside In-App Print Preview Modal) */
 .document-register-scope #docregBatchPrintContainer {
-  display: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.document-register-scope #docregBatchPrintContainer .sheet {
+  zoom: var(--preview-zoom, 0.82);
+  flex-shrink: 0;
+}
+
+/* Pure WYSIWYG Print-Clean mode inside In-App Print Preview Modal */
+.document-register-scope .sheet.is-print-clean .no-print,
+.document-register-scope .sheet.is-print-clean .action-col,
+.document-register-scope .sheet.is-print-clean .remove-col,
+.document-register-scope .sheet.is-print-clean .drag-handle,
+.document-register-scope .sheet.is-print-clean .add-row,
+.document-register-scope .sheet.is-print-clean .btn-date-picker,
+.document-register-scope .sheet.is-print-clean .btn-row-date-picker {
+  display: none !important;
+}
+
+.document-register-scope .sheet.is-print-clean input {
+  pointer-events: none;
+}
+
+.document-register-scope .sheet.is-print-clean .btn-ok-toggle {
+  border: 0 !important;
+  background: transparent !important;
+  color: #000000 !important;
 }
 
 .document-register-scope .multi-page-print-wrapper {
@@ -889,12 +932,24 @@ body > #view-document-register.view-pane {
     display: none !important;
   }
 
-  body.docreg-is-batch-printing #docregPreviewViewport {
+  body.docreg-is-batch-printing #docregMainStage,
+  body.docreg-is-batch-printing #docregPreviewViewport,
+  body.docreg-is-batch-printing #docregPrintPreviewHeader {
     display: none !important;
   }
 
+  body.docreg-is-batch-printing #docregPrintPreviewModal,
+  body.docreg-is-batch-printing #docregPrintPreviewBody,
   body.docreg-is-batch-printing #docregBatchPrintContainer {
     display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    gap: 0 !important;
   }
 
   #docregBatchPrintContainer:empty {
@@ -924,7 +979,6 @@ body > #view-document-register.view-pane {
 
   #docregPreviewContainer,
   #docregPreviewViewport,
-  #docregBatchPrintContainer,
   #docregMainStage {
     width: 100% !important;
     padding: 0 !important;
@@ -936,11 +990,12 @@ body > #view-document-register.view-pane {
 
   .document-register-scope .sheet {
     width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
-    max-height: 297mm !important;
-    padding: 8mm !important;
+    height: 296mm !important;
+    min-height: 296mm !important;
+    max-height: 296mm !important;
+    padding: 6mm !important;
     margin: 0 !important;
+    zoom: 1 !important;
     box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
@@ -956,11 +1011,22 @@ body > #view-document-register.view-pane {
     print-color-adjust: exact !important;
   }
 
+  .document-register-scope .sheet-frame {
+    width: 100% !important;
+    flex: 1 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border: 1.5px solid #111111 !important;
+    padding: 4mm 5mm !important;
+    box-sizing: border-box !important;
+  }
+
   .document-register-scope .sheet.is-canvas-mode {
     display: block !important;
     width: 210mm !important;
-    height: 297mm !important;
-    min-height: 297mm !important;
+    height: 296mm !important;
+    min-height: 296mm !important;
     padding: 0 !important;
   }
 
@@ -969,9 +1035,9 @@ body > #view-document-register.view-pane {
     break-after: auto !important;
   }
 
-  /* Single Clean Inner Border matching Live Preview */
-  .document-register-scope .sheet:before {
-    inset: 4mm !important;
+  /* Canvas Mode safe 6mm border */
+  .document-register-scope .sheet.is-canvas-mode:before {
+    inset: 6mm !important;
     border: 1.5px solid #111111 !important;
   }
 
@@ -981,22 +1047,11 @@ body > #view-document-register.view-pane {
     padding-bottom: 1mm !important;
   }
 
-  /* Remove all input borders on print */
-  .document-register-scope .editable,
-  .document-register-scope .cell-input {
-    border: 0 !important;
-    outline: 0 !important;
-    background: transparent !important;
-  }
-
-  .document-register-scope .btn-ok-toggle {
-    border: 0 !important;
-    background: transparent !important;
-    color: #000000 !important;
-    font-size: 13px !important;
-  }
-
+  /* Centered 5-column print table */
   .document-register-scope .doc-table {
+    width: calc(100% - (var(--table-side, 2mm) * 2)) !important;
+    margin: 0 auto !important;
+    table-layout: fixed !important;
     border-collapse: collapse !important;
   }
 

@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::UNIX_EPOCH;
+use tauri::Emitter;
+
+static PRINT_PREVIEW_OPEN: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -732,9 +736,23 @@ fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<bool, String> {
     }
 }
 
+#[tauri::command]
+fn set_print_preview_open(open: bool) {
+    PRINT_PREVIEW_OPEN.store(open, Ordering::SeqCst);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .on_window_event(|window, event| {
+      if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        if PRINT_PREVIEW_OPEN.load(Ordering::SeqCst) {
+          api.prevent_close();
+          PRINT_PREVIEW_OPEN.store(false, Ordering::SeqCst);
+          let _ = window.emit("docmitra-close-print-preview", ());
+        }
+      }
+    })
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -756,7 +774,8 @@ pub fn run() {
       open_in_explorer,
       read_binary_file,
       write_binary_file,
-      get_machine_hardware_id
+      get_machine_hardware_id,
+      set_print_preview_open
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

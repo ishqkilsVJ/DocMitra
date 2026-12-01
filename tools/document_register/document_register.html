@@ -228,9 +228,6 @@
         </div>
       </div>
 
-      <!-- Dedicated Multi-Page Batch Print Stack (Hidden on Screen, 1 Student = 1 Exact A4 Sheet in Print) -->
-      <div id="docregBatchPrintContainer" class="hidden multi-page-print-wrapper"></div>
-
     </main>
 
   </div>
@@ -968,6 +965,48 @@
           <span>Save Student Details</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 6. IN-APP MULTI-PAGE A4 PRINT PREVIEW MODAL (Safe Close Preview)    -->
+  <!-- =================================================================== -->
+  <div id="docregPrintPreviewModal" class="hidden fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-xs flex flex-col overflow-hidden select-none">
+    <!-- Preview Top Toolbar (Hidden automatically in @media print) -->
+    <div id="docregPrintPreviewHeader" class="h-14 px-5 bg-slate-900 border-b border-slate-700/80 text-white flex items-center justify-between gap-3 shrink-0 no-print shadow-md">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="material-symbols-outlined text-[22px] text-amber-400">print</span>
+        <div class="flex flex-col min-w-0">
+          <span id="docregPrintPreviewTitle" class="text-[13px] font-extrabold tracking-wide truncate">A4 Print Preview — 1 Page</span>
+          <span class="text-[10.5px] font-mono-code text-slate-400">Exact A4 (210mm × 297mm) • Full Frame Border • Centered Table</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Preview Zoom Quick Pills -->
+        <div class="hidden sm:flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-[11px] font-bold">
+          <button type="button" class="docreg-preview-zoom-btn px-2 py-1 rounded hover:bg-slate-700 cursor-pointer" data-zoom="0.65">65%</button>
+          <button type="button" class="docreg-preview-zoom-btn px-2 py-1 rounded bg-blue-600 text-white cursor-pointer" data-zoom="0.82">Fit</button>
+          <button type="button" class="docreg-preview-zoom-btn px-2 py-1 rounded hover:bg-slate-700 cursor-pointer" data-zoom="1.0">100%</button>
+        </div>
+
+        <!-- Trigger OS Printer / Save as PDF -->
+        <button id="docregBtnTriggerSystemPrint" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[12.5px] font-extrabold shadow-lg border border-emerald-400/40 flex items-center gap-1.5 cursor-pointer transition-all active:scale-98" title="Send prepared A4 sheet(s) to printer or Save as PDF">
+          <span class="material-symbols-outlined text-[18px]">print</span>
+          <span>Print / Save PDF</span>
+        </button>
+
+        <!-- Safe Close Preview Button (Closes ONLY Preview — Never exits DocMitra) -->
+        <button id="docregBtnClosePrintPreview" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[12.5px] font-extrabold shadow-md border border-rose-400/40 flex items-center gap-1.5 cursor-pointer transition-all" title="Close Print Preview and return to Document Register (Esc)">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+          <span>Close Preview</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Multi-Page A4 Preview Viewport -->
+    <div id="docregPrintPreviewBody" class="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/70">
+      <div id="docregBatchPrintContainer" class="multi-page-print-wrapper"></div>
     </div>
   </div>
 
