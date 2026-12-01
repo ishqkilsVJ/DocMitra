@@ -5,34 +5,34 @@
 
 ---
 
-## 🔒 1. Mandatory Unlock -> Work -> Re-Lock Lifecycle
+## 🔒 1. Mandatory Clickable Unlock -> Work -> Re-Lock Lifecycle
 
-1. **Pre-Change Unlock Request:**
-   - Before making ANY code changes or modifications inside `tools/rename_tool/`, **ALWAYS ask the user for explicit permission to unlock the tool first**.
-   - Example prompt to user:
-     > *"Rename Tool मध्ये बदल करण्यासाठी टूल अनलॉक करण्याची परवानगी द्या (कृपया Unlock करण्याची पुष्टी करा)."*
-2. **Execution Upon Approval:**
-   - Once the user gives confirmation/approval, unlock the tool and execute the requested work.
+1. **Clickable Pre-Change Unlock Request (`ask_question` UI — Zero Typing):**
+   - **NEVER** ask the user to manually type `UNLOCK RENAME_TOOL`.
+   - Before making ANY modifications inside `tools/rename_tool/`, include confirmation as the **final clickable question inside `ask_question`**:
+     - Question: `🔒 Tool Lock Confirmation: tools/rename_tool/ अनलॉक करायचे का?`
+     - Option 1: `🔓 Yes — Unlock RENAME_TOOL & Proceed`
+     - Option 2: `🔒 No — Keep RENAME_TOOL Locked`
+2. **Execution Upon Clickable Approval:**
+   - Clicking `🔓 Yes — Unlock RENAME_TOOL & Proceed` (or clicking **`Proceed`** on a Plan card) is valid authorization to unlock the tool and execute the requested work.
 3. **Automatic Re-Lock:**
    - Immediately upon completing and verifying the changes, **automatically update `tools/rename_tool/README_LOCK.md` to `STRICTLY LOCKED & VERIFIED`**.
 
 ---
 
-### 🛑 Strict Mandatory `/grill-me` Protocol (Before Every Task)
-1. **Zero-Exception Questioning Gate:**
+### 🛑 Strict Mandatory Clickable `/grill-me` Protocol (`ask_question` UI — Zero-Typing Mode)
+1. **Zero-Exception Clickable Questioning Gate:**
    - No matter how large, detailed, or clear the user's prompt is, **NEVER jump straight into coding or execution**.
-   - You MUST ALWAYS process every request through a **`/grill-me` questioning phase** first so the user can personally review and approve every single detail before you proceed.
+   - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`[A]`, `[B]`, `[C]`, `[D]`) in chat requiring the user to type answers manually.
+   - ALWAYS invoke Antigravity's built-in clickable **`ask_question`** UI so the user only clicks answers and hits Next/Submit.
 2. **Explain Every Question with an Example:**
-   - For every question you ask, include a **clear, simple real-world example** explaining what it means and how it will affect the Rename Tool.
-3. **Mandatory Color-Coded Options:**
-   - Every single question MUST provide color-coded choices in this exact format:
-     - 🟢 **Green (शिफारस केलेले / Recommended):** The safest, best-practice option.
-     - 🟠 **Orange (पर्यायी / Alternative):** An alternative approach with trade-offs.
-     - 🔵 **Custom (स्वतःचा पर्याय):** Allows the user to specify their own custom behavior.
-4. **100% Marathi Language Requirement:**
-   - Every question, explanation, example, and color-coded option MUST be written strictly in **clear, simple Marathi (मराठी)**.
-5. **Strict Hold Until User Approves:**
-   - Do NOT write or modify a single line of code until the user has reviewed and answered your `/grill-me` questions and explicitly told you to proceed.
+   - Keep each question concise in **clear Marathi / Hinglish** with a short real-world example inside the question so its impact on the Rename Tool is clear.
+3. **Clear Clickable Options (`(Recommended)` First):**
+   - Provide 2–4 concrete clickable choices per question, placing the safest best-practice option first prefixed with **`(Recommended)`**. *(Fallback only if `ask_question` is unavailable: explicitly inform the user instead of falling back to plain-text quizzes.)*
+4. **100% Marathi/Hinglish Communication:**
+   - Every question, explanation, and option must be easy to read in clear Marathi / Hinglish.
+5. **Strict Hold Until User Submits Clickable Choices:**
+   - Do NOT write or modify a single line of code until the user submits their clickable choices and unlock approval.
 
 ---
 

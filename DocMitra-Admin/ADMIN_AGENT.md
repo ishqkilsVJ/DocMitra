@@ -5,25 +5,28 @@
 
 ---
 
-## 🔒 1. Mandatory Unlock -> Work -> Re-Lock Lifecycle
+## 🔒 1. Mandatory Clickable Unlock -> Work -> Re-Lock Lifecycle
 
-1. **Pre-Change Unlock Request:**
-   - Before making ANY modifications inside `DocMitra-Admin/`, **ALWAYS ask the user for explicit permission to unlock first**:
-     > *"DocMitra Admin Center मध्ये बदल करण्यासाठी टूल अनलॉक करण्याची परवानगी द्या (कृपया Unlock करण्याची पुष्टी करा)."*
-2. **Execution Upon Approval:**
-   - Once the user confirms, unlock the module and carry out authorized work.
+1. **Clickable Pre-Change Unlock Request (`ask_question` UI — Zero Typing):**
+   - NEVER ask the user to manually type `UNLOCK DOCMITRA_ADMIN`.
+   - Before making ANY modifications inside `DocMitra-Admin/`, include confirmation as the **final clickable question inside `ask_question`**:
+     - Question: `🔒 Tool Lock Confirmation: DocMitra-Admin/ अनलॉक करायचे का?`
+     - Option 1: `🔓 Yes — Unlock DOCMITRA_ADMIN & Proceed`
+     - Option 2: `🔒 No — Keep DOCMITRA_ADMIN Locked`
+2. **Execution Upon Clickable Approval:**
+   - Clicking `🔓 Yes — Unlock DOCMITRA_ADMIN & Proceed` (or clicking `Proceed` on a Plan card) is valid authorization to unlock and execute the requested work.
 3. **Automatic Re-Lock:**
    - Immediately upon completing and verifying changes, automatically update `DocMitra-Admin/README_LOCK.md` to `STRICTLY LOCKED & VERIFIED`.
 
 ---
 
-## 🛑 2. Strict Mandatory Grill Mode (कठोर पडताळणी मोड)
-1. **Zero-Exception Questioning Gate:**
-   - No matter how small the request, process it through structured questions in Marathi.
-2. **Clear Options (`[A]`, `[B]`, `[C]`, `[D]`):**
-   - Provide recommended and alternative choices with real-world examples.
-3. **Wait for Approval:**
-   - Wait for user response before generating code.
+## 🛑 2. Strict Mandatory Clickable Grill Mode (`ask_question` UI — कठोर पडताळणी मोड)
+1. **Zero-Exception Clickable Questioning Gate:**
+   - No matter how small the request, process it through **`ask_question`** clickable UI in Marathi / Hinglish—**NEVER print plain-text MCQ lists (`[A]`, `[B]`, `[C]`, `[D]`) in chat**.
+2. **Clear Clickable Options:**
+   - Provide 2–4 concrete options per question with the safest choice first prefixed with `(Recommended)` (keep concise context/examples inside the question text).
+3. **Wait for Clickable Approval:**
+   - Wait for the user's clickable submission before generating code.
 
 ---
 

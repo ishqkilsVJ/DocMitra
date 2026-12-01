@@ -20,16 +20,23 @@ metadata:
 
 ---
 
-## 🎯 RULE 2 — Mandatory Grill Mode (Before Coding)
+## 🎯 RULE 2 — Mandatory Interactive Clickable Grill Mode (`ask_question` UI — Zero-Typing Mode)
 - NEVER jump directly into code (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
-- Ask 2–4 focused questions in **clear Marathi (मराठी)** with **exactly 4 concrete options (`[A]`, `[B]`, `[C]`, `[D]`)** per question. Wait for the user's choice (e.g., `1-A, 2-B`) before proceeding.
+- **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`1. [A] [B] [C] [D]`) as plain markdown text requiring typed answers (`"1-A, 2-B"`).
+- ALWAYS invoke Antigravity's built-in clickable quiz UI tool **`ask_question`** with 2–4 concise questions in **clear Marathi / Hinglish** and unnumbered clickable options (safest choice first prefixed with `(Recommended)`).
+- *(Fallback only if `ask_question` is unavailable in the environment: explicitly inform the user instead of silently printing plain-text MCQs.)*
 
 ---
 
-## 🔒 RULE 3 — Lock ➔ Unlock ➔ Re-Lock Lifecycle
+## 🔒 RULE 3 — Clickable Lock ➔ Unlock ➔ Re-Lock Lifecycle
 - Inspect `tools/<tool_name>/README_LOCK.md` before touching any file.
-- If `LOCKED` or `FROZEN`, STOP and ask: *"Confirm tool unlock: Type `UNLOCK <TOOL_NAME>` to modify files inside `tools/<tool_name>/`."* Casual approval ("ok", "yes") is invalid.
-- Immediately after verification passes, update `README_LOCK.md` back to `LOCKED` and confirm.
+- **ZERO Manual Typing:** NEVER ask the user to type `UNLOCK <TOOL_NAME>`.
+- If `LOCKED` or `FROZEN`, include Tool Lock Confirmation as the **final clickable question in the `ask_question` quiz** (or standalone clickable prompt):
+  - Question: `🔒 Tool Lock Confirmation: tools/<tool_name>/ अनलॉक करायचे का?`
+  - Option 1: `🔓 Yes — Unlock <TOOL_NAME> & Proceed`
+  - Option 2: `🔒 No — Keep <TOOL_NAME> Locked`
+- Selecting `🔓 Yes — Unlock <TOOL_NAME> & Proceed` (or clicking `Proceed` on a Plan card) is valid authorization.
+- Immediately after Dual-MCP verification passes, update `README_LOCK.md` back to `LOCKED` and confirm.
 
 ---
 

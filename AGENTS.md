@@ -13,16 +13,27 @@
 
 ---
 
-## 🎯 RULE 2 — Mandatory Grill Mode (Before Coding)
+## 🎯 RULE 2 — Mandatory Interactive Clickable Grill Mode (`ask_question` UI — Zero-Typing Mode)
 - NEVER jump directly into code (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
-- Ask 2–4 focused questions in **clear Marathi (मराठी)** with **exactly 4 concrete options (`[A]`, `[B]`, `[C]`, `[D]`)** per question. Wait for the user's choice (e.g., `1-A, 2-B`) before proceeding.
+- **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`1. [A] [B] [C] [D]`) as plain markdown text in chat requiring the user to manually type `"1-A, 2-B"`.
+- **Mandatory Built-In Clickable UI (`ask_question`):** Whenever clarification, design choices, or confirmations are needed, ALL agents MUST invoke Antigravity's built-in interactive clickable questionnaire tool **`ask_question`** so the user can simply click choices and click Next/Submit with **zero typing**.
+- Format each `ask_question` call cleanly:
+  - Write **2–4 focused questions** in concise **Marathi / Hinglish**.
+  - Provide **2–4 concrete unnumbered options** per question (the UI adds numbering and an `'Other'` option automatically).
+  - Always place the safest/best choice **first**, prefixed with **`(Recommended)`**.
+- *(Fallback ONLY if `ask_question` is literally unavailable in the current chat environment: explicitly inform the user about the missing UI tool instead of silently falling back to long plain-text quizzes.)*
 
 ---
 
-## 🔒 RULE 3 — Lock ➔ Unlock ➔ Re-Lock Lifecycle
-- Inspect `tools/<tool_name>/README_LOCK.md` before touching any file.
-- If `LOCKED` or `FROZEN`, STOP and ask: *"Confirm tool unlock: Type `UNLOCK <TOOL_NAME>` to modify files inside `tools/<tool_name>/`."* Casual approval ("ok", "yes") is invalid.
-- Immediately after verification passes, update `README_LOCK.md` back to `LOCKED` and confirm.
+## 🔒 RULE 3 — Clickable Lock ➔ Unlock ➔ Re-Lock Lifecycle
+- Inspect `tools/<tool_name>/README_LOCK.md` before touching any file inside `tools/<tool_name>/`.
+- **ZERO Manual Unlock Typing:** NEVER ask the user to manually type commands like `UNLOCK DOCUMENT_REGISTER` or `UNLOCK PDF_STUDIO`.
+- If `tools/<tool_name>/README_LOCK.md` is `LOCKED` or `FROZEN`, STOP and ask for unlock authorization via **`ask_question`** — either as the **final clickable question inside the Grill Mode `ask_question` quiz** or as a direct clickable approval step:
+  - Question: `🔒 Tool Lock Confirmation: tools/<tool_name>/ अनलॉक करायचे का?`
+  - Option 1: `🔓 Yes — Unlock <TOOL_NAME> & Proceed`
+  - Option 2: `🔒 No — Keep <TOOL_NAME> Locked`
+- Clicking `🔓 Yes — Unlock <TOOL_NAME> & Proceed` (or clicking **`Proceed`** on an executable Plan card) is valid and sufficient unlock authorization—zero manual typing required.
+- Immediately after Dual-MCP verification passes, update `README_LOCK.md` back to `LOCKED` and confirm in the final response.
 
 ---
 
@@ -61,6 +72,6 @@ After EVERY code change, UI tweak, feature addition, or bug fix across ANY DocMi
 
 ## 🔒 RULE 7 — RENAME_TOOL_LOCKED Governance Policy (Strict Production Freeze)
 - The Bulk Document Renamer (`tools/rename_tool/`) is **100% PRODUCTION SEALED & FROZEN** under checkpoint `CP-042`.
-- All development on the Rename Tool is strictly terminated; zero modifications, feature additions, or refactors are permitted in `tools/rename_tool/` unless the user explicitly executes `UNLOCK RENAME_TOOL`.
-- Active development focus is now permanently transitioned to **PDF Studio** (`tools/pdf_studio/`).
+- All development on the Rename Tool is strictly terminated; zero modifications, feature additions, or refactors are permitted in `tools/rename_tool/` unless explicitly approved by the user via clickable **`ask_question`** confirmation (`🔓 Yes — Unlock RENAME_TOOL & Proceed`) or clicking **`Proceed`** on a Plan card.
+- Active development focus is now permanently transitioned to active tools requested by the user (`pdf_studio`, `document_register`, etc.).
 

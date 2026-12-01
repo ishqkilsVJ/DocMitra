@@ -5,35 +5,34 @@
 
 ---
 
-## 🔒 1. Mandatory Unlock -> Work -> Re-Lock Lifecycle
+## 🔒 1. Mandatory Clickable Unlock -> Work -> Re-Lock Lifecycle
 
-1. **Pre-Change Unlock Request:**
-   - Before making ANY code changes or modifications inside `tools/pdf_studio/`, **ALWAYS ask the user for explicit permission to unlock the tool first**.
-   - Example prompt to user:
-     > *"PDF Studio मध्ये बदल करण्यासाठी टूल अनलॉक करण्याची परवानगी द्या: Type `UNLOCK PDF STUDIO` to modify files inside `tools/pdf_studio/`."*
-2. **Execution Upon Approval:**
-   - Once the user gives explicit confirmation by typing `UNLOCK PDF STUDIO`, unlock the tool and execute the requested work.
+1. **Clickable Pre-Change Unlock Request (`ask_question` UI — Zero Typing):**
+   - **NEVER** ask the user to manually type `UNLOCK PDF STUDIO` or `UNLOCK PDF_STUDIO`.
+   - Before making ANY modifications inside `tools/pdf_studio/`, include Tool Lock Confirmation as the **final clickable question inside the `ask_question` quiz** (or as a standalone clickable approval step):
+     - Question: `🔒 Tool Lock Confirmation: tools/pdf_studio/ अनलॉक करायचे का?`
+     - Option 1: `🔓 Yes — Unlock PDF_STUDIO & Proceed`
+     - Option 2: `🔒 No — Keep PDF_STUDIO Locked`
+2. **Execution Upon Clickable Approval:**
+   - Clicking `🔓 Yes — Unlock PDF_STUDIO & Proceed` (or clicking **`Proceed`** on an executable Plan card) is valid authorization to unlock the tool and execute the requested work.
 3. **Automatic Re-Lock:**
    - Immediately upon completing and verifying changes with Dual-MCP QA, **automatically update `tools/pdf_studio/README_LOCK.md` to `STRICTLY LOCKED & VERIFIED`**.
 
 ---
 
-### 🛑 Strict Mandatory `/grill-me` Protocol (Before Every Task)
-1. **Zero-Exception Questioning Gate:**
+### 🛑 Strict Mandatory Clickable `/grill-me` Protocol (`ask_question` UI — Zero-Typing Mode)
+1. **Zero-Exception Clickable Questioning Gate:**
    - No matter how large, detailed, or clear the user's prompt is, **NEVER jump straight into coding or execution** (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
-   - You MUST ALWAYS process every request through a **`/grill-me` questioning phase** first so the user can personally review and approve every single detail before you proceed.
-2. **Explain Every Question with an Example:**
-   - For every question you ask, include a **clear, simple real-world example** explaining what it means and how it will affect PDF Studio.
-3. **Mandatory 4-Option Format (`[A]`, `[B]`, `[C]`, `[D]`):**
-   - Every single question MUST provide exactly 4 concrete options:
-     - 🟢 **[A] (शिफारस केलेले / Recommended):** The safest, best-practice option.
-     - 🟠 **[B] (पर्यायी / Alternative):** An alternative approach with trade-offs.
-     - 🟡 **[C] (किमान / Minimal):** A minimal or conservative approach.
-     - 🔵 **[D] (स्वतःचा पर्याय / Custom):** Allows the user to specify their own custom behavior.
-4. **100% Marathi Language Requirement:**
-   - Every question, explanation, example, and option MUST be written strictly in **clear, simple Marathi (मराठी)**.
-5. **Strict Hold Until User Approves:**
-   - Do NOT write or modify a single line of code until the user has reviewed and answered your `/grill-me` questions and explicitly told you to proceed.
+   - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`[A]`, `[B]`, `[C]`, `[D]`) as plain markdown text in chat requiring the user to manually type answers.
+   - ALWAYS invoke Antigravity's built-in clickable **`ask_question`** UI so the user only clicks answers and hits Next/Submit.
+2. **Explain Every Question Concisely:**
+   - Include a short real-world example inside the question text (clear **Marathi / Hinglish**) explaining how the choice affects PDF Studio.
+3. **Clear Clickable Options (`(Recommended)` First):**
+   - Provide **2–4 concrete unnumbered options** per question in `ask_question`, placing the safest best-practice choice first prefixed with **`(Recommended)`**. *(Fallback only if `ask_question` is unavailable: explicitly inform the user instead of falling back to plain-text MCQs.)*
+4. **Clear Marathi/Hinglish Communication:**
+   - Questions and clickable options must be concise and clear in Marathi / Hinglish.
+5. **Strict Hold Until User Submits Clickable Choices:**
+   - Do NOT write or modify a single line of code until the user submits their clickable choices and unlock approval.
 
 ---
 

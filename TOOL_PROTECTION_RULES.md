@@ -23,13 +23,15 @@ Once a tool is audited, verified, and officially declared **FROZEN**:
 
 ---
 
-## 🚫 3. Prompt Safety Interception Protocol
+## 🚫 3. Clickable Prompt Safety Interception Protocol (`ask_question` UI — Zero-Typing Mode)
 
 Whenever a user prompt is received during work on another module:
 1. **Scope Inspection:** Check if the prompt requests modifications to a frozen tool (e.g., Rename Tool).
-2. **Interception Rule:** If the prompt affects a frozen tool, the agent MUST immediately pause and issue this warning in Marathi:
-   > *"हा prompt Frozen [Tool Name] शी संबंधित आहे. या Tool मध्ये बदल करण्यासाठी तुमची स्पष्ट approval आवश्यक आहे. बदल करू का?"*
-3. **No Execution Without Explicit Approval:** Under no circumstances should edits be applied to a frozen tool without unambiguous confirmation from the user.
+2. **Clickable Interception Rule (`ask_question`):** If the prompt affects a frozen tool, the agent MUST immediately pause and ask for confirmation using Antigravity's built-in clickable **`ask_question`** UI (never ask the user to manually type `UNLOCK ...` commands):
+   - Question: `🔒 Tool Lock Confirmation: हा prompt Frozen tools/<tool_name>/ शी संबंधित आहे. या Tool मध्ये बदल करण्यासाठी अनलॉक करायचे का?`
+   - Option 1: `🔓 Yes — Unlock <TOOL_NAME> & Proceed`
+   - Option 2: `🔒 No — Keep <TOOL_NAME> Locked`
+3. **No Execution Without Clickable Approval:** Clicking `🔓 Yes — Unlock <TOOL_NAME> & Proceed` (or clicking **`Proceed`** on an executable Plan card) is valid authorization. Without it, zero edits may be applied to a frozen tool.
 
 ---
 

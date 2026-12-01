@@ -12,15 +12,22 @@
 
 ---
 
-## 🎯 RULE 2 — Mandatory Grill Mode (कठोर पडताळणी मोड)
+## 🎯 RULE 2 — Mandatory Interactive Clickable Grill Mode (`ask_question` UI — Zero-Typing Mode)
 - NEVER jump directly into code (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
-- Ask 2–4 focused questions in **clear Marathi (मराठी)** with **exactly 4 concrete options (`[A]`, `[B]`, `[C]`, `[D]`)** per question. Wait for the user's choice before modifying code.
+- **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`[A]`, `[B]`, `[C]`, `[D]`) as plain markdown text requiring manual typing.
+- ALWAYS invoke Antigravity's built-in clickable **`ask_question`** UI with 2–4 concise questions in **clear Marathi / Hinglish** and clickable options (best choice first prefixed with `(Recommended)`).
+- *(Fallback only if `ask_question` is unavailable in the environment: explicitly inform the user instead of silently printing plain-text MCQs.)*
 
 ---
 
-## 🔒 RULE 3 — Lock ➔ Unlock ➔ Re-Lock Lifecycle
+## 🔒 RULE 3 — Clickable Lock ➔ Unlock ➔ Re-Lock Lifecycle
 - Inspect `DocMitra-Admin/README_LOCK.md` before touching any file.
-- If `LOCKED` or `FROZEN`, STOP and ask: *"Confirm Admin unlock: Type `UNLOCK DOCMITRA_ADMIN` to modify files inside `DocMitra-Admin/`."* Casual approval ("ok", "yes") is invalid.
+- **ZERO Manual Typing:** NEVER ask the user to manually type `UNLOCK DOCMITRA_ADMIN`.
+- If `LOCKED` or `FROZEN`, include confirmation as the **final clickable question in `ask_question`**:
+  - Question: `🔒 Tool Lock Confirmation: DocMitra-Admin/ अनलॉक करायचे का?`
+  - Option 1: `🔓 Yes — Unlock DOCMITRA_ADMIN & Proceed`
+  - Option 2: `🔒 No — Keep DOCMITRA_ADMIN Locked`
+- Clicking `🔓 Yes — Unlock DOCMITRA_ADMIN & Proceed` (or clicking `Proceed` on a Plan card) is valid authorization.
 - Immediately after verification passes, update `README_LOCK.md` back to `STRICTLY LOCKED & VERIFIED`.
 
 ---
