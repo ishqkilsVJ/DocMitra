@@ -5573,7 +5573,7 @@ function Le(e) {
 	} : e)]));
 }
 // src/services/storage-service.js
-var Re = "v3_exact_single", ze = Ie(), Be = {}, W = (e, t) => {
+var Re = "v3_exact_single", ze = Ie(), Be = {}, Ve = (e, t) => {
 	try {
 		if (typeof localStorage < "u" && localStorage.getItem) {
 			let t = localStorage.getItem(e);
@@ -5581,12 +5581,12 @@ var Re = "v3_exact_single", ze = Ie(), Be = {}, W = (e, t) => {
 		}
 	} catch {}
 	return Be[e] === void 0 ? t : Be[e];
-}, G = (e, t) => {
+}, W = (e, t) => {
 	try {
 		typeof localStorage < "u" && localStorage.setItem && localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
 	Be[e] = t;
-}, Ve = (e) => {
+}, He = (e) => {
 	let t = {};
 	Object.entries(e || {}).forEach(([e, n]) => {
 		let r = /^12\s*LC$/i.test(e) || e === "12TH LEAVING CERTIFICATE" ? "12TH LC" : e;
@@ -5596,7 +5596,7 @@ var Re = "v3_exact_single", ze = Ie(), Be = {}, W = (e, t) => {
 	return Object.entries(t).forEach(([e, r]) => {
 		e !== "12TH MARKSHEET AND PASSING" && (n[e] = r, e === "12TH PASSING CERTIFICATE" && t["12TH MARKSHEET AND PASSING"] && (n["12TH MARKSHEET AND PASSING"] = t["12TH MARKSHEET AND PASSING"]));
 	}), n;
-}, He = (e) => {
+}, Ue = (e) => {
 	let t = e.name === "12TH LEAVING CERTIFICATE" ? "12TH LC" : e.name;
 	return {
 		...e,
@@ -5604,32 +5604,32 @@ var Re = "v3_exact_single", ze = Ie(), Be = {}, W = (e, t) => {
 		keywords: [...new Set(e.keywords || [])],
 		short: e.short || t.slice(0, 18)
 	};
-}, Ue = (e) => {
+}, We = (e) => {
 	let t = e.filter((e) => e.name === "12TH MARKSHEET AND PASSING");
 	if (!t.length) return e;
 	let n = e.filter((e) => e.name !== "12TH MARKSHEET AND PASSING"), r = n.findIndex((e) => e.name === "12TH PASSING CERTIFICATE");
 	return n.splice(r < 0 ? n.length : r + 1, 0, ...t), n;
-}, We = (e) => {
+}, Ge = (e) => {
 	let t = Le(Ne), n = e || {}, r = {};
 	return Object.keys(t).forEach((e) => {
-		let i = Array.isArray(n[e]) ? n[e].map(He) : [], a = new Map(i.map((e) => [e.name.toUpperCase(), e]));
+		let i = Array.isArray(n[e]) ? n[e].map(Ue) : [], a = new Map(i.map((e) => [e.name.toUpperCase(), e]));
 		t[e].forEach((e) => {
-			let t = He(e);
+			let t = Ue(e);
 			a.has(t.name.toUpperCase()) || i.push(t);
-		}), r[e] = Ue(i);
+		}), r[e] = We(i);
 	}), Object.entries(n).forEach(([e, t]) => {
-		r[e] || (r[e] = Ue(t.map(He)));
+		r[e] || (r[e] = We(t.map(Ue)));
 	}), r;
 };
-function Ge() {
+function Ke() {
 	let e = localStorage.getItem("dictVersion"), t, n;
-	e === Re ? (t = Ve(W("renameSettings", ze)), n = W("renameProfiles", { Default: ze })) : (t = ze, n = { Default: ze }, G("renameSettings", t), G("renameProfiles", n), localStorage.setItem("dictVersion", Re));
+	e === Re ? (t = He(Ve("renameSettings", ze)), n = Ve("renameProfiles", { Default: ze })) : (t = ze, n = { Default: ze }, W("renameSettings", t), W("renameProfiles", n), localStorage.setItem("dictVersion", Re));
 	let r = localStorage.getItem("checklistVersion"), i;
-	r === "2026.11.passing_canonical_v2" ? i = We(W("checklists", null)) : (i = Le(Ne), G("checklists", i), localStorage.setItem("checklistVersion", Me));
+	r === "2026.11.passing_canonical_v2" ? i = Ge(Ve("checklists", null)) : (i = Le(Ne), W("checklists", i), localStorage.setItem("checklistVersion", Me));
 	let a = {
 		...Ae,
-		...W("spellingCorrections", {}) || {}
-	}, o = W("linkedRules", je);
+		...Ve("spellingCorrections", {}) || {}
+	}, o = Ve("linkedRules", je);
 	return {
 		groups: t,
 		checklists: i,
@@ -5640,7 +5640,7 @@ function Ge() {
 		active: Object.keys(n)[0] || "Default"
 	};
 }
-function Ke() {
+function qe() {
 	return new Promise((e, t) => {
 		if (!("indexedDB" in window)) return t(/* @__PURE__ */ Error("IndexedDB unavailable"));
 		let n = indexedDB.open(U.name, U.version);
@@ -5649,13 +5649,13 @@ function Ke() {
 		}, n.onsuccess = () => e(n.result), n.onerror = () => t(n.error || /* @__PURE__ */ Error("IndexedDB open failed"));
 	});
 }
-function qe(e) {
-	return Ke().then((t) => new Promise((n, r) => {
+function Je(e) {
+	return qe().then((t) => new Promise((n, r) => {
 		let i = t.transaction(U.store, "readwrite");
 		i.objectStore(U.store).put(e, U.key), i.oncomplete = () => n(!0), i.onerror = () => r(i.error);
 	}));
 }
-function Je(e) {
+function Ye(e) {
 	let t = {
 		groups: e.groups,
 		checklists: e.checklists,
@@ -5665,19 +5665,19 @@ function Je(e) {
 		style: e.style,
 		savedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
-	G("renameSettings", t.groups), G("checklists", t.checklists), G("spellingCorrections", t.spelling), G("renameProfiles", t.profiles), G("linkedRules", t.linkedRules), localStorage.setItem("nameStyle", t.style), qe(t).catch(() => {});
+	W("renameSettings", t.groups), W("checklists", t.checklists), W("spellingCorrections", t.spelling), W("renameProfiles", t.profiles), W("linkedRules", t.linkedRules), localStorage.setItem("nameStyle", t.style), Je(t).catch(() => {});
 }
-async function Ye() {
+async function Xe() {
 	if (typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
 		let e = await (await fetch("http://localhost:3000/api/load-document-presets")).json();
 		if (e && e.success && e.data && e.data.forms) return e.data;
 	} catch (e) {
 		console.warn("[StorageService] Failed to load document presets from backend:", e);
 	}
-	return W("documentPresets", { forms: Ne });
+	return Ve("documentPresets", { forms: Ne });
 }
-async function Xe(e) {
-	if (G("documentPresets", e), typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
+async function Ze(e) {
+	if (W("documentPresets", e), typeof window < "u" && window.DOCMITRA_ENABLE_REMOTE_BACKEND) try {
 		await fetch("http://localhost:3000/api/save-document-presets", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -5688,56 +5688,56 @@ async function Xe(e) {
 	}
 }
 // src/services/followup-service.js
-var Ze = "studentDocumentFollowUps", Qe = [];
-function $e() {
+var Qe = "studentDocumentFollowUps", $e = [];
+function et() {
 	try {
 		if (typeof localStorage < "u") {
-			let e = localStorage.getItem(Ze);
+			let e = localStorage.getItem(Qe);
 			return e ? JSON.parse(e) : [];
 		}
-		return Qe;
+		return $e;
 	} catch {
-		return Qe;
+		return $e;
 	}
 }
-function et(e) {
+function tt(e) {
 	try {
-		Qe = e, typeof localStorage < "u" && localStorage.setItem(Ze, JSON.stringify(e));
+		$e = e, typeof localStorage < "u" && localStorage.setItem(Qe, JSON.stringify(e));
 	} catch (e) {
 		console.error("Failed to save follow-ups:", e);
 	}
 }
-function tt({ folderName: e, studentName: t, documentName: n, promisedDate: r, note: i = "" }) {
-	let a = $e(), o = (e || "").trim(), s = (n || "").trim().toUpperCase(), c = (t || e || "").trim(), l = a.findIndex((e) => e.folderName.toLowerCase() === o.toLowerCase() && e.documentName.toUpperCase() === s && e.status === "pending"), u = Date.now();
-	if (l >= 0) return a[l].promisedDate = r, a[l].note = i, a[l].updatedAt = u, et(a), a[l];
+function nt({ folderName: e, studentName: t, documentName: n, promisedDate: r, note: i = "" }) {
+	let a = et(), o = (e || "").trim(), s = (n || "").trim().toUpperCase(), c = (t || e || "").trim(), l = a.findIndex((e) => e.folderName.toLowerCase() === o.toLowerCase() && e.documentName.toUpperCase() === s && e.status === "pending"), u = Date.now();
+	if (l >= 0) return a[l].promisedDate = r, a[l].note = i, a[l].updatedAt = u, tt(a), a[l];
 	let d = {
 		id: `fu_${u}_${Math.random().toString(36).slice(2, 7)}`,
 		folderName: o,
 		studentName: c,
 		documentName: s,
-		promisedDate: r || st(),
+		promisedDate: r || ct(),
 		note: i || "",
 		status: "pending",
 		createdAt: u,
 		resolvedAt: null
 	};
-	return a.push(d), et(a), d;
-}
-function nt(e, t) {
-	let n = $e(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase(), a = !1;
-	return n.forEach((e) => {
-		e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending" && (e.status = "resolved", e.resolvedAt = Date.now(), a = !0);
-	}), a && et(n), a;
+	return a.push(d), tt(a), d;
 }
 function rt(e, t) {
-	let n = $e(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase();
+	let n = et(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase(), a = !1;
+	return n.forEach((e) => {
+		e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending" && (e.status = "resolved", e.resolvedAt = Date.now(), a = !0);
+	}), a && tt(n), a;
+}
+function it(e, t) {
+	let n = et(), r = (e || "").trim().toLowerCase(), i = (t || "").trim().toUpperCase();
 	return n.find((e) => e.folderName.trim().toLowerCase() === r && e.documentName.trim().toUpperCase() === i && e.status === "pending") || null;
 }
-function it(e, t = ot()) {
-	let n = ct(e, t);
+function at(e, t = st()) {
+	let n = lt(e, t);
 	return n < 0 ? "overdue" : n === 0 ? "today" : "upcoming";
 }
-function at(e) {
+function ot(e) {
 	if (!e) return "";
 	let t = e.split("-");
 	return t.length === 3 ? new Date(Number(t[0]), Number(t[1]) - 1, Number(t[2])).toLocaleDateString("en-IN", {
@@ -5746,26 +5746,26 @@ function at(e) {
 		year: "numeric"
 	}) : e;
 }
-function ot() {
+function st() {
 	let e = /* @__PURE__ */ new Date();
 	return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, "0")}-${String(e.getDate()).padStart(2, "0")}`;
 }
-function st(e = 1) {
+function ct(e = 1) {
 	let t = /* @__PURE__ */ new Date();
 	return t.setDate(t.getDate() + e), `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
 }
-function ct(e, t) {
+function lt(e, t) {
 	return e === t ? 0 : e < t ? -1 : 1;
 }
 // tools/rename_tool/missing_documents_modal.js
-function lt(e, t) {
+function ut(e, t) {
 	let n = String(e || "").trim(), r = String(t || "").trim();
 	return n.localeCompare(r, void 0, {
 		numeric: !0,
 		sensitivity: "base"
 	});
 }
-function ut({ studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", presentCount: r = 0, totalCount: i = 0, percent: a = 100, missingRules: o = [], presentDocs: s = [], followupMap: c = {} }) {
+function dt({ studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", presentCount: r = 0, totalCount: i = 0, percent: a = 100, missingRules: o = [], presentDocs: s = [], followupMap: c = {} }) {
 	let l = /* @__PURE__ */ new Date(), u = (e) => String(e).padStart(2, "0"), d = `${u(l.getDate())}-${u(l.getMonth() + 1)}-${l.getFullYear()}`, f = l.getHours(), p = f >= 12 ? "PM" : "AM";
 	f = f % 12 || 12;
 	let m = `${u(f)}:${u(l.getMinutes())} ${p}`, h = "=".repeat(76), g = "-".repeat(76), _ = "";
@@ -5773,17 +5773,17 @@ function ut({ studentName: e = "Student", folderPath: t = "", activePreset: n = 
 		let n = typeof e == "string" ? e : e.name || "", r = String(t + 1).padStart(2, " "), i = c && c[n] ? ` [Follow-up Promise Date: ${c[n]}]` : "";
 		_ += `  ${r}. ${n}${i}\n`;
 	}), _ += "\n", _ += `${g}\n`, _ += `✅ PRESENT DOCUMENTS IN FOLDER (${s.length} Verified / Ready):\n`, _ += `${g}\n`, s.length === 0 ? _ += "  (No verified documents found in folder yet)\n" : s.forEach((e, t) => {
-		let n = e.docType || e.name || "Document", r = String(t + 1).padStart(2, " "), i = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), a = dt(e.size), o = e.isCombined ? " (via Combined)" : "";
+		let n = e.docType || e.name || "Document", r = String(t + 1).padStart(2, " "), i = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), a = ft(e.size), o = e.isCombined ? " (via Combined)" : "";
 		_ += `  ${r}. ${n} [${i}, ${a}]${o}\n`;
 	}), _ += "\n", _ += `${h}\n`, _ += "Generated by DocMitra Suite — Administrative Bento Workstation\n", _ += `${h}\n`, _;
 }
-function K(e) {
+function G(e) {
 	return e ? String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;") : "";
 }
-function dt(e) {
+function ft(e) {
 	return !e || e <= 0 ? "0 KB" : `${Math.round(e / 1024)} KB`;
 }
-function ft(e) {
+function pt(e) {
 	if (!e) {
 		let e = /* @__PURE__ */ new Date();
 		return `${String(e.getDate()).padStart(2, "0")}-${String(e.getMonth() + 1).padStart(2, "0")}-${e.getFullYear()}`;
@@ -5791,7 +5791,7 @@ function ft(e) {
 	let t = new Date(e);
 	return isNaN(t.getTime()) ? "25-11-2026" : `${String(t.getDate()).padStart(2, "0")}-${String(t.getMonth() + 1).padStart(2, "0")}-${t.getFullYear()}`;
 }
-var pt = class {
+var mt = class {
 	constructor(e = {}) {
 		this.container = e.container || document.body, this.onImportFile = e.onImportFile || (() => {}), this.onSetFollowup = e.onSetFollowup || (() => {}), this.onPresetChange = e.onPresetChange || (() => {}), this.onRenameFolder = e.onRenameFolder || (() => {}), this.onViewDocument = e.onViewDocument || (() => {}), this.onClose = e.onClose || (() => {}), this.modalEl = null, this.contentEl = null, this.quickPreviewEl = null, this.deskNotepadEl = null, this.isOpen = !1, this.currentProps = null, this._handleKeydown = this._handleKeydown.bind(this);
 	}
@@ -5856,7 +5856,7 @@ var pt = class {
 	}
 	showNotepadReport() {
 		if (!this.deskNotepadEl || !this.currentProps) return;
-		let { studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", missingRules: r = [], presentDocs: i = [], followupMap: a = {}, totalRequiredCount: o = 0 } = this.currentProps, s = i.length, c = r.length, l = o || s + c, u = l > 0 ? Math.round(s / l * 100) : 100, d = ut({
+		let { studentName: e = "Student", folderPath: t = "", activePreset: n = "MAHA DBT", missingRules: r = [], presentDocs: i = [], followupMap: a = {}, totalRequiredCount: o = 0 } = this.currentProps, s = i.length, c = r.length, l = o || s + c, u = l > 0 ? Math.round(s / l * 100) : 100, d = dt({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
@@ -5883,7 +5883,7 @@ var pt = class {
 	async showQuickPreview(e) {
 		if (!this.quickPreviewEl) return;
 		let t = this.quickPreviewEl.querySelector("#quickPreviewTitle"), n = this.quickPreviewEl.querySelector("#quickPreviewBody"), r = e.docType || e.name || "Document";
-		if (t && (t.textContent = `${r} • ${dt(e.size)}`), !n) return;
+		if (t && (t.textContent = `${r} • ${ft(e.size)}`), !n) return;
 		n.innerHTML = "\n      <div class=\"flex flex-col items-center justify-center p-8 gap-2 text-slate-500 text-xs font-mono\">\n        <span class=\"material-symbols-outlined text-[28px] animate-spin text-blue-600\">sync</span>\n        <span>Loading document preview...</span>\n      </div>\n    ", this.quickPreviewEl.classList.remove("hidden");
 		let i = (e.ext || (e.name ? e.name.split(".").pop() : "pdf")).toLowerCase().replace(".", ""), a = [
 			"jpg",
@@ -5911,7 +5911,7 @@ var pt = class {
           <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
             <span class="material-symbols-outlined text-[32px] text-amber-500">picture_as_pdf</span>
             <span class="text-xs font-semibold text-slate-700">Unable to render PDF preview</span>
-            <span class="text-[11px] text-slate-400 font-mono">${K(e.name || "")}</span>
+            <span class="text-[11px] text-slate-400 font-mono">${G(e.name || "")}</span>
           </div>
         `;
 			}
@@ -5940,7 +5940,7 @@ var pt = class {
               <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
                 <span class="material-symbols-outlined text-[32px] text-amber-500">warning</span>
                 <span class="text-xs font-semibold text-slate-700">Unable to load image preview</span>
-                <span class="text-[11px] text-slate-400 font-mono">${K(e.name || "")}</span>
+                <span class="text-[11px] text-slate-400 font-mono">${G(e.name || "")}</span>
               </div>
             `;
 				}
@@ -5965,7 +5965,7 @@ var pt = class {
               <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
                 <span class="material-symbols-outlined text-[32px] text-amber-500">picture_as_pdf</span>
                 <span class="text-xs font-semibold text-slate-700">Unable to load PDF preview</span>
-                <span class="text-[11px] text-slate-400 font-mono">${K(e.name || "")}</span>
+                <span class="text-[11px] text-slate-400 font-mono">${G(e.name || "")}</span>
               </div>
             `;
 				}
@@ -5974,8 +5974,8 @@ var pt = class {
 		} else n.innerHTML = `
         <div class="flex flex-col items-center justify-center p-6 text-center text-slate-500 gap-2">
           <span class="material-symbols-outlined text-[32px] text-blue-500">description</span>
-          <span class="text-xs font-semibold text-slate-700">${K(r)}</span>
-          <span class="text-[11px] text-slate-400 font-mono">${K(e.ext || "DOCUMENT")} • ${dt(e.size)}</span>
+          <span class="text-xs font-semibold text-slate-700">${G(r)}</span>
+          <span class="text-[11px] text-slate-400 font-mono">${G(e.ext || "DOCUMENT")} • ${ft(e.size)}</span>
         </div>
       `;
 	}
@@ -5994,7 +5994,7 @@ var pt = class {
 			"SWAYAM DEENDAYAL YOJANA",
 			"EDUCATIONAL DOCUMENTS"
 		], missingRules: a = [], presentDocs: o = [], followupMap: s = {}, totalRequiredCount: c = 0 } = this.currentProps;
-		a.sort((e, t) => lt(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), o.sort((e, t) => lt(e.docType || e.name || "", t.docType || t.name || ""));
+		a.sort((e, t) => ut(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), o.sort((e, t) => ut(e.docType || e.name || "", t.docType || t.name || ""));
 		let l = a.length, u = o.length, d = c || u + l, f = d > 0 ? Math.round(u / d * 100) : 100, p = 163.3, m = p - p * f / 100;
 		this.contentEl.innerHTML = `
       <!-- BEGIN: ModalHeader -->
@@ -6017,7 +6017,7 @@ var pt = class {
         <div class="flex items-center">
           <div id="modalPresetCard" class="relative group flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition shadow-xs cursor-pointer select-none" title="Click to switch active document preset">
             <span class="w-2 h-2 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.4)]"></span>
-            <span>PRESET: <strong id="modalPresetActiveName" class="text-slate-900">${K(r)}</strong></span>
+            <span>PRESET: <strong id="modalPresetActiveName" class="text-slate-900">${G(r)}</strong></span>
             <svg id="modalPresetChevron" class="w-3.5 h-3.5 text-slate-500 ml-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
             </svg>
@@ -6027,8 +6027,8 @@ var pt = class {
               ${i.map((e) => {
 			let t = e === r;
 			return `
-                  <div class="modal-preset-item flex items-center justify-between px-3.5 py-2 text-[12px] font-mono font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${t ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-blue-600"}" data-preset="${K(e)}">
-                    <span class="truncate mr-2">${K(e)}</span>
+                  <div class="modal-preset-item flex items-center justify-between px-3.5 py-2 text-[12px] font-mono font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${t ? "bg-blue-50 text-blue-700 font-bold" : "text-slate-700 hover:bg-slate-100 hover:text-blue-600"}" data-preset="${G(e)}">
+                    <span class="truncate mr-2">${G(e)}</span>
                     ${t ? "<span class=\"material-symbols-outlined text-[16px] text-blue-600 shrink-0\">check</span>" : ""}
                   </div>
                 `;
@@ -6060,7 +6060,7 @@ var pt = class {
                 <span>STUDENT NAME:</span>
                 <div id="missingStudentDisplayWrap" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-50 to-indigo-50/80 text-blue-900 font-extrabold px-3 py-1 rounded-lg border border-blue-300 shadow-xs text-xs sm:text-sm normal-case tracking-wide">
                   <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.6)]"></span>
-                  <span id="missingStudentNameDisplay" class="font-heading font-extrabold text-blue-900">${K(t)}</span>
+                  <span id="missingStudentNameDisplay" class="font-heading font-extrabold text-blue-900">${G(t)}</span>
                   <button id="btnMissingEditFolder" aria-label="Edit student name" class="text-blue-600 hover:text-blue-800 p-0.5 rounded hover:bg-blue-100 transition cursor-pointer ml-1" type="button" title="Edit Student / Folder Name">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
@@ -6070,7 +6070,7 @@ var pt = class {
 
                 <!-- Inline Edit Form (Hidden by default) -->
                 <div id="missingStudentEditWrap" class="inline-flex items-center space-x-1.5 hidden">
-                  <input id="inputMissingEditStudent" type="text" value="${K(t)}" class="px-2 py-0.5 rounded border border-blue-500 text-xs font-bold font-heading text-slate-800 focus:outline-none w-48 shadow-2xs">
+                  <input id="inputMissingEditStudent" type="text" value="${G(t)}" class="px-2 py-0.5 rounded border border-blue-500 text-xs font-bold font-heading text-slate-800 focus:outline-none w-48 shadow-2xs">
                   <button id="btnMissingApplyStudent" type="button" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">Apply</button>
                   <button id="btnMissingCancelStudent" type="button" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] cursor-pointer">✕</button>
                 </div>
@@ -6137,7 +6137,7 @@ var pt = class {
 			return `
                   <div class="bg-white border border-slate-200 border-l-[3.5px] border-l-rose-500 rounded-lg p-3 flex items-center justify-between gap-3 shadow-xs hover:border-slate-300 transition">
                     <div class="min-w-0 flex-1 flex items-center space-x-2.5 mr-2">
-                      <span class="text-xs sm:text-sm font-bold text-slate-800 tracking-wide uppercase truncate" title="${K(t)}">${K(t)}</span>
+                      <span class="text-xs sm:text-sm font-bold text-slate-800 tracking-wide uppercase truncate" title="${G(t)}">${G(t)}</span>
                       <span class="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-full shrink-0">Missing</span>
                     </div>
 
@@ -6148,12 +6148,12 @@ var pt = class {
                           <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                           </svg>
-                          ${n ? `<span class="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">${K(n)}</span>` : ""}
+                          ${n ? `<span class="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">${G(n)}</span>` : ""}
                         </button>
-                        <input type="date" value="${K(n)}" data-doc="${K(t)}" class="missing-followup-input absolute opacity-0 pointer-events-none w-0 h-0">
+                        <input type="date" value="${G(n)}" data-doc="${G(t)}" class="missing-followup-input absolute opacity-0 pointer-events-none w-0 h-0">
                       </div>
 
-                      <button type="button" data-doc="${K(t)}" class="btn-missing-import-file bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1 shadow-xs transition cursor-pointer" title="Import external file for ${K(t)}">
+                      <button type="button" data-doc="${G(t)}" class="btn-missing-import-file bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center space-x-1 shadow-xs transition cursor-pointer" title="Import external file for ${G(t)}">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         </svg>
@@ -6182,26 +6182,26 @@ var pt = class {
             <!-- Scrollable Present Documents List -->
             <div class="p-3.5 space-y-2.5 overflow-y-auto custom-pan-scroll" style="max-height: 440px;">
               ${o.length === 0 ? "\n                <div class=\"p-6 text-center text-slate-500 bg-white rounded-lg border border-slate-200 font-medium text-xs\">\n                  No verified documents found in this folder yet. Use [Import] on the left to add missing files.\n                </div>\n              " : o.map((e, t) => {
-			let n = e.docType || e.name || "Document", r = dt(e.size), i = e.isCombined || !1, a = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), o = ft(e.dateCreated || e.ctime || e.birthtime || e.dateModified || e.lastModified), s = a === "JPG" || a === "JPEG" || a === "PNG";
+			let n = e.docType || e.name || "Document", r = ft(e.size), i = e.isCombined || !1, a = (e.ext || (e.name ? e.name.split(".").pop() : "PDF")).toUpperCase().replace(".", ""), o = pt(e.dateCreated || e.ctime || e.birthtime || e.dateModified || e.lastModified), s = a === "JPG" || a === "JPEG" || a === "PNG";
 			return `
                   <div class="bg-white border border-emerald-200/90 border-l-[3.5px] border-l-emerald-500 rounded-lg p-3 shadow-xs hover:border-emerald-300 transition flex items-center justify-between gap-3">
                     <div class="min-w-0 space-y-1">
                       <div class="flex items-center space-x-2">
                         <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 text-[10px] font-bold">✓</span>
-                        <h4 class="font-heading font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate" title="${K(n)}">${K(n)}</h4>
+                        <h4 class="font-heading font-bold text-xs sm:text-sm text-slate-900 tracking-tight truncate" title="${G(n)}">${G(n)}</h4>
                         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full shrink-0">Verified</span>
                       </div>
                       <div class="flex items-center space-x-2 text-[11px] text-slate-500 pl-7">
-                        <span class="${s ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"} font-bold text-[9px] px-1 py-0.2 rounded">${K(a)}</span>
-                        <span class="font-semibold text-slate-700">${K(r)}</span>
+                        <span class="${s ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-700"} font-bold text-[9px] px-1 py-0.2 rounded">${G(a)}</span>
+                        <span class="font-semibold text-slate-700">${G(r)}</span>
                         <span>•</span>
-                        <span>Created: ${K(o)}</span>
+                        <span>Created: ${G(o)}</span>
                         ${i ? "<span class=\"px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[9px] font-bold\">via Combined</span>" : ""}
                       </div>
                     </div>
 
                     <!-- Eye Icon Quick Inspect Button (Choice 3-C) -->
-                    <button type="button" data-doc-idx="${t}" class="btn-present-view-inspect p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition shrink-0 cursor-pointer active:scale-95" title="View / Inspect Document (${K(n)})">
+                    <button type="button" data-doc-idx="${t}" class="btn-present-view-inspect p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition shrink-0 cursor-pointer active:scale-95" title="View / Inspect Document (${G(n)})">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
@@ -6302,7 +6302,7 @@ var pt = class {
 	}
 };
 // tools/rename_tool/rename_tool_ui.js
-function mt() {
+function ht() {
 	if (typeof window < "u") {
 		if (window.__TAURI__?.core?.invoke) return window.__TAURI__.core.invoke;
 		if (window.__TAURI_INTERNALS__?.invoke) return window.__TAURI_INTERNALS__.invoke;
@@ -6310,7 +6310,7 @@ function mt() {
 	}
 	return null;
 }
-function q(e) {
+function K(e) {
 	if (!e) return null;
 	if (e._blobUrl) return e._blobUrl;
 	if (typeof e.url == "string" && (e.url.startsWith("blob:") || e.url.startsWith("data:"))) return e.url;
@@ -6336,12 +6336,12 @@ function q(e) {
 	}
 	return e.url || null;
 }
-function J(e) {
+function q(e) {
 	if (!e) return !0;
 	let t = e.toLowerCase().trim();
 	return !!(t === "thumbs.db" || t === "ehthumbs.db" || t === "desktop.ini" || t === ".ds_store" || t.startsWith(".") || t.startsWith("~$") || t.endsWith(".tmp") || t.includes(".docmitra_id"));
 }
-function ht(e) {
+function gt(e) {
 	let t = (e || "").toUpperCase().trim();
 	return [
 		"ADR",
@@ -6410,19 +6410,19 @@ function ht(e) {
 		"HST"
 	].includes(t) ? "bg-slate-700 text-white font-extrabold" : "bg-primary text-on-primary font-extrabold";
 }
-var gt = j.map((e) => ({
+var _t = j.map((e) => ({
 	code: e.primaryShortcut,
 	codes: [e.primaryShortcut, ...e.alternateShortcuts || []],
 	label: e.outputName,
 	canonical: e.outputName,
 	keywords: Array.isArray(e.alternateKeywords) ? [...e.alternateKeywords] : []
-})), Y = /* @__PURE__ */ new Map();
-gt.forEach((e) => {
-	Y.set(e.code, e), Array.isArray(e.codes) && e.codes.forEach((t) => {
-		Y.has(t) || Y.set(t, e);
+})), J = /* @__PURE__ */ new Map();
+_t.forEach((e) => {
+	J.set(e.code, e), Array.isArray(e.codes) && e.codes.forEach((t) => {
+		J.has(t) || J.set(t, e);
 	});
 });
-var _t = {
+var vt = {
 	"MAHA DBT": [
 		"PIC",
 		"SIG",
@@ -6445,7 +6445,7 @@ var _t = {
 		"ATM",
 		"GAP"
 	].map((e) => {
-		let t = Y.get(e);
+		let t = J.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6470,7 +6470,7 @@ var _t = {
 		"CAP",
 		"ATM"
 	].map((e) => {
-		let t = Y.get(e);
+		let t = J.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6497,7 +6497,7 @@ var _t = {
 		"GAP",
 		"MED"
 	].map((e) => {
-		let t = Y.get(e);
+		let t = J.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6505,7 +6505,7 @@ var _t = {
 		};
 	}),
 	"EDUCATIONAL DOCUMENTS": (/* @__PURE__ */ "PIC.SIG.ADR.10M.10P.12M.12P.12LC.CST.VAL.NCL.INC.DOM.NAT.BNK.CAP.BON.FEE.ATM.GAP.APR.MED.PAN.11M.1YM.2YM.3YM.4YM".split(".")).map((e) => {
-		let t = Y.get(e);
+		let t = J.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
@@ -6525,14 +6525,14 @@ var _t = {
 		"VAL",
 		"MED"
 	].map((e) => {
-		let t = Y.get(e);
+		let t = J.get(e);
 		return {
 			name: t.canonical,
 			code: t.code,
 			keywords: [...t.keywords]
 		};
 	})
-}, vt = class {
+}, yt = class {
 	constructor() {
 		this.state = {
 			folder: null,
@@ -6560,10 +6560,10 @@ var _t = {
 			isSmartScanning: !1,
 			isMissingDocsCollapsed: !0,
 			isMissingModalOpen: !1
-		}, this._scanAbortController = null, this.missingModal = null, this.shortcuts21 = JSON.parse(JSON.stringify(gt)), this._presetDocsSearchQuery = "", this._shortcutsSearchQuery = "", this._sortOrder = "asc", this._recentMoves = [];
+		}, this._scanAbortController = null, this.missingModal = null, this.shortcuts21 = JSON.parse(JSON.stringify(_t)), this._presetDocsSearchQuery = "", this._shortcutsSearchQuery = "", this._sortOrder = "asc", this._recentMoves = [];
 	}
 	init() {
-		this.state.settings = Ge(), this.loadPresetsAndSettings();
+		this.state.settings = Ke(), this.loadPresetsAndSettings();
 		let e = localStorage.getItem("docmitra_casing_style");
 		this.state.style = e && [
 			"upper",
@@ -6571,7 +6571,7 @@ var _t = {
 			"lower"
 		].includes(e.toLowerCase()) ? e.toLowerCase() : "upper", this._bindDOM(), this._bindKeyboardShortcuts(), this._startBackgroundWatcher(), window.addEventListener("storage", (e) => {
 			if (e.key === "docmitra_settings" || e.key === "docmitra_casing_style" || e.key === "docmitra_active_preset") {
-				this.state.settings = Ge();
+				this.state.settings = Ke();
 				let e = localStorage.getItem("docmitra_casing_style");
 				this.state.style = e && [
 					"upper",
@@ -6982,7 +6982,7 @@ var _t = {
 			if (this.state.watcherActive && this.state.folder?.path && (typeof window > "u" || window.__TAURI__ || window.__DOCMITRA_HAS_BACKEND__)) try {
 				let e = await p(this.state.folder.path);
 				if (e.success && Array.isArray(e.files)) {
-					let t = e.files.filter((e) => !J(e.name)), n = new Set(this.state.files.map((e) => e.name)), r = new Set(t.map((e) => e.name)), i = !1;
+					let t = e.files.filter((e) => !q(e.name)), n = new Set(this.state.files.map((e) => e.name)), r = new Set(t.map((e) => e.name)), i = !1;
 					if (n.size !== r.size) i = !0;
 					else for (let e of r) if (!n.has(e)) {
 						i = !0;
@@ -7014,7 +7014,7 @@ var _t = {
 		try {
 			let r = await p(e);
 			if (!r || !r.success) return [];
-			let i = (r.files || []).filter((e) => !J(e.name));
+			let i = (r.files || []).filter((e) => !q(e.name));
 			if (r.subfolders && r.subfolders.length > 0) for (let e of r.subfolders) {
 				let r = typeof e == "string" ? e : e.path || "";
 				if (r) {
@@ -7036,7 +7036,7 @@ var _t = {
 					e.cancelled || r.show("Folder Select Error", e.error || "Failed to select folder", "error");
 					return;
 				}
-				let t = (e.files || []).filter((e) => !J(e.name));
+				let t = (e.files || []).filter((e) => !q(e.name));
 				if (e.subfolders && e.subfolders.length > 1) {
 					this.state.subfolders = e.subfolders, this.state.currentSubfolderIndex = 0, await this.loadSubfolder(0), r.show("Batch Folder Loaded", `${e.subfolders.length} student folders detected`, "success");
 					return;
@@ -7070,7 +7070,7 @@ var _t = {
 		try {
 			let e = await p(n);
 			if (e.success) {
-				let i = (e.files || []).filter((e) => !J(e.name));
+				let i = (e.files || []).filter((e) => !q(e.name));
 				i.length === 0 && e.subfolders && e.subfolders.length > 0 && (i = await this.collectFilesRecursively(n)), e.files = i, this.loadFolderData(e), r.show("Student Folder Loaded", e.name || t.name || "Subfolder", "success");
 			}
 		} catch (e) {
@@ -7089,7 +7089,7 @@ var _t = {
 			try {
 				let e = await f("All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*", "Select Files to Add");
 				if (!e.success) return;
-				let t = (e.files || []).filter((e) => !J(e.name));
+				let t = (e.files || []).filter((e) => !q(e.name));
 				if (t.length === 0) {
 					r.show("No Files Selected", "0 valid documents selected.", "info");
 					return;
@@ -7108,7 +7108,7 @@ var _t = {
 						size: e.size || 0,
 						ext: r,
 						fileObj: e.fileObj || null,
-						url: q(e),
+						url: K(e),
 						docType: o,
 						smartDocType: o,
 						smartConfidence: u,
@@ -7163,7 +7163,7 @@ var _t = {
 		l && l.classList.toggle("hidden", !s), s && r.show("Batch Name Detected", "Folder contains batch/administrative keywords. Verify student name before renaming.", "warning");
 		let u = document.getElementById("inputEditFolderName");
 		u && (u.value = o || a);
-		let d = (e.files || []).filter((e) => !J(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
+		let d = (e.files || []).filter((e) => !q(e.name)), f = /* @__PURE__ */ new Set(), p = this.getEffectiveStudentName();
 		this.state.files = d.map((e, r) => {
 			let i = e.ext || P(e.name), a = F(e.name), o = t ? t.get(e.name) : null;
 			if (o) return f.add(o.targetName), {
@@ -7175,7 +7175,7 @@ var _t = {
 				dateModified: e.lastModified || e.fileObj?.lastModified || e.dateModified || e.modified || Date.now(),
 				ext: i,
 				fileObj: e.fileObj || null,
-				url: q(e),
+				url: K(e),
 				docType: o.docType,
 				isMatched: o.isMatched,
 				suggestedName: o.targetName,
@@ -7198,7 +7198,7 @@ var _t = {
 				dateModified: e.lastModified || e.fileObj?.lastModified || e.dateModified || e.modified || Date.now(),
 				ext: i,
 				fileObj: e.fileObj || null,
-				url: q(e),
+				url: K(e),
 				docType: c,
 				smartDocType: c,
 				smartConfidence: m,
@@ -7229,7 +7229,7 @@ var _t = {
 				e.sha256 || t.push(e);
 			});
 		}), t.length === 0) return;
-		let n = mt(), r = !1;
+		let n = ht(), r = !1;
 		for (let e of t) try {
 			let t = null;
 			if (e.fileObj && typeof e.fileObj.arrayBuffer == "function") t = await e.fileObj.arrayBuffer();
@@ -7794,7 +7794,7 @@ var _t = {
 			let r = document.createElement("div");
 			r.className = "flex items-center gap-2 min-w-0 flex-1";
 			let i = this.state.style || "upper", a = i === "lower" ? e.code.toLowerCase() : i === "title" ? e.code.length <= 4 && /\d/.test(e.code) ? e.code.toUpperCase() : I(e.code, "title") : e.code.toUpperCase(), o = I(e.label || e.canonical, i), s = document.createElement("span");
-			s.className = `px-2 py-0.5 rounded font-mono-code font-bold text-[11px] shrink-0 ${ht(e.code)}`, s.textContent = a, r.appendChild(s);
+			s.className = `px-2 py-0.5 rounded font-mono-code font-bold text-[11px] shrink-0 ${gt(e.code)}`, s.textContent = a, r.appendChild(s);
 			let c = document.createElement("span");
 			c.className = "text-[12px] font-semibold text-on-surface truncate flex-1", c.textContent = o, r.appendChild(c), n.appendChild(r);
 			let l = document.createElement("span");
@@ -7849,7 +7849,7 @@ var _t = {
 		if (e && u()) try {
 			let t = await p(e);
 			if (t && t.success && Array.isArray(t.files)) {
-				let e = t.files.filter((e) => !J(e.name) && !e.name.toLowerCase().includes("duplicate files"));
+				let e = t.files.filter((e) => !q(e.name) && !e.name.toLowerCase().includes("duplicate files"));
 				t.files = e, this.loadFolderData(t), this._computeDuplicateHashesAsync(), r.show("Fresh Re-Scan Complete", `Reloaded ${e.length} files from disk. All reset to pending.`, "success");
 				return;
 			}
@@ -8241,7 +8241,7 @@ var _t = {
 				if (t) {
 					t.name = e.old, t.targetName = e.old, t.isRenamed = !1, t.status = "pending";
 					let n = e.nativePath || (this.state.folder?.path ? `${this.state.folder.path}/${e.old}` : t.path?.replace(/[^\\\/]+$/, e.old));
-					n && (t.path = n, t.nativePath = n, t.url = q(t));
+					n && (t.path = n, t.nativePath = n, t.url = K(t));
 				}
 			}), r.show("Undo Successful", `Restored ${e.plan.length} files to original names.`, "success"), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this._computeDuplicateHashesAsync();
 		} catch (e) {
@@ -8340,8 +8340,8 @@ var _t = {
 		} catch (e) {
 			console.warn("[DocMitra Renamer] Failed to parse stored presets:", e);
 		}
-		e ? this.state.documentPresets = e : (this.state.documentPresets = JSON.parse(JSON.stringify(_t)), this.savePresetsAndSettings());
-		let t = localStorage.getItem("docmitra_active_preset"), n = Object.keys(this.state.documentPresets || _t);
+		e ? this.state.documentPresets = e : (this.state.documentPresets = JSON.parse(JSON.stringify(vt)), this.savePresetsAndSettings());
+		let t = localStorage.getItem("docmitra_active_preset"), n = Object.keys(this.state.documentPresets || vt);
 		t && n.includes(t) ? this.state.activePreset = t : this.state.activePreset = n[0] || "MAHA DBT";
 		try {
 			let e = JSON.parse(localStorage.getItem("docmitra_deleted_shortcuts") || "[]");
@@ -8475,7 +8475,7 @@ var _t = {
 	}
 	savePresetsAndSettings() {
 		try {
-			localStorage.setItem("docmitra_rename_presets", JSON.stringify(this.state.documentPresets)), localStorage.setItem("docmitra_active_preset", this.state.activePreset), this.state.linkedRules && localStorage.setItem("docmitra_rename_linked_rules", JSON.stringify(this.state.linkedRules)), this.state.settings && (this.state.settings.activeChecklist = this.state.activePreset, this.state.settings.checklists = this.state.documentPresets, Je(this.state.settings)), this.state.customShortcuts && localStorage.setItem("docmitra_custom_shortcuts", JSON.stringify(this.state.customShortcuts)), Xe({ forms: this.state.documentPresets }).catch(() => {});
+			localStorage.setItem("docmitra_rename_presets", JSON.stringify(this.state.documentPresets)), localStorage.setItem("docmitra_active_preset", this.state.activePreset), this.state.linkedRules && localStorage.setItem("docmitra_rename_linked_rules", JSON.stringify(this.state.linkedRules)), this.state.settings && (this.state.settings.activeChecklist = this.state.activePreset, this.state.settings.checklists = this.state.documentPresets, Ye(this.state.settings)), this.state.customShortcuts && localStorage.setItem("docmitra_custom_shortcuts", JSON.stringify(this.state.customShortcuts)), Ze({ forms: this.state.documentPresets }).catch(() => {});
 		} catch (e) {
 			console.warn("[DocMitra Renamer] Failed to persist presets and settings:", e);
 		}
@@ -8729,7 +8729,7 @@ var _t = {
 		} else i.forEach((t, n) => {
 			let r = document.createElement("tr");
 			r.className = "row-compact-42 hover:bg-surface-container-low transition-colors group";
-			let i = Array.isArray(t.codes) && t.codes.length > 0 ? t.codes : t.code ? [t.code] : [], a = i.map((e) => `<span class="px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] ${ht(e)}">${e}</span>`).join(" ");
+			let i = Array.isArray(t.codes) && t.codes.length > 0 ? t.codes : t.code ? [t.code] : [], a = i.map((e) => `<span class="px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] ${gt(e)}">${e}</span>`).join(" ");
 			r.innerHTML = `
         <td class="py-1 px-3 text-center text-secondary font-mono-code text-[11px]" style="width: 44px;">${n + 1}</td>
         <td class="py-1 px-3 whitespace-normal" style="width: 15%;"><div class="flex flex-wrap gap-1 max-h-[30px] overflow-hidden">${a}</div></td>
@@ -8979,7 +8979,7 @@ var _t = {
 				let c = document.createElement("div");
 				if (c.className = "flex items-center gap-2 truncate mr-2", n) {
 					let e = document.createElement("span");
-					e.className = `px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] shrink-0 ${ht(n)}`, e.textContent = n, c.appendChild(e);
+					e.className = `px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] shrink-0 ${gt(n)}`, e.textContent = n, c.appendChild(e);
 				}
 				let l = document.createElement("span");
 				if (l.className = "truncate", l.textContent = t, c.appendChild(l), o.appendChild(c), i) {
@@ -9122,7 +9122,7 @@ var _t = {
 			messageHtml: "Reset document presets to factory defaults? All custom presets will be removed and default 4 presets restored.",
 			confirmText: "Reset Presets",
 			onConfirm: () => {
-				this.state.documentPresets = JSON.parse(JSON.stringify(_t)), this.state.activePreset = "MAHA DBT", this.state.customShortcuts = [], this.shortcuts21 = JSON.parse(JSON.stringify(gt)), this.savePresetsAndSettings(), this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.renderSettingsModal("presets"), r.show("Reset Complete", "Document presets restored to factory defaults.", "success");
+				this.state.documentPresets = JSON.parse(JSON.stringify(vt)), this.state.activePreset = "MAHA DBT", this.state.customShortcuts = [], this.shortcuts21 = JSON.parse(JSON.stringify(_t)), this.savePresetsAndSettings(), this._recalculateTargetNames(!0), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), this.renderSettingsModal("presets"), r.show("Reset Complete", "Document presets restored to factory defaults.", "success");
 			}
 		});
 	}
@@ -9221,7 +9221,7 @@ var _t = {
 		let e = document.getElementById("containerPresetPills");
 		if (!e) return;
 		e.innerHTML = "";
-		let t = Object.keys(this.state.documentPresets || _t);
+		let t = Object.keys(this.state.documentPresets || vt);
 		t.length === 0 ? e.innerHTML = "<span class=\"text-secondary text-[11px] italic\">No presets available.</span>" : (t.forEach((t) => {
 			let n = this._selectedPresetKeys && this._selectedPresetKeys.has(t), r = document.createElement("button");
 			r.type = "button", r.className = n ? "inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#0037b0] text-white font-bold text-[11px] shadow-xs cursor-pointer transition-all border border-[#0037b0]" : "inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-surface text-secondary hover:text-on-surface font-medium text-[11px] cursor-pointer transition-all border border-outline-variant/50 hover:border-primary/50", r.innerHTML = `
@@ -9397,7 +9397,7 @@ var _t = {
 				e = e.filter((e) => !t.has(String(e).trim().toUpperCase())), localStorage.setItem("docmitra_deleted_shortcuts", JSON.stringify(e));
 			}
 		} catch {}
-		if (E(a, a), ae(d, a, c), Y.set(d, {
+		if (E(a, a), ae(d, a, c), J.set(d, {
 			code: d,
 			canonical: a,
 			label: a,
@@ -9570,7 +9570,7 @@ var _t = {
 		});
 	}
 	_getMatchedCrossCheckFiles() {
-		return (this.state.files || []).filter((e) => !J(e.name));
+		return (this.state.files || []).filter((e) => !q(e.name));
 	}
 	_getCrossCheckTargetBase(e) {
 		if (this._crossCheckState && this._crossCheckState.overrides && this._crossCheckState.overrides.has(e.id)) return this._crossCheckState.overrides.get(e.id);
@@ -9893,20 +9893,20 @@ var _t = {
 				this._renderDocumentInfoFallback(r(), e);
 			}
 			else {
-				let a = mt();
+				let a = ht();
 				if (e.path && a) n.innerHTML = "<div class=\"flex items-center justify-center w-full h-full text-secondary text-[12px]\"><span class=\"material-symbols-outlined text-[20px] animate-spin text-primary mr-2\">sync</span><span>Loading document preview...</span></div>", a("read_binary_file", { path: e.path }).then((t) => {
 					let n = e.name.toLowerCase().endsWith(".png") ? "image/png" : e.name.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg", r = new Blob([new Uint8Array(t)], { type: n });
 					i(URL.createObjectURL(r));
 				}).catch((n) => {
 					console.warn("Native read_binary_file error, falling back:", n);
-					let i = q(e);
+					let i = K(e);
 					i ? (t.src = i, t.onload = () => {
 						let e = r();
 						e.innerHTML = "", e.appendChild(t);
 					}, t.onerror = () => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
 				});
 				else {
-					let n = q(e);
+					let n = K(e);
 					n ? (t.src = n, t.onload = () => {
 						let e = r();
 						e.innerHTML = "", e.appendChild(t);
@@ -9932,18 +9932,18 @@ var _t = {
 				e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 			}).catch(() => this._renderDocumentInfoFallback(r(), e));
 			else {
-				let t = mt();
+				let t = ht();
 				if (e.path && t) n.innerHTML = "<div class=\"flex items-center justify-center w-full h-full text-secondary text-[12px]\"><span class=\"material-symbols-outlined text-[20px] animate-spin text-primary mr-2\">sync</span><span>Loading PDF preview...</span></div>", t("read_binary_file", { path: e.path }).then((t) => {
 					e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 				}).catch((t) => {
 					console.warn("Native PDF read error, falling back to fetch:", t);
-					let n = q(e);
+					let n = K(e);
 					n ? fetch(n).then((e) => e.arrayBuffer()).then((t) => {
 						e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 					}).catch(() => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
 				});
 				else {
-					let t = q(e);
+					let t = K(e);
 					t ? fetch(t).then((e) => e.arrayBuffer()).then((t) => {
 						e._pdfBytes = new Uint8Array(t), i(e._pdfBytes);
 					}).catch(() => this._renderDocumentInfoFallback(r(), e)) : this._renderDocumentInfoFallback(r(), e);
@@ -10096,7 +10096,7 @@ var _t = {
 					dateCreated: u && (u.ctime || u.dateCreated) ? u.ctime || u.dateCreated : n.ctime || n.dateCreated || Date.now(),
 					dateModified: Date.now(),
 					lastModified: Date.now(),
-					url: u && u.url ? u.url : n.url || q(n),
+					url: u && u.url ? u.url : n.url || K(n),
 					docType: e,
 					isMatched: !0,
 					isRenamed: !1,
@@ -10114,7 +10114,7 @@ var _t = {
 		}
 	}
 	openMissingDocumentsModal() {
-		this.missingModal ||= new pt({
+		this.missingModal ||= new mt({
 			onImportFile: (e) => this.handleImportMissingDocument(e),
 			onRenameFolder: async (e) => {
 				await this.applyFolderRename(e);
@@ -10125,7 +10125,7 @@ var _t = {
 			},
 			onSetFollowup: ({ docName: e, date: t }) => {
 				let n = this.state.studentName || this.state.folder?.name || "Student";
-				tt({
+				nt({
 					folderName: n,
 					studentName: n,
 					documentName: e,
@@ -10218,9 +10218,9 @@ var _t = {
 		}
 		let l = {};
 		s.forEach((t) => {
-			let n = typeof t == "string" ? t : t.name || "", r = rt(e, n);
+			let n = typeof t == "string" ? t : t.name || "", r = it(e, n);
 			r && r.promisedDate && (l[n] = r.promisedDate);
-		}), s.sort((e, t) => lt(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), c.sort((e, t) => lt(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
+		}), s.sort((e, t) => ut(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), c.sort((e, t) => ut(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
@@ -10232,12 +10232,12 @@ var _t = {
 		});
 	}
 };
-function yt() {
-	let e = new vt();
+function bt() {
+	let e = new yt();
 	return e.init(), typeof window < "u" && (window.docmitraRenamer = e), e;
 }
 // src/services/export-import-service.js
-function bt(e) {
+function xt(e) {
 	let t = {
 		format: "BulkStudentRenamerSettings",
 		version: 1,
@@ -10250,7 +10250,7 @@ function bt(e) {
 	}, n = new Blob([JSON.stringify(t, null, 2)], { type: "application/json" }), r = URL.createObjectURL(n), i = document.createElement("a");
 	i.href = r, i.download = `student-renamer-settings-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, i.click(), setTimeout(() => URL.revokeObjectURL(r), 1e3);
 }
-function xt(e, t) {
+function St(e, t) {
 	return new Promise((n, r) => {
 		if (!e) return r(/* @__PURE__ */ Error("No backup file selected."));
 		if (e.size > 5242880) return r(/* @__PURE__ */ Error("Backup file exceeds maximum allowed size (5 MB)."));
@@ -10273,7 +10273,7 @@ function xt(e, t) {
 	});
 }
 // src/ui/settings-ui.js
-var St = class {
+var Ct = class {
 	constructor() {
 		this.state = null, this.initialState = null, this.activeChecklist = "MAHA DBT FORM";
 	}
@@ -10281,9 +10281,9 @@ var St = class {
 		await this.loadState(), this._bindButtons(), this.renderAll(), console.info("[DocMitra Settings] Settings UI manager initialized.");
 	}
 	async loadState() {
-		this.state = Ge();
+		this.state = Ke();
 		try {
-			let e = await Ye();
+			let e = await Xe();
 			e && e.forms && Object.keys(e.forms).length > 0 && (this.state.checklists = e.forms);
 		} catch (e) {
 			console.warn("[SettingsUI] Could not load presets from server:", e);
@@ -10302,7 +10302,7 @@ var St = class {
 		let a = document.getElementById("btnExportSettingsJSON");
 		a && a.addEventListener("click", () => {
 			try {
-				bt(this.state), r.show("Settings Exported", "Configuration JSON file downloaded.", "success");
+				xt(this.state), r.show("Settings Exported", "Configuration JSON file downloaded.", "success");
 			} catch (e) {
 				r.show("Export Error", e.message, "error");
 			}
@@ -10311,7 +10311,7 @@ var St = class {
 		o && s && (o.addEventListener("click", () => s.click()), s.addEventListener("change", async (e) => {
 			let t = e.target.files?.[0];
 			if (t) try {
-				await xt(t, this.state), Je(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Import Successful", "System configuration restored and verified.", "success");
+				await St(t, this.state), Ye(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Import Successful", "System configuration restored and verified.", "success");
 			} catch (e) {
 				r.show("Import Failed", e.message || "Invalid settings JSON format.", "error");
 			} finally {
@@ -10603,12 +10603,12 @@ var St = class {
 		});
 	}
 	async handleSave() {
-		Je(this.state), await Xe({ forms: this.state.checklists }), this.initialState = JSON.parse(JSON.stringify(this.state)), r.show("Settings Saved", "System rules updated and applied to workstation.", "success");
+		Ye(this.state), await Ze({ forms: this.state.checklists }), this.initialState = JSON.parse(JSON.stringify(this.state)), r.show("Settings Saved", "System rules updated and applied to workstation.", "success");
 		let e = document.getElementById("settings-modal-overlay");
 		e && e.classList.add("hidden"), document.body.style.overflow = "";
 	}
 	handleReset() {
-		window.confirm("Reset all rules, shortcuts, and checklists to factory defaults?") && (this.state.groups = Ie(), this.state.checklists = JSON.parse(JSON.stringify(Ne)), Je(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Factory Defaults Restored", "All default rules loaded.", "info"));
+		window.confirm("Reset all rules, shortcuts, and checklists to factory defaults?") && (this.state.groups = Ie(), this.state.checklists = JSON.parse(JSON.stringify(Ne)), Ye(this.state), this.initialState = JSON.parse(JSON.stringify(this.state)), this.renderAll(), r.show("Factory Defaults Restored", "All default rules loaded.", "info"));
 	}
 	handleDiscard() {
 		this.state = JSON.parse(JSON.stringify(this.initialState)), this.renderAll(), r.show("Changes Discarded", "Reverted to previous configuration.", "info");
@@ -10616,12 +10616,12 @@ var St = class {
 		e && e.classList.add("hidden"), document.body.style.overflow = "";
 	}
 };
-function Ct() {
-	let e = new St();
+function wt() {
+	let e = new Ct();
 	return e.init(), e;
 }
 // tools/pdf_studio/pdf_studio_logic.js
-var wt = {
+var Tt = {
 	A4_PORTRAIT: {
 		width: 595.28,
 		height: 841.89,
@@ -10633,7 +10633,7 @@ var wt = {
 		label: "A4 Landscape"
 	}
 };
-function Tt(e) {
+function Et(e) {
 	let t = null;
 	if (e instanceof Uint8Array ? t = e : e instanceof ArrayBuffer ? t = new Uint8Array(e) : e?.bytes instanceof Uint8Array ? t = e.bytes : e?.bytes instanceof ArrayBuffer ? t = new Uint8Array(e.bytes) : e?.buffer instanceof ArrayBuffer && (t = new Uint8Array(e.buffer)), !t || !t.length || t.length < 4) return {
 		width: 1240,
@@ -10660,7 +10660,7 @@ function Tt(e) {
 		height: 842
 	};
 }
-function X(e = [], t = "portrait", n = 0, r = {}) {
+function Y(e = [], t = "portrait", n = 0, r = {}) {
 	if (!e.length) throw Error("No images provided for PDF creation.");
 	let i = [], a = 0, o = (e) => new TextEncoder().encode(e), s = [], c = (e) => {
 		s.push(e), a += e.length;
@@ -10674,11 +10674,11 @@ function X(e = [], t = "portrait", n = 0, r = {}) {
 		p = l instanceof Uint8Array ? l : l instanceof ArrayBuffer ? new Uint8Array(l) : l?.bytes instanceof Uint8Array ? l.bytes : l?.bytes instanceof ArrayBuffer ? new Uint8Array(l.bytes) : l?.buffer instanceof ArrayBuffer ? new Uint8Array(l.buffer) : new Uint8Array(l?.bytes || l || 0);
 		let m = l?.width, h = l?.height;
 		if (!m || !h) {
-			let e = Tt(p);
+			let e = Et(p);
 			m = e.width || 1240, h = e.height || 1754;
 		}
-		let g = wt.A4_PORTRAIT.width, _ = wt.A4_PORTRAIT.height;
-		(t === "landscape" || t === "fit" && m > h) && (g = wt.A4_LANDSCAPE.width, _ = wt.A4_LANDSCAPE.height);
+		let g = Tt.A4_PORTRAIT.width, _ = Tt.A4_PORTRAIT.height;
+		(t === "landscape" || t === "fit" && m > h) && (g = Tt.A4_LANDSCAPE.width, _ = Tt.A4_LANDSCAPE.height);
 		let v = r && typeof r.margin == "number" ? r.margin : 0, y = g - v * 2, b = _ - v * 2, x = Math.min(y / m, b / h), S = m * x, C = h * x, w = (g - S) / 2, T = (_ - C) / 2, E = n ? ` /Rotate ${n}` : "";
 		i.push(a), c(o(`${u} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${g.toFixed(2)} ${_.toFixed(2)}]${E} /Contents ${d} 0 R /Resources << /XObject << /Im${s + 1} ${f} 0 R >> >> >>\nendobj\n`));
 		let D = `q ${S.toFixed(2)} 0 0 ${C.toFixed(2)} ${w.toFixed(2)} ${T.toFixed(2)} cm /Im${s + 1} Do Q\n`, O = D.length;
@@ -10689,13 +10689,13 @@ function X(e = [], t = "portrait", n = 0, r = {}) {
 	for (let e of i) c(o(`${String(e).padStart(10, "0")} 00000 n \n`));
 	return c(o(`trailer\n<< /Size ${f} /Root 1 0 R >>\nstartxref\n${d}\n%%EOF\n`)), new Blob(s, { type: "application/pdf" });
 }
-function Et(e) {
+function Dt(e) {
 	let t = [], n = e.length, r = 0;
 	for (; r < n - 3;) if (e[r] === 255 && e[r + 1] === 216 && e[r + 2] === 255) {
 		let i = r;
 		for (r += 2; r < n - 1;) {
 			if (e[r] === 255 && e[r + 1] === 217) {
-				let n = r + 2, a = e.slice(i, n), o = Tt(a);
+				let n = r + 2, a = e.slice(i, n), o = Et(a);
 				t.push({
 					bytes: a,
 					width: o.width,
@@ -10708,8 +10708,8 @@ function Et(e) {
 	} else r++;
 	return t;
 }
-function Z(e) {
-	let t = Et(e);
+function X(e) {
+	let t = Dt(e);
 	if (!t.length) return [];
 	if (t.length === 1) return t;
 	let n = Math.max(...t.map((e) => (e.width || 0) * (e.height || 0))), r = Math.max(...t.map((e) => e.bytes?.length || 0)), i = t.filter((e) => {
@@ -10721,8 +10721,8 @@ function Z(e) {
 		return r === n ? (t.bytes?.length || 0) - (e.bytes?.length || 0) : r - n;
 	});
 }
-function Dt(e, t = "Document.pdf", n = []) {
-	let r = Z(e);
+function Ot(e, t = "Document.pdf", n = []) {
+	let r = X(e);
 	!r.length && n && n.length && (r = n);
 	let i = t.replace(/\.pdf$/i, "");
 	return r.length ? r.map((e, t) => {
@@ -10738,15 +10738,15 @@ function Dt(e, t = "Document.pdf", n = []) {
 		};
 	}) : [];
 }
-function Ot(e, t = "Document.pdf", n = null, r = []) {
-	let i = Z(e);
+function kt(e, t = "Document.pdf", n = null, r = []) {
+	let i = X(e);
 	!i.length && r && r.length && (i = r);
 	let a = t.replace(/\.pdf$/i, "");
 	if (!i.length) return [];
 	let o = [];
 	return i.forEach((e, t) => {
 		if (n && !n.includes(t)) return;
-		let r = `${a}_page_${t + 1}.pdf`, i = X([e], "portrait");
+		let r = `${a}_page_${t + 1}.pdf`, i = Y([e], "portrait");
 		o.push({
 			fileName: r,
 			blob: i,
@@ -10756,20 +10756,20 @@ function Ot(e, t = "Document.pdf", n = null, r = []) {
 		});
 	}), o;
 }
-function kt(e = [], t = "portrait") {
+function At(e = [], t = "portrait") {
 	let n = [];
 	for (let t of e) {
-		let e = Z(t);
+		let e = X(t);
 		n.push(...e);
 	}
 	if (!n.length) throw Error("No document images could be extracted to merge PDFs.");
-	return X(n, t);
+	return Y(n, t);
 }
-function At(e, t = 90) {
+function jt(e, t = 90) {
 	let n = (t % 360 + 360) % 360;
 	if (n === 0) return new Blob([e], { type: "application/pdf" });
-	let r = Z(e);
-	if (r.length > 0) return X(r, "portrait", n);
+	let r = X(e);
+	if (r.length > 0) return Y(r, "portrait", n);
 	try {
 		let t = "", r = 65536;
 		for (let n = 0; n < e.length; n += r) t += String.fromCharCode.apply(null, e.subarray(n, n + r));
@@ -10784,7 +10784,7 @@ function At(e, t = 90) {
 	}
 	throw Error("No pages found in PDF to rotate.");
 }
-function jt(e) {
+function Mt(e) {
 	switch (e) {
 		case "compress_pdf": return "Compressed_PDF";
 		case "hyper_compress": return "Hyper_Compressed_PDF";
@@ -10803,7 +10803,7 @@ function jt(e) {
 		default: return "Processed_Files";
 	}
 }
-function Mt(e, t) {
+function Nt(e, t) {
 	if (!e || !e.trim() || e.trim().toLowerCase() === "all") return Array.from({ length: t }, (e, t) => t);
 	let n = /* @__PURE__ */ new Set(), r = e.split(/[,;\s]+/);
 	for (let e of r) if (e) {
@@ -10821,7 +10821,7 @@ function Mt(e, t) {
 	let i = Array.from(n).sort((e, t) => e - t);
 	return i.length ? i : Array.from({ length: t }, (e, t) => t);
 }
-async function Nt(e, t = 150, n = .82) {
+async function Pt(e, t = 150, n = .82) {
 	if (typeof window > "u" || !window.pdfjsLib) throw Error("PDF.js library is not loaded");
 	let r = await window.pdfjsLib.getDocument({ data: e.slice() }).promise, i = r.numPages, a = (t || 150) / 72, o = [];
 	for (let e = 1; e <= i; e++) {
@@ -10844,7 +10844,7 @@ async function Nt(e, t = 150, n = .82) {
 	return o;
 }
 // tools/pdf_studio/rotation_engine.js
-function Pt(e, t = 90) {
+function Ft(e, t = 90) {
 	let n = (t % 360 + 360) % 360;
 	if (n === 0) return e;
 	try {
@@ -10883,7 +10883,7 @@ function Pt(e, t = 90) {
 		return console.warn("[PDF Studio RotationEngine] PDF in-place rotation failed:", t), e;
 	}
 }
-async function Ft(e, t = "image/jpeg", n = 90) {
+async function It(e, t = "image/jpeg", n = 90) {
 	let r = (n % 360 + 360) % 360;
 	if (r === 0 || typeof window > "u" || !window.document) return e;
 	let i = new Blob([e], { type: t }), a = URL.createObjectURL(i), o = new Image();
@@ -10897,7 +10897,7 @@ async function Ft(e, t = "image/jpeg", n = 90) {
 	})).arrayBuffer();
 	return new Uint8Array(u);
 }
-async function It({ filePath: e, ext: t, bytes: n, degrees: r = 90 }) {
+async function Lt({ filePath: e, ext: t, bytes: n, degrees: r = 90 }) {
 	try {
 		let i = n;
 		if (!i && e && (i = await _(e)), !i || !i.length) return {
@@ -10905,9 +10905,9 @@ async function It({ filePath: e, ext: t, bytes: n, degrees: r = 90 }) {
 			error: "File content could not be read"
 		};
 		let a = (t || (e ? e.split(".").pop() : "")).toLowerCase().replace(/^\./, ""), o;
-		if (a === "pdf") o = Pt(i, r);
-		else if (a === "png") o = await Ft(i, "image/png", r);
-		else if (a === "jpg" || a === "jpeg") o = await Ft(i, "image/jpeg", r);
+		if (a === "pdf") o = Ft(i, r);
+		else if (a === "png") o = await It(i, "image/png", r);
+		else if (a === "jpg" || a === "jpeg") o = await It(i, "image/jpeg", r);
 		else return {
 			success: !1,
 			error: `Unsupported file extension: ${a}`
@@ -10940,19 +10940,19 @@ async function It({ filePath: e, ext: t, bytes: n, degrees: r = 90 }) {
 	}
 }
 // tools/pdf_studio/compress_pro_engine.js
-function Lt(e) {
+function Rt(e) {
 	if (!e) return "Document.pdf";
 	let t = e.lastIndexOf("."), n = t === -1 ? e : e.slice(0, t), r = t === -1 ? "" : e.slice(t);
 	return `${n.replace(/[\s_-]+\d+(?:\.\d+)?\s*(?:KB|MB)$/i, "").trim()}${r}`;
 }
-function Rt(e, t) {
-	let n = Lt(e), r = n.lastIndexOf("."), i = r === -1 ? n : n.slice(0, r), a = r === -1 ? ".pdf" : n.slice(r);
+function zt(e, t) {
+	let n = Rt(e), r = n.lastIndexOf("."), i = r === -1 ? n : n.slice(0, r), a = r === -1 ? ".pdf" : n.slice(r);
 	return t >= 10485760 ? `${i} ${(t / 1048576).toFixed(2)} MB${a}` : `${i} ${Math.max(1, Math.round(t / 1024))} KB${a}`;
 }
-function zt(e, t) {
+function Bt(e, t) {
 	return (e || 0) <= t * 1024;
 }
-function Bt(e, t, n) {
+function Vt(e, t, n) {
 	try {
 		let r = e.getImageData(0, 0, t, n), i = r.data, a = i.length, o = 255 / 232;
 		for (let e = 0; e < a; e += 4) i[e] = Math.min(255, Math.max(0, (i[e] - 14) * o)), i[e + 1] = Math.min(255, Math.max(0, (i[e + 1] - 14) * o)), i[e + 2] = Math.min(255, Math.max(0, (i[e + 2] - 14) * o));
@@ -10972,7 +10972,7 @@ function Bt(e, t, n) {
 		console.warn("[CompressProEngine] Micro-sharpen skipped:", e);
 	}
 }
-function Vt(e, t, n) {
+function Ht(e, t, n) {
 	try {
 		let r = Math.min(n, 800), i = Math.min(t, 800), a = e.getImageData(0, 0, i, r).data, o = 0;
 		for (let e = 20; e < r - 20; e += 15) {
@@ -10987,13 +10987,13 @@ function Vt(e, t, n) {
 		return !1;
 	}
 }
-function Ht(e, t) {
+function Ut(e, t) {
 	let n = document.createElement("canvas");
 	n.width = Math.max(1, Math.round(e.width * t)), n.height = Math.max(1, Math.round(e.height * t));
 	let r = n.getContext("2d");
 	return r.imageSmoothingEnabled = !0, r.imageSmoothingQuality = "high", r.drawImage(e, 0, 0, n.width, n.height), n;
 }
-async function Ut(e) {
+async function Wt(e) {
 	try {
 		if (typeof createImageBitmap == "function") return await createImageBitmap(e);
 	} catch (e) {
@@ -11008,7 +11008,7 @@ async function Ut(e) {
 		}, r.src = i;
 	});
 }
-function Wt(e, t = 150) {
+function Gt(e, t = 150) {
 	let n = document.createElement("canvas"), r = (t || 150) / 72, i = e.naturalWidth || e.width, a = e.naturalHeight || e.height, o = i > a, s = Math.round(o ? 841.89 * r : 595.28 * r), c = Math.round(o ? 595.28 * r : 841.89 * r);
 	n.width = s, n.height = c;
 	let l = n.getContext("2d");
@@ -11025,7 +11025,7 @@ function Wt(e, t = 150) {
 	}
 	return l.imageSmoothingEnabled = !0, l.imageSmoothingQuality = "high", l.drawImage(e, g, _, m, h), n;
 }
-function Gt(e) {
+function Kt(e) {
 	try {
 		let t = "", n = 65536;
 		for (let r = 0; r < e.length; r += n) t += String.fromCharCode.apply(null, e.subarray(r, r + n));
@@ -11040,7 +11040,7 @@ function Gt(e) {
 		return e;
 	}
 }
-function Kt(e) {
+function qt(e) {
 	if (!e || e.length < 8) return e;
 	let t = -1, n = Math.min(e.length - 5, 2048);
 	for (let r = 0; r < n; r++) if (e[r] === 37 && e[r + 1] === 80 && e[r + 2] === 68 && e[r + 3] === 70) {
@@ -11049,14 +11049,14 @@ function Kt(e) {
 	}
 	return t > 0 ? e.slice(t) : e;
 }
-async function qt(e, t = .82) {
+async function Jt(e, t = .82) {
 	return new Promise((n) => {
 		e.toBlob((e) => {
 			e ? e.arrayBuffer().then((e) => n(new Uint8Array(e))) : n(/* @__PURE__ */ new Uint8Array());
 		}, "image/jpeg", t);
 	});
 }
-async function Jt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) {
+async function Yt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) {
 	let i = t * 1024, a = e.length || 1, o = .28, s = .94, c = null, l = null;
 	n && (o = Math.max(o, .45));
 	let u = i * .94;
@@ -11065,10 +11065,10 @@ async function Jt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) 
 	for (let t = 1; t <= 4; t++) {
 		let t = (o + s) / 2, n = [];
 		for (let r of e) {
-			let e = await qt(r, t);
+			let e = await Jt(r, t);
 			n.push(e);
 		}
-		let a = X(n, d, r, { margin: 0 }), f = a.size;
+		let a = Y(n, d, r, { margin: 0 }), f = a.size;
 		if (!c || f <= i || f < c.size && c.size > i) {
 			c = a;
 			let e = await a.arrayBuffer();
@@ -11086,10 +11086,10 @@ async function Jt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) 
 		for (let n of t) {
 			let t = [];
 			for (let r of e) {
-				let e = await qt(r, n);
+				let e = await Jt(r, n);
 				t.push(e);
 			}
-			let a = X(t, d, r, { margin: 0 });
+			let a = Y(t, d, r, { margin: 0 });
 			if (a.size < c.size) {
 				c = a;
 				let e = await a.arrayBuffer();
@@ -11102,12 +11102,12 @@ async function Jt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) 
 			.65,
 			.5
 		]) {
-			let n = e.map((e) => Ht(e, t)), a = [];
+			let n = e.map((e) => Ut(e, t)), a = [];
 			for (let e of n) {
-				let t = await qt(e, .55);
+				let t = await Jt(e, .55);
 				a.push(t);
 			}
-			let o = X(a, d, r, { margin: 0 });
+			let o = Y(a, d, r, { margin: 0 });
 			if (o.size < c.size) {
 				c = o;
 				let e = await o.arrayBuffer();
@@ -11125,15 +11125,15 @@ async function Jt({ canvases: e, targetKb: t, hasQr: n = !1, rotation: r = 0 }) 
 		floorKb: p
 	};
 }
-async function Yt(e, t = 300) {
+async function Xt(e, t = 300) {
 	if (!e || !e.bytes || !e.bytes.length) return {
 		success: !1,
 		error: "Empty file buffer"
 	};
 	let n = /\.(jpe?g|png|webp)$/i.test(e.name), r = t * 1024;
-	if (zt(e.size, t)) {
+	if (Bt(e.size, t)) {
 		if (n) {
-			let t = Wt(await Ut(new Blob([e.bytes.slice()], { type: e.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = await qt(t, .94), r = t.width > t.height, i = X([n], r ? "landscape" : "portrait", e.rotation || 0, { margin: 0 }), a = await i.arrayBuffer(), o = new Uint8Array(a), s = Rt(e.name.replace(/\.[^/.]+$/, "") + ".pdf", o.length);
+			let t = Gt(await Wt(new Blob([e.bytes.slice()], { type: e.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = await Jt(t, .94), r = t.width > t.height, i = Y([n], r ? "landscape" : "portrait", e.rotation || 0, { margin: 0 }), a = await i.arrayBuffer(), o = new Uint8Array(a), s = zt(e.name.replace(/\.[^/.]+$/, "") + ".pdf", o.length);
 			return {
 				success: !0,
 				finalBytes: o,
@@ -11146,7 +11146,7 @@ async function Yt(e, t = 300) {
 			};
 		}
 		{
-			let t = Rt(e.name, e.size), n = new Blob([e.bytes.slice()], { type: "application/pdf" });
+			let t = zt(e.name, e.size), n = new Blob([e.bytes.slice()], { type: "application/pdf" });
 			return {
 				success: !0,
 				finalBytes: e.bytes.slice(),
@@ -11160,8 +11160,8 @@ async function Yt(e, t = 300) {
 		}
 	}
 	let i = e.bytes.slice();
-	if (!n && (i = Kt(i), i = Gt(i), i.length <= r)) {
-		let t = Rt(e.name, i.length), n = new Blob([i], { type: "application/pdf" });
+	if (!n && (i = qt(i), i = Kt(i), i.length <= r)) {
+		let t = zt(e.name, i.length), n = new Blob([i], { type: "application/pdf" });
 		return {
 			success: !0,
 			finalBytes: i,
@@ -11175,8 +11175,8 @@ async function Yt(e, t = 300) {
 	}
 	let a = [], o = !1;
 	if (n) {
-		let t = Wt(await Ut(new Blob([i], { type: e.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = t.getContext("2d");
-		o = Vt(n, t.width, t.height), Bt(n, t.width, t.height), a.push(t);
+		let t = Gt(await Wt(new Blob([i], { type: e.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = t.getContext("2d");
+		o = Ht(n, t.width, t.height), Vt(n, t.width, t.height), a.push(t);
 	} else if (window.pdfjsLib) {
 		let t = await window.pdfjsLib.getDocument({ data: i.slice() }).promise, n = t.numPages;
 		for (let r = 1; r <= n; r++) {
@@ -11189,15 +11189,15 @@ async function Yt(e, t = 300) {
 			await n.render({
 				canvasContext: c,
 				viewport: i
-			}).promise, o ||= Vt(c, s.width, s.height), Bt(c, s.width, s.height), a.push(s);
+			}).promise, o ||= Ht(c, s.width, s.height), Vt(c, s.width, s.height), a.push(s);
 		}
 	}
-	let s = await Jt({
+	let s = await Yt({
 		canvases: a,
 		targetKb: t,
 		hasQr: o,
 		rotation: e.rotation || 0
-	}), c = Rt(e.name.replace(/\.[^/.]+$/, "") + ".pdf", s.size);
+	}), c = zt(e.name.replace(/\.[^/.]+$/, "") + ".pdf", s.size);
 	return {
 		success: !0,
 		finalBytes: s.finalBytes,
@@ -11209,14 +11209,14 @@ async function Yt(e, t = 300) {
 		skippedSmaller: !1
 	};
 }
-async function Xt(e, t, n, r) {
+async function Zt(e, t, n, r) {
 	let i = [], a = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)), o = [...e], s = Array(a).fill(null).map(async () => {
 		for (; o.length > 0;) {
 			let e = o.shift();
 			if (!e) break;
 			try {
 				n && n(e.id, 25);
-				let a = await Yt(e, t);
+				let a = await Xt(e, t);
 				n && n(e.id, 100), i.push({
 					file: e,
 					res: a
@@ -11237,7 +11237,7 @@ async function Xt(e, t, n, r) {
 	return await Promise.all(s), i;
 }
 // tools/pdf_studio/pdf_studio_ui.js
-var Zt = class {
+var Qt = class {
 	constructor() {
 		this.activeTool = "compress_pdf", this.files = [], this.activeFolderPath = "", this.activeFolderName = "", this.targetKb = 300, this.jpgDpi = 150, this.splitPageRange = "", this.isProcessing = !1, this.lastOutputFolder = "", this.sortDesc = !0, this.draggedIndex = null, this.isDraggingCard = !1, this.cardDragMoved = !1, this.targetSizeMode = "kb", this.completionSummary = null, this.mergeOutputFilename = "Merged Document.pdf", this.isCustomMergeFilenameEdited = !1, this.mergeAutoCompress = !1, this.mergeTargetKb = 500, this.modalFileIdx = -1, this.modalPage = 1, this.modalTotalPages = 1, this.modalZoom = "fit", this.modalRotation = 0, this.modalPdfDoc = null, this.renderTask = null;
 	}
@@ -11266,7 +11266,7 @@ var Zt = class {
 		}
 		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("bentoJpgDpiWrapper"), s = document.getElementById("splitRangeWrapper"), c = document.getElementById("chipCompressOutputEstimate"), l = document.getElementById("chipMergeDossierSummary"), u = document.getElementById("chipCurrentTotalSize");
 		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", e !== "pdf_to_jpg"), s && s.classList.toggle("hidden", e !== "split_pdf"), c && c.classList.toggle("hidden", e !== "compress_pdf"), l && l.classList.toggle("hidden", e !== "merge_pdf"), u && u.classList.toggle("hidden", e === "merge_pdf");
-		let d = jt(e), f = document.getElementById("sidebarOutputSubfolderText");
+		let d = Mt(e), f = document.getElementById("sidebarOutputSubfolderText");
 		f && (f.textContent = d);
 		let p = document.getElementById("footerSubfolderOutputText");
 		p && (p.textContent = `${d}/`), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
@@ -12035,7 +12035,7 @@ var Zt = class {
 		if (t && t.bytes) {
 			r.show("Rotating...", `Rotating ${t.name} 90° clockwise...`, "info");
 			try {
-				let e = await It({
+				let e = await Lt({
 					filePath: t.path,
 					ext: t.name.split(".").pop(),
 					bytes: t.bytes.slice(),
@@ -12096,7 +12096,7 @@ var Zt = class {
 		this.files.forEach((t) => {
 			if (t.bytes) try {
 				t.rotation = ((t.rotation || 0) + 90) % 360;
-				let n = At(t.bytes, 90);
+				let n = jt(t.bytes, 90);
 				n.arrayBuffer().then((i) => {
 					t.bytes = new Uint8Array(i), t.size = n.size, e++, e === this.files.length && (this.renderQueue(), r.show("All Rotated", `Rotated all ${this.files.length} PDFs by 90°.`, "success"));
 				});
@@ -12245,7 +12245,7 @@ var Zt = class {
 		}
 		if (this.isProcessing) return;
 		this.isProcessing = !0;
-		let e = this.activeTool, t = jt(e);
+		let e = this.activeTool, t = Mt(e);
 		r.show("Processing Started", `Running ${this._getToolDisplayName(e)} via Zero-Port Native IPC...`, "info");
 		let n = document.getElementById("startCompressBtn"), i = document.getElementById("pdfCardsGridContainer"), a = document.getElementById("pdfCardsGrid");
 		if (n) {
@@ -12346,7 +12346,7 @@ var Zt = class {
 			let n = 0;
 			if (e === "compress_pdf") {
 				let e = this.files.length, a = this.files.reduce((e, t) => e + (t.size || 0), 0), d = 0, f = 0, p = Date.now();
-				await Xt(this.files, this.targetKb, (e, t) => {
+				await Zt(this.files, this.targetKb, (e, t) => {
 					let n = document.querySelector(`.docket-card[data-file-id="${e}"]`);
 					if (n) {
 						let e = n.querySelector(".badge-comp-size");
@@ -12384,7 +12384,7 @@ var Zt = class {
 					if (t.bytes && t.bytes.length) {
 						if (/\.(jpe?g|png|webp)$/i.test(t.name)) {
 							l && (l.textContent = `Converting ${t.name} to A4 PDF...`);
-							let e = Wt(await Ut(new Blob([t.bytes.slice()], { type: t.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = await qt(e, .94), r = e.width > e.height, i = await X([n], r ? "landscape" : "portrait", t.rotation || 0, { margin: 0 }).arrayBuffer();
+							let e = Gt(await Wt(new Blob([t.bytes.slice()], { type: t.name.match(/\.png$/i) ? "image/png" : "image/jpeg" })), 150), n = await Jt(e, .94), r = e.width > e.height, i = await Y([n], r ? "landscape" : "portrait", t.rotation || 0, { margin: 0 }).arrayBuffer();
 							c.push({
 								bytes: new Uint8Array(i),
 								rotation: 0,
@@ -12416,14 +12416,14 @@ var Zt = class {
 					console.warn("[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:", e);
 				}
 				if (!f) {
-					let e = await kt(c.map((e) => e.bytes), "portrait").arrayBuffer();
+					let e = await At(c.map((e) => e.bytes), "portrait").arrayBuffer();
 					f = new Uint8Array(e);
 				}
 				let p = f;
 				if (this.mergeAutoCompress) {
 					o && (o.style.width = "80%"), u && (u.textContent = `Auto-compressing to target ${this.mergeTargetKb} KB...`), l && (l.textContent = `Compressing ${s}...`);
 					try {
-						let e = await Yt({
+						let e = await Xt({
 							id: `merged_${Date.now()}`,
 							name: s,
 							path: "",
@@ -12455,18 +12455,18 @@ var Zt = class {
 			} else if (e === "split_pdf") {
 				for (let e of this.files) {
 					if (!e.bytes) continue;
-					let r = Z(e.bytes);
-					r && r.length !== 0 || (r = await Nt(e.bytes, 150, .85));
-					let i = r.length || e.pageCount || 1, a = Mt(this.splitPageRange, i), o = Ot(e.bytes, e.name, a, r);
+					let r = X(e.bytes);
+					r && r.length !== 0 || (r = await Pt(e.bytes, 150, .85));
+					let i = r.length || e.pageCount || 1, a = Nt(this.splitPageRange, i), o = kt(e.bytes, e.name, a, r);
 					for (let e of o) await this.saveOutputFile(t, e.fileName, e.blob), n++;
 				}
 				r.show("Split Complete!", `Extracted ${n} pages into ${t}/`, "success");
 			} else if (e === "pdf_to_jpg") {
 				for (let e of this.files) {
 					if (!e.bytes) continue;
-					let r = [], i = Z(e.bytes);
-					i && i.length !== 0 || (r = await Nt(e.bytes, this.jpgDpi, .85));
-					let a = Dt(e.bytes, e.name, r);
+					let r = [], i = X(e.bytes);
+					i && i.length !== 0 || (r = await Pt(e.bytes, this.jpgDpi, .85));
+					let a = Ot(e.bytes, e.name, r);
 					for (let e of a) await this.saveOutputFile(t, e.fileName, e.blob || e.bytes), n++;
 				}
 				r.show("Conversion Complete!", `Saved ${n} high-res JPGs to ${t}/`, "success");
@@ -12474,20 +12474,20 @@ var Zt = class {
 				let e = [];
 				for (let t of this.files) t.bytes && e.push({ bytes: t.bytes });
 				if (e.length > 0) {
-					let i = X(e, "portrait"), a = this.activeFolderName ? `Compiled_Documents_${this.activeFolderName}.pdf` : "Compiled_Document.pdf";
+					let i = Y(e, "portrait"), a = this.activeFolderName ? `Compiled_Documents_${this.activeFolderName}.pdf` : "Compiled_Document.pdf";
 					await this.saveOutputFile(t, a, i), n = 1, r.show("Compilation Complete!", `Compiled ${e.length} images into ${t}/${a}`, "success");
 				}
 			} else if (e === "rotate_pdf") {
 				for (let e of this.files) {
 					if (!e.bytes) continue;
-					let r = At(e.bytes, e.rotation || 90);
+					let r = jt(e.bytes, e.rotation || 90);
 					await this.saveOutputFile(t, e.name, r), n++;
 				}
 				r.show("Rotation Complete!", `Saved ${n} rotated PDFs to ${t}/`, "success");
 			} else {
 				for (let e of this.files) {
 					if (!e.bytes) continue;
-					let r = X(Z(e.bytes), "portrait");
+					let r = Y(X(e.bytes), "portrait");
 					await this.saveOutputFile(t, e.name, r), n++;
 				}
 				r.show("Enhancement Complete!", `Saved ${n} clean PDFs to ${t}/`, "success");
@@ -12499,12 +12499,12 @@ var Zt = class {
 		}
 	}
 };
-function Qt() {
-	let e = new Zt();
+function $t() {
+	let e = new Qt();
 	return e.init(), typeof window < "u" && (window.pdfStudioUI = e), e;
 }
 // src/modules/image-studio.js
-function $t(e, t, n, r = "magic_color") {
+function en(e, t, n, r = "magic_color") {
 	if (!e || r === "none" || r === "original") return;
 	let i = e.getImageData(0, 0, t, n), a = i.data;
 	for (let e = 0; e < a.length; e += 4) {
@@ -12521,13 +12521,13 @@ function $t(e, t, n, r = "magic_color") {
 	}
 	e.putImageData(i, 0, 0);
 }
-function en(e, t = 0) {
+function tn(e, t = 0) {
 	let n = document.createElement("canvas"), r = (t % 360 + 360) % 360, i = r === 90 || r === 270, a = i ? e.height : e.width, o = i ? e.width : e.height;
 	n.width = a, n.height = o;
 	let s = n.getContext("2d");
 	return s.save(), s.translate(n.width / 2, n.height / 2), s.rotate(r * Math.PI / 180), s.drawImage(e, -e.width / 2, -e.height / 2), s.restore(), n;
 }
-async function tn(e, t = 250, n = {}) {
+async function nn(e, t = 250, n = {}) {
 	let { rotation: r = 0, filterMode: i = "none", outputMime: a = "image/jpeg", maxDimension: o = 2400 } = n;
 	return new Promise((n, s) => {
 		let c = new Image(), l = URL.createObjectURL(e);
@@ -12540,7 +12540,7 @@ async function tn(e, t = 250, n = {}) {
 					e = Math.round(e * t), s = Math.round(s * t);
 				}
 				let l;
-				if (r === 0 ? (l = document.createElement("canvas"), l.width = e, l.height = s, l.getContext("2d").drawImage(c, 0, 0, e, s)) : l = en(c, r), i && i !== "none" && $t(l.getContext("2d"), l.width, l.height, i), !t || t <= 0) {
+				if (r === 0 ? (l = document.createElement("canvas"), l.width = e, l.height = s, l.getContext("2d").drawImage(c, 0, 0, e, s)) : l = tn(c, r), i && i !== "none" && en(l.getContext("2d"), l.width, l.height, i), !t || t <= 0) {
 					let e = await new Promise((e) => l.toBlob(e, a, .9));
 					return n({
 						blob: e,
@@ -12584,7 +12584,7 @@ async function tn(e, t = 250, n = {}) {
 		}, c.src = l;
 	});
 }
-async function nn(e, t = "image/png") {
+async function rn(e, t = "image/png") {
 	return new Promise((n, r) => {
 		let i = new Image(), a = URL.createObjectURL(e);
 		i.onload = () => {
@@ -12610,7 +12610,7 @@ async function nn(e, t = "image/png") {
 	});
 }
 // src/ui/image-studio-ui.js
-var rn = class {
+var an = class {
 	constructor() {
 		this.activeTool = "compress_photo_sign", this.files = [], this.isProcessing = !1;
 	}
@@ -12807,7 +12807,7 @@ var rn = class {
 		if (!t || !t.url) return;
 		let n = new Image();
 		n.crossOrigin = "anonymous", n.onload = () => {
-			en(n, 90).toBlob((e) => {
+			tn(n, 90).toBlob((e) => {
 				t.url = URL.createObjectURL(e), t.size = e.size, t.fileOrBlob = e, this.renderQueue(), r.show("Image Rotated", `${t.name} rotated 90° clockwise.`, "info");
 			}, "image/jpeg", .92);
 		}, n.src = t.url;
@@ -12840,26 +12840,26 @@ var rn = class {
 				let r = n.fileOrBlob;
 				if (!r && n.url && (r = await (await fetch(n.url)).blob()), r) {
 					if (e === "compress_photo_sign") {
-						let e = /sign|signature|स्वाक्षरी/i.test(n.name) ? 18 : 45, i = await tn(r, e);
+						let e = /sign|signature|स्वाक्षरी/i.test(n.name) ? 18 : 45, i = await nn(r, e);
 						this._downloadBlob(i.blob, `Compressed_${n.name}`), t++;
 					} else if (e === "passport_crop") {
-						let e = await tn(await this._cropPassport(r), 48);
+						let e = await nn(await this._cropPassport(r), 48);
 						this._downloadBlob(e.blob, `Passport_${n.name}`), t++;
 					} else if (e === "sign_clean_invert") {
-						let e = await tn(r, 18, { filterMode: "sharp_contrast" });
+						let e = await nn(r, 18, { filterMode: "sharp_contrast" });
 						this._downloadBlob(e.blob, `Clean_Sign_${n.name}`), t++;
 					} else if (e === "image_to_pdf") {
-						let e = await r.arrayBuffer(), i = X([{
+						let e = await r.arrayBuffer(), i = Y([{
 							bytes: new Uint8Array(e),
 							width: 0,
 							height: 0
 						}], "portrait"), a = n.name.replace(/\.[a-zA-Z0-9]+$/, "") + ".pdf";
 						this._downloadBlob(i, a), t++;
 					} else if (e === "magic_color") {
-						let e = await tn(r, 240, { filterMode: "enhanced" });
+						let e = await nn(r, 240, { filterMode: "enhanced" });
 						this._downloadBlob(e.blob, `Magic_${n.name}`), t++;
 					} else {
-						let e = await nn(r, "image/jpeg");
+						let e = await rn(r, "image/jpeg");
 						this._downloadBlob(e.blob, `Converted_${n.name.replace(/\.[a-zA-Z0-9]+$/, ".jpg")}`), t++;
 					}
 				}
@@ -12892,12 +12892,12 @@ var rn = class {
 		}, 1e3);
 	}
 };
-function an() {
-	let e = new rn();
+function on() {
+	let e = new an();
 	return e.init(), e;
 }
 // src/libraries/document-matcher.js
-var on = [
+var sn = [
 	{
 		id: "12th-marksheet-passing-combined",
 		outputName: "12TH MARKSHEET AND PASSING",
@@ -13207,7 +13207,7 @@ var on = [
 		]
 	}
 ];
-function sn(e, t = null) {
+function cn(e, t = null) {
 	if (!e || typeof e != "string") return {
 		docType: null,
 		percentage: 0,
@@ -13216,7 +13216,7 @@ function sn(e, t = null) {
 		status: "none"
 	};
 	let n = e.trim().toLowerCase(), r = n.replace(/[-_.]+/g, " ");
-	for (let e of on) if (n === e.shortcut.toLowerCase() || r.trim() === e.shortcut.toLowerCase()) return {
+	for (let e of sn) if (n === e.shortcut.toLowerCase() || r.trim() === e.shortcut.toLowerCase()) return {
 		docType: e.outputName,
 		percentage: 100,
 		badgeText: `100% Match: ${e.outputName}`,
@@ -13234,7 +13234,7 @@ function sn(e, t = null) {
 			};
 		}
 	}
-	for (let e of on) for (let t of e.patterns) if (t.test(n) || t.test(r)) return {
+	for (let e of sn) for (let t of e.patterns) if (t.test(n) || t.test(r)) return {
 		docType: e.outputName,
 		percentage: 100,
 		badgeText: `100% Match: ${e.outputName}`,
@@ -13262,16 +13262,16 @@ function sn(e, t = null) {
 	};
 }
 ({ ...Pe });
-function cn(e) {
+function ln(e) {
 	if (!e || typeof e != "string") return "";
-	let t = sn(e);
+	let t = cn(e);
 	if (t && t.docType) return t.docType;
 	let n = e.replace(/\.[^/.]+$/, "");
 	return n = n.replace(/\s*\(p\.\d+\)/i, ""), n.trim().toUpperCase();
 }
-function ln(e) {
+function un(e) {
 	if (!e || typeof e != "string") return "";
-	let t = e.replace(/\.[^/.]+$/, "").trim(), n = sn(t);
+	let t = e.replace(/\.[^/.]+$/, "").trim(), n = cn(t);
 	if (n && n.docType) {
 		let e = n.docType, r = t, i = RegExp(`^${e}\\b`, "i");
 		if (i.test(r) ? r = r.replace(i, "").trim() : e.split(/\s+/).forEach((e) => {
@@ -13283,9 +13283,9 @@ function ln(e) {
 	}
 	return t;
 }
-function un(e, t = []) {
+function dn(e, t = []) {
 	return !Array.isArray(e) || e.length === 0 ? [] : !Array.isArray(t) || t.length === 0 ? [...e] : [...e].sort((e, n) => {
-		let r = e.docType || cn(e.label || e.name), i = n.docType || cn(n.label || n.name), a = t.findIndex((e) => {
+		let r = e.docType || ln(e.label || e.name), i = n.docType || ln(n.label || n.name), a = t.findIndex((e) => {
 			let t = e.toUpperCase(), n = r.toUpperCase();
 			return t === n || n.includes(t) || t.includes(n);
 		}), o = t.findIndex((e) => {
@@ -13296,7 +13296,7 @@ function un(e, t = []) {
 	});
 }
 // src/ui/print-studio-ui.js
-var dn = class {
+var fn = class {
 	constructor() {
 		this.presets = { ...Pe }, this.activePresetKey = "MAHA DBT FORM", this.documents = [], this.activeDocIndex = 0, this.zoomLevel = 100;
 	}
@@ -13443,7 +13443,7 @@ var dn = class {
 	}
 	handleAutoOrder() {
 		let e = this.presets[this.activePresetKey] || [];
-		this.documents = un(this.documents, e), this.activeDocIndex = 0, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), r.show("Sequence Applied", `Ordered according to ${this.activePresetKey} criteria.`, "success");
+		this.documents = dn(this.documents, e), this.activeDocIndex = 0, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), r.show("Sequence Applied", `Ordered according to ${this.activePresetKey} criteria.`, "success");
 	}
 	async handleBrowseFolder() {
 		r.show("Opening Folder Picker", "Navigating Windows Explorer...", "info");
@@ -13459,7 +13459,7 @@ var dn = class {
 				return;
 			}
 			this.documents = t.map((e, t) => {
-				let n = cn(e.name), r = ln(e.name);
+				let n = ln(e.name), r = un(e.name);
 				return {
 					id: `print_doc_${Date.now()}_${t}`,
 					name: e.name,
@@ -13550,22 +13550,22 @@ var dn = class {
 		}
 	}
 };
-function fn() {
-	let e = new dn();
+function pn() {
+	let e = new fn();
 	return e.init(), e;
 }
 // src/ui/followup-ui.js
-var pn = class {
+var mn = class {
 	constructor() {
 		this.items = [], this.searchQuery = "";
 	}
 	init() {
-		this._seedDemoDataIfEmpty(), this.items = $e(), this._bindControls(), this.renderTable(), console.info("[DocMitra Follow-up Desk] Follow-up UI manager initialized.");
+		this._seedDemoDataIfEmpty(), this.items = et(), this._bindControls(), this.renderTable(), console.info("[DocMitra Follow-up Desk] Follow-up UI manager initialized.");
 	}
 	_seedDemoDataIfEmpty() {
-		if ($e().length === 0) {
-			let e = ot(), t = st(2);
-			et([
+		if (et().length === 0) {
+			let e = st(), t = ct(2);
+			tt([
 				{
 					id: "fu_demo_1",
 					folderName: "Vijay_Ramesh_Yadav",
@@ -13674,8 +13674,8 @@ var pn = class {
 			c.appendChild(u), s.appendChild(c), n.appendChild(s);
 			let d = document.createElement("td");
 			d.className = "py-3.5 px-space-md";
-			let f = it(t.promisedDate), p = document.createElement("div");
-			p.className = f === "overdue" ? "font-mono-code font-bold text-error" : f === "today" ? "font-mono-code font-bold text-amber-700" : "font-mono-code font-bold text-emerald-700", p.textContent = at(t.promisedDate), d.appendChild(p);
+			let f = at(t.promisedDate), p = document.createElement("div");
+			p.className = f === "overdue" ? "font-mono-code font-bold text-error" : f === "today" ? "font-mono-code font-bold text-amber-700" : "font-mono-code font-bold text-emerald-700", p.textContent = ot(t.promisedDate), d.appendChild(p);
 			let m = document.createElement("span");
 			f === "overdue" ? (m.className = "text-[10px] font-bold uppercase tracking-wider text-error bg-error-container/40 px-1.5 py-0.5 rounded", m.textContent = "OVERDUE") : f === "today" ? (m.className = "text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded", m.textContent = "DUE TODAY") : (m.className = "text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded", m.textContent = "UPCOMING"), d.appendChild(m), n.appendChild(d);
 			let h = document.createElement("td");
@@ -13721,7 +13721,7 @@ var pn = class {
 		});
 	}
 	generateMarathiNotice(e) {
-		let t = at(e.promisedDate);
+		let t = ot(e.promisedDate);
 		return `सस्नेह नमस्कार,
 विद्यार्थी नाव: ${e.studentName} (${e.rollNo || "Admission 2026"})
 
@@ -13743,15 +13743,15 @@ var pn = class {
 		window.open(i, "_blank"), r.show("WhatsApp उघडत आहे", `Opening WhatsApp for ${e.studentName}...`, "info");
 	}
 	markItemResolved(e) {
-		nt(e.folderName, e.documentName), e.status = "resolved", this.renderTable(), r.show("कागदपत्र प्राप्त!", `${e.documentName} for ${e.studentName} marked as received.`, "success");
+		rt(e.folderName, e.documentName), e.status = "resolved", this.renderTable(), r.show("कागदपत्र प्राप्त!", `${e.documentName} for ${e.studentName} marked as received.`, "success");
 	}
 };
-function mn() {
-	let e = new pn();
+function hn() {
+	let e = new mn();
 	return e.init(), e;
 }
 // tools/document_register/document_register_logic.js
-var Q = {
+var Z = {
 	STUDENTS: "docmitra_docreg_students",
 	SETTINGS: "docmitra_docreg_settings",
 	PRESETS: "docmitra_docreg_presets",
@@ -13760,7 +13760,7 @@ var Q = {
 	ACTIVE_PRESET: "docmitra_docreg_active_preset",
 	SCHOOL_NO: "docmitra_docreg_school_no",
 	ACADEMIC_YEAR: "docmitra_docreg_academic_year"
-}, hn = [
+}, gn = [
 	[
 		"AADHAAR CARD",
 		"✓",
@@ -13851,8 +13851,8 @@ var Q = {
 		"✓",
 		"DONE BY FATHER"
 	]
-], $ = {
-	"DEOMOGRA NURSING": hn.map((e) => e[0]),
+], Q = {
+	"DEOMOGRA NURSING": gn.map((e) => e[0]),
 	"MAHA DBT": [
 		"PHOTO",
 		"SIGNATURE",
@@ -13971,11 +13971,232 @@ var Q = {
 		"PASSPORT PHOTO (5 COPIES)",
 		"UNDERTAKING FORM"
 	]
-}, gn = {
+}, _n = {
+	logo: {
+		id: "logo",
+		label: "College Logo",
+		xMm: 12,
+		yMm: 10,
+		wMm: 24,
+		hMm: 24,
+		fontSize: 10,
+		bold: !0,
+		italic: !1,
+		color: "#64748b",
+		align: "center"
+	},
+	collegeName: {
+		id: "collegeName",
+		label: "College Name",
+		xMm: 38,
+		yMm: 11,
+		wMm: 132,
+		fontSize: 17,
+		bold: !0,
+		italic: !1,
+		color: "#0d3859",
+		align: "center"
+	},
+	headerSubtitles: {
+		id: "headerSubtitles",
+		label: "Header Subtitles",
+		xMm: 38,
+		yMm: 20,
+		wMm: 132,
+		fontSize: 14,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "center"
+	},
+	badge: {
+		id: "badge",
+		label: "Number Badge",
+		xMm: 182,
+		yMm: 11,
+		wMm: 16,
+		hMm: 16,
+		fontSize: 14,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "center"
+	},
+	photo: {
+		id: "photo",
+		label: "Student Photo",
+		xMm: 174,
+		yMm: 36,
+		wMm: 24,
+		hMm: 28,
+		fontSize: 9,
+		bold: !0,
+		italic: !1,
+		color: "#64748b",
+		align: "center"
+	},
+	field_name: {
+		id: "field_name",
+		label: "{Student Name}",
+		xMm: 12,
+		yMm: 37,
+		wMm: 158,
+		fontSize: 12,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_course: {
+		id: "field_course",
+		label: "{Course}",
+		xMm: 12,
+		yMm: 44,
+		wMm: 82,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_rollNo: {
+		id: "field_rollNo",
+		label: "{Roll No}",
+		xMm: 96,
+		yMm: 44,
+		wMm: 74,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_aadhaarNo: {
+		id: "field_aadhaarNo",
+		label: "{Aadhaar No}",
+		xMm: 12,
+		yMm: 51,
+		wMm: 82,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_dob: {
+		id: "field_dob",
+		label: "{DOB}",
+		xMm: 96,
+		yMm: 51,
+		wMm: 74,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_admissionNo: {
+		id: "field_admissionNo",
+		label: "{Admission No}",
+		xMm: 12,
+		yMm: 58,
+		wMm: 82,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_category: {
+		id: "field_category",
+		label: "{Category}",
+		xMm: 96,
+		yMm: 58,
+		wMm: 74,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	field_year: {
+		id: "field_year",
+		label: "{Year}",
+		xMm: 12,
+		yMm: 64,
+		wMm: 82,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	docTable: {
+		id: "docTable",
+		label: "Document Table",
+		xMm: 12,
+		yMm: 70,
+		wMm: 186,
+		fontSize: 11,
+		bold: !1,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	dateRow: {
+		id: "dateRow",
+		label: "Admission Date Row",
+		xMm: 14,
+		yMm: 244,
+		wMm: 85,
+		fontSize: 11,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "left"
+	},
+	sigClerk: {
+		id: "sigClerk",
+		label: "Clerk Signature",
+		xMm: 14,
+		yMm: 264,
+		wMm: 52,
+		fontSize: 11,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "center"
+	},
+	sigStudent: {
+		id: "sigStudent",
+		label: "Candidate Signature",
+		xMm: 79,
+		yMm: 264,
+		wMm: 52,
+		fontSize: 11,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "center"
+	},
+	sigPrincipal: {
+		id: "sigPrincipal",
+		label: "Principal Signature",
+		xMm: 144,
+		yMm: 264,
+		wMm: 52,
+		fontSize: 11,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "center"
+	}
+}, $ = {
 	collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
 	docTitle: "LIST OF DOCUMENT (ORIGNAL)",
 	batchTitle: "BATCH YEAR",
 	academicYear: "2026-27",
+	showBatchLine: !0,
 	schoolNo: "45",
 	badgeShape: "circle",
 	badgeLabel: "NO.",
@@ -13983,13 +14204,14 @@ var Q = {
 	rollLabel: "ROLL NO.",
 	aadharLabel: "AADHAAR CARD NO.",
 	clerkLabel: "CLERK NAME",
-	dateLabel: "DATE OF ADMISSION",
-	showRoll: !1,
+	dateLabel: "DATE OF ADMISSION :",
+	showRoll: !0,
 	showAadhar: !0,
 	showPhoto: !0,
 	showUnderline: !0,
 	underlineStyle: "dotted",
 	labels: {
+		name: "NAME OF STUDENT",
 		studentName: "NAME OF STUDENT",
 		admissionNo: "ADMISSION NO.",
 		rollNo: "ROLL NO.",
@@ -13997,7 +14219,20 @@ var Q = {
 		dob: "DATE OF BIRTH",
 		course: "COURSE",
 		category: "CATEGORY",
+		year: "ACADEMIC YEAR",
 		batch: "BATCH YEAR"
+	},
+	customColumns: [],
+	visibleReceiptFields: {
+		name: !0,
+		course: !0,
+		aadhaarNo: !0,
+		rollNo: !0,
+		admissionNo: !1,
+		dob: !0,
+		category: !1,
+		year: !1,
+		photo: !0
 	},
 	headerFontScale: 1,
 	studentFontScale: 1,
@@ -14101,23 +14336,41 @@ var Q = {
 		}
 	],
 	signatures: {
-		student: {
-			enabled: !0,
-			label: "STUDENT NAME"
-		},
 		clerk: {
 			enabled: !0,
-			label: "CLERK NAME",
-			clerkName: "VIJAY YADAV"
+			title: "Dealing Clerk / Receiver",
+			label: "Dealing Clerk / Receiver",
+			clerkName: "VIJAY YADAV",
+			subtitle: "Administrative Desk Officer"
+		},
+		student: {
+			enabled: !0,
+			title: "Candidate's Signature",
+			label: "Candidate's Signature",
+			subtitle: "",
+			autoSyncName: !0
 		},
 		principal: {
 			enabled: !1,
-			label: "PRINCIPAL SIGNATURE"
+			title: "Principal / Competent Authority",
+			label: "Principal / Competent Authority",
+			subtitle: "SEAL & SIGN"
 		}
 	},
+	dateBlock: {
+		enabled: !0,
+		label: "DATE OF ADMISSION :"
+	},
+	canvasTemplate: {
+		useCustomLayout: !1,
+		unlocked: !1,
+		activeMasterTemplateName: "Deomogra Classic Flow",
+		elements: JSON.parse(JSON.stringify(_n))
+	},
+	savedTemplatePresets: {},
 	showSealBox: !1,
 	acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
-}, _n = [
+}, vn = [
 	{
 		name: "RAHUL RAMESH PATIL",
 		admissionNo: "ADM-2026-0001",
@@ -14249,55 +14502,101 @@ var Q = {
 		photoDataUrl: ""
 	}
 ];
-function vn() {
+function yn() {
 	return typeof crypto < "u" && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(e) {
 		let t = Math.random() * 16 | 0;
 		return (e === "x" ? t : t & 3 | 8).toString(16);
 	});
 }
-function yn() {
+function bn() {
 	let e = /* @__PURE__ */ new Date();
 	return `${String(e.getDate()).padStart(2, "0")}/${String(e.getMonth() + 1).padStart(2, "0")}/${e.getFullYear()}`;
 }
-function bn() {
+function xn() {
 	let e = /* @__PURE__ */ new Date();
 	return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, "0")}-${String(e.getDate()).padStart(2, "0")}`;
 }
-function xn(e) {
+function Sn(e) {
 	if (!e) return "";
 	if (e.includes("/")) return e;
 	let t = e.split("-");
 	return t.length === 3 ? `${t[2]}/${t[1]}/${t[0]}` : e;
 }
-var Sn = class {
+var Cn = class {
 	constructor() {
-		this.students = [], this.settings = { ...gn }, this.presets = { ...$ }, this.records = {}, this.activeStudentId = null, this.activePreset = "DEOMOGRA NURSING", this.schoolNo = "45", this.academicYear = "2026-27";
+		this.students = [], this.settings = { ...$ }, this.presets = { ...Q }, this.records = {}, this.activeStudentId = null, this.activePreset = "DEOMOGRA NURSING", this.schoolNo = "45", this.academicYear = "2026-27";
 	}
 	init() {
 		this.loadSettings(), this.loadPresets(), this.loadStudents(), this.loadRecords();
-		let e = localStorage.getItem(Q.SCHOOL_NO);
+		let e = localStorage.getItem(Z.SCHOOL_NO);
 		e && (this.schoolNo = e);
-		let t = localStorage.getItem(Q.ACADEMIC_YEAR);
+		let t = localStorage.getItem(Z.ACADEMIC_YEAR);
 		t && (this.academicYear = t);
-		let n = localStorage.getItem(Q.ACTIVE_STUDENT_ID);
+		let n = localStorage.getItem(Z.ACTIVE_STUDENT_ID);
 		n && this.students.some((e) => e.id === n) ? this.activeStudentId = n : this.students.length > 0 && (this.activeStudentId = this.students[0].id);
-		let r = localStorage.getItem(Q.ACTIVE_PRESET);
+		let r = localStorage.getItem(Z.ACTIVE_PRESET);
 		r && this.presets[r] && (this.activePreset = r);
 	}
 	loadSettings() {
 		try {
-			let e = localStorage.getItem(Q.SETTINGS);
-			e ? (this.settings = {
-				...gn,
-				...JSON.parse(e)
-			}, Array.isArray(this.settings.enabledFields) && (this.settings.enabledFields.some((e) => e.key === "year") || this.settings.enabledFields.splice(3, 0, {
-				key: "year",
-				label: "Academic Year (1st/2nd/3rd)",
-				enabled: !0,
-				required: !1
-			}))) : this.settings = { ...gn };
+			let e = localStorage.getItem(Z.SETTINGS);
+			if (e) {
+				let t = JSON.parse(e);
+				this.settings = {
+					...$,
+					...t,
+					labels: {
+						...$.labels,
+						...t.labels || {}
+					},
+					visibleReceiptFields: {
+						...$.visibleReceiptFields,
+						...t.visibleReceiptFields || {}
+					},
+					dateBlock: {
+						...$.dateBlock,
+						...t.dateBlock || {}
+					},
+					customColumns: Array.isArray(t.customColumns) ? t.customColumns : [],
+					savedTemplatePresets: t.savedTemplatePresets || {},
+					signatures: {
+						clerk: {
+							...$.signatures.clerk,
+							...t.signatures?.clerk || {}
+						},
+						student: {
+							...$.signatures.student,
+							...t.signatures?.student || {}
+						},
+						principal: {
+							...$.signatures.principal,
+							...t.signatures?.principal || {}
+						}
+					},
+					canvasTemplate: {
+						...$.canvasTemplate,
+						...t.canvasTemplate || {},
+						elements: {
+							...JSON.parse(JSON.stringify(_n)),
+							...t.canvasTemplate?.elements || {}
+						}
+					}
+				}, [
+					"clerk",
+					"student",
+					"principal"
+				].forEach((e) => {
+					let t = this.settings.signatures[e];
+					t.title ||= t.label || $.signatures[e].title, t.label ||= t.title;
+				}), Array.isArray(this.settings.enabledFields) && (this.settings.enabledFields.some((e) => e.key === "year") || this.settings.enabledFields.splice(3, 0, {
+					key: "year",
+					label: "Academic Year (1st/2nd/3rd)",
+					enabled: !0,
+					required: !1
+				}));
+			} else this.settings = JSON.parse(JSON.stringify($));
 		} catch (e) {
-			console.warn("[DocRegister] Failed to load settings:", e), this.settings = { ...gn };
+			console.warn("[DocRegister] Failed to load settings:", e), this.settings = JSON.parse(JSON.stringify($));
 		}
 	}
 	saveSettings(e) {
@@ -14306,32 +14605,199 @@ var Sn = class {
 			...e
 		}, this.settings.headerLines && this.settings.headerLines[0] && (this.settings.headerLines[0].text = this.settings.collegeName);
 		try {
-			localStorage.setItem(Q.SETTINGS, JSON.stringify(this.settings));
+			localStorage.setItem(Z.SETTINGS, JSON.stringify(this.settings));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save settings:", e);
 		}
 		return this.settings;
 	}
 	setSchoolNo(e) {
-		this.schoolNo = String(e || "45").trim(), localStorage.setItem(Q.SCHOOL_NO, this.schoolNo);
+		this.schoolNo = String(e || "45").trim(), localStorage.setItem(Z.SCHOOL_NO, this.schoolNo);
 	}
 	setAcademicYear(e) {
-		this.academicYear = String(e || "2026-27").trim(), localStorage.setItem(Q.ACADEMIC_YEAR, this.academicYear);
+		this.academicYear = String(e || "2026-27").trim(), localStorage.setItem(Z.ACADEMIC_YEAR, this.academicYear);
+	}
+	addCustomColumn(e) {
+		let t = String(e || "").trim();
+		if (!t) return null;
+		let n = `custom_${t.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "field"}`, r = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [], i = r.find((e) => e.key === n || e.label.toLowerCase() === t.toLowerCase());
+		if (i) return i;
+		let a = {
+			id: yn(),
+			key: n,
+			label: t
+		};
+		r.push(a);
+		let o = r.length - 1, s = { ...this.settings.canvasTemplate?.elements || {} };
+		s[`field_${n}`] = {
+			id: `field_${n}`,
+			label: `{${t}}`,
+			xMm: o % 2 == 0 ? 12 : 96,
+			yMm: 64 + Math.floor(o / 2) * 7,
+			wMm: 78,
+			fontSize: 11,
+			bold: !1,
+			italic: !1,
+			color: "#111111",
+			align: "left"
+		};
+		let c = { ...this.settings.visibleReceiptFields || {} };
+		return c[n] === void 0 && (c[n] = !0), this.saveSettings({
+			customColumns: r,
+			visibleReceiptFields: c,
+			canvasTemplate: {
+				...this.settings.canvasTemplate || $.canvasTemplate,
+				elements: s
+			}
+		}), a;
+	}
+	deleteCustomColumn(e) {
+		let t = Array.isArray(this.settings.customColumns) ? this.settings.customColumns : [], n = t.find((t) => t.id === e || t.key === e);
+		if (!n) return !1;
+		let r = t.filter((e) => e.id !== n.id), i = { ...this.settings.visibleReceiptFields || {} };
+		delete i[n.key];
+		let a = { ...this.settings.canvasTemplate?.elements || {} };
+		return delete a[`field_${n.key}`], this.saveSettings({
+			customColumns: r,
+			visibleReceiptFields: i,
+			canvasTemplate: {
+				...this.settings.canvasTemplate || $.canvasTemplate,
+				elements: a
+			}
+		}), this.students.forEach((e) => {
+			e.customFields && n.key in e.customFields && delete e.customFields[n.key];
+		}), this.saveStudents(), !0;
+	}
+	toggleReceiptField(e, t) {
+		let n = { visibleReceiptFields: {
+			...this.settings.visibleReceiptFields || {},
+			[e]: !!t
+		} };
+		return e === "photo" && (n.showPhoto = !!t, n.photoPosition = t ? this.settings.photoPosition === "none" ? "right" : this.settings.photoPosition : "none"), e === "rollNo" && (n.showRoll = !!t), e === "aadhaarNo" && (n.showAadhar = !!t), this.saveSettings(n);
+	}
+	updateCanvasElement(e, t) {
+		let n = this.settings.canvasTemplate || JSON.parse(JSON.stringify($.canvasTemplate)), r = n.elements?.[e] || {
+			id: e,
+			xMm: 12,
+			yMm: 40,
+			wMm: 80,
+			fontSize: 11,
+			bold: !1,
+			italic: !1,
+			color: "#111111",
+			align: "left"
+		}, i = {
+			...n.elements || {},
+			[e]: {
+				...r,
+				...t
+			}
+		};
+		return this.saveSettings({ canvasTemplate: {
+			...n,
+			useCustomLayout: !0,
+			elements: i
+		} });
+	}
+	setCanvasUnlocked(e) {
+		let t = this.settings.canvasTemplate || JSON.parse(JSON.stringify($.canvasTemplate));
+		return this.saveSettings({ canvasTemplate: {
+			...t,
+			unlocked: !!e
+		} });
+	}
+	saveMasterTemplate(e = "Custom Master Template") {
+		let t = String(e || "Custom Master Template").trim(), n = this.settings, r = n.canvasTemplate || JSON.parse(JSON.stringify($.canvasTemplate)), i = {
+			name: t,
+			savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+			elements: JSON.parse(JSON.stringify(r.elements || _n)),
+			visibleReceiptFields: { ...n.visibleReceiptFields || {} },
+			signatures: JSON.parse(JSON.stringify(n.signatures || $.signatures)),
+			dateBlock: { ...n.dateBlock || $.dateBlock },
+			tableStyle: n.tableStyle,
+			rowHeight: n.rowHeight,
+			tableFontSize: n.tableFontSize,
+			signatureGap: n.signatureGap,
+			showUnderline: n.showUnderline,
+			underlineStyle: n.underlineStyle,
+			badgeShape: n.badgeShape,
+			badgeLabel: n.badgeLabel
+		}, a = {
+			...n.savedTemplatePresets || {},
+			[t]: i
+		};
+		return this.saveSettings({
+			savedTemplatePresets: a,
+			canvasTemplate: {
+				...r,
+				useCustomLayout: !0,
+				unlocked: !1,
+				activeMasterTemplateName: t
+			}
+		});
+	}
+	applyMasterTemplatePreset(e) {
+		if (!e || e === "Deomogra Classic Flow") return this.resetCanvasLayout();
+		let t = (this.settings.savedTemplatePresets || {})[e];
+		return t ? this.saveSettings({
+			visibleReceiptFields: { ...t.visibleReceiptFields || this.settings.visibleReceiptFields },
+			signatures: JSON.parse(JSON.stringify(t.signatures || this.settings.signatures)),
+			dateBlock: { ...t.dateBlock || this.settings.dateBlock },
+			tableStyle: t.tableStyle || this.settings.tableStyle,
+			rowHeight: t.rowHeight || this.settings.rowHeight,
+			tableFontSize: t.tableFontSize || this.settings.tableFontSize,
+			signatureGap: t.signatureGap || this.settings.signatureGap,
+			showUnderline: t.showUnderline === void 0 ? this.settings.showUnderline : t.showUnderline,
+			underlineStyle: t.underlineStyle || this.settings.underlineStyle,
+			badgeShape: t.badgeShape || this.settings.badgeShape,
+			badgeLabel: t.badgeLabel || this.settings.badgeLabel,
+			canvasTemplate: {
+				useCustomLayout: !0,
+				unlocked: !1,
+				activeMasterTemplateName: e,
+				elements: JSON.parse(JSON.stringify(t.elements || _n))
+			}
+		}) : null;
+	}
+	resetCanvasLayout() {
+		let e = {};
+		return (this.settings.customColumns || []).forEach((t, n) => {
+			e[`field_${t.key}`] = {
+				id: `field_${t.key}`,
+				label: `{${t.label}}`,
+				xMm: n % 2 == 0 ? 12 : 96,
+				yMm: 64 + Math.floor(n / 2) * 7,
+				wMm: 78,
+				fontSize: 11,
+				bold: !1,
+				italic: !1,
+				color: "#111111",
+				align: "left"
+			};
+		}), this.saveSettings({ canvasTemplate: {
+			useCustomLayout: !1,
+			unlocked: !1,
+			activeMasterTemplateName: "Deomogra Classic Flow",
+			elements: {
+				...JSON.parse(JSON.stringify(_n)),
+				...e
+			}
+		} });
 	}
 	loadPresets() {
 		try {
-			let e = localStorage.getItem(Q.PRESETS);
+			let e = localStorage.getItem(Z.PRESETS);
 			this.presets = e ? {
-				...$,
+				...Q,
 				...JSON.parse(e)
-			} : { ...$ };
+			} : { ...Q };
 		} catch (e) {
-			console.warn("[DocRegister] Failed to load presets:", e), this.presets = { ...$ };
+			console.warn("[DocRegister] Failed to load presets:", e), this.presets = { ...Q };
 		}
 	}
 	savePresets() {
 		try {
-			localStorage.setItem(Q.PRESETS, JSON.stringify(this.presets));
+			localStorage.setItem(Z.PRESETS, JSON.stringify(this.presets));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save presets:", e);
 		}
@@ -14340,7 +14806,7 @@ var Sn = class {
 		return !e || !Array.isArray(t) ? !1 : (this.presets[e.trim()] = t.map((e) => String(e).trim()).filter(Boolean), this.savePresets(), !0);
 	}
 	deletePreset(e) {
-		return this.presets[e] ? (delete this.presets[e], this.savePresets(), this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING", localStorage.setItem(Q.ACTIVE_PRESET, this.activePreset)), !0) : !1;
+		return this.presets[e] ? (delete this.presets[e], this.savePresets(), this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING", localStorage.setItem(Z.ACTIVE_PRESET, this.activePreset)), !0) : !1;
 	}
 	importRenameToolPresets() {
 		let e = 0;
@@ -14359,13 +14825,14 @@ var Sn = class {
 	}
 	loadStudents() {
 		try {
-			let e = localStorage.getItem(Q.STUDENTS);
+			let e = localStorage.getItem(Z.STUDENTS);
 			if (e) {
 				let t = JSON.parse(e);
 				if (Array.isArray(t) && t.length > 0) {
 					this.students = t.map((e) => ({
 						...e,
-						year: this.normalizeYear(e.year || "1st Year")
+						year: this.normalizeYear(e.year || "1st Year"),
+						customFields: { ...e.customFields || {} }
 					}));
 					return;
 				}
@@ -14376,10 +14843,11 @@ var Sn = class {
 		}
 	}
 	resetStudentsToDefault() {
-		this.students = _n.map((e) => ({
+		this.students = vn.map((e) => ({
 			...e,
 			year: this.normalizeYear(e.year),
-			id: vn(),
+			customFields: { ...e.customFields || {} },
+			id: yn(),
 			createdAt: (/* @__PURE__ */ new Date()).toISOString()
 		})), this.saveStudents();
 	}
@@ -14388,14 +14856,14 @@ var Sn = class {
 	}
 	saveStudents() {
 		try {
-			localStorage.setItem(Q.STUDENTS, JSON.stringify(this.students));
+			localStorage.setItem(Z.STUDENTS, JSON.stringify(this.students));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save students:", e);
 		}
 	}
 	addStudent(e) {
 		let t = {
-			id: vn(),
+			id: yn(),
 			admissionNo: e.admissionNo || "",
 			rollNo: e.rollNo || "",
 			year: this.normalizeYear(e.year || "1st Year"),
@@ -14406,9 +14874,10 @@ var Sn = class {
 			panNo: e.panNo || "",
 			mobile: e.mobile || "",
 			course: e.course || "GNM Nursing",
-			admissionDate: e.admissionDate || yn(),
+			admissionDate: e.admissionDate || bn(),
 			clerkName: e.clerkName || this.settings.signatures.clerk.clerkName || "VIJAY YADAV",
 			photoDataUrl: e.photoDataUrl || "",
+			customFields: { ...e.customFields || {} },
 			createdAt: (/* @__PURE__ */ new Date()).toISOString()
 		};
 		return this.students.push(t), this.saveStudents(), t;
@@ -14417,7 +14886,10 @@ var Sn = class {
 		let n = this.students.findIndex((t) => t.id === e);
 		if (n !== -1) {
 			let e = { ...t };
-			return e.year !== void 0 && (e.year = this.normalizeYear(e.year)), this.students[n] = {
+			return e.year !== void 0 && (e.year = this.normalizeYear(e.year)), e.customFields &&= {
+				...this.students[n].customFields || {},
+				...e.customFields
+			}, this.students[n] = {
 				...this.students[n],
 				...e
 			}, this.saveStudents(), this.students[n];
@@ -14427,13 +14899,13 @@ var Sn = class {
 	deleteStudent(e) {
 		return this.students = this.students.filter((t) => t.id !== e), Object.keys(this.records).forEach((t) => {
 			t.startsWith(`${e}_`) && delete this.records[t];
-		}), this.saveStudents(), this.saveRecords(), this.activeStudentId === e && (this.activeStudentId = this.students[0]?.id || null, this.activeStudentId ? localStorage.setItem(Q.ACTIVE_STUDENT_ID, this.activeStudentId) : localStorage.removeItem(Q.ACTIVE_STUDENT_ID)), !0;
+		}), this.saveStudents(), this.saveRecords(), this.activeStudentId === e && (this.activeStudentId = this.students[0]?.id || null, this.activeStudentId ? localStorage.setItem(Z.ACTIVE_STUDENT_ID, this.activeStudentId) : localStorage.removeItem(Z.ACTIVE_STUDENT_ID)), !0;
 	}
 	getActiveStudent() {
 		return this.activeStudentId && this.students.find((e) => e.id === this.activeStudentId) || null;
 	}
 	setActiveStudent(e) {
-		return this.students.some((t) => t.id === e) ? (this.activeStudentId = e, localStorage.setItem(Q.ACTIVE_STUDENT_ID, e), !0) : !1;
+		return this.students.some((t) => t.id === e) ? (this.activeStudentId = e, localStorage.setItem(Z.ACTIVE_STUDENT_ID, e), !0) : !1;
 	}
 	parseQuickPasteNames(e, t = "OPEN", n = "GNM Nursing", r = "1st Year") {
 		if (!e) return 0;
@@ -14456,7 +14928,7 @@ var Sn = class {
 	}
 	loadRecords() {
 		try {
-			let e = localStorage.getItem(Q.RECORDS);
+			let e = localStorage.getItem(Z.RECORDS);
 			this.records = e ? JSON.parse(e) : {};
 		} catch (e) {
 			console.warn("[DocRegister] Failed to load records:", e), this.records = {};
@@ -14464,7 +14936,7 @@ var Sn = class {
 	}
 	saveRecords() {
 		try {
-			localStorage.setItem(Q.RECORDS, JSON.stringify(this.records));
+			localStorage.setItem(Z.RECORDS, JSON.stringify(this.records));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save records:", e);
 		}
@@ -14474,16 +14946,16 @@ var Sn = class {
 		let n = `${e}_${t}`, r = this.records[n];
 		if (!r) {
 			let i = [];
-			i = t === "DEOMOGRA NURSING" ? hn.map((e, t) => ({
-				id: vn(),
+			i = t === "DEOMOGRA NURSING" ? gn.map((e, t) => ({
+				id: yn(),
 				name: e[0],
 				submitted: e[1] === "✓",
 				status: e[1] === "✓" ? "✓" : "",
-				date: e[1] === "✓" ? bn() : "",
+				date: e[1] === "✓" ? xn() : "",
 				remarks: e[2] || (e[1] === "✓" ? "SUBMITTED" : ""),
 				order: t + 1
-			})) : (this.presets[t] || $["MAHA DBT"]).map((e, t) => ({
-				id: vn(),
+			})) : (this.presets[t] || Q["MAHA DBT"]).map((e, t) => ({
+				id: yn(),
 				name: e,
 				submitted: !1,
 				status: "",
@@ -14502,7 +14974,7 @@ var Sn = class {
 		return r;
 	}
 	getStudentReceiptStatus(e, t = this.activePreset) {
-		let n = t === "DEOMOGRA NURSING" ? hn : this.presets[t] || $["MAHA DBT"], r = n ? n.length : 0;
+		let n = t === "DEOMOGRA NURSING" ? gn : this.presets[t] || Q["MAHA DBT"], r = n ? n.length : 0;
 		if (!e) return {
 			state: "pending",
 			label: "Pending",
@@ -14551,7 +15023,7 @@ var Sn = class {
 		let r = this.getOrCreateStudentReceipt(e, t);
 		if (!r || !r.documents[n]) return null;
 		let i = r.documents[n], a = !i.submitted;
-		return i.submitted = a, i.status = a ? "✓" : "", a ? (i.date && i.date.trim() !== "" || (i.date = bn()), i.remarks && i.remarks.trim() !== "" || (i.remarks = "SUBMITTED")) : (i.date = "", i.remarks === "SUBMITTED" && (i.remarks = "")), this.saveStudentReceipt(e, t, r.documents, !1), i;
+		return i.submitted = a, i.status = a ? "✓" : "", a ? (i.date && i.date.trim() !== "" || (i.date = xn()), i.remarks && i.remarks.trim() !== "" || (i.remarks = "SUBMITTED")) : (i.date = "", i.remarks === "SUBMITTED" && (i.remarks = "")), this.saveStudentReceipt(e, t, r.documents, !1), i;
 	}
 	updateDocumentDate(e, t, n, r) {
 		let i = this.getOrCreateStudentReceipt(e, t);
@@ -14563,7 +15035,7 @@ var Sn = class {
 		let a = "NEW DOCUMENT", o = !1, s = "", c = "", l = "";
 		typeof r == "string" ? a = r || "NEW DOCUMENT" : typeof r == "object" && r && (a = r.name || "NEW DOCUMENT", o = !!r.submitted, s = r.remarks || "", c = r.status || "", l = r.date || "");
 		let u = {
-			id: vn(),
+			id: yn(),
 			name: String(a).trim().toUpperCase(),
 			submitted: o,
 			status: c,
@@ -14620,12 +15092,12 @@ var Sn = class {
 				success: !1,
 				error: "Invalid backup format: students array missing"
 			} : (t.settings && (this.settings = {
-				...gn,
+				...$,
 				...t.settings
 			}), t.presets && (this.presets = {
-				...$,
+				...Q,
 				...t.presets
-			}), t.students && (this.students = t.students), t.records && (this.records = t.records), t.schoolNo && (this.schoolNo = t.schoolNo), t.academicYear && (this.academicYear = t.academicYear), t.activePreset && (this.activePreset = t.activePreset), this.saveSettings(this.settings), this.savePresets(), this.saveStudents(), this.saveRecords(), localStorage.setItem(Q.SCHOOL_NO, this.schoolNo), localStorage.setItem(Q.ACADEMIC_YEAR, this.academicYear), localStorage.setItem(Q.ACTIVE_PRESET, this.activePreset), this.students.length > 0 && (this.activeStudentId = this.students[0].id, localStorage.setItem(Q.ACTIVE_STUDENT_ID, this.activeStudentId)), {
+			}), t.students && (this.students = t.students), t.records && (this.records = t.records), t.schoolNo && (this.schoolNo = t.schoolNo), t.academicYear && (this.academicYear = t.academicYear), t.activePreset && (this.activePreset = t.activePreset), this.saveSettings(this.settings), this.savePresets(), this.saveStudents(), this.saveRecords(), localStorage.setItem(Z.SCHOOL_NO, this.schoolNo), localStorage.setItem(Z.ACADEMIC_YEAR, this.academicYear), localStorage.setItem(Z.ACTIVE_PRESET, this.activePreset), this.students.length > 0 && (this.activeStudentId = this.students[0].id, localStorage.setItem(Z.ACTIVE_STUDENT_ID, this.activeStudentId)), {
 				success: !0,
 				studentCount: this.students.length,
 				presetCount: Object.keys(this.presets).length
@@ -14638,7 +15110,7 @@ var Sn = class {
 		}
 	}
 	generateCsvTemplate() {
-		let e = this.settings.enabledFields.filter((e) => e.enabled), t = e.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`), n = e.map((e) => {
+		let e = this.settings.enabledFields.filter((e) => e.enabled), t = this.settings.customColumns || [], n = [...e.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`), ...t.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`)], r = [...e.map((e) => {
 			switch (e.key) {
 				case "admissionNo": return "\"ADM-2026-0001\"";
 				case "rollNo": return "\"101\"";
@@ -14652,23 +15124,33 @@ var Sn = class {
 				case "course": return "\"GNM Nursing\"";
 				default: return "\"\"";
 			}
-		});
-		return "﻿" + t.join(",") + "\r\n" + n.join(",") + "\r\n";
+		}), ...t.map(() => "\"\"")];
+		return "﻿" + n.join(",") + "\r\n" + r.join(",") + "\r\n";
 	}
 	exportRosterToCsv() {
-		let e = this.settings.enabledFields.filter((e) => e.enabled), t = e.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`), n = this.students.map((t) => e.map((e) => {
-			let n = t[e.key] || "";
-			return `"${String(n).replace(/"/g, "\"\"")}"`;
-		}).join(","));
-		return "﻿" + t.join(",") + "\r\n" + n.join("\r\n") + "\r\n";
+		let e = this.settings.enabledFields.filter((e) => e.enabled), t = this.settings.customColumns || [], n = [...e.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`), ...t.map((e) => `"${e.label.replace(/"/g, "\"\"")}"`)], r = this.students.map((n) => {
+			let r = e.map((e) => {
+				let t = n[e.key] || "";
+				return `"${String(t).replace(/"/g, "\"\"")}"`;
+			}), i = t.map((e) => {
+				let t = n.customFields?.[e.key] || "";
+				return `"${String(t).replace(/"/g, "\"\"")}"`;
+			});
+			return [...r, ...i].join(",");
+		});
+		return "﻿" + n.join(",") + "\r\n" + r.join("\r\n") + "\r\n";
 	}
 	parseCsvData(e) {
 		if (!e) return [];
 		let t = e.replace(/^\uFEFF/, "").trim().split(/\r?\n/).filter((e) => e.trim().length > 0);
 		if (t.length < 2) return [];
-		let n = t[0], r = this._parseCsvLine(n).map((e) => e.toLowerCase().trim()), i = {}, a = this.settings.enabledFields;
+		let n = t[0], r = this._parseCsvLine(n).map((e) => e.toLowerCase().trim()), i = {}, a = {}, o = this.settings.enabledFields, s = this.settings.customColumns || [];
 		r.forEach((e, t) => {
-			for (let n of a) {
+			for (let n of s) if (e === n.label.toLowerCase() || e === n.key.toLowerCase()) {
+				a[t] = n.key;
+				return;
+			}
+			for (let n of o) {
 				let r = n.label.toLowerCase(), a = n.key.toLowerCase();
 				if (e === r || e === a || e.includes(a) || r.includes(e)) {
 					i[t] = n.key;
@@ -14677,7 +15159,7 @@ var Sn = class {
 			}
 			i[t] || (e.includes("name") || e.includes("student") ? i[t] = "name" : e.includes("adm") || e.includes("reg") ? i[t] = "admissionNo" : e.includes("roll") ? i[t] = "rollNo" : e.includes("year") || e === "yr" ? i[t] = "year" : e.includes("cat") || e.includes("caste") ? i[t] = "category" : e.includes("birth") || e.includes("dob") ? i[t] = "dob" : e.includes("aadhaar") || e.includes("aadhar") || e.includes("uid") ? i[t] = "aadhaarNo" : e.includes("mobile") || e.includes("phone") || e.includes("contact") ? i[t] = "mobile" : (e.includes("course") || e.includes("branch") || e.includes("class")) && (i[t] = "course"));
 		});
-		let o = [];
+		let c = [];
 		for (let e = 1; e < t.length; e++) {
 			let n = this._parseCsvLine(t[e]);
 			if (n.length === 0) continue;
@@ -14691,14 +15173,18 @@ var Sn = class {
 				aadhaarNo: "",
 				panNo: "",
 				mobile: "",
-				course: "GNM Nursing"
+				course: "GNM Nursing",
+				customFields: {}
 			};
 			n.forEach((e, t) => {
-				let n = i[t];
-				n && (r[n] = e.trim());
-			}), r.name && o.push(r);
+				if (a[t]) r.customFields[a[t]] = e.trim();
+				else {
+					let n = i[t];
+					n && (r[n] = e.trim());
+				}
+			}), r.name && c.push(r);
 		}
-		return o;
+		return c;
 	}
 	_parseCsvLine(e) {
 		let t = [], n = "", r = !1;
@@ -14723,7 +15209,8 @@ var Sn = class {
 					aadhaarNo: e.aadhaarNo || "",
 					panNo: e.panNo || "",
 					mobile: e.mobile || "",
-					course: e.course || "GNM Nursing"
+					course: e.course || "GNM Nursing",
+					customFields: { ...e.customFields || {} }
 				}), t++;
 			}
 		}), t;
@@ -14745,32 +15232,34 @@ var Sn = class {
 			}, o.onerror = () => a(/* @__PURE__ */ Error("Failed to read file")), o.readAsDataURL(e);
 		});
 	}
-}, Cn = class {
+}, wn = 96 / 25.4, Tn = class {
 	constructor() {
-		this.engine = new Sn(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.activeDateEditIndex = null, this._isBatchPrinting = !1, this.draggedDocIndex = -1;
+		this.engine = new Cn(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.editingStudentId = null, this.editingStudentTempPhoto = "", this.editingMasterDocIdx = null, this.activeDateEditIndex = null, this.selectedCanvasElementId = "field_name", this._isBatchPrinting = !1, this.draggedDocIndex = -1;
 	}
 	init() {
-		this.engine.init(), this._bindElements(), this._bindEvents(), this._renderAll(), requestAnimationFrame(() => this._applyAutoResponsiveZoom()), console.info("[DocMitra] Document Register Master Workstation V3 initialized successfully.");
+		this.engine.init(), this._bindElements(), this._bindEvents(), this._renderAll(), requestAnimationFrame(() => this._applyAutoResponsiveZoom()), console.info("[DocMitra] Document Register Master Workstation V4 initialized successfully.");
 	}
 	_bindElements() {
-		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnPrintAllStudents = document.getElementById("docregBtnPrintAllStudents"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBtnBackupMenuToggle = document.getElementById("docregBtnBackupMenuToggle"), this.elBackupFloatingMenu = document.getElementById("docregBackupFloatingMenu"), this.elBtnExportBackupJson = document.getElementById("docregBtnExportBackupJson"), this.elBtnImportBackupJson = document.getElementById("docregBtnImportBackupJson"), this.elFileInputBackupJson = document.getElementById("docregFileInputBackupJson"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.panelStudents = document.getElementById("panelStudents"), this.panelPresets = document.getElementById("panelPresets"), this.panelHeader = document.getElementById("panelHeader"), this.panelElements = document.getElementById("panelElements"), this.panelFit = document.getElementById("panelFit"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadRosterCsv = document.getElementById("docregBtnDownloadRosterCsv"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elBtnSyncRenameMasterTab = document.getElementById("docregBtnSyncRenameMasterTab"), this.elMasterCollegeNameInput = document.getElementById("docregMasterCollegeNameInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.labelInputs = {
+		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnPrintAllStudents = document.getElementById("docregBtnPrintAllStudents"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnToggleUnlockLayout = document.getElementById("docregBtnToggleUnlockLayout"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elCanvasToolbar = document.getElementById("docregCanvasToolbar"), this.elSelectedElBadge = document.getElementById("docregSelectedElBadge"), this.elElFontSize = document.getElementById("docregElFontSize"), this.elElColor = document.getElementById("docregElColor"), this.elElBtnBold = document.getElementById("docregElBtnBold"), this.elElBtnItalic = document.getElementById("docregElBtnItalic"), this.elAlignBtns = document.querySelectorAll(".docreg-el-align-btn"), this.elElWidthMm = document.getElementById("docregElWidthMm"), this.elBtnCanvasFit1Page = document.getElementById("docregBtnCanvasFit1Page"), this.elBtnCanvasResetLayout = document.getElementById("docregBtnCanvasResetLayout"), this.elBtnCanvasSaveMaster = document.getElementById("docregBtnCanvasSaveMaster"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBtnBackupMenuToggle = document.getElementById("docregBtnBackupMenuToggle"), this.elBackupFloatingMenu = document.getElementById("docregBackupFloatingMenu"), this.elBtnExportBackupJson = document.getElementById("docregBtnExportBackupJson"), this.elBtnImportBackupJson = document.getElementById("docregBtnImportBackupJson"), this.elFileInputBackupJson = document.getElementById("docregFileInputBackupJson"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.elCustomColInput = document.getElementById("docregCustomColInput"), this.elBtnAddCustomCol = document.getElementById("docregBtnAddCustomCol"), this.elCustomColsPills = document.getElementById("docregCustomColsPills"), this.elSpreadsheetTableHead = document.getElementById("docregSpreadsheetTableHead"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadRosterCsv = document.getElementById("docregBtnDownloadRosterCsv"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elEditStudentModal = document.getElementById("docregEditStudentModal"), this.elBtnCloseEditStudentModalTop = document.getElementById("docregBtnCloseEditStudentModalTop"), this.elBtnCancelEditStudent = document.getElementById("docregBtnCancelEditStudent"), this.elBtnSaveEditStudent = document.getElementById("docregBtnSaveEditStudent"), this.elEditStudentPhotoPreview = document.getElementById("editStudentPhotoPreview"), this.elEditStudentInputName = document.getElementById("editStudentInputName"), this.elBtnEditStudentUploadPhoto = document.getElementById("docregBtnEditStudentUploadPhoto"), this.elBtnEditStudentClearPhoto = document.getElementById("docregBtnEditStudentClearPhoto"), this.elEditStudentInputYear = document.getElementById("editStudentInputYear"), this.elEditStudentInputCategory = document.getElementById("editStudentInputCategory"), this.elEditStudentInputAdmNo = document.getElementById("editStudentInputAdmNo"), this.elEditStudentInputRollNo = document.getElementById("editStudentInputRollNo"), this.elEditStudentInputCourse = document.getElementById("editStudentInputCourse"), this.elEditStudentInputAadhaar = document.getElementById("editStudentInputAadhaar"), this.elEditStudentInputDob = document.getElementById("editStudentInputDob"), this.elEditStudentInputMobile = document.getElementById("editStudentInputMobile"), this.elEditStudentCustomFieldsSection = document.getElementById("docregEditStudentCustomFieldsSection"), this.elEditStudentCustomFieldsContainer = document.getElementById("docregEditStudentCustomFieldsContainer"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elBtnSyncRenameMasterTab = document.getElementById("docregBtnSyncRenameMasterTab"), this.elMasterCollegeNameInput = document.getElementById("docregMasterCollegeNameInput"), this.elChkShowBatchLine = document.getElementById("chkShowBatchLine"), this.elMasterBatchYearInput = document.getElementById("docregMasterBatchYearInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.elReceiptFieldCheckboxes = document.getElementById("docregReceiptFieldCheckboxes"), this.elSelectAddFieldToReceipt = document.getElementById("docregSelectAddFieldToReceipt"), this.elBtnAddFieldToReceipt = document.getElementById("docregBtnAddFieldToReceipt"), this.chkFooterClerkEnabled = document.getElementById("chkFooterClerkEnabled"), this.inputFooterClerkTitle = document.getElementById("inputFooterClerkTitle"), this.inputFooterClerkName = document.getElementById("inputFooterClerkName"), this.inputFooterClerkSubtitle = document.getElementById("inputFooterClerkSubtitle"), this.chkFooterStudentEnabled = document.getElementById("chkFooterStudentEnabled"), this.inputFooterStudentTitle = document.getElementById("inputFooterStudentTitle"), this.chkFooterStudentAutoName = document.getElementById("chkFooterStudentAutoName"), this.inputFooterStudentSubtitle = document.getElementById("inputFooterStudentSubtitle"), this.chkFooterPrincipalEnabled = document.getElementById("chkFooterPrincipalEnabled"), this.inputFooterPrincipalTitle = document.getElementById("inputFooterPrincipalTitle"), this.inputFooterPrincipalSubtitle = document.getElementById("inputFooterPrincipalSubtitle"), this.chkFooterDateEnabled = document.getElementById("chkFooterDateEnabled"), this.inputFooterDateLabel = document.getElementById("inputFooterDateLabel"), this.elModalActiveTemplateBadge = document.getElementById("docregModalActiveTemplateBadge"), this.elBtnModalUnlockDesigner = document.getElementById("docregBtnModalUnlockDesigner"), this.elBtnModalSaveMasterTpl = document.getElementById("docregBtnModalSaveMasterTpl"), this.elBtnModalResetCanvas = document.getElementById("docregBtnModalResetCanvas"), this.elMasterTemplateSelect = document.getElementById("docregMasterTemplateSelect"), this.labelInputs = {
 			studentName: document.getElementById("labelInput_studentName"),
 			admissionNo: document.getElementById("labelInput_admissionNo"),
 			rollNo: document.getElementById("labelInput_rollNo"),
 			aadhaarNo: document.getElementById("labelInput_aadhaarNo"),
 			dob: document.getElementById("labelInput_dob"),
-			course: document.getElementById("labelInput_course")
+			course: document.getElementById("labelInput_course"),
+			category: document.getElementById("labelInput_category"),
+			year: document.getElementById("labelInput_year")
 		}, this.chkShowUnderline = document.getElementById("chkShowUnderline"), this.underlineRadios = document.querySelectorAll("input[name=\"underlineStyleRadio\"]"), this.elPhotoPositionSelect = document.getElementById("docregPhotoPositionSelect"), this.elBtnModalFit1Page = document.getElementById("docregBtnModalFit1Page"), this.modalTableStyleOptions = document.querySelectorAll(".table-style-option"), this.modalTableStyleRadios = document.querySelectorAll("input[name=\"modalTableStyleRadio\"]"), this.sliderRowHeightModal = document.getElementById("sliderRowHeightModal"), this.labelRowHeightModal = document.getElementById("labelRowHeightModal"), this.sliderFontSizeModal = document.getElementById("sliderFontSizeModal"), this.labelFontSizeModal = document.getElementById("labelFontSizeModal"), this.sliderSigGapModal = document.getElementById("sliderSigGapModal"), this.labelSigGapModal = document.getElementById("labelSigGapModal"), this.sliderSideMarginModal = document.getElementById("sliderSideMarginModal"), this.labelSideMarginModal = document.getElementById("labelSideMarginModal"), this.elHiddenDatePickerInput = document.getElementById("docregHiddenDatePickerInput");
 	}
 	_bindEvents() {
 		this.elStudentDropdownSelect?.addEventListener("change", (e) => {
-			e.target.value && (this.engine.setActiveStudent(e.target.value), this._renderAll(), r.info(`Switched to ${this.engine.getActiveStudent()?.name || "student"}`));
+			e.target.value && (this.engine.setActiveStudent(e.target.value), this._renderAll());
 		}), this.elActiveStudentPill?.addEventListener("click", () => {
-			this._openMasterSettingsModal("panelStudents");
+			this._openMasterSettingsModal("docregPanelStudents");
 		}), this.elInputSchoolNo?.addEventListener("input", (e) => {
 			this.engine.setSchoolNo(e.target.value), this._renderLiveReceiptPreview();
 		}), this.elInputAcademicYear?.addEventListener("input", (e) => {
-			this.engine.setAcademicYear(e.target.value), this._renderLiveReceiptPreview();
+			this.engine.setAcademicYear(e.target.value), this.elMasterBatchYearInput && (this.elMasterBatchYearInput.value = e.target.value), this._renderLiveReceiptPreview();
 		}), this.elBtnPresetDropdown?.addEventListener("click", (e) => {
 			e.stopPropagation(), this.elPresetFloatingMenu?.classList.toggle("hidden");
 		}), document.addEventListener("click", (e) => {
@@ -14783,9 +15272,9 @@ var Sn = class {
 			let e = this.engine.importRenameToolPresets();
 			this._renderPresetsDropdown(), this._renderMasterDocList(), r.success(`Synced ${e} checklists from Rename Tool!`);
 		}), this.elBtnLayoutSingle?.addEventListener("click", () => {
-			this.engine.saveSettings({ layoutMode: "single" }), this._updateLayoutButtons(), this._renderLiveReceiptPreview(), r.info("Layout set to Full Single A4 Page");
+			this.engine.saveSettings({ layoutMode: "single" }), this._updateLayoutButtons(), this._renderLiveReceiptPreview();
 		}), this.elBtnLayoutDual?.addEventListener("click", () => {
-			this.engine.saveSettings({ layoutMode: "dual" }), this._updateLayoutButtons(), this._renderLiveReceiptPreview(), r.info("Layout set to Split 2-in-1 Dual Copy");
+			this.engine.saveSettings({ layoutMode: "dual" }), this._updateLayoutButtons(), this._renderLiveReceiptPreview();
 		}), this.elBtnZoomIn?.addEventListener("click", () => {
 			this.isFitZoomMode = !1, this._setZoom(this.currentZoom + .05);
 		}), this.elBtnZoomOut?.addEventListener("click", () => {
@@ -14797,7 +15286,7 @@ var Sn = class {
 		}), typeof ResizeObserver < "u" && this.elPreviewViewport && (this._viewportObserver = new ResizeObserver(() => {
 			this.isFitZoomMode && this._applyAutoResponsiveZoom();
 		}), this._viewportObserver.observe(this.elPreviewViewport)), this.elBtnSidebarAddStudent?.addEventListener("click", () => {
-			let e = this.sidebarYearFilter === "all" ? "1st Year" : this.sidebarYearFilter, t = String(this.engine.students.length + 1).padStart(4, "0"), n = (/* @__PURE__ */ new Date()).getFullYear(), i = this.engine.addStudent({
+			let e = this.sidebarYearFilter === "all" ? "1st Year" : this.sidebarYearFilter, t = String(this.engine.students.length + 1).padStart(4, "0"), n = (/* @__PURE__ */ new Date()).getFullYear(), r = this.engine.addStudent({
 				name: "NEW STUDENT",
 				admissionNo: `ADM-${n}-${t}`,
 				rollNo: "",
@@ -14805,12 +15294,7 @@ var Sn = class {
 				course: "GNM Nursing",
 				category: "OPEN"
 			});
-			this.sidebarSearchQuery = "", this.elSidebarSearchInput && (this.elSidebarSearchInput.value = ""), this.elBtnSidebarClearSearch?.classList.add("hidden"), this.engine.setActiveStudent(i.id), this._renderAll(), this._openMasterSettingsModal("panelStudents");
-			let a = this.elSpreadsheetTableBody?.querySelector(`tr[data-id="${i.id}"] input[data-field="name"]`);
-			a && (a.scrollIntoView({
-				block: "center",
-				behavior: "smooth"
-			}), a.focus(), a.select()), r.success(`Added student in ${e}`);
+			this.sidebarSearchQuery = "", this.elSidebarSearchInput && (this.elSidebarSearchInput.value = ""), this.elBtnSidebarClearSearch?.classList.add("hidden"), this.engine.setActiveStudent(r.id), this._renderAll(), this._openEditStudentModal(r.id);
 		}), this.elSidebarSearchInput?.addEventListener("input", (e) => {
 			this.sidebarSearchQuery = e.target.value || "", this.sidebarSearchQuery.trim() ? this.elBtnSidebarClearSearch?.classList.remove("hidden") : this.elBtnSidebarClearSearch?.classList.add("hidden"), this._renderLeftSidebar();
 		}), this.elBtnSidebarClearSearch?.addEventListener("click", () => {
@@ -14823,70 +15307,65 @@ var Sn = class {
 			if (!t) return;
 			let n = t.dataset.id;
 			n && n !== this.engine.activeStudentId && (this.engine.setActiveStudent(n), this._renderAll());
-		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("panelStudents")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.masterTabBtns.forEach((e) => {
+		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("docregPanelStudents")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnToggleUnlockLayout?.addEventListener("click", () => {
+			let e = !!this.engine.settings.canvasTemplate?.unlocked;
+			this._setCanvasUnlockedState(!e);
+		}), this.masterTabBtns.forEach((e) => {
 			e.addEventListener("click", () => {
-				let t = e.id.replace("tabBtn", "panel");
+				let t = e.id.replace("docregTabBtn", "docregPanel");
 				this._switchMasterTab(t);
 			});
+		}), this.elBtnAddCustomCol?.addEventListener("click", () => this._handleAddCustomColumn()), this.elCustomColInput?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this._handleAddCustomColumn());
 		}), this.elBtnAddStudentRow?.addEventListener("click", () => {
 			let e = this.engine.addStudent({
 				name: "NEW CANDIDATE",
 				course: "GNM Nursing",
 				category: "OPEN"
 			});
-			this.engine.setActiveStudent(e.id), this._renderSpreadsheetRoster(), this._renderAll(), r.success("New student row added to Roster!");
-		}), this.elBtnToggleQuickPaste?.addEventListener("click", () => {
-			this.elQuickPasteDrawer?.classList.toggle("hidden");
-		}), this.elBtnCloseQuickPasteDrawer?.addEventListener("click", () => {
-			this.elQuickPasteDrawer?.classList.add("hidden");
-		}), this.elBtnProcessDrawerPaste?.addEventListener("click", () => {
+			this.engine.setActiveStudent(e.id), this._renderAll(), this._openEditStudentModal(e.id);
+		}), this.elBtnToggleQuickPaste?.addEventListener("click", () => this.elQuickPasteDrawer?.classList.toggle("hidden")), this.elBtnCloseQuickPasteDrawer?.addEventListener("click", () => this.elQuickPasteDrawer?.classList.add("hidden")), this.elBtnProcessDrawerPaste?.addEventListener("click", () => {
 			let e = this.elQuickPasteDrawerTextarea?.value || "";
 			if (!e.trim()) {
 				r.warning("Please paste student names first");
 				return;
 			}
 			let t = this.engine.parseQuickPasteNames(e, "ST", "GNM Nursing");
-			this.elQuickPasteDrawerTextarea.value = "", this.elQuickPasteDrawer.classList.add("hidden"), this._renderSpreadsheetRoster(), this._renderAll(), r.success(`Added ${t} students to Roster!`);
+			this.elQuickPasteDrawerTextarea.value = "", this.elQuickPasteDrawer.classList.add("hidden"), this._renderAll(), r.success(`Added ${t} students to Student List!`);
 		}), this.elBtnReset10Dummies?.addEventListener("click", () => {
-			this.engine.resetStudentsToDefault(), this.engine.setActiveStudent(this.engine.students[0]?.id), this._renderSpreadsheetRoster(), this._renderAll(), r.success("Roster reset to 10 default Maharashtrian student dummies!");
+			this.engine.resetStudentsToDefault(), this.engine.setActiveStudent(this.engine.students[0]?.id), this._renderAll(), r.success("Reset Student List to 10 default records!");
 		}), this.elHiddenRosterPhotoInput?.addEventListener("change", (e) => {
 			let t = e.target.files?.[0];
-			t && this.activePhotoUploadStudentId && (this._compressPhoto(t, (e) => {
-				this.engine.updateStudentPhoto(this.activePhotoUploadStudentId, e), this._renderSpreadsheetRoster(), this._renderLiveReceiptPreview(), this._renderActiveStudentPill(), r.success("Student photo updated and attached to receipt!");
+			t && (this._compressPhoto(t, (e) => {
+				this.editingStudentId && this.elEditStudentModal && !this.elEditStudentModal.classList.contains("hidden") ? (this.editingStudentTempPhoto = e, this._renderEditModalPhotoPreview(e), r.info("Photo ready — click Save Student Details to apply")) : this.activePhotoUploadStudentId && (this.engine.updateStudentPhoto(this.activePhotoUploadStudentId, e), this._renderAll(), r.success("Student photo updated!"));
 			}), e.target.value = "");
 		}), this.elBtnDownloadRosterCsv?.addEventListener("click", () => {
 			let e = this.engine.generateCsvTemplate(), t = new Blob([e], { type: "text/csv;charset=utf-8;" }), n = URL.createObjectURL(t), i = document.createElement("a");
-			i.href = n, i.download = `DocMitra_Student_Roster_${this.engine.academicYear}.csv`, i.click(), URL.revokeObjectURL(n), r.success("Downloaded Student Roster CSV Template!");
-		}), this.elBtnTriggerRosterCsvImport?.addEventListener("click", () => {
-			this.elFileInputRosterCsv?.click();
-		}), this.elFileInputRosterCsv?.addEventListener("change", (e) => {
+			i.href = n, i.download = `DocMitra_Student_List_${this.engine.academicYear}.csv`, i.click(), URL.revokeObjectURL(n), r.success("Downloaded Dynamic CSV Template (includes Custom Columns)!");
+		}), this.elBtnTriggerRosterCsvImport?.addEventListener("click", () => this.elFileInputRosterCsv?.click()), this.elFileInputRosterCsv?.addEventListener("change", (e) => {
 			let t = e.target.files?.[0];
 			if (!t) return;
 			let n = new FileReader();
 			n.onload = (e) => {
-				let t = e.target.result, n = this.engine.parseCsvData(t);
-				if (n.length === 0) {
+				let t = this.engine.parseCsvData(e.target.result);
+				if (t.length === 0) {
 					r.error("No valid student rows found in CSV");
 					return;
 				}
-				let i = this.engine.importStudents(n);
-				this._renderSpreadsheetRoster(), this._renderAll(), r.success(`Imported ${i} students into Roster!`);
+				let n = this.engine.importStudents(t);
+				this._renderAll(), r.success(`Imported ${n} students into Student List!`);
 			}, n.readAsText(t), e.target.value = "";
-		}), this.elBtnAddMasterDoc?.addEventListener("click", () => {
-			let e = this.elMasterNewDocInput?.value.trim();
-			if (!e) return;
-			let t = this.engine.getActiveStudent();
-			if (t) {
-				let n = this.engine.getOrCreateStudentReceipt(t.id, this.engine.activePreset);
-				this.engine.insertDocumentAt(t.id, this.engine.activePreset, n.documents.length - 1, e);
-			}
-			this.elMasterNewDocInput.value = "", this._renderMasterDocList(), this._renderLiveReceiptPreview(), r.success(`Added document: ${e}`);
+		}), this.elBtnCloseEditStudentModalTop?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnCancelEditStudent?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnSaveEditStudent?.addEventListener("click", () => this._saveEditStudentModal()), this.elBtnEditStudentUploadPhoto?.addEventListener("click", () => this.elHiddenRosterPhotoInput?.click()), this.elBtnEditStudentClearPhoto?.addEventListener("click", () => {
+			this.editingStudentTempPhoto = "", this._renderEditModalPhotoPreview("");
+		}), this.elBtnAddMasterDoc?.addEventListener("click", () => this._handleAddMasterDoc()), this.elMasterNewDocInput?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this._handleAddMasterDoc());
 		}), this.elMasterCollegeNameInput?.addEventListener("input", (e) => {
-			let t = e.target.value;
-			this.engine.saveSettings({ collegeName: t }), this._renderHeaderLinesRepeater(), this._renderLiveReceiptPreview();
-		}), this.elBtnMasterUploadLogo?.addEventListener("click", () => {
-			this.elHiddenLogoInput?.click();
-		}), this.elHiddenLogoInput?.addEventListener("change", (e) => {
+			this.engine.saveSettings({ collegeName: e.target.value }), this._renderHeaderLinesRepeater(), this._renderLiveReceiptPreview();
+		}), this.elChkShowBatchLine?.addEventListener("change", (e) => {
+			this.engine.saveSettings({ showBatchLine: e.target.checked }), this._renderLiveReceiptPreview();
+		}), this.elMasterBatchYearInput?.addEventListener("input", (e) => {
+			this.engine.setAcademicYear(e.target.value), this.elInputAcademicYear && (this.elInputAcademicYear.value = e.target.value), this._renderLiveReceiptPreview();
+		}), this.elBtnMasterUploadLogo?.addEventListener("click", () => this.elHiddenLogoInput?.click()), this.elHiddenLogoInput?.addEventListener("change", (e) => {
 			let t = e.target.files?.[0];
 			t && (this._compressPhoto(t, (e) => {
 				this.engine.saveSettings({ logoDataUrl: e }), this._renderLogoPreviews(), this._renderLiveReceiptPreview(), r.success("College logo uploaded!");
@@ -14895,16 +15374,13 @@ var Sn = class {
 			this.engine.saveSettings({ logoDataUrl: "" }), this._renderLogoPreviews(), this._renderLiveReceiptPreview(), r.info("College logo removed");
 		}), this.badgeShapeBtns.forEach((e) => {
 			e.addEventListener("click", () => {
-				this.badgeShapeBtns.forEach((e) => {
-					e.className = "badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer";
-				}), e.className = "badge-shape-btn py-1.5 px-2 rounded border border-primary bg-primary/10 text-primary text-[11px] font-bold text-center cursor-pointer";
 				let t = e.id.replace("badgeShape", "").toLowerCase();
-				this.engine.saveSettings({ badgeShape: t }), this._renderLiveReceiptPreview();
+				this.engine.saveSettings({ badgeShape: t }), this._renderHeaderAndFooterTab(), this._renderLiveReceiptPreview();
 			});
 		}), this.elMasterBadgeLabel?.addEventListener("input", (e) => {
 			this.engine.saveSettings({ badgeLabel: e.target.value.trim().toUpperCase() }), this._renderLiveReceiptPreview();
 		}), this.elBtnMasterAddHeaderLine?.addEventListener("click", () => {
-			let e = this.engine.settings.headerLines || [];
+			let e = [...this.engine.settings.headerLines || []];
 			e.push({
 				id: String(Date.now()),
 				text: "NEW HEADER SUB-TITLE",
@@ -14913,10 +15389,98 @@ var Sn = class {
 				color: "#334155",
 				enabled: !0
 			}), this.engine.saveSettings({ headerLines: e }), this._renderHeaderLinesRepeater(), this._renderLiveReceiptPreview();
-		}), Object.entries(this.labelInputs).forEach(([e, t]) => {
+		}), this.elBtnAddFieldToReceipt?.addEventListener("click", () => {
+			let e = this.elSelectAddFieldToReceipt?.value;
+			e ? (this.engine.toggleReceiptField(e, !0), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview(), r.success("Added field to Receipt & Mail-Merge Canvas!")) : r.info("All available fields are already active or add a Custom Column in Student List first");
+		});
+		let e = () => {
+			let e = this.engine.settings, t = {
+				clerk: {
+					...e.signatures.clerk,
+					enabled: this.chkFooterClerkEnabled?.checked ?? !0,
+					title: this.inputFooterClerkTitle?.value || "Dealing Clerk / Receiver",
+					label: this.inputFooterClerkTitle?.value || "Dealing Clerk / Receiver",
+					clerkName: this.inputFooterClerkName?.value || "VIJAY YADAV",
+					subtitle: this.inputFooterClerkSubtitle?.value ?? ""
+				},
+				student: {
+					...e.signatures.student,
+					enabled: this.chkFooterStudentEnabled?.checked ?? !0,
+					title: this.inputFooterStudentTitle?.value || "Candidate's Signature",
+					label: this.inputFooterStudentTitle?.value || "Candidate's Signature",
+					autoSyncName: this.chkFooterStudentAutoName?.checked ?? !0,
+					subtitle: this.inputFooterStudentSubtitle?.value ?? ""
+				},
+				principal: {
+					...e.signatures.principal,
+					enabled: this.chkFooterPrincipalEnabled?.checked ?? !1,
+					title: this.inputFooterPrincipalTitle?.value || "Principal / Competent Authority",
+					label: this.inputFooterPrincipalTitle?.value || "Principal / Competent Authority",
+					subtitle: this.inputFooterPrincipalSubtitle?.value ?? ""
+				}
+			}, n = {
+				enabled: this.chkFooterDateEnabled?.checked ?? !0,
+				label: this.inputFooterDateLabel?.value || "DATE OF ADMISSION :"
+			};
+			this.engine.saveSettings({
+				signatures: t,
+				dateBlock: n
+			}), this._renderLiveReceiptPreview();
+		};
+		[
+			this.chkFooterClerkEnabled,
+			this.inputFooterClerkTitle,
+			this.inputFooterClerkName,
+			this.inputFooterClerkSubtitle,
+			this.chkFooterStudentEnabled,
+			this.inputFooterStudentTitle,
+			this.chkFooterStudentAutoName,
+			this.inputFooterStudentSubtitle,
+			this.chkFooterPrincipalEnabled,
+			this.inputFooterPrincipalTitle,
+			this.inputFooterPrincipalSubtitle,
+			this.chkFooterDateEnabled,
+			this.inputFooterDateLabel
+		].forEach((t) => {
+			if (!t) return;
+			let n = t.type === "checkbox" ? "change" : "input";
+			t.addEventListener(n, e);
+		}), this.elBtnModalUnlockDesigner?.addEventListener("click", () => {
+			this._closeMasterSettingsModal(), this._setCanvasUnlockedState(!0);
+		}), this.elBtnModalSaveMasterTpl?.addEventListener("click", () => this._handleSaveMasterTemplate()), this.elBtnCanvasSaveMaster?.addEventListener("click", () => this._handleSaveMasterTemplate()), this.elBtnModalResetCanvas?.addEventListener("click", () => {
+			this.engine.resetCanvasLayout(), this._renderDesignerTab(), this._renderLiveReceiptPreview(), r.info("Reset layout to Deomogra Classic Flow");
+		}), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
+			this.engine.resetCanvasLayout(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), r.info("Layout positions reset to default");
+		}), this.elMasterTemplateSelect?.addEventListener("change", (e) => {
+			let t = e.target.value;
+			this.engine.applyMasterTemplatePreset(t), this._renderAll(), r.success(`Applied template: ${t}`);
+		}), this.elElFontSize?.addEventListener("input", (e) => {
+			this.selectedCanvasElementId && (this.engine.updateCanvasElement(this.selectedCanvasElementId, { fontSize: parseFloat(e.target.value) || 11 }), this._renderLiveReceiptPreview());
+		}), this.elElColor?.addEventListener("input", (e) => {
+			this.selectedCanvasElementId && (this.engine.updateCanvasElement(this.selectedCanvasElementId, { color: e.target.value }), this._renderLiveReceiptPreview());
+		}), this.elElBtnBold?.addEventListener("click", () => {
+			if (!this.selectedCanvasElementId) return;
+			let e = this.engine.settings.canvasTemplate?.elements?.[this.selectedCanvasElementId];
+			this.engine.updateCanvasElement(this.selectedCanvasElementId, { bold: !e?.bold }), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview();
+		}), this.elElBtnItalic?.addEventListener("click", () => {
+			if (!this.selectedCanvasElementId) return;
+			let e = this.engine.settings.canvasTemplate?.elements?.[this.selectedCanvasElementId];
+			this.engine.updateCanvasElement(this.selectedCanvasElementId, { italic: !e?.italic }), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview();
+		}), this.elAlignBtns.forEach((e) => {
+			e.addEventListener("click", () => {
+				this.selectedCanvasElementId && (this.engine.updateCanvasElement(this.selectedCanvasElementId, { align: e.dataset.align }), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview());
+			});
+		}), this.elElWidthMm?.addEventListener("input", (e) => {
+			if (!this.selectedCanvasElementId) return;
+			let t = Math.max(10, Math.min(200, parseFloat(e.target.value) || 60));
+			this.engine.updateCanvasElement(this.selectedCanvasElementId, { wMm: t }), this._renderLiveReceiptPreview();
+		}), this.elBtnCanvasFit1Page?.addEventListener("click", () => this._handleFit1Page()), this.elBtnModalFit1Page?.addEventListener("click", () => this._handleFit1Page()), Object.entries(this.labelInputs).forEach(([e, t]) => {
 			t?.addEventListener("input", (t) => {
-				let n = this.engine.settings.labels || {};
-				n[e] = t.target.value, this.engine.saveSettings({ labels: n }), this._renderLiveReceiptPreview();
+				let n = {
+					...this.engine.settings.labels || {},
+					[e]: t.target.value
+				};
+				e === "studentName" && (n.name = t.target.value), this.engine.saveSettings({ labels: n }), this._renderLiveReceiptPreview();
 			});
 		}), this.chkShowUnderline?.addEventListener("change", (e) => {
 			this.engine.saveSettings({ showUnderline: e.target.checked }), this._renderLiveReceiptPreview();
@@ -14925,19 +15489,20 @@ var Sn = class {
 				e.checked && (this.engine.saveSettings({ underlineStyle: e.value }), this._renderLiveReceiptPreview());
 			});
 		}), this.elPhotoPositionSelect?.addEventListener("change", (e) => {
-			this.engine.saveSettings({ photoPosition: e.target.value }), this._renderLiveReceiptPreview();
-		}), this.elBtnModalFit1Page?.addEventListener("click", () => {
-			let e = this.engine.getActiveStudent(), t = this.engine.getOrCreateStudentReceipt(e?.id, this.engine.activePreset)?.documents?.length || 18, n = this.engine.calculate1PageFit(t);
+			let t = e.target.value, n = {
+				...this.engine.settings.visibleReceiptFields || {},
+				photo: t !== "none"
+			};
 			this.engine.saveSettings({
-				rowHeight: n.rowHeight,
-				tableFontSize: n.tableFontSize,
-				signatureGap: n.signatureGap
-			}), this._renderModalStyleSliders(), this._applyTableStyleToSheet(), this._renderLiveReceiptPreview(), r.success(`1-Page Fit calculated! Rows: ${n.rowHeight}mm, Font: ${n.tableFontSize}px`);
+				photoPosition: t,
+				showPhoto: t !== "none",
+				visibleReceiptFields: n
+			}), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview();
 		}), this.modalTableStyleRadios.forEach((e) => {
 			e.addEventListener("change", () => {
 				if (e.checked) {
 					let t = e.value;
-					this.engine.saveSettings({ tableStyle: t }), this._applyTableStyleToSheet(), this._renderLiveReceiptPreview(), r.info(`Table style set to: ${t.toUpperCase()}`);
+					this.engine.saveSettings({ tableStyle: t }), this._renderDesignerTab(), this._renderLiveReceiptPreview();
 				}
 			});
 		}), this.sliderRowHeightModal?.addEventListener("input", (e) => {
@@ -14956,7 +15521,7 @@ var Sn = class {
 			let t = e.target.value;
 			if (t && this.activeDateEditIndex !== null) {
 				let e = this.engine.getActiveStudent();
-				e && (this.engine.updateDocumentDate(e.id, this.engine.activePreset, this.activeDateEditIndex, t), this._renderLiveReceiptPreview(), r.success(`Submission date updated: ${xn(t)}`));
+				e && (this.engine.updateDocumentDate(e.id, this.engine.activePreset, this.activeDateEditIndex, t), this._renderLiveReceiptPreview(), r.success(`Submission date updated: ${Sn(t)}`));
 			}
 			this.activeDateEditIndex = null;
 		}), this.elBtnSaveDraft?.addEventListener("click", () => {
@@ -14979,16 +15544,46 @@ var Sn = class {
 				let t = this.engine.importDatabaseFromJson(e.target.result);
 				t.success ? (this._renderAll(), r.success("Database backup restored successfully!")) : r.error(`Restore failed: ${t.error}`);
 			}, n.readAsText(t), e.target.value = "";
-		}), this.elBtnSaveAndPrint?.addEventListener("click", () => {
-			this._executeSaveAndPrint();
-		}), window.addEventListener("keydown", (e) => {
+		}), this.elBtnSaveAndPrint?.addEventListener("click", () => this._executeSaveAndPrint()), window.addEventListener("keydown", (e) => {
 			e.key === "F8" && (e.preventDefault(), this._executeSaveAndPrint());
-		}), this.elBtnPrintAllStudents?.addEventListener("click", () => {
-			this._executeBatchPrintAll();
-		});
+		}), this.elBtnPrintAllStudents?.addEventListener("click", () => this._executeBatchPrintAll());
+	}
+	_handleAddCustomColumn() {
+		let e = this.elCustomColInput?.value.trim();
+		if (!e) {
+			r.warning("Enter a custom column name (e.g. Blood Group)");
+			return;
+		}
+		let t = this.engine.addCustomColumn(e);
+		this.elCustomColInput && (this.elCustomColInput.value = ""), this._renderAll(), r.success(`Added custom column "${t.label}" (synced with CSV & Mail-Merge)`);
+	}
+	_handleAddMasterDoc() {
+		let e = this.elMasterNewDocInput?.value.trim();
+		if (!e) return;
+		let t = this.engine.getActiveStudent();
+		if (t) {
+			let n = this.engine.getOrCreateStudentReceipt(t.id, this.engine.activePreset);
+			this.engine.insertDocumentAt(t.id, this.engine.activePreset, n.documents.length - 1, e);
+		}
+		this.elMasterNewDocInput && (this.elMasterNewDocInput.value = ""), this._renderMasterDocList(), this._renderLiveReceiptPreview(), r.success(`Added document: ${e}`);
+	}
+	_handleFit1Page() {
+		let e = this.engine.getActiveStudent(), t = this.engine.getOrCreateStudentReceipt(e?.id, this.engine.activePreset)?.documents?.length || 18, n = this.engine.calculate1PageFit(t);
+		this.engine.saveSettings({
+			rowHeight: n.rowHeight,
+			tableFontSize: n.tableFontSize,
+			signatureGap: n.signatureGap
+		}), this._renderDesignerTab(), this._applyTableStyleToSheet(), this._renderLiveReceiptPreview(), r.success(`1-Page Fit applied! Rows: ${n.rowHeight}mm, Font: ${n.tableFontSize}px`);
+	}
+	_setCanvasUnlockedState(e) {
+		this.engine.setCanvasUnlocked(e), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), e ? r.info("Free-Style Layout Unlocked! Drag or click any element on A4 to style.") : r.info("Layout Designer Locked.");
+	}
+	_handleSaveMasterTemplate() {
+		let e = this.engine.settings.canvasTemplate?.activeMasterTemplateName, t = !e || e === "Deomogra Classic Flow" ? "Custom Master Template" : e;
+		this.engine.saveMasterTemplate(t), this._renderCanvasToolbarState(), this._renderDesignerTab(), this._renderLiveReceiptPreview(), r.success(`Saved & Applied Master Template "${t}" to all students!`);
 	}
 	_renderAll() {
-		this._renderActiveStudentPill(), this._renderStudentDropdown(), this._renderLeftSidebar(), this._renderPresetsDropdown(), this._updateLayoutButtons(), this._renderSpreadsheetRoster(), this._renderMasterDocList(), this._renderHeaderAndBrandingTab(), this._renderElementCustomizerTab(), this._renderModalStyleSliders(), this._renderLiveReceiptPreview(), this._updateFooterTelemetry();
+		this._renderActiveStudentPill(), this._renderStudentDropdown(), this._renderLeftSidebar(), this._renderPresetsDropdown(), this._updateLayoutButtons(), this._renderCustomColumnsPills(), this._renderSpreadsheetRoster(), this._renderMasterDocList(), this._renderHeaderAndFooterTab(), this._renderDesignerTab(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), this._updateFooterTelemetry();
 	}
 	_getInitials(e) {
 		let t = String(e || "S").trim().split(/\s+/).filter(Boolean);
@@ -15011,11 +15606,7 @@ var Sn = class {
 			r && (r.textContent = `(${n[t] ?? 0})`), e.className = t === this.sidebarYearFilter ? "docreg-year-pill active px-2 py-1 rounded-lg text-[10px] font-bold border border-primary bg-primary text-white flex items-center justify-between cursor-pointer transition-all" : "docreg-year-pill px-2 py-1 rounded-lg text-[10px] font-semibold border border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-between cursor-pointer transition-all";
 		}), !this.elSidebarStudentList) return;
 		let r = (this.sidebarSearchQuery || "").trim().toLowerCase(), i = e.filter((e) => this.sidebarYearFilter !== "all" && (e.year || "1st Year") !== this.sidebarYearFilter ? !1 : !r || (e.name || "").toLowerCase().includes(r) || (e.rollNo || "").toLowerCase().includes(r) || (e.admissionNo || "").toLowerCase().includes(r));
-		if (i.length === 0) {
-			this.elSidebarStudentList.innerHTML = "\n        <div class=\"py-10 px-3 text-center text-secondary text-[11px] space-y-1.5\">\n          <span class=\"material-symbols-outlined text-[28px] opacity-40 block mx-auto\">person_search</span>\n          <p class=\"font-semibold\">No matching students</p>\n          <p class=\"text-[10px] opacity-75\">Try another search or Academic Year filter</p>\n        </div>\n      ";
-			return;
-		}
-		let a = i.map((e) => {
+		i.length === 0 ? this.elSidebarStudentList.innerHTML = "\n        <div class=\"py-10 px-3 text-center text-secondary text-[11px] space-y-1.5\">\n          <span class=\"material-symbols-outlined text-[28px] opacity-40 block mx-auto\">person_search</span>\n          <p class=\"font-semibold\">No matching students</p>\n          <p class=\"text-[10px] opacity-75\">Try another search or Academic Year filter</p>\n        </div>\n      " : this.elSidebarStudentList.innerHTML = i.map((e) => {
 			let n = e.id === t, r = this.engine.getStudentReceiptStatus(e.id, this.engine.activePreset), i = r.state === "done" ? "is-done" : r.state === "partial" ? "is-partial" : "is-pending", a = e.photoDataUrl ? `<img src="${e.photoDataUrl}" alt="" class="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0">` : `<div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-primary dark:text-blue-300 font-bold text-[11px] flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800">${this._escapeHtml(this._getInitials(e.name))}</div>`, o = e.rollNo ? `${e.year || "1st Year"} • Roll: ${e.rollNo}` : `${e.year || "1st Year"} • Adm: ${e.admissionNo || "N/A"}`;
 			return `
         <button type="button" class="docreg-sidebar-row ${n ? "is-active" : ""}" data-id="${e.id}">
@@ -15032,7 +15623,6 @@ var Sn = class {
         </button>
       `;
 		}).join("");
-		this.elSidebarStudentList.innerHTML = a;
 	}
 	_renderActiveStudentPill() {
 		let e = this.engine.getActiveStudent();
@@ -15062,22 +15652,64 @@ var Sn = class {
 	}
 	_updateLayoutButtons() {
 		let e = this.engine.settings.layoutMode === "dual";
-		this.elBtnLayoutSingle && this.elBtnLayoutDual && (e ? (this.elBtnLayoutDual.className = "px-2 py-0.5 rounded bg-primary text-white cursor-pointer shadow-xs", this.elBtnLayoutSingle.className = "px-2 py-0.5 rounded text-secondary hover:text-on-surface cursor-pointer") : (this.elBtnLayoutSingle.className = "px-2 py-0.5 rounded bg-primary text-white cursor-pointer shadow-xs", this.elBtnLayoutDual.className = "px-2 py-0.5 rounded text-secondary hover:text-on-surface cursor-pointer"));
+		this.elBtnLayoutSingle && this.elBtnLayoutDual && (this.elBtnLayoutDual.className = e ? "px-2 py-0.5 rounded bg-primary text-white cursor-pointer shadow-xs" : "px-2 py-0.5 rounded text-secondary hover:text-on-surface cursor-pointer", this.elBtnLayoutSingle.className = e ? "px-2 py-0.5 rounded text-secondary hover:text-on-surface cursor-pointer" : "px-2 py-0.5 rounded bg-primary text-white cursor-pointer shadow-xs");
+	}
+	_renderCustomColumnsPills() {
+		if (!this.elCustomColsPills) return;
+		let e = this.engine.settings.customColumns || [];
+		e.length === 0 ? this.elCustomColsPills.innerHTML = "<span class=\"text-[10px] text-secondary italic\">No custom columns added yet. Add e.g. \"Mother Name\", \"Blood Group\", or \"Mobile No.\"</span>" : (this.elCustomColsPills.innerHTML = e.map((e) => `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
+        <span>${this._escapeHtml(e.label)}</span>
+        <button type="button" class="btn-delete-custom-col text-rose-600 hover:text-rose-800 font-bold cursor-pointer" data-id="${e.id}" title="Delete Custom Column">✕</button>
+      </span>
+    `).join(""), this.elCustomColsPills.querySelectorAll(".btn-delete-custom-col").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.engine.deleteCustomColumn(e.dataset.id), this._renderAll(), r.info("Custom column deleted");
+			});
+		}));
 	}
 	_renderSpreadsheetRoster() {
-		if (!this.elSpreadsheetTableBody) return;
-		let e = this.engine.students || [], t = this.engine.getActiveStudent();
-		this.elMasterRosterCountBadge && (this.elMasterRosterCountBadge.textContent = String(e.length)), e.length === 0 ? this.elSpreadsheetTableBody.innerHTML = "\n        <tr>\n          <td colspan=\"11\" class=\"py-8 text-center text-slate-400\">\n            No students found in Roster. Click <strong>+ Add Student</strong> or <strong>Reset 10 Dummies</strong>.\n          </td>\n        </tr>\n      " : (this.elSpreadsheetTableBody.innerHTML = e.map((e, n) => {
-			let r = t && e.id === t.id, i = e.photoDataUrl ? `<div class="relative group w-9 h-9 mx-auto">
+		if (!this.elSpreadsheetTableHead || !this.elSpreadsheetTableBody) return;
+		let e = this.engine.students || [], t = this.engine.settings.customColumns || [], n = this.engine.getActiveStudent();
+		this.elMasterRosterCountBadge && (this.elMasterRosterCountBadge.textContent = String(e.length)), this.elSpreadsheetTableHead.innerHTML = `
+      <tr>
+        <th class="py-2.5 px-2 text-center w-10">Sr.</th>
+        <th class="py-2.5 px-2 text-center w-14">Photo</th>
+        <th class="py-2.5 px-2 min-w-[200px]">Student Full Name</th>
+        <th class="py-2.5 px-2 min-w-[100px]">Year</th>
+        <th class="py-2.5 px-2 min-w-[140px]">Admission / Form No</th>
+        <th class="py-2.5 px-2 min-w-[85px]">Roll / PRN</th>
+        <th class="py-2.5 px-2 min-w-[120px]">Course</th>
+        <th class="py-2.5 px-2 min-w-[140px]">Aadhaar Card No</th>
+        <th class="py-2.5 px-2 min-w-[125px]">DOB</th>
+        <th class="py-2.5 px-2 min-w-[95px]">Category</th>
+        ${t.map((e) => `<th class="py-2.5 px-2 min-w-[130px] text-primary">${this._escapeHtml(e.label)}</th>`).join("")}
+        <th class="py-2.5 px-2 text-center min-w-[115px]">Actions</th>
+      </tr>
+    `, e.length === 0 ? this.elSpreadsheetTableBody.innerHTML = `
+        <tr>
+          <td colspan="${11 + t.length}" class="py-8 text-center text-slate-400">
+            No students found in Student List. Click <strong>+ Add Student</strong> or <strong>Reset 10 Dummies</strong>.
+          </td>
+        </tr>
+      ` : (this.elSpreadsheetTableBody.innerHTML = e.map((e, r) => {
+			let i = n && e.id === n.id, a = e.photoDataUrl ? `<div class="relative group w-9 h-9 mx-auto">
              <img src="${e.photoDataUrl}" class="w-9 h-9 rounded-md object-cover border border-slate-300 shadow-2xs">
              <button type="button" class="btn-clear-roster-photo absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" data-id="${e.id}" title="Remove Photo">✕</button>
            </div>` : `<button type="button" class="btn-pick-roster-photo px-1.5 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 rounded text-[10px] font-bold text-secondary flex items-center justify-center gap-0.5 mx-auto cursor-pointer" data-id="${e.id}" title="Upload Passport Photo">
              <span class="material-symbols-outlined text-[13px]">add_a_photo</span>
-           </button>`;
+           </button>`, o = t.map((t) => {
+				let n = e.customFields?.[t.key] || "";
+				return `
+          <td class="py-2 px-2">
+            <input class="cell-custom-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${e.id}" data-custom-key="${t.key}" value="${this._escapeHtml(n)}" placeholder="—">
+          </td>
+        `;
+			}).join("");
 			return `
-        <tr class="roster-grid-row ${r ? "bg-blue-50/70 dark:bg-blue-950/40 font-semibold" : "hover:bg-surface-container-low"} transition-colors" data-id="${e.id}">
-          <td class="py-2 px-2 text-center font-mono-code text-secondary text-[11px]">${n + 1}</td>
-          <td class="py-2 px-1 text-center">${i}</td>
+        <tr class="roster-grid-row ${i ? "bg-blue-50/70 dark:bg-blue-950/40 font-semibold" : "hover:bg-surface-container-low"} transition-colors" data-id="${e.id}">
+          <td class="py-2 px-2 text-center font-mono-code text-secondary text-[11px]">${r + 1}</td>
+          <td class="py-2 px-1 text-center">${a}</td>
           <td class="py-2 px-2">
             <input class="cell-grid-input font-bold text-on-surface uppercase w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${e.id}" data-field="name" value="${this._escapeHtml(e.name)}">
           </td>
@@ -15101,10 +15733,10 @@ var Sn = class {
             <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${e.id}" data-field="aadhaarNo" value="${this._escapeHtml(e.aadhaarNo || "")}">
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${e.id}" data-field="dob" value="${this._escapeHtml(e.dob || "")}">
+            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${e.id}" data-field="dob" value="${this._escapeHtml(e.dob || "")}">
           </td>
           <td class="py-2 px-2">
-            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5" data-id="${e.id}" data-field="category">
+            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${e.id}" data-field="category">
               <option value="OPEN" ${e.category === "OPEN" ? "selected" : ""}>OPEN</option>
               <option value="OBC" ${e.category === "OBC" ? "selected" : ""}>OBC</option>
               <option value="SC" ${e.category === "SC" ? "selected" : ""}>SC</option>
@@ -15113,9 +15745,13 @@ var Sn = class {
               <option value="EWS" ${e.category === "EWS" ? "selected" : ""}>EWS</option>
             </select>
           </td>
+          ${o}
           <td class="py-2 px-2 text-center">
             <div class="flex items-center justify-center gap-1">
-              <button type="button" class="btn-select-roster-student p-1 text-blue-600 hover:bg-blue-100 rounded cursor-pointer" data-id="${e.id}" title="Select this student for receipt">
+              <button type="button" class="btn-edit-roster-student p-1 text-amber-600 hover:bg-amber-100 rounded cursor-pointer" data-id="${e.id}" title="Edit Student Details">
+                <span class="material-symbols-outlined text-[15px]">edit</span>
+              </button>
+              <button type="button" class="btn-select-roster-student p-1 text-blue-600 hover:bg-blue-100 rounded cursor-pointer" data-id="${e.id}" title="Load Receipt">
                 <span class="material-symbols-outlined text-[15px]">check_circle</span>
               </button>
               <button type="button" class="btn-del-roster-student p-1 text-rose-600 hover:bg-rose-100 rounded cursor-pointer" data-id="${e.id}" title="Delete student">
@@ -15129,14 +15765,19 @@ var Sn = class {
 	}
 	_bindSpreadsheetEvents() {
 		this.elSpreadsheetTableBody.querySelectorAll(".cell-grid-input").forEach((e) => {
-			e.addEventListener("change", (t) => {
-				let n = e.dataset.id, r = e.dataset.field, i = e.value.trim();
-				this.engine.updateStudent(n, { [r]: r === "name" ? i.toUpperCase() : i }), this._renderActiveStudentPill(), this._renderLeftSidebar(), this._renderLiveReceiptPreview();
+			e.addEventListener("change", () => {
+				let t = e.dataset.id, n = e.dataset.field, r = e.value.trim();
+				this.engine.updateStudent(t, { [n]: n === "name" ? r.toUpperCase() : r }), this._renderActiveStudentPill(), this._renderLeftSidebar(), this._renderLiveReceiptPreview();
+			});
+		}), this.elSpreadsheetTableBody.querySelectorAll(".cell-custom-grid-input").forEach((e) => {
+			e.addEventListener("change", () => {
+				let t = e.dataset.id, n = e.dataset.customKey, r = e.value.trim();
+				this.engine.updateStudent(t, { customFields: { [n]: r } }), this._renderLiveReceiptPreview();
 			});
 		}), this.elSpreadsheetTableBody.querySelectorAll(".cell-grid-select").forEach((e) => {
 			e.addEventListener("change", () => {
-				let t = e.dataset.id, n = e.dataset.field || "category", r = e.value;
-				this.engine.updateStudent(t, { [n]: r }), this._renderActiveStudentPill(), this._renderLeftSidebar(), this._renderLiveReceiptPreview();
+				let t = e.dataset.id, n = e.dataset.field || "category";
+				this.engine.updateStudent(t, { [n]: e.value }), this._renderActiveStudentPill(), this._renderLeftSidebar(), this._renderLiveReceiptPreview();
 			});
 		}), this.elSpreadsheetTableBody.querySelectorAll(".btn-pick-roster-photo").forEach((e) => {
 			e.addEventListener("click", () => {
@@ -15144,33 +15785,77 @@ var Sn = class {
 			});
 		}), this.elSpreadsheetTableBody.querySelectorAll(".btn-clear-roster-photo").forEach((e) => {
 			e.addEventListener("click", (t) => {
-				t.stopPropagation();
-				let n = e.dataset.id;
-				this.engine.updateStudentPhoto(n, ""), this._renderSpreadsheetRoster(), this._renderLeftSidebar(), this._renderLiveReceiptPreview(), this._renderActiveStudentPill(), r.info("Student photo cleared");
+				t.stopPropagation(), this.engine.updateStudentPhoto(e.dataset.id, ""), this._renderAll(), r.info("Student photo cleared");
+			});
+		}), this.elSpreadsheetTableBody.querySelectorAll(".btn-edit-roster-student").forEach((e) => {
+			e.addEventListener("click", () => {
+				this._openEditStudentModal(e.dataset.id);
 			});
 		}), this.elSpreadsheetTableBody.querySelectorAll(".btn-select-roster-student").forEach((e) => {
 			e.addEventListener("click", () => {
-				let t = e.dataset.id;
-				this.engine.setActiveStudent(t), this._renderAll(), r.info(`Selected: ${this.engine.getActiveStudent()?.name}`);
+				this.engine.setActiveStudent(e.dataset.id), this._renderAll(), r.info(`Selected: ${this.engine.getActiveStudent()?.name}`);
 			});
 		}), this.elSpreadsheetTableBody.querySelectorAll(".btn-del-roster-student").forEach((e) => {
 			e.addEventListener("click", () => {
-				let t = e.dataset.id;
-				this.engine.deleteStudent(t), this._renderSpreadsheetRoster(), this._renderAll(), r.info("Student removed from Roster");
+				this.engine.deleteStudent(e.dataset.id), this._renderAll(), r.info("Student removed from Student List");
 			});
 		});
+	}
+	_openEditStudentModal(e) {
+		let t = this.engine.students.find((t) => t.id === e);
+		if (!t || !this.elEditStudentModal) return;
+		this.editingStudentId = e, this.editingStudentTempPhoto = t.photoDataUrl || "", this._renderEditModalPhotoPreview(this.editingStudentTempPhoto), this.elEditStudentInputName && (this.elEditStudentInputName.value = t.name || ""), this.elEditStudentInputYear && (this.elEditStudentInputYear.value = t.year || "1st Year"), this.elEditStudentInputCategory && (this.elEditStudentInputCategory.value = t.category || "OPEN"), this.elEditStudentInputAdmNo && (this.elEditStudentInputAdmNo.value = t.admissionNo || ""), this.elEditStudentInputRollNo && (this.elEditStudentInputRollNo.value = t.rollNo || ""), this.elEditStudentInputCourse && (this.elEditStudentInputCourse.value = t.course || "GNM Nursing"), this.elEditStudentInputAadhaar && (this.elEditStudentInputAadhaar.value = t.aadhaarNo || ""), this.elEditStudentInputDob && (this.elEditStudentInputDob.value = t.dob || ""), this.elEditStudentInputMobile && (this.elEditStudentInputMobile.value = t.mobile || "");
+		let n = this.engine.settings.customColumns || [];
+		this.elEditStudentCustomFieldsSection && this.elEditStudentCustomFieldsContainer && (n.length > 0 ? (this.elEditStudentCustomFieldsSection.classList.remove("hidden"), this.elEditStudentCustomFieldsContainer.innerHTML = n.map((e) => {
+			let n = t.customFields?.[e.key] || "";
+			return `
+            <div>
+              <label class="block text-[11px] font-bold text-secondary mb-0.5">${this._escapeHtml(e.label)}</label>
+              <input type="text" class="edit-student-custom-input w-full px-3 py-1.5 font-semibold rounded-lg bg-surface border border-outline-variant/50" data-custom-key="${e.key}" value="${this._escapeHtml(n)}">
+            </div>
+          `;
+		}).join("")) : (this.elEditStudentCustomFieldsSection.classList.add("hidden"), this.elEditStudentCustomFieldsContainer.innerHTML = "")), this.elEditStudentModal.classList.remove("hidden"), this.elEditStudentInputName?.focus();
+	}
+	_renderEditModalPhotoPreview(e) {
+		this.elEditStudentPhotoPreview && (e ? this.elEditStudentPhotoPreview.innerHTML = `<img src="${e}" class="w-full h-full object-cover">` : this.elEditStudentPhotoPreview.innerHTML = "PHOTO");
+	}
+	_closeEditStudentModal() {
+		this.editingStudentId = null, this.elEditStudentModal?.classList.add("hidden");
+	}
+	_saveEditStudentModal() {
+		if (!this.editingStudentId) return;
+		let e = {};
+		this.elEditStudentCustomFieldsContainer?.querySelectorAll(".edit-student-custom-input").forEach((t) => {
+			e[t.dataset.customKey] = t.value.trim();
+		}), this.engine.updateStudent(this.editingStudentId, {
+			name: (this.elEditStudentInputName?.value || "").trim().toUpperCase(),
+			year: this.elEditStudentInputYear?.value || "1st Year",
+			category: this.elEditStudentInputCategory?.value || "OPEN",
+			admissionNo: (this.elEditStudentInputAdmNo?.value || "").trim(),
+			rollNo: (this.elEditStudentInputRollNo?.value || "").trim(),
+			course: (this.elEditStudentInputCourse?.value || "").trim(),
+			aadhaarNo: (this.elEditStudentInputAadhaar?.value || "").trim(),
+			dob: (this.elEditStudentInputDob?.value || "").trim(),
+			mobile: (this.elEditStudentInputMobile?.value || "").trim(),
+			photoDataUrl: this.editingStudentTempPhoto || "",
+			customFields: e
+		}), this._closeEditStudentModal(), this._renderAll(), r.success("Student details saved successfully!");
 	}
 	_renderMasterDocList() {
 		if (!this.elMasterDocListTableBody) return;
 		let e = this.engine.getActiveStudent();
 		if (!e) return;
 		let t = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset)?.documents || [];
-		this.elMasterDocListTableBody.innerHTML = t.map((e, n) => `
+		if (this.elMasterDocListTableBody.innerHTML = t.map((e, n) => {
+			let r = this.editingMasterDocIdx === n ? `<div class="flex items-center gap-1.5">
+             <input id="docregMasterInlineEditInput_${n}" class="master-doc-inline-edit-input flex-1 px-2 py-1 font-bold text-on-surface bg-amber-50/70 dark:bg-slate-800 border border-primary rounded outline-none" data-idx="${n}" value="${this._escapeHtml(e.name)}">
+             <button type="button" class="btn-master-save-doc px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-bold cursor-pointer" data-idx="${n}" title="Save">✓</button>
+             <button type="button" class="btn-master-cancel-doc px-2 py-1 bg-surface-container text-secondary rounded text-[11px] font-bold cursor-pointer" data-idx="${n}" title="Cancel">×</button>
+           </div>` : `<span class="font-bold text-on-surface">${this._escapeHtml(e.name)}</span>`;
+			return `
         <tr class="hover:bg-surface-container-low" data-idx="${n}">
           <td class="py-2 px-3 text-center font-mono-code text-[11px] text-secondary">${n + 1}</td>
-          <td class="py-2 px-3">
-            <input class="master-doc-name-input font-bold text-on-surface w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-idx="${n}" value="${this._escapeHtml(e.name)}">
-          </td>
+          <td class="py-2 px-3">${r}</td>
           <td class="py-2 px-3 text-center">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="btn-master-move-up p-1 hover:bg-surface-container rounded text-secondary ${n === 0 ? "opacity-30 pointer-events-none" : "cursor-pointer"}" data-idx="${n}" title="Move Up">▲</button>
@@ -15178,59 +15863,83 @@ var Sn = class {
             </div>
           </td>
           <td class="py-2 px-3 text-center">
-            <button type="button" class="btn-master-del-doc p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-idx="${n}" title="Delete document">
-              <span class="material-symbols-outlined text-[16px]">delete</span>
-            </button>
+            <div class="flex items-center justify-center gap-1">
+              <button type="button" class="btn-master-edit-doc p-1 text-amber-600 hover:bg-amber-50 rounded cursor-pointer" data-idx="${n}" title="Edit Document Title">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+              </button>
+              <button type="button" class="btn-master-del-doc p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-idx="${n}" title="Delete document">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
           </td>
         </tr>
-      `).join(""), this.elMasterDocListTableBody.querySelectorAll(".master-doc-name-input").forEach((n) => {
-			n.addEventListener("change", () => {
-				let r = parseInt(n.dataset.idx, 10);
-				t[r].name = n.value.trim().toUpperCase(), this.engine.saveStudentReceipt(e.id, this.engine.activePreset, t, !1), this._renderLiveReceiptPreview();
+      `;
+		}).join(""), this.editingMasterDocIdx !== null) {
+			let e = this.elMasterDocListTableBody.querySelector(`#docregMasterInlineEditInput_${this.editingMasterDocIdx}`);
+			e && (e.focus(), e.select());
+		}
+		let n = (n) => {
+			let i = this.elMasterDocListTableBody.querySelector(`#docregMasterInlineEditInput_${n}`);
+			i && i.value.trim() && (t[n].name = i.value.trim().toUpperCase(), this.engine.saveStudentReceipt(e.id, this.engine.activePreset, t, !1), r.success(`Updated document: ${t[n].name}`)), this.editingMasterDocIdx = null, this._renderMasterDocList(), this._renderLiveReceiptPreview();
+		};
+		this.elMasterDocListTableBody.querySelectorAll(".btn-master-edit-doc").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.editingMasterDocIdx = parseInt(e.dataset.idx, 10), this._renderMasterDocList();
+			});
+		}), this.elMasterDocListTableBody.querySelectorAll(".btn-master-save-doc").forEach((e) => {
+			e.addEventListener("click", () => n(parseInt(e.dataset.idx, 10)));
+		}), this.elMasterDocListTableBody.querySelectorAll(".btn-master-cancel-doc").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.editingMasterDocIdx = null, this._renderMasterDocList();
+			});
+		}), this.elMasterDocListTableBody.querySelectorAll(".master-doc-inline-edit-input").forEach((e) => {
+			e.addEventListener("keydown", (t) => {
+				t.key === "Enter" ? (t.preventDefault(), n(parseInt(e.dataset.idx, 10))) : t.key === "Escape" && (t.preventDefault(), this.editingMasterDocIdx = null, this._renderMasterDocList());
 			});
 		}), this.elMasterDocListTableBody.querySelectorAll(".btn-master-move-up").forEach((t) => {
 			t.addEventListener("click", () => {
 				let n = parseInt(t.dataset.idx, 10);
-				n > 0 && (this.engine.reorderDocument(e.id, this.engine.activePreset, n, n - 1), this._renderMasterDocList(), this._renderLiveReceiptPreview());
+				n > 0 && (this.editingMasterDocIdx = null, this.engine.reorderDocument(e.id, this.engine.activePreset, n, n - 1), this._renderMasterDocList(), this._renderLiveReceiptPreview());
 			});
 		}), this.elMasterDocListTableBody.querySelectorAll(".btn-master-move-down").forEach((n) => {
 			n.addEventListener("click", () => {
 				let r = parseInt(n.dataset.idx, 10);
-				r < t.length - 1 && (this.engine.reorderDocument(e.id, this.engine.activePreset, r, r + 1), this._renderMasterDocList(), this._renderLiveReceiptPreview());
+				r < t.length - 1 && (this.editingMasterDocIdx = null, this.engine.reorderDocument(e.id, this.engine.activePreset, r, r + 1), this._renderMasterDocList(), this._renderLiveReceiptPreview());
 			});
 		}), this.elMasterDocListTableBody.querySelectorAll(".btn-master-del-doc").forEach((t) => {
 			t.addEventListener("click", () => {
+				this.editingMasterDocIdx = null;
 				let n = parseInt(t.dataset.idx, 10);
 				this.engine.deleteDocumentAt(e.id, this.engine.activePreset, n), this._renderMasterDocList(), this._renderLiveReceiptPreview(), r.info("Document deleted");
 			});
 		});
 	}
-	_renderHeaderAndBrandingTab() {
+	_renderHeaderAndFooterTab() {
 		let e = this.engine.settings;
-		this.elMasterCollegeNameInput && (this.elMasterCollegeNameInput.value = e.collegeName || "DEOMOGRA SCHOOL OF NURSING, NANDURBAR"), this.elMasterBadgeLabel && (this.elMasterBadgeLabel.value = e.badgeLabel || "NO.");
+		this.elMasterCollegeNameInput && (this.elMasterCollegeNameInput.value = e.collegeName || "DEOMOGRA SCHOOL OF NURSING, NANDURBAR"), this.elChkShowBatchLine && (this.elChkShowBatchLine.checked = e.showBatchLine !== !1), this.elMasterBatchYearInput && (this.elMasterBatchYearInput.value = this.engine.academicYear || "2026-27"), this.elMasterBadgeLabel && (this.elMasterBadgeLabel.value = e.badgeLabel || "NO.");
 		let t = e.badgeShape || "circle";
 		this.badgeShapeBtns.forEach((e) => {
 			e.className = e.id.replace("badgeShape", "").toLowerCase() === t ? "badge-shape-btn py-1.5 px-2 rounded border border-primary bg-primary/10 text-primary text-[11px] font-bold text-center cursor-pointer" : "badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer";
-		}), this._renderLogoPreviews(), this._renderHeaderLinesRepeater();
+		}), this._renderLogoPreviews(), this._renderHeaderLinesRepeater(), this._renderReceiptFieldToggles(), this._renderFooterControls();
 	}
 	_renderLogoPreviews() {
 		let e = this.engine.settings.logoDataUrl;
-		this.elMasterLogoPreview && (e ? this.elMasterLogoPreview.innerHTML = `<img src="${e}" class="w-full h-full object-contain">` : this.elMasterLogoPreview.innerHTML = "SEAL");
+		this.elMasterLogoPreview && (this.elMasterLogoPreview.innerHTML = e ? `<img src="${e}" class="w-full h-full object-contain">` : "SEAL");
 	}
 	_renderHeaderLinesRepeater() {
 		if (!this.elMasterHeaderLinesList) return;
 		let e = this.engine.settings.headerLines || [];
 		this.elMasterHeaderLinesList.innerHTML = e.map((e, t) => `
-        <div class="flex items-center gap-2 p-2 bg-surface rounded-lg border border-outline-variant/40 text-[11px]" data-idx="${t}">
-          <input type="checkbox" class="chk-line-enabled rounded text-primary" ${e.enabled === !1 ? "" : "checked"} title="Toggle Line">
-          <input type="text" class="input-line-text flex-1 px-2 py-1 font-bold rounded bg-surface-container border border-outline-variant/40 outline-none" value="${this._escapeHtml(e.text)}">
-          <input type="number" class="input-line-size w-14 px-1 py-1 text-center rounded bg-surface-container border border-outline-variant/40 font-mono-code" value="${e.size || 14}" min="9" max="28" title="Font size in px">
-          <input type="color" class="input-line-color w-7 h-7 p-0 rounded border border-outline-variant/40 cursor-pointer" value="${e.color || "#111111"}" title="Text color">
-          <button type="button" class="btn-remove-line p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Delete Line">
-            <span class="material-symbols-outlined text-[15px]">delete</span>
-          </button>
-        </div>
-      `).join(""), this.elMasterHeaderLinesList.querySelectorAll(".flex").forEach((t) => {
+      <div class="flex items-center gap-2 p-2 bg-surface rounded-lg border border-outline-variant/40 text-[11px]" data-idx="${t}">
+        <input type="checkbox" class="chk-line-enabled rounded text-primary" ${e.enabled === !1 ? "" : "checked"} title="Toggle Line">
+        <input type="text" class="input-line-text flex-1 px-2 py-1 font-bold rounded bg-surface-container border border-outline-variant/40 outline-none" value="${this._escapeHtml(e.text)}">
+        <input type="number" class="input-line-size w-14 px-1 py-1 text-center rounded bg-surface-container border border-outline-variant/40 font-mono-code" value="${e.size || 14}" min="9" max="28">
+        <input type="color" class="input-line-color w-7 h-7 p-0 rounded border border-outline-variant/40 cursor-pointer" value="${e.color || "#111111"}">
+        <button type="button" class="btn-remove-line p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Delete Line">
+          <span class="material-symbols-outlined text-[15px]">delete</span>
+        </button>
+      </div>
+    `).join(""), this.elMasterHeaderLinesList.querySelectorAll(".flex").forEach((t) => {
 			let n = parseInt(t.dataset.idx, 10);
 			t.querySelector(".input-line-text")?.addEventListener("input", (t) => {
 				e[n].text = t.target.value, n === 0 && (this.engine.settings.collegeName = t.target.value, this.elMasterCollegeNameInput && (this.elMasterCollegeNameInput.value = t.target.value)), this.engine.saveSettings({ headerLines: e }), this._renderLiveReceiptPreview();
@@ -15245,22 +15954,115 @@ var Sn = class {
 			});
 		});
 	}
-	_renderElementCustomizerTab() {
-		let e = this.engine.settings, t = e.labels || {};
+	_getAllReceiptFieldDefinitions() {
+		let e = [
+			{
+				key: "name",
+				label: "Student Name",
+				isCustom: !1
+			},
+			{
+				key: "course",
+				label: "Course",
+				isCustom: !1
+			},
+			{
+				key: "aadhaarNo",
+				label: "Aadhaar Card No.",
+				isCustom: !1
+			},
+			{
+				key: "rollNo",
+				label: "Roll No.",
+				isCustom: !1
+			},
+			{
+				key: "admissionNo",
+				label: "Admission No.",
+				isCustom: !1
+			},
+			{
+				key: "dob",
+				label: "Date of Birth",
+				isCustom: !1
+			},
+			{
+				key: "category",
+				label: "Category",
+				isCustom: !1
+			},
+			{
+				key: "year",
+				label: "Academic Year",
+				isCustom: !1
+			},
+			{
+				key: "photo",
+				label: "Student Photo",
+				isCustom: !1
+			}
+		], t = (this.engine.settings.customColumns || []).map((e) => ({
+			key: e.key,
+			label: e.label,
+			isCustom: !0
+		}));
+		return [...e, ...t];
+	}
+	_renderReceiptFieldToggles() {
+		let e = this.engine.settings.visibleReceiptFields || {}, t = this._getAllReceiptFieldDefinitions();
+		if (this.elReceiptFieldCheckboxes && (this.elReceiptFieldCheckboxes.innerHTML = t.map((t) => {
+			let n = e[t.key] !== !1 && e[t.key] !== void 0 && !!e[t.key];
+			return `
+          <label class="flex items-center gap-2 p-2 rounded-lg border ${n ? "border-primary/40 bg-primary/5" : "border-outline-variant/30 bg-surface-container-low"} cursor-pointer transition-colors">
+            <input type="checkbox" class="chk-receipt-field-toggle rounded text-primary" data-field-key="${t.key}" ${n ? "checked" : ""}>
+            <span class="font-semibold text-on-surface truncate">${this._escapeHtml(t.label)}</span>
+            ${t.isCustom ? "<span class=\"text-[9px] px-1 rounded bg-blue-100 text-blue-700 font-mono-code\">Custom</span>" : ""}
+          </label>
+        `;
+		}).join(""), this.elReceiptFieldCheckboxes.querySelectorAll(".chk-receipt-field-toggle").forEach((e) => {
+			e.addEventListener("change", () => {
+				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview();
+			});
+		})), this.elSelectAddFieldToReceipt) {
+			let n = t.filter((t) => !e[t.key]);
+			n.length === 0 ? this.elSelectAddFieldToReceipt.innerHTML = "<option value=\"\">(All fields enabled)</option>" : this.elSelectAddFieldToReceipt.innerHTML = n.map((e) => `<option value="${e.key}">${this._escapeHtml(e.label)}${e.isCustom ? " [Custom]" : ""}</option>`).join("");
+		}
+	}
+	_renderFooterControls() {
+		let e = this.engine.settings.signatures || {}, t = this.engine.settings.dateBlock || {
+			enabled: !0,
+			label: "DATE OF ADMISSION :"
+		};
+		this.chkFooterClerkEnabled && (this.chkFooterClerkEnabled.checked = e.clerk?.enabled !== !1), this.inputFooterClerkTitle && (this.inputFooterClerkTitle.value = e.clerk?.title || e.clerk?.label || "Dealing Clerk / Receiver"), this.inputFooterClerkName && (this.inputFooterClerkName.value = e.clerk?.clerkName || "VIJAY YADAV"), this.inputFooterClerkSubtitle && (this.inputFooterClerkSubtitle.value = e.clerk?.subtitle ?? "Administrative Desk Officer"), this.chkFooterStudentEnabled && (this.chkFooterStudentEnabled.checked = e.student?.enabled !== !1), this.inputFooterStudentTitle && (this.inputFooterStudentTitle.value = e.student?.title || e.student?.label || "Candidate's Signature"), this.chkFooterStudentAutoName && (this.chkFooterStudentAutoName.checked = e.student?.autoSyncName !== !1), this.inputFooterStudentSubtitle && (this.inputFooterStudentSubtitle.value = e.student?.subtitle || ""), this.chkFooterPrincipalEnabled && (this.chkFooterPrincipalEnabled.checked = !!e.principal?.enabled), this.inputFooterPrincipalTitle && (this.inputFooterPrincipalTitle.value = e.principal?.title || e.principal?.label || "Principal / Competent Authority"), this.inputFooterPrincipalSubtitle && (this.inputFooterPrincipalSubtitle.value = e.principal?.subtitle ?? "SEAL & SIGN"), this.chkFooterDateEnabled && (this.chkFooterDateEnabled.checked = t.enabled !== !1), this.inputFooterDateLabel && (this.inputFooterDateLabel.value = t.label || "DATE OF ADMISSION :");
+	}
+	_renderDesignerTab() {
+		let e = this.engine.settings, t = e.labels || {}, n = e.canvasTemplate || {};
+		if (this.elModalActiveTemplateBadge && (this.elModalActiveTemplateBadge.textContent = `Active: ${n.activeMasterTemplateName || "Deomogra Classic Flow"}`), this.elMasterTemplateSelect) {
+			let t = ["Deomogra Classic Flow", ...Object.keys(e.savedTemplatePresets || {})];
+			this.elMasterTemplateSelect.innerHTML = t.map((e) => `
+        <option value="${this._escapeHtml(e)}" ${e === n.activeMasterTemplateName ? "selected" : ""}>${this._escapeHtml(e)}</option>
+      `).join("");
+		}
 		Object.entries(this.labelInputs).forEach(([e, n]) => {
 			n && (n.value = t[e] || "");
 		}), this.chkShowUnderline && (this.chkShowUnderline.checked = e.showUnderline !== !1);
-		let n = e.underlineStyle || "dotted";
+		let r = e.underlineStyle || "dotted";
 		this.underlineRadios.forEach((e) => {
-			e.checked = e.value === n;
+			e.checked = e.value === r;
 		}), this.elPhotoPositionSelect && (this.elPhotoPositionSelect.value = e.photoPosition || "right");
-	}
-	_renderModalStyleSliders() {
-		let e = this.engine.settings, t = e.tableStyle || "academic";
+		let i = e.tableStyle || "academic";
 		this.modalTableStyleOptions.forEach((e) => {
-			let n = e.dataset.style === t, r = e.querySelector("input[type=\"radio\"]");
-			r && (r.checked = n), e.className = n ? "table-style-option flex items-center justify-between p-2 rounded-lg border border-primary bg-primary/5 cursor-pointer" : "table-style-option flex items-center justify-between p-2 rounded-lg border border-outline-variant/40 hover:bg-surface-container cursor-pointer";
+			let t = e.dataset.style === i, n = e.querySelector("input[type=\"radio\"]");
+			n && (n.checked = t), e.className = t ? "table-style-option flex items-center justify-between p-2 rounded-lg border border-primary bg-primary/5 cursor-pointer" : "table-style-option flex items-center justify-between p-2 rounded-lg border border-outline-variant/40 hover:bg-surface-container cursor-pointer";
 		}), this.sliderRowHeightModal && (this.sliderRowHeightModal.value = e.rowHeight || 7), this.labelRowHeightModal && (this.labelRowHeightModal.textContent = `${(e.rowHeight || 7).toFixed(1)} mm`), this.sliderFontSizeModal && (this.sliderFontSizeModal.value = e.tableFontSize || 11), this.labelFontSizeModal && (this.labelFontSizeModal.textContent = `${(e.tableFontSize || 11).toFixed(1)} px`), this.sliderSigGapModal && (this.sliderSigGapModal.value = e.signatureGap || 45), this.labelSigGapModal && (this.labelSigGapModal.textContent = `${e.signatureGap || 45} mm`), this.sliderSideMarginModal && (this.sliderSideMarginModal.value = e.tableSide || 6), this.labelSideMarginModal && (this.labelSideMarginModal.textContent = `${e.tableSide || 6} mm`);
+	}
+	_renderCanvasToolbarState() {
+		let e = this.engine.settings.canvasTemplate || {}, t = !!e.unlocked;
+		if (this.elBtnToggleUnlockLayout && (this.elBtnToggleUnlockLayout.className = t ? "px-2.5 py-1 bg-amber-500 text-slate-950 border border-amber-600 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer shadow-xs" : "px-2.5 py-1 bg-surface-container hover:bg-amber-50 text-on-surface border border-outline-variant/50 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all", this.elBtnToggleUnlockLayout.innerHTML = t ? "<span class=\"material-symbols-outlined text-[14px]\">lock</span><span>Lock Layout</span>" : "<span class=\"material-symbols-outlined text-[14px]\">lock_open</span><span>Unlock Layout</span>"), this.elCanvasToolbar && (t ? this.elCanvasToolbar.classList.remove("hidden") : this.elCanvasToolbar.classList.add("hidden")), !t) return;
+		let n = e.elements?.[this.selectedCanvasElementId];
+		this.elSelectedElBadge && (this.elSelectedElBadge.textContent = n ? `Selected: ${n.label}` : "Click any element on A4 to select"), n && (this.elElFontSize && (this.elElFontSize.value = n.fontSize || 11), this.elElColor && (this.elElColor.value = n.color || "#111111"), this.elElWidthMm && (this.elElWidthMm.value = Math.round(n.wMm || 80)), this.elElBtnBold && (this.elElBtnBold.className = n.bold ? "w-6 h-6 rounded bg-blue-600 text-white border border-blue-400 font-extrabold text-[11px] cursor-pointer" : "w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold text-[11px] cursor-pointer"), this.elElBtnItalic && (this.elElBtnItalic.className = n.italic ? "w-6 h-6 rounded bg-blue-600 text-white border border-blue-400 italic font-serif text-[11px] cursor-pointer" : "w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif text-[11px] cursor-pointer"), this.elAlignBtns.forEach((e) => {
+			e.className = (n.align || "left") === e.dataset.align ? "docreg-el-align-btn px-1.5 py-0.5 bg-blue-600 text-white font-bold cursor-pointer" : "docreg-el-align-btn px-1.5 py-0.5 hover:bg-slate-700 cursor-pointer";
+		}));
 	}
 	_applyTableStyleToSheet() {
 		if (!this.elA4Page) return;
@@ -15269,65 +16071,37 @@ var Sn = class {
 	}
 	_renderLiveReceiptPreview() {
 		if (!this.elA4Page || this._isBatchPrinting) return;
-		let e = this.engine.getActiveStudent(), t = this.engine.settings, n = t.layoutMode === "dual";
-		if (!e) {
-			this.elA4Page.innerHTML = "\n        <div class=\"h-full flex flex-col items-center justify-center py-24 text-center text-slate-400\">\n          <span class=\"material-symbols-outlined text-[48px] text-slate-300 mb-2\">receipt_long</span>\n          <p class=\"font-bold text-[16px] text-slate-700\">Receipt Preview Standby</p>\n          <p class=\"text-[12px] max-w-sm mt-1\">Select or add a candidate from Master Settings to generate the official A4 Document Checklist.</p>\n        </div>\n      ";
+		let e = this.engine.getActiveStudent(), t = this.engine.settings, n = t.layoutMode === "dual", r = t.canvasTemplate || {}, i = !!(r.unlocked || r.useCustomLayout);
+		if (this.elA4Page.classList.toggle("is-canvas-mode", i && !n), this.elA4Page.classList.toggle("is-canvas-unlocked", !!r.unlocked && !n), !e) {
+			this.elA4Page.innerHTML = "\n        <div class=\"h-full flex flex-col items-center justify-center py-24 text-center text-slate-400\">\n          <span class=\"material-symbols-outlined text-[48px] text-slate-300 mb-2\">receipt_long</span>\n          <p class=\"font-bold text-[16px] text-slate-700\">Receipt Preview Standby</p>\n          <p class=\"text-[12px] max-w-sm mt-1\">Select or add a candidate from Student List to generate the official A4 Document Checklist.</p>\n        </div>\n      ";
 			return;
 		}
-		let r = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), i = r.documents;
+		let a = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), o = a.documents;
 		n ? this.elA4Page.innerHTML = `
-        ${this._buildSingleReceiptHtml(e, r, i, t, "COLLEGE OFFICE COPY")}
+        ${this._buildClassicReceiptHtml(e, a, o, t, "COLLEGE OFFICE COPY")}
         <div class="dual-split-divider"></div>
-        ${this._buildSingleReceiptHtml(e, r, i, t, "CANDIDATE ACKNOWLEDGEMENT COPY")}
-      ` : this.elA4Page.innerHTML = this._buildSingleReceiptHtml(e, r, i, t, "LIST OF DOCUMENT (ORIGNAL)"), this._applyTableStyleToSheet(), this._bindInSheetEvents(e, r), this.elStageDocCountBadge && (this.elStageDocCountBadge.textContent = `${i.length} Documents`);
+        ${this._buildClassicReceiptHtml(e, a, o, t, "CANDIDATE ACKNOWLEDGEMENT COPY")}
+      ` : i ? (this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(e, a, o, t), this._bindCanvasDragEvents()) : this.elA4Page.innerHTML = this._buildClassicReceiptHtml(e, a, o, t, "LIST OF DOCUMENT (ORIGNAL)"), this._applyTableStyleToSheet(), this._bindInSheetEvents(e, a), this.elStageDocCountBadge && (this.elStageDocCountBadge.textContent = `${o.length} Documents`);
 	}
-	_buildSingleReceiptHtml(e, t, n, r, i) {
-		let a = this.engine.schoolNo || "45", o = r.badgeShape || "circle", s = r.badgeLabel || "NO.", c = r.labels || {}, l = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, u = "";
-		u = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" alt="Logo">` : "\n        <div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">\n          SEAL\n        </div>\n      ";
-		let d = `
-      <div class="serial badge-shape-${o}" title="School Form No.">
-        <span class="badge-lbl">${this._escapeHtml(s)}</span>
-        <span class="badge-num">${this._escapeHtml(a)}</span>
-      </div>
-    `, f = r.headerLines || [], p = "";
-		p = f.length > 0 ? f.filter((e) => e.enabled !== !1).map((e) => `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(e.text)}</div>`).join("") : `
-        <div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>
-        <div class="header-line" style="font-size: 16px; font-weight: bold; color: #111;">${this._escapeHtml(i || r.docTitle)}</div>
-        <div class="header-line" style="font-size: 15px; font-weight: bold; color: #334155;">BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>
-      `;
-		let m = "";
-		r.photoPosition !== "none" && (m = e.photoDataUrl ? `
-          <div class="student-photo-box" style="${r.photoPosition === "left" ? "left: 4mm; right: auto;" : "right: 4mm;"}" title="Student Photo">
-            <img src="${e.photoDataUrl}" alt="${this._escapeHtml(e.name)}">
-          </div>
-        ` : `
-          <div class="student-photo-box" style="${r.photoPosition === "left" ? "left: 4mm; right: auto;" : "right: 4mm;"}" title="Affix Student Photo">
-            <span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span>
-          </div>
-        `);
-		let h = `
-      <div class="details layout-1-col" style="${r.photoPosition === "none" ? "" : r.photoPosition === "left" ? "padding-left: 30mm;" : "padding-right: 30mm;"}">
-        <div class="row" style="margin-bottom: 2mm;">
-          <span class="tag">&bull; ${this._escapeHtml(c.studentName || "NAME OF STUDENT")} :-</span>
-          <span class="student-val ${l} font-bold uppercase" style="min-width: 52mm;">${this._escapeHtml(e.name || "")}</span>
-        </div>
-        <div class="row" style="margin-bottom: 2mm;">
-          <span class="tag">&bull; ${this._escapeHtml(c.course || "COURSE")} :-</span>
-          <span class="student-val ${l} font-semibold" style="min-width: 34mm;">${this._escapeHtml(e.course || "GNM Nursing")}</span>
-          <span class="tag" style="margin-left: 4mm;">&bull; ${this._escapeHtml(c.rollNo || "ROLL NO.")} :-</span>
-          <span class="student-val ${l}" style="min-width: 18mm;">${this._escapeHtml(e.rollNo || "N/A")}</span>
-        </div>
-        <div class="row" style="margin-bottom: 2mm;">
-          <span class="tag">&bull; ${this._escapeHtml(c.aadhaarNo || "AADHAAR CARD NO.")} :-</span>
-          <span class="student-val ${l} font-mono-code" style="min-width: 34mm;">${this._escapeHtml(e.aadhaarNo || "")}</span>
-          ${e.dob ? `
-            <span class="tag" style="margin-left: 4mm;">&bull; ${this._escapeHtml(c.dob || "DOB")} :-</span>
-            <span class="student-val ${l}" style="min-width: 20mm;">${this._escapeHtml(e.dob)}</span>
-          ` : ""}
-        </div>
-      </div>
-    `, g = n.map((e, t) => {
-			let n = e.submitted, r = e.date ? xn(e.date) : "";
+	_getStudentFieldDisplayValue(e, t) {
+		return t.startsWith("custom_") ? e.customFields?.[t] || "" : t === "name" ? e.name || "" : t === "course" ? e.course || "GNM Nursing" : t === "rollNo" ? e.rollNo || "N/A" : t === "aadhaarNo" ? e.aadhaarNo || "" : t === "admissionNo" ? e.admissionNo || "" : t === "dob" ? e.dob || "" : t === "category" ? e.category || "" : t === "year" && e.year || "";
+	}
+	_buildTableMarkup(e, t) {
+		return `
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th style="width: 12mm;">SR.NO</th>
+            <th style="width: 78mm;">NAME OF DOCUMENT</th>
+            <th style="width: 16mm;">OK</th>
+            <th style="width: 26mm;">DATE</th>
+            <th>Remark</th>
+            <th class="action-col remove-col no-print" style="width: 22mm;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${e.map((e, t) => {
+			let n = e.submitted, r = e.date ? Sn(e.date) : "";
 			return `
         <tr draggable="true" data-idx="${t}" class="doc-item-row">
           <td class="cell-sr" style="text-align: center; font-weight: bold;">
@@ -15356,9 +16130,10 @@ var Sn = class {
           </td>
         </tr>
       `;
-		}).join(""), _ = `
+		}).join("")}
+          ${`
       <tr class="add-row no-print">
-        <td style="text-align: center; font-weight: bold; color: #64748b;">${n.length + 1}</td>
+        <td style="text-align: center; font-weight: bold; color: #64748b;">${e.length + 1}</td>
         <td>
           <input id="quickAddDocName" class="cell-input" placeholder="＋ Type new document title here & press Enter...">
         </td>
@@ -15373,63 +16148,175 @@ var Sn = class {
           <button id="btnQuickAddSubmit" type="button" class="row-action-btn btn-insert-row font-bold px-2" title="Add document">＋ Add</button>
         </td>
       </tr>
-    `;
-		return `
-      <!-- Header -->
-      <div class="header">
-        ${u}
-        ${d}
-        ${p}
-      </div>
-
-      <!-- Student Photo Box -->
-      ${m}
-
-      <!-- Details Section with Underlines -->
-      ${h}
-
-      <!-- 5-Column Document Table -->
-      <table class="doc-table">
-        <thead>
-          <tr>
-            <th style="width: 12mm;">SR.NO</th>
-            <th style="width: 78mm;">NAME OF DOCUMENT</th>
-            <th style="width: 16mm;">OK</th>
-            <th style="width: 26mm;">DATE</th>
-            <th>Remark</th>
-            <th class="action-col remove-col no-print" style="width: 22mm;">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${g}
-          ${_}
+    `}
         </tbody>
       </table>
-
-      <!-- Bottom Signatures with Configurable Gap -->
-      <div class="bottom" style="margin-top: ${r.signatureGap || 45}mm;">
-        <div class="sig">
-          <div class="sig-line"></div>
-          <div>${r.signatures.clerk.label || "CLERK NAME"}</div>
-          <div style="font-size: 10px; color: #555; font-weight: normal;">(${this._escapeHtml(r.signatures.clerk.clerkName || "VIJAY YADAV")})</div>
-        </div>
-        <div class="sig">
-          <div class="sig-line"></div>
-          <div>${r.signatures.student.label || "STUDENT NAME"}</div>
-          <div style="font-size: 10px; color: #555; font-weight: bold; text-transform: uppercase;">(${this._escapeHtml(e.name || "")})</div>
-        </div>
-        ${r.signatures.principal.enabled ? `
-          <div class="sig">
-            <div class="sig-line"></div>
-            <div>${r.signatures.principal.label || "PRINCIPAL / AUTHORITY"}</div>
-            <div style="font-size: 10px; color: #555; font-weight: normal;">(SEAL & SIGN)</div>
-          </div>
-        ` : ""}
+    `;
+	}
+	_buildCanvasReceiptHtml(e, t, n, r) {
+		let i = {
+			..._n,
+			...r.canvasTemplate?.elements || {}
+		}, a = r.visibleReceiptFields || {}, o = r.labels || {}, s = r.signatures || {}, c = r.dateBlock || {
+			enabled: !0,
+			label: "DATE OF ADMISSION :"
+		}, l = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, u = this.engine.schoolNo || "45", d = r.badgeShape || "circle", f = r.badgeLabel || "NO.", p = this.selectedCanvasElementId, m = (e, t, n = "") => {
+			let r = i[e] || {
+				xMm: 12,
+				yMm: 40,
+				wMm: 80,
+				fontSize: 11,
+				color: "#111111",
+				bold: !1,
+				italic: !1,
+				align: "left"
+			};
+			return `<div class="docreg-canvas-el ${p === e ? "is-selected" : ""}" data-el-id="${e}" style="${`left: ${r.xMm}mm; top: ${r.yMm}mm; width: ${r.wMm}mm; font-size: ${r.fontSize || 11}px; color: ${r.color || "#111111"}; font-weight: ${r.bold ? "bold" : "normal"}; font-style: ${r.italic ? "italic" : "normal"}; text-align: ${r.align || "left"}; ${n}`}">${t}</div>`;
+		}, h = [], g = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>";
+		h.push(m("logo", g)), h.push(m("collegeName", `<div>${this._escapeHtml(r.collegeName || "DEOMOGRA SCHOOL OF NURSING")}</div>`));
+		let _ = (r.headerLines || []).slice(1).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))), v = _.map((e) => `<div>${this._escapeHtml(e.text)}</div>`).join("") + (r.showBatchLine !== !1 && !_.some((e) => String(e.text || "").toUpperCase().includes("BATCH")) ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : "");
+		if (h.push(m("headerSubtitles", v)), h.push(m("badge", `
+      <div class="serial badge-shape-${d}">
+        <span class="badge-lbl">${this._escapeHtml(f)}</span>
+        <span class="badge-num">${this._escapeHtml(u)}</span>
       </div>
+    `)), a.photo !== !1 && r.photoPosition !== "none") {
+			let t = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>";
+			h.push(m("photo", t));
+		}
+		if (this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo").forEach((t) => {
+			if (!a[t.key]) return;
+			let n = `field_${t.key}`, r = o[t.key] || (t.key === "name" ? o.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), i = this._getStudentFieldDisplayValue(e, t.key);
+			h.push(m(n, `
+        <div class="whitespace-nowrap overflow-hidden">
+          <span class="tag">&bull; ${this._escapeHtml(r)} :-</span>
+          <span class="student-val ${l}" style="min-width: 22mm;">${this._escapeHtml(i)}</span>
+        </div>
+      `));
+		}), h.push(m("docTable", this._buildTableMarkup(n, r))), c.enabled !== !1) {
+			let t = e.admissionDate || Sn(xn());
+			h.push(m("dateRow", `<div>${this._escapeHtml(c.label || "DATE OF ADMISSION :")} ${this._escapeHtml(t)}</div>`));
+		}
+		if (s.clerk?.enabled !== !1) {
+			let e = s.clerk?.title || s.clerk?.label || "Dealing Clerk / Receiver", t = s.clerk?.clerkName || "", n = s.clerk?.subtitle || "";
+			h.push(m("sigClerk", `
+        <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
+        <div style="font-weight: bold;">${this._escapeHtml(e)}</div>
+        ${t ? `<div style="font-size: 10px; color: #444;">(${this._escapeHtml(t)})</div>` : ""}
+        ${n ? `<div style="font-size: 9px; color: #666;">${this._escapeHtml(n)}</div>` : ""}
+      `));
+		}
+		if (s.student?.enabled !== !1) {
+			let t = s.student?.title || s.student?.label || "Candidate's Signature", n = s.student?.autoSyncName === !1 ? s.student?.subtitle || "" : e.name || "";
+			h.push(m("sigStudent", `
+        <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
+        <div style="font-weight: bold;">${this._escapeHtml(t)}</div>
+        ${n ? `<div style="font-size: 10px; color: #444; font-weight: bold; text-transform: uppercase;">(${this._escapeHtml(n)})</div>` : ""}
+      `));
+		}
+		if (s.principal?.enabled) {
+			let e = s.principal?.title || s.principal?.label || "Principal / Competent Authority", t = s.principal?.subtitle || "SEAL & SIGN";
+			h.push(m("sigPrincipal", `
+        <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
+        <div style="font-weight: bold;">${this._escapeHtml(e)}</div>
+        ${t ? `<div style="font-size: 9.5px; color: #555;">(${this._escapeHtml(t)})</div>` : ""}
+      `));
+		}
+		return h.join("");
+	}
+	_bindCanvasDragEvents() {
+		this.engine.settings.canvasTemplate?.unlocked && this.elA4Page && this.elA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => {
+			e.addEventListener("pointerdown", (t) => {
+				t.preventDefault(), t.stopPropagation();
+				let n = e.dataset.elId;
+				this.selectedCanvasElementId = n, this.elA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._renderCanvasToolbarState();
+				let r = t.clientX, i = t.clientY, a = parseFloat(e.style.left) || 12, o = parseFloat(e.style.top) || 12, s = a, c = o, l = (this.currentZoom || 1) * wn, u = (t) => {
+					let n = (t.clientX - r) / l, u = (t.clientY - i) / l;
+					s = Math.round(Math.max(4, Math.min(198, a + n)) * 2) / 2, c = Math.round(Math.max(4, Math.min(285, o + u)) * 2) / 2, e.style.left = `${s}mm`, e.style.top = `${c}mm`;
+				}, d = () => {
+					window.removeEventListener("pointermove", u), window.removeEventListener("pointerup", d), (s !== a || c !== o) && this.engine.updateCanvasElement(n, {
+						xMm: s,
+						yMm: c
+					});
+				};
+				window.addEventListener("pointermove", u), window.addEventListener("pointerup", d);
+			});
+		});
+	}
+	_buildClassicReceiptHtml(e, t, n, r, i) {
+		let a = this.engine.schoolNo || "45", o = r.badgeShape || "circle", s = r.badgeLabel || "NO.", c = r.labels || {}, l = r.visibleReceiptFields || {}, u = r.signatures || {}, d = r.dateBlock || {
+			enabled: !0,
+			label: "DATE OF ADMISSION :"
+		}, f = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, p = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>", m = `
+      <div class="serial badge-shape-${o}" title="School Form No.">
+        <span class="badge-lbl">${this._escapeHtml(s)}</span>
+        <span class="badge-num">${this._escapeHtml(a)}</span>
+      </div>
+    `, h = (r.headerLines || []).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))).map((e, t) => {
+			let n = t === 0 && r.collegeName || e.text;
+			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
+		}).join("");
+		h ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
+		let g = "";
+		l.photo !== !1 && r.photoPosition !== "none" && (g = e.photoDataUrl ? `<div class="student-photo-box" style="${r.photoPosition === "left" ? "left: 4mm; right: auto;" : "right: 4mm;"}"><img src="${e.photoDataUrl}" alt=""></div>` : `<div class="student-photo-box" style="${r.photoPosition === "left" ? "left: 4mm; right: auto;" : "right: 4mm;"}"><span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`);
+		let _ = l.photo === !1 || r.photoPosition === "none" ? "" : r.photoPosition === "left" ? "padding-left: 30mm;" : "padding-right: 30mm;", v = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo" && l[e.key]).map((t) => {
+			let n = c[t.key] || (t.key === "name" ? c.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(e, t.key);
+			return `
+        <div class="inline-flex items-baseline gap-1 mr-4 mb-1.5">
+          <span class="tag">&bull; ${this._escapeHtml(n)} :-</span>
+          <span class="student-val ${f} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"};">${this._escapeHtml(r)}</span>
+        </div>
+      `;
+		}).join(""), y = [];
+		if (u.clerk?.enabled !== !1) {
+			let e = u.clerk?.title || u.clerk?.label || "Dealing Clerk / Receiver", t = u.clerk?.clerkName || "", n = u.clerk?.subtitle || "";
+			y.push(`
+        <div class="sig">
+          <div class="sig-line"></div>
+          <div>${this._escapeHtml(e)}</div>
+          ${t ? `<div style="font-size: 10px; color: #444; font-weight: normal;">(${this._escapeHtml(t)})</div>` : ""}
+          ${n ? `<div style="font-size: 9px; color: #666; font-weight: normal;">${this._escapeHtml(n)}</div>` : ""}
+        </div>
+      `);
+		}
+		if (u.student?.enabled !== !1) {
+			let t = u.student?.title || u.student?.label || "Candidate's Signature", n = u.student?.autoSyncName === !1 ? u.student?.subtitle || "" : e.name || "";
+			y.push(`
+        <div class="sig">
+          <div class="sig-line"></div>
+          <div>${this._escapeHtml(t)}</div>
+          ${n ? `<div style="font-size: 10px; color: #444; font-weight: bold; text-transform: uppercase;">(${this._escapeHtml(n)})</div>` : ""}
+        </div>
+      `);
+		}
+		if (u.principal?.enabled) {
+			let e = u.principal?.title || u.principal?.label || "Principal / Competent Authority", t = u.principal?.subtitle || "SEAL & SIGN";
+			y.push(`
+        <div class="sig">
+          <div class="sig-line"></div>
+          <div>${this._escapeHtml(e)}</div>
+          ${t ? `<div style="font-size: 9.5px; color: #555; font-weight: normal;">(${this._escapeHtml(t)})</div>` : ""}
+        </div>
+      `);
+		}
+		let b = e.admissionDate || Sn(xn()), x = d.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(d.label || "DATE OF ADMISSION :")} ${this._escapeHtml(b)}</div>`;
+		return `
+      <div class="header">
+        ${p}
+        ${m}
+        ${h}
+      </div>
+      ${g}
+      <div class="details" style="${_}">
+        ${v}
+      </div>
+      ${this._buildTableMarkup(n, r)}
+      ${x}
+      ${y.length > 0 ? `<div class="bottom" style="margin-top: ${r.signatureGap || 45}mm;">${y.join("")}</div>` : ""}
     `;
 	}
 	_bindInSheetEvents(e, t) {
-		if (!this.elA4Page) return;
+		if (!this.elA4Page || this.engine.settings.canvasTemplate?.unlocked) return;
 		this.elA4Page.querySelectorAll(".btn-ok-toggle").forEach((t) => {
 			t.addEventListener("click", (n) => {
 				n.stopPropagation();
@@ -15442,7 +16329,7 @@ var Sn = class {
 				let r = parseInt(e.dataset.idx, 10);
 				this.activeDateEditIndex = r;
 				let i = t.documents[r];
-				this.elHiddenDatePickerInput && (this.elHiddenDatePickerInput.value = i.date || bn(), this.elHiddenDatePickerInput.showPicker?.() || this.elHiddenDatePickerInput.click());
+				this.elHiddenDatePickerInput && (this.elHiddenDatePickerInput.value = i.date || xn(), this.elHiddenDatePickerInput.showPicker?.() || this.elHiddenDatePickerInput.click());
 			});
 		}), this.elA4Page.querySelectorAll(".in-sheet-doc-name").forEach((n) => {
 			n.addEventListener("change", () => {
@@ -15498,38 +16385,34 @@ var Sn = class {
 			e.key === "Enter" && (e.preventDefault(), a());
 		}), i?.addEventListener("click", a);
 	}
-	_openMasterSettingsModal(e = "panelStudents") {
+	_openMasterSettingsModal(e = "docregPanelStudents") {
 		this.elMasterSettingsModal && (this.elMasterSettingsModal.classList.remove("hidden"), this._switchMasterTab(e));
 	}
 	_closeMasterSettingsModal() {
-		this.elMasterSettingsModal && (this.elMasterSettingsModal.classList.add("hidden"), this._renderAll());
+		this.elMasterSettingsModal && (this.editingMasterDocIdx = null, this.elMasterSettingsModal.classList.add("hidden"), this._renderAll());
 	}
 	_switchMasterTab(e) {
 		[
 			{
-				id: "panelStudents",
-				tab: "tabBtnStudents"
+				id: "docregPanelStudents",
+				tab: "docregTabBtnStudents"
 			},
 			{
-				id: "panelPresets",
-				tab: "tabBtnPresets"
+				id: "docregPanelPresets",
+				tab: "docregTabBtnPresets"
 			},
 			{
-				id: "panelHeader",
-				tab: "tabBtnHeader"
+				id: "docregPanelHeader",
+				tab: "docregTabBtnHeader"
 			},
 			{
-				id: "panelElements",
-				tab: "tabBtnElements"
-			},
-			{
-				id: "panelFit",
-				tab: "tabBtnFit"
+				id: "docregPanelDesigner",
+				tab: "docregTabBtnDesigner"
 			}
 		].forEach((t) => {
 			let n = document.getElementById(t.id), r = document.getElementById(t.tab), i = t.id === e;
 			n && (i ? n.classList.remove("hidden") : n.classList.add("hidden")), r && (r.className = i ? "master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors" : "master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors");
-		}), e === "panelStudents" && this._renderSpreadsheetRoster(), e === "panelPresets" && this._renderMasterDocList(), e === "panelHeader" && this._renderHeaderAndBrandingTab(), e === "panelElements" && this._renderElementCustomizerTab(), e === "panelFit" && this._renderModalStyleSliders();
+		}), e === "docregPanelStudents" && (this._renderCustomColumnsPills(), this._renderSpreadsheetRoster()), e === "docregPanelPresets" && this._renderMasterDocList(), e === "docregPanelHeader" && this._renderHeaderAndFooterTab(), e === "docregPanelDesigner" && this._renderDesignerTab();
 	}
 	_setZoom(e) {
 		if (this.currentZoom = Math.max(.4, Math.min(1.4, e)), this.elA4Page) {
@@ -15543,8 +16426,8 @@ var Sn = class {
 		if (!this.elPreviewViewport || !this.elA4Page) return;
 		let e = this.elPreviewViewport.clientWidth, t = this.elPreviewViewport.clientHeight;
 		if (e <= 0 || t <= 0) return;
-		let n = e - 36, r = t - 32, i = n / 794, a = r / 1122, o = Math.max(.48, Math.min(1.05, Math.min(i, a)));
-		this._setZoom(o);
+		let n = (e - 36) / 794, r = (t - 32) / 1122, i = Math.max(.48, Math.min(1.05, Math.min(n, r)));
+		this._setZoom(i);
 	}
 	_fitZoomToWindow() {
 		this.isFitZoomMode = !0, this._applyAutoResponsiveZoom();
@@ -15571,41 +16454,42 @@ var Sn = class {
 			r.warning("No student selected to print");
 			return;
 		}
+		this.engine.settings.canvasTemplate?.unlocked && this.engine.setCanvasUnlocked(!1);
 		let t = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), n = this.engine.saveStudentReceipt(e.id, this.engine.activePreset, t.documents, !0, !0);
 		this._renderAll(), r.success(`Saved revision #${n.revision} & opening print dialog...`), window.print();
 	}
 	_executeBatchPrintAll() {
 		let e = this.engine.students || [];
 		if (e.length === 0) {
-			r.warning("No enrolled students in Roster to print");
+			r.warning("No enrolled students to print");
 			return;
 		}
 		this._isBatchPrinting = !0;
-		let t = this.engine.settings, n = e.map((e) => {
-			let n = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset);
+		let t = this.engine.settings, n = !!t.canvasTemplate?.useCustomLayout, i = e.map((e) => {
+			let r = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), i = n ? this._buildCanvasReceiptHtml(e, r, r.documents, t) : this._buildClassicReceiptHtml(e, r, r.documents, t, "LIST OF DOCUMENT (ORIGNAL)");
 			return `
-        <div class="sheet style-${t.tableStyle || "academic"} batch-page" style="page-break-after: always; margin-bottom: 20mm;">
-          ${this._buildSingleReceiptHtml(e, n, n.documents, t, "LIST OF DOCUMENT (ORIGNAL)")}
+        <div class="sheet style-${t.tableStyle || "academic"} ${n ? "is-canvas-mode" : ""} batch-page" style="page-break-after: always; margin-bottom: 20mm;">
+          ${i}
         </div>
       `;
-		}).join(""), i = this.elA4Page.innerHTML;
-		this.elA4Page.innerHTML = n, r.info(`Preparing batch print for ${e.length} students...`), setTimeout(() => {
-			window.print(), this.elA4Page.innerHTML = i, this._isBatchPrinting = !1, this._bindInSheetEvents(this.engine.getActiveStudent(), this.engine.getOrCreateStudentReceipt(this.engine.getActiveStudent()?.id, this.engine.activePreset));
+		}).join(""), a = this.elA4Page.innerHTML;
+		this.elA4Page.innerHTML = i, r.info(`Preparing batch print for ${e.length} students...`), setTimeout(() => {
+			window.print(), this.elA4Page.innerHTML = a, this._isBatchPrinting = !1, this._bindInSheetEvents(this.engine.getActiveStudent(), this.engine.getOrCreateStudentReceipt(this.engine.getActiveStudent()?.id, this.engine.activePreset));
 		}, 400);
 	}
 	_escapeHtml(e) {
 		return e == null ? "" : String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 	}
 };
-function wn() {
-	let e = new Cn();
+function En() {
+	let e = new Tn();
 	return e.init(), e;
 }
 // src/ui/index.js
-function Tn() {
+function Dn() {
 	let e = new n();
-	e.init(), new a().init(), Ct();
-	let t = yt();
+	e.init(), new a().init(), wt();
+	let t = bt();
 	typeof window < "u" && (window.renamerUI = t, window.location.search.includes("test_loaded=1") && setTimeout(() => {
 		t.state.folder = {
 			name: "Vijay_Ramesh_Yadav",
@@ -15641,8 +16525,8 @@ function Tn() {
 		], t.state.currentIndex = 0, t.renderQueue();
 	}, 200)), e.onViewChange = (e, n) => {
 		n === "bulk-renamer" && e !== "bulk-renamer" && t.handleClearQueue(!0);
-	}, Qt(), an(), fn(), mn();
-	let i = wn();
+	}, $t(), on(), pn(), hn();
+	let i = En();
 	typeof window < "u" && (window.documentRegisterUI = i), o();
 	let s = document.getElementById("themeToggleBtn");
 	s && s.addEventListener("click", () => {
@@ -15651,5 +16535,5 @@ function Tn() {
 		r.show(e ? "Dark Theme Enabled" : "Light Theme Enabled", "UI Preference Updated", "info");
 	}), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Tn) : Tn();
-export { Tn as initAppShell };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Dn) : Dn();
+export { Dn as initAppShell };

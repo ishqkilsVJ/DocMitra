@@ -241,7 +241,51 @@ async function runTests() {
   assert.strictEqual(doneStatus.label, '18/18 Done');
   console.log('  ✓ Live Receipt Status Badges verified across Pending, Partial, Rev #1, and Done.');
 
-  console.log('\n🎉 ALL 15 UNIT TESTS PASSED 100%!\n');
+  // --- Test 16: Custom Columns CRUD, CSV Sync & Receipt Field Toggle ---
+  console.log('\nTest 16: Custom Columns CRUD, CSV Export/Import & Mail-Merge Field');
+  const colMother = yearEngine.addCustomColumn("Mother Name");
+  assert.ok(colMother, 'Should create custom column');
+  assert.strictEqual(colMother.key, 'custom_mother_name');
+  assert.strictEqual(yearEngine.settings.visibleReceiptFields[colMother.key], true, 'Should auto-enable in receipt fields');
+  assert.ok(yearEngine.settings.canvasTemplate.elements[`field_${colMother.key}`], 'Should register canvas element slot');
+
+  const csvCustomTpl = yearEngine.generateCsvTemplate();
+  assert.ok(csvCustomTpl.includes('"Mother Name"'), 'CSV template must include custom column header');
+  const parsedCustom = yearEngine.parseCsvData(`\uFEFF"Student Name","Academic Year (1st/2nd/3rd)","Mother Name"\n"Meera Ganesh More","1st Year","Suman More"`);
+  assert.strictEqual(parsedCustom[0].customFields[colMother.key], 'Suman More', 'CSV import must populate customFields');
+
+  yearEngine.importStudents(parsedCustom);
+  const importedMeera = yearEngine.students.find(s => s.name === 'MEERA GANESH MORE');
+  assert.strictEqual(importedMeera.customFields[colMother.key], 'Suman More');
+
+  assert.strictEqual(yearEngine.deleteCustomColumn(colMother.id), true);
+  assert.ok(!yearEngine.settings.customColumns.some(c => c.id === colMother.id));
+  console.log('  ✓ Custom columns synced cleanly across settings, CSV export/import & student records.');
+
+  // --- Test 17: MS Word / Mail-Merge Free-Style Canvas & Master Template Preset ---
+  console.log('\nTest 17: Free-Style Canvas Drag Positioning & Master Template Save/Apply');
+  yearEngine.setCanvasUnlocked(true);
+  assert.strictEqual(yearEngine.settings.canvasTemplate.unlocked, true);
+
+  yearEngine.updateCanvasElement('photo', { xMm: 14.5, yMm: 42.0, wMm: 28 });
+  assert.strictEqual(yearEngine.settings.canvasTemplate.useCustomLayout, true);
+  assert.strictEqual(yearEngine.settings.canvasTemplate.elements.photo.xMm, 14.5);
+
+  yearEngine.saveMasterTemplate('Nursing Custom V4');
+  assert.strictEqual(yearEngine.settings.canvasTemplate.unlocked, false, 'Save locks designer cleanly');
+  assert.strictEqual(yearEngine.settings.canvasTemplate.activeMasterTemplateName, 'Nursing Custom V4');
+  assert.ok(yearEngine.settings.savedTemplatePresets['Nursing Custom V4']);
+
+  yearEngine.resetCanvasLayout();
+  assert.strictEqual(yearEngine.settings.canvasTemplate.useCustomLayout, false);
+  assert.strictEqual(yearEngine.settings.canvasTemplate.elements.photo.xMm, 174);
+
+  yearEngine.applyMasterTemplatePreset('Nursing Custom V4');
+  assert.strictEqual(yearEngine.settings.canvasTemplate.useCustomLayout, true);
+  assert.strictEqual(yearEngine.settings.canvasTemplate.elements.photo.xMm, 14.5);
+  console.log('  ✓ Free-style canvas positioning & Master Template Preset lifecycle verified.');
+
+  console.log('\n🎉 ALL 17 UNIT TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => {

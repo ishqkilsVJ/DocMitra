@@ -760,6 +760,61 @@ body > #view-document-register.view-pane {
 }
 
 /* ================================================= */
+/* MS WORD / MAIL-MERGE FREE-STYLE A4 CANVAS ENGINE  */
+/* ================================================= */
+
+.document-register-scope .sheet.is-canvas-mode {
+  height: 297mm;
+  padding: 0;
+  overflow: hidden;
+}
+
+.document-register-scope .docreg-canvas-el {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 5;
+}
+
+.document-register-scope .sheet.is-canvas-unlocked .docreg-canvas-el {
+  cursor: move;
+  border: 1px dashed rgba(59, 130, 246, 0.45);
+  border-radius: 3px;
+  padding: 1px 2px;
+  user-select: none;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.document-register-scope .sheet.is-canvas-unlocked .docreg-canvas-el:hover {
+  border-color: #2563eb;
+  background-color: rgba(219, 234, 254, 0.25);
+}
+
+.document-register-scope .sheet.is-canvas-unlocked .docreg-canvas-el.is-selected {
+  border: 2px solid #0037b0;
+  background-color: rgba(219, 234, 254, 0.35);
+  box-shadow: 0 0 0 3px rgba(0, 55, 176, 0.12);
+  z-index: 20;
+}
+
+.document-register-scope .docreg-canvas-el .logo,
+.document-register-scope .docreg-canvas-el .serial,
+.document-register-scope .docreg-canvas-el .student-photo-box {
+  position: static !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.document-register-scope .docreg-canvas-el .doc-table {
+  margin-top: 0 !important;
+  width: 100% !important;
+}
+
+.document-register-scope .sheet.is-canvas-unlocked .docreg-canvas-el input,
+.document-register-scope .sheet.is-canvas-unlocked .docreg-canvas-el button {
+  pointer-events: none;
+}
+
+/* ================================================= */
 /* STRICT @media print RULES (ZERO APPLICATION CHROME)*/
 /* ================================================= */
 
@@ -782,9 +837,11 @@ body > #view-document-register.view-pane {
   .view-pane:not(#view-document-register),
   .no-print,
   #docregLeftSidebar,
+  #docregCanvasToolbar,
   #docregControlDock,
   #docregBottomBar,
   #docregMasterSettingsModal,
+  #docregEditStudentModal,
   #docregRosterModal,
   #docregSettingsModal,
   #docregEditAllModal,
@@ -799,6 +856,20 @@ body > #view-document-register.view-pane {
   .btn-date-picker,
   .btn-row-date-picker {
     display: none !important;
+  }
+
+  .document-register-scope .docreg-canvas-el {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .document-register-scope .sheet.is-canvas-mode {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    padding: 0 !important;
   }
 
   #app-shell,

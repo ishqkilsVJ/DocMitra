@@ -166,12 +166,34 @@ export const BUILTIN_PRESETS = {
   ]
 };
 
-// Default Settings & Template Configuration (V3 Master Workstation)
+export const DEFAULT_CANVAS_ELEMENTS = {
+  logo: { id: "logo", label: "College Logo", xMm: 12, yMm: 10, wMm: 24, hMm: 24, fontSize: 10, bold: true, italic: false, color: "#64748b", align: "center" },
+  collegeName: { id: "collegeName", label: "College Name", xMm: 38, yMm: 11, wMm: 132, fontSize: 17, bold: true, italic: false, color: "#0d3859", align: "center" },
+  headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 38, yMm: 20, wMm: 132, fontSize: 14, bold: true, italic: false, color: "#111111", align: "center" },
+  badge: { id: "badge", label: "Number Badge", xMm: 182, yMm: 11, wMm: 16, hMm: 16, fontSize: 14, bold: true, italic: false, color: "#111111", align: "center" },
+  photo: { id: "photo", label: "Student Photo", xMm: 174, yMm: 36, wMm: 24, hMm: 28, fontSize: 9, bold: true, italic: false, color: "#64748b", align: "center" },
+  field_name: { id: "field_name", label: "{Student Name}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left" },
+  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
+  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 244, wMm: 85, fontSize: 11, bold: true, italic: false, color: "#111111", align: "left" },
+  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
+  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
+  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" }
+};
+
+// Default Settings & Template Configuration (V4 Free-Style Canvas & Mail-Merge)
 export const DEFAULT_SETTINGS = {
   collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
   docTitle: "LIST OF DOCUMENT (ORIGNAL)",
   batchTitle: "BATCH YEAR",
   academicYear: "2026-27",
+  showBatchLine: true,
   schoolNo: "45",
   badgeShape: "circle", // 'circle' | 'stamp' | 'box'
   badgeLabel: "NO.",    // 'NO.' | 'ADM. NO.' | 'ROLL NO.' | 'FORM NO.'
@@ -179,13 +201,14 @@ export const DEFAULT_SETTINGS = {
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
   clerkLabel: "CLERK NAME",
-  dateLabel: "DATE OF ADMISSION",
-  showRoll: false,
+  dateLabel: "DATE OF ADMISSION :",
+  showRoll: true,
   showAadhar: true,
   showPhoto: true,      // Hybrid Deomogra + Photo Box
   showUnderline: true,  // Underline toggle for student details
   underlineStyle: "dotted", // 'dotted' | 'solid'
   labels: {
+    name: "NAME OF STUDENT",
     studentName: "NAME OF STUDENT",
     admissionNo: "ADMISSION NO.",
     rollNo: "ROLL NO.",
@@ -193,7 +216,20 @@ export const DEFAULT_SETTINGS = {
     dob: "DATE OF BIRTH",
     course: "COURSE",
     category: "CATEGORY",
+    year: "ACADEMIC YEAR",
     batch: "BATCH YEAR"
+  },
+  customColumns: [], // Array of { id, key, label }
+  visibleReceiptFields: {
+    name: true,
+    course: true,
+    aadhaarNo: true,
+    rollNo: true,
+    admissionNo: false,
+    dob: true,
+    category: false,
+    year: false,
+    photo: true
   },
   headerFontScale: 1.0,
   studentFontScale: 1.0,
@@ -226,10 +262,21 @@ export const DEFAULT_SETTINGS = {
     { key: "course", label: "Course / Branch", enabled: true, required: false }
   ],
   signatures: {
-    student: { enabled: true, label: "STUDENT NAME" },
-    clerk: { enabled: true, label: "CLERK NAME", clerkName: "VIJAY YADAV" },
-    principal: { enabled: false, label: "PRINCIPAL SIGNATURE" }
+    clerk: { enabled: true, title: "Dealing Clerk / Receiver", label: "Dealing Clerk / Receiver", clerkName: "VIJAY YADAV", subtitle: "Administrative Desk Officer" },
+    student: { enabled: true, title: "Candidate's Signature", label: "Candidate's Signature", subtitle: "", autoSyncName: true },
+    principal: { enabled: false, title: "Principal / Competent Authority", label: "Principal / Competent Authority", subtitle: "SEAL & SIGN" }
   },
+  dateBlock: {
+    enabled: true,
+    label: "DATE OF ADMISSION :"
+  },
+  canvasTemplate: {
+    useCustomLayout: false,
+    unlocked: false,
+    activeMasterTemplateName: "Deomogra Classic Flow",
+    elements: JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS))
+  },
+  savedTemplatePresets: {},
   showSealBox: false,
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
@@ -468,7 +515,36 @@ export class DocumentRegisterEngine {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
       if (data) {
-        this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
+        const parsed = JSON.parse(data);
+        this.settings = {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          labels: { ...DEFAULT_SETTINGS.labels, ...(parsed.labels || {}) },
+          visibleReceiptFields: { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) },
+          dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
+          customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [],
+          savedTemplatePresets: parsed.savedTemplatePresets || {},
+          signatures: {
+            clerk: { ...DEFAULT_SETTINGS.signatures.clerk, ...(parsed.signatures?.clerk || {}) },
+            student: { ...DEFAULT_SETTINGS.signatures.student, ...(parsed.signatures?.student || {}) },
+            principal: { ...DEFAULT_SETTINGS.signatures.principal, ...(parsed.signatures?.principal || {}) }
+          },
+          canvasTemplate: {
+            ...DEFAULT_SETTINGS.canvasTemplate,
+            ...(parsed.canvasTemplate || {}),
+            elements: {
+              ...JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS)),
+              ...(parsed.canvasTemplate?.elements || {})
+            }
+          }
+        };
+        // Backward compatibility for signature title/label
+        ['clerk', 'student', 'principal'].forEach(role => {
+          const sig = this.settings.signatures[role];
+          if (!sig.title) sig.title = sig.label || DEFAULT_SETTINGS.signatures[role].title;
+          if (!sig.label) sig.label = sig.title;
+        });
+
         if (Array.isArray(this.settings.enabledFields)) {
           const hasYear = this.settings.enabledFields.some(f => f.key === 'year');
           if (!hasYear) {
@@ -481,11 +557,11 @@ export class DocumentRegisterEngine {
           }
         }
       } else {
-        this.settings = { ...DEFAULT_SETTINGS };
+        this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load settings:', e);
-      this.settings = { ...DEFAULT_SETTINGS };
+      this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     }
   }
 
@@ -523,6 +599,229 @@ export class DocumentRegisterEngine {
   setAcademicYear(val) {
     this.academicYear = String(val || '2026-27').trim();
     localStorage.setItem(STORAGE_KEYS.ACADEMIC_YEAR, this.academicYear);
+  }
+
+  // --- CUSTOM COLUMNS & RECEIPT FIELD TOGGLES ---
+
+  addCustomColumn(label) {
+    const cleanLabel = String(label || '').trim();
+    if (!cleanLabel) return null;
+
+    const slug = cleanLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    const key = `custom_${slug || 'field'}`;
+
+    const cols = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [];
+    const existing = cols.find(c => c.key === key || c.label.toLowerCase() === cleanLabel.toLowerCase());
+    if (existing) return existing;
+
+    const col = {
+      id: generateUUID(),
+      key,
+      label: cleanLabel
+    };
+    cols.push(col);
+
+    // Ensure canvas element slot exists for Mail-Merge positioning
+    const customIndex = cols.length - 1;
+    const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
+    canvasEls[`field_${key}`] = {
+      id: `field_${key}`,
+      label: `{${cleanLabel}}`,
+      xMm: customIndex % 2 === 0 ? 12 : 96,
+      yMm: 64 + Math.floor(customIndex / 2) * 7,
+      wMm: 78,
+      fontSize: 11,
+      bold: false,
+      italic: false,
+      color: "#111111",
+      align: "left"
+    };
+
+    const visibleFields = { ...(this.settings.visibleReceiptFields || {}) };
+    if (visibleFields[key] === undefined) {
+      visibleFields[key] = true; // Auto-available & visible when added so clerk sees immediate sync
+    }
+
+    this.saveSettings({
+      customColumns: cols,
+      visibleReceiptFields: visibleFields,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        elements: canvasEls
+      }
+    });
+
+    return col;
+  }
+
+  deleteCustomColumn(colIdOrKey) {
+    const cols = Array.isArray(this.settings.customColumns) ? this.settings.customColumns : [];
+    const target = cols.find(c => c.id === colIdOrKey || c.key === colIdOrKey);
+    if (!target) return false;
+
+    const nextCols = cols.filter(c => c.id !== target.id);
+    const nextVisible = { ...(this.settings.visibleReceiptFields || {}) };
+    delete nextVisible[target.key];
+
+    const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
+    delete canvasEls[`field_${target.key}`];
+
+    this.saveSettings({
+      customColumns: nextCols,
+      visibleReceiptFields: nextVisible,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        elements: canvasEls
+      }
+    });
+
+    this.students.forEach(s => {
+      if (s.customFields && target.key in s.customFields) {
+        delete s.customFields[target.key];
+      }
+    });
+    this.saveStudents();
+    return true;
+  }
+
+  toggleReceiptField(fieldKey, enabled) {
+    const nextVisible = {
+      ...(this.settings.visibleReceiptFields || {}),
+      [fieldKey]: Boolean(enabled)
+    };
+    const patch = { visibleReceiptFields: nextVisible };
+    if (fieldKey === 'photo') {
+      patch.showPhoto = Boolean(enabled);
+      patch.photoPosition = enabled ? (this.settings.photoPosition === 'none' ? 'right' : this.settings.photoPosition) : 'none';
+    }
+    if (fieldKey === 'rollNo') patch.showRoll = Boolean(enabled);
+    if (fieldKey === 'aadhaarNo') patch.showAadhar = Boolean(enabled);
+
+    return this.saveSettings(patch);
+  }
+
+  // --- MS WORD / MAIL-MERGE CANVAS TEMPLATE ENGINE ---
+
+  updateCanvasElement(elementId, patch) {
+    const canvas = this.settings.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
+    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" };
+    const updatedElements = {
+      ...(canvas.elements || {}),
+      [elementId]: { ...currentEl, ...patch }
+    };
+    return this.saveSettings({
+      canvasTemplate: {
+        ...canvas,
+        useCustomLayout: true,
+        elements: updatedElements
+      }
+    });
+  }
+
+  setCanvasUnlocked(unlocked) {
+    const canvas = this.settings.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
+    return this.saveSettings({
+      canvasTemplate: {
+        ...canvas,
+        unlocked: Boolean(unlocked)
+      }
+    });
+  }
+
+  saveMasterTemplate(presetName = "Custom Master Template") {
+    const cleanName = String(presetName || "Custom Master Template").trim();
+    const s = this.settings;
+    const canvas = s.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
+
+    const snapshot = {
+      name: cleanName,
+      savedAt: new Date().toISOString(),
+      elements: JSON.parse(JSON.stringify(canvas.elements || DEFAULT_CANVAS_ELEMENTS)),
+      visibleReceiptFields: { ...(s.visibleReceiptFields || {}) },
+      signatures: JSON.parse(JSON.stringify(s.signatures || DEFAULT_SETTINGS.signatures)),
+      dateBlock: { ...(s.dateBlock || DEFAULT_SETTINGS.dateBlock) },
+      tableStyle: s.tableStyle,
+      rowHeight: s.rowHeight,
+      tableFontSize: s.tableFontSize,
+      signatureGap: s.signatureGap,
+      showUnderline: s.showUnderline,
+      underlineStyle: s.underlineStyle,
+      badgeShape: s.badgeShape,
+      badgeLabel: s.badgeLabel
+    };
+
+    const presets = { ...(s.savedTemplatePresets || {}), [cleanName]: snapshot };
+    return this.saveSettings({
+      savedTemplatePresets: presets,
+      canvasTemplate: {
+        ...canvas,
+        useCustomLayout: true,
+        unlocked: false,
+        activeMasterTemplateName: cleanName
+      }
+    });
+  }
+
+  applyMasterTemplatePreset(presetName) {
+    if (!presetName || presetName === "Deomogra Classic Flow") {
+      return this.resetCanvasLayout();
+    }
+    const presets = this.settings.savedTemplatePresets || {};
+    const snapshot = presets[presetName];
+    if (!snapshot) return null;
+
+    return this.saveSettings({
+      visibleReceiptFields: { ...(snapshot.visibleReceiptFields || this.settings.visibleReceiptFields) },
+      signatures: JSON.parse(JSON.stringify(snapshot.signatures || this.settings.signatures)),
+      dateBlock: { ...(snapshot.dateBlock || this.settings.dateBlock) },
+      tableStyle: snapshot.tableStyle || this.settings.tableStyle,
+      rowHeight: snapshot.rowHeight || this.settings.rowHeight,
+      tableFontSize: snapshot.tableFontSize || this.settings.tableFontSize,
+      signatureGap: snapshot.signatureGap || this.settings.signatureGap,
+      showUnderline: snapshot.showUnderline !== undefined ? snapshot.showUnderline : this.settings.showUnderline,
+      underlineStyle: snapshot.underlineStyle || this.settings.underlineStyle,
+      badgeShape: snapshot.badgeShape || this.settings.badgeShape,
+      badgeLabel: snapshot.badgeLabel || this.settings.badgeLabel,
+      canvasTemplate: {
+        useCustomLayout: true,
+        unlocked: false,
+        activeMasterTemplateName: presetName,
+        elements: JSON.parse(JSON.stringify(snapshot.elements || DEFAULT_CANVAS_ELEMENTS))
+      }
+    });
+  }
+
+  resetCanvasLayout() {
+    const customElements = {};
+    (this.settings.customColumns || []).forEach((col, idx) => {
+      customElements[`field_${col.key}`] = {
+        id: `field_${col.key}`,
+        label: `{${col.label}}`,
+        xMm: idx % 2 === 0 ? 12 : 96,
+        yMm: 64 + Math.floor(idx / 2) * 7,
+        wMm: 78,
+        fontSize: 11,
+        bold: false,
+        italic: false,
+        color: "#111111",
+        align: "left"
+      };
+    });
+
+    return this.saveSettings({
+      canvasTemplate: {
+        useCustomLayout: false,
+        unlocked: false,
+        activeMasterTemplateName: "Deomogra Classic Flow",
+        elements: {
+          ...JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS)),
+          ...customElements
+        }
+      }
+    });
   }
 
   // --- PRESETS ---
@@ -604,7 +903,8 @@ export class DocumentRegisterEngine {
         if (Array.isArray(parsed) && parsed.length > 0) {
           this.students = parsed.map(s => ({
             ...s,
-            year: this.normalizeYear(s.year || '1st Year')
+            year: this.normalizeYear(s.year || '1st Year'),
+            customFields: { ...(s.customFields || {}) }
           }));
           return;
         }
@@ -620,6 +920,7 @@ export class DocumentRegisterEngine {
     this.students = DEFAULT_STUDENTS_LIST.map((s) => ({
       ...s,
       year: this.normalizeYear(s.year),
+      customFields: { ...(s.customFields || {}) },
       id: generateUUID(),
       createdAt: new Date().toISOString()
     }));
@@ -654,6 +955,7 @@ export class DocumentRegisterEngine {
       admissionDate: studentData.admissionDate || getTodayDisplayDate(),
       clerkName: studentData.clerkName || this.settings.signatures.clerk.clerkName || 'VIJAY YADAV',
       photoDataUrl: studentData.photoDataUrl || '',
+      customFields: { ...(studentData.customFields || {}) },
       createdAt: new Date().toISOString()
     };
     this.students.push(student);
@@ -667,6 +969,12 @@ export class DocumentRegisterEngine {
       const nextData = { ...updateData };
       if (nextData.year !== undefined) {
         nextData.year = this.normalizeYear(nextData.year);
+      }
+      if (nextData.customFields) {
+        nextData.customFields = {
+          ...(this.students[idx].customFields || {}),
+          ...nextData.customFields
+        };
       }
       this.students[idx] = { ...this.students[idx], ...nextData };
       this.saveStudents();
@@ -1087,36 +1395,54 @@ export class DocumentRegisterEngine {
 
   generateCsvTemplate() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
-    const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
+    const customColumns = this.settings.customColumns || [];
 
-    const sampleValues = enabledFields.map(f => {
-      switch (f.key) {
-        case 'admissionNo': return `"ADM-2026-0001"`;
-        case 'rollNo': return `"101"`;
-        case 'name': return `"ANJALI SURESH PADVI"`;
-        case 'year': return `"1st Year"`;
-        case 'category': return `"ST"`;
-        case 'dob': return `"2006-05-15"`;
-        case 'aadhaarNo': return `"5076 0835 5179"`;
-        case 'panNo': return `"ABCDE1234F"`;
-        case 'mobile': return `"9876543210"`;
-        case 'course': return `"GNM Nursing"`;
-        default: return `""`;
-      }
-    });
+    const headers = [
+      ...enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`),
+      ...customColumns.map(c => `"${c.label.replace(/"/g, '""')}"`)
+    ];
+
+    const sampleValues = [
+      ...enabledFields.map(f => {
+        switch (f.key) {
+          case 'admissionNo': return `"ADM-2026-0001"`;
+          case 'rollNo': return `"101"`;
+          case 'name': return `"ANJALI SURESH PADVI"`;
+          case 'year': return `"1st Year"`;
+          case 'category': return `"ST"`;
+          case 'dob': return `"2006-05-15"`;
+          case 'aadhaarNo': return `"5076 0835 5179"`;
+          case 'panNo': return `"ABCDE1234F"`;
+          case 'mobile': return `"9876543210"`;
+          case 'course': return `"GNM Nursing"`;
+          default: return `""`;
+        }
+      }),
+      ...customColumns.map(() => `""`)
+    ];
 
     return '\uFEFF' + headers.join(',') + '\r\n' + sampleValues.join(',') + '\r\n';
   }
 
   exportRosterToCsv() {
     const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
-    const headers = enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`);
+    const customColumns = this.settings.customColumns || [];
+
+    const headers = [
+      ...enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`),
+      ...customColumns.map(c => `"${c.label.replace(/"/g, '""')}"`)
+    ];
 
     const rows = this.students.map(student => {
-      return enabledFields.map(f => {
-        let val = student[f.key] || '';
+      const builtInVals = enabledFields.map(f => {
+        const val = student[f.key] || '';
         return `"${String(val).replace(/"/g, '""')}"`;
-      }).join(',');
+      });
+      const customVals = customColumns.map(c => {
+        const val = student.customFields?.[c.key] || '';
+        return `"${String(val).replace(/"/g, '""')}"`;
+      });
+      return [...builtInVals, ...customVals].join(',');
     });
 
     return '\uFEFF' + headers.join(',') + '\r\n' + rows.join('\r\n') + '\r\n';
@@ -1132,9 +1458,19 @@ export class DocumentRegisterEngine {
     const headers = this._parseCsvLine(headerLine).map(h => h.toLowerCase().trim());
 
     const fieldMapping = {};
+    const customFieldMapping = {};
     const enabledFields = this.settings.enabledFields;
+    const customColumns = this.settings.customColumns || [];
 
     headers.forEach((hdr, colIdx) => {
+      // Check custom columns first for exact/clean match
+      for (const cc of customColumns) {
+        if (hdr === cc.label.toLowerCase() || hdr === cc.key.toLowerCase()) {
+          customFieldMapping[colIdx] = cc.key;
+          return;
+        }
+      }
+
       for (const f of enabledFields) {
         const lbl = f.label.toLowerCase();
         const key = f.key.toLowerCase();
@@ -1171,13 +1507,18 @@ export class DocumentRegisterEngine {
         aadhaarNo: '',
         panNo: '',
         mobile: '',
-        course: 'GNM Nursing'
+        course: 'GNM Nursing',
+        customFields: {}
       };
 
       cols.forEach((val, colIdx) => {
-        const fieldKey = fieldMapping[colIdx];
-        if (fieldKey) {
-          studentObj[fieldKey] = val.trim();
+        if (customFieldMapping[colIdx]) {
+          studentObj.customFields[customFieldMapping[colIdx]] = val.trim();
+        } else {
+          const fieldKey = fieldMapping[colIdx];
+          if (fieldKey) {
+            studentObj[fieldKey] = val.trim();
+          }
         }
       });
 
@@ -1232,7 +1573,8 @@ export class DocumentRegisterEngine {
           aadhaarNo: item.aadhaarNo || '',
           panNo: item.panNo || '',
           mobile: item.mobile || '',
-          course: item.course || 'GNM Nursing'
+          course: item.course || 'GNM Nursing',
+          customFields: { ...(item.customFields || {}) }
         });
         count++;
       }
