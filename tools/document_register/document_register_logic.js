@@ -1132,7 +1132,7 @@ export class DocumentRegisterEngine {
     const defaultTotal = defaultDocs ? defaultDocs.length : 0;
 
     if (!studentId) {
-      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0 };
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false };
     }
 
     const recordKey = `${studentId}_${presetName}`;
@@ -1140,7 +1140,7 @@ export class DocumentRegisterEngine {
     const hasExplicitSave = Boolean(record && (record.isSaved === true || (record.revision || 0) >= 1));
 
     if (!hasExplicitSave) {
-      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0 };
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false };
     }
 
     const docs = Array.isArray(record.documents) ? record.documents : [];
@@ -1154,7 +1154,8 @@ export class DocumentRegisterEngine {
         label: `${submittedCount}/${totalCount} Done`,
         submittedCount,
         totalCount,
-        revision
+        revision,
+        isGenerated: true
       };
     }
 
@@ -1164,8 +1165,48 @@ export class DocumentRegisterEngine {
       label: `${submittedCount}/${totalCount} • ${revText}`,
       submittedCount,
       totalCount,
-      revision
+      revision,
+      isGenerated: true
     };
+  }
+
+  /**
+   * Batch-initializes saved receipts with the active preset for pending students (1-click helper).
+   */
+  generatePendingReceipts(studentIds = null, presetName = this.activePreset) {
+    const targetIds = Array.isArray(studentIds) && studentIds.length > 0
+      ? studentIds
+      : this.students.map(s => s.id);
+
+    let initializedCount = 0;
+    let skippedCount = 0;
+
+    targetIds.forEach(studentId => {
+      if (!studentId) return;
+      const status = this.getStudentReceiptStatus(studentId, presetName);
+      if (status.isGenerated) {
+        skippedCount++;
+        return;
+      }
+
+      const receipt = this.getOrCreateStudentReceipt(studentId, presetName);
+      const recordKey = `${studentId}_${presetName}`;
+      this.records[recordKey] = {
+        studentId,
+        presetName,
+        documents: receipt.documents,
+        revision: receipt.revision || 0,
+        isSaved: true,
+        lastSaved: new Date().toISOString()
+      };
+      initializedCount++;
+    });
+
+    if (initializedCount > 0) {
+      this.saveRecords();
+    }
+
+    return { initializedCount, skippedCount };
   }
 
   /**

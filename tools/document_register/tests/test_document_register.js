@@ -285,7 +285,31 @@ async function runTests() {
   assert.strictEqual(yearEngine.settings.canvasTemplate.elements.photo.xMm, 14.5);
   console.log('  ✓ Free-style canvas positioning & Master Template Preset lifecycle verified.');
 
-  console.log('\n🎉 ALL 17 UNIT TESTS PASSED 100%!\n');
+  // --- Test 18: Batch Generate Pending Receipts & isGenerated Flag ---
+  console.log('\nTest 18: Batch Generate Pending Receipts & isGenerated Flag');
+  const batchEngine = new DocumentRegisterEngine();
+  localStorage.clear();
+  batchEngine.init();
+  const sA = batchEngine.students[0];
+  const sB = batchEngine.students[1];
+  const sC = batchEngine.students[2];
+
+  assert.strictEqual(batchEngine.getStudentReceiptStatus(sA.id).isGenerated, false, 'Unsaved student A must report isGenerated=false');
+  // Pre-save student A manually with revision 1
+  const rA = batchEngine.getOrCreateStudentReceipt(sA.id);
+  batchEngine.saveStudentReceipt(sA.id, batchEngine.activePreset, rA.documents, true, true);
+  assert.strictEqual(batchEngine.getStudentReceiptStatus(sA.id).isGenerated, true, 'Saved student A must report isGenerated=true');
+
+  // Batch generate pending for [sA, sB, sC]
+  const batchRes = batchEngine.generatePendingReceipts([sA.id, sB.id, sC.id]);
+  assert.strictEqual(batchRes.skippedCount, 1, 'Already generated student A must be skipped');
+  assert.strictEqual(batchRes.initializedCount, 2, 'Pending students B and C must be initialized');
+  assert.strictEqual(batchEngine.getStudentReceiptStatus(sA.id).revision, 1, 'Student A revision must remain intact');
+  assert.strictEqual(batchEngine.getStudentReceiptStatus(sB.id).isGenerated, true, 'Student B must now report isGenerated=true');
+  assert.strictEqual(batchEngine.getStudentReceiptStatus(sC.id).isGenerated, true, 'Student C must now report isGenerated=true');
+  console.log('  ✓ Batch Generate Pending initialized pending records safely without overwriting existing revisions.');
+
+  console.log('\n🎉 ALL 18 UNIT TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => {

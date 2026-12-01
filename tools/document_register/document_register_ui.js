@@ -35,6 +35,7 @@ export class DocumentRegisterUI {
     this.selectedCanvasElementId = 'field_name';
     this._isBatchPrinting = false;
     this.draggedDocIndex = -1;
+    this.selectedStudentIds = new Set();
   }
 
   init() {
@@ -61,7 +62,6 @@ export class DocumentRegisterUI {
     this.elPresetFloatingMenu = document.getElementById('docregPresetFloatingMenu');
     this.elPresetMenuItems = document.getElementById('docregPresetMenuItems');
     this.elBtnImportRenameToolPresets = document.getElementById('docregBtnImportRenameToolPresets');
-    this.elBtnPrintAllStudents = document.getElementById('docregBtnPrintAllStudents');
     this.elBtnLayoutSingle = document.getElementById('docregBtnLayoutSingle');
     this.elBtnLayoutDual = document.getElementById('docregBtnLayoutDual');
     this.elBtnZoomIn = document.getElementById('docregBtnZoomIn');
@@ -76,6 +76,10 @@ export class DocumentRegisterUI {
     this.elSidebarSearchInput = document.getElementById('docregSidebarSearchInput');
     this.elBtnSidebarClearSearch = document.getElementById('docregBtnSidebarClearSearch');
     this.elSidebarYearFilters = document.getElementById('docregSidebarYearFilters');
+    this.elChkSelectAllVisible = document.getElementById('docregChkSelectAllVisible');
+    this.elSidebarSelectedCount = document.getElementById('docregSidebarSelectedCount');
+    this.elBtnSelectGenerated = document.getElementById('docregBtnSelectGenerated');
+    this.elBtnGeneratePending = document.getElementById('docregBtnGeneratePending');
     this.elSidebarStudentList = document.getElementById('docregSidebarStudentList');
 
     // Stage Sub-Header & Canvas Toolbar
@@ -97,6 +101,7 @@ export class DocumentRegisterUI {
     this.elMainStage = document.getElementById('docregMainStage');
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
+    this.elBatchPrintContainer = document.getElementById('docregBatchPrintContainer');
     this.elStageDocCountBadge = document.getElementById('docregStageDocCountBadge');
     this.elChecklistStatsBadge = document.getElementById('docregChecklistStatsBadge');
     this.elTableStyleBadge = document.getElementById('docregTableStyleBadge');
@@ -112,6 +117,8 @@ export class DocumentRegisterUI {
     this.elBtnExportBackupJson = document.getElementById('docregBtnExportBackupJson');
     this.elBtnImportBackupJson = document.getElementById('docregBtnImportBackupJson');
     this.elFileInputBackupJson = document.getElementById('docregFileInputBackupJson');
+    this.elBtnPrintSelected = document.getElementById('docregBtnPrintSelected');
+    this.elBtnPrintSelectedLabel = document.getElementById('docregBtnPrintSelectedLabel');
     this.elBtnSaveAndPrint = document.getElementById('docregBtnSaveAndPrint');
 
     // Master Settings Modal (4 Tabs)
@@ -364,13 +371,63 @@ export class DocumentRegisterUI {
       this._renderLeftSidebar();
     });
 
+    this.elSidebarStudentList?.addEventListener('change', (e) => {
+      const chk = e.target.closest('.docreg-student-checkbox');
+      if (!chk) return;
+      const studentId = chk.dataset.id;
+      if (!studentId) return;
+      if (chk.checked) this.selectedStudentIds.add(studentId);
+      else this.selectedStudentIds.delete(studentId);
+      this._syncSelectionControls();
+    });
+
     this.elSidebarStudentList?.addEventListener('click', (e) => {
+      if (e.target.closest('.docreg-checkbox-wrap') || e.target.closest('.docreg-student-checkbox')) {
+        return;
+      }
       const rowBtn = e.target.closest('.docreg-sidebar-row');
       if (!rowBtn) return;
       const studentId = rowBtn.dataset.id;
       if (!studentId || studentId === this.engine.activeStudentId) return;
       this.engine.setActiveStudent(studentId);
       this._renderAll();
+    });
+
+    this.elChkSelectAllVisible?.addEventListener('change', (e) => {
+      const filtered = this._getFilteredSidebarStudents();
+      if (e.target.checked) {
+        filtered.forEach(s => this.selectedStudentIds.add(s.id));
+      } else {
+        filtered.forEach(s => this.selectedStudentIds.delete(s.id));
+      }
+      this._renderLeftSidebar();
+    });
+
+    this.elBtnSelectGenerated?.addEventListener('click', () => {
+      const filtered = this._getFilteredSidebarStudents();
+      filtered.forEach(s => this.selectedStudentIds.delete(s.id));
+      let matched = 0;
+      filtered.forEach(s => {
+        const st = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
+        if (st.isGenerated) {
+          this.selectedStudentIds.add(s.id);
+          matched++;
+        }
+      });
+      this._renderLeftSidebar();
+      toast.info(`Selected ${matched} generated student receipt(s) in current filter.`);
+    });
+
+    this.elBtnGeneratePending?.addEventListener('click', () => {
+      const filtered = this._getFilteredSidebarStudents();
+      const targetIds = filtered.map(s => s.id);
+      const res = this.engine.generatePendingReceipts(targetIds, this.engine.activePreset);
+      this._renderAll();
+      if (res.initializedCount > 0) {
+        toast.success(`Generated ${res.initializedCount} pending receipt(s) with preset "${this.engine.activePreset}".`);
+      } else {
+        toast.info('All students in the current filter already have generated receipts.');
+      }
     });
 
     // Sub-Header Settings & Unlock Layout Toggle
@@ -846,15 +903,7 @@ export class DocumentRegisterUI {
     });
 
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
-
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'F8') {
-        e.preventDefault();
-        this._executeSaveAndPrint();
-      }
-    });
-
-    this.elBtnPrintAllStudents?.addEventListener('click', () => this._executeBatchPrintAll());
+    this.elBtnPrintSelected?.addEventListener('click', () => this._executeBatchPrintSelected());
   }
 
   // --- ACTION HANDLERS ---
@@ -948,6 +997,50 @@ export class DocumentRegisterUI {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
+  _getFilteredSidebarStudents() {
+    const allStudents = this.engine.students || [];
+    const query = (this.sidebarSearchQuery || '').trim().toLowerCase();
+    return allStudents.filter(s => {
+      const matchesYear = this.sidebarYearFilter === 'all' || (s.year || '1st Year') === this.sidebarYearFilter;
+      if (!matchesYear) return false;
+      if (!query) return true;
+      return (
+        (s.name || '').toLowerCase().includes(query) ||
+        (s.rollNo || '').toLowerCase().includes(query) ||
+        (s.admissionNo || '').toLowerCase().includes(query)
+      );
+    });
+  }
+
+  _syncSelectionControls(filteredList = null) {
+    const allStudents = this.engine.students || [];
+    const validIds = new Set(allStudents.map(s => s.id));
+    for (const id of Array.from(this.selectedStudentIds)) {
+      if (!validIds.has(id)) this.selectedStudentIds.delete(id);
+    }
+
+    const filtered = filteredList || this._getFilteredSidebarStudents();
+    const visibleSelectedCount = filtered.filter(s => this.selectedStudentIds.has(s.id)).length;
+    const totalSelectedCount = this.selectedStudentIds.size;
+
+    if (this.elChkSelectAllVisible) {
+      this.elChkSelectAllVisible.checked = filtered.length > 0 && visibleSelectedCount === filtered.length;
+      this.elChkSelectAllVisible.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < filtered.length;
+    }
+
+    if (this.elSidebarSelectedCount) {
+      this.elSidebarSelectedCount.textContent = String(totalSelectedCount);
+      this.elSidebarSelectedCount.classList.toggle('hidden', totalSelectedCount === 0);
+    }
+
+    if (this.elBtnPrintSelected) {
+      this.elBtnPrintSelected.classList.toggle('hidden', totalSelectedCount === 0);
+      if (this.elBtnPrintSelectedLabel) {
+        this.elBtnPrintSelectedLabel.textContent = `Print Selected (${totalSelectedCount})`;
+      }
+    }
+  }
+
   _renderLeftSidebar() {
     const allStudents = this.engine.students || [];
     const activeStudent = this.engine.getActiveStudent();
@@ -977,17 +1070,7 @@ export class DocumentRegisterUI {
 
     if (!this.elSidebarStudentList) return;
 
-    const query = (this.sidebarSearchQuery || '').trim().toLowerCase();
-    const filtered = allStudents.filter(s => {
-      const matchesYear = this.sidebarYearFilter === 'all' || (s.year || '1st Year') === this.sidebarYearFilter;
-      if (!matchesYear) return false;
-      if (!query) return true;
-      return (
-        (s.name || '').toLowerCase().includes(query) ||
-        (s.rollNo || '').toLowerCase().includes(query) ||
-        (s.admissionNo || '').toLowerCase().includes(query)
-      );
-    });
+    const filtered = this._getFilteredSidebarStudents();
 
     if (filtered.length === 0) {
       this.elSidebarStudentList.innerHTML = `
@@ -997,15 +1080,24 @@ export class DocumentRegisterUI {
           <p class="text-[10px] opacity-75">Try another search or Academic Year filter</p>
         </div>
       `;
+      this._syncSelectionControls(filtered);
       return;
     }
 
     this.elSidebarStudentList.innerHTML = filtered.map(s => {
       const isActive = s.id === activeId;
+      const isChecked = this.selectedStudentIds.has(s.id);
       const status = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
-      const pillClass = status.state === 'done'
-        ? 'is-done'
-        : (status.state === 'partial' ? 'is-partial' : 'is-pending');
+
+      let pillClass = 'is-pending';
+      let pillLabel = 'Not Generated';
+      if (status.state === 'done') {
+        pillClass = 'is-done';
+        pillLabel = `✓ Generated • ${status.submittedCount}/${status.totalCount}`;
+      } else if (status.state === 'partial') {
+        pillClass = 'is-partial';
+        pillLabel = `✓ Generated • ${status.submittedCount}/${status.totalCount}`;
+      }
 
       const avatarHtml = s.photoDataUrl
         ? `<img src="${s.photoDataUrl}" alt="" class="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0">`
@@ -1016,7 +1108,10 @@ export class DocumentRegisterUI {
         : `${s.year || '1st Year'} • Adm: ${s.admissionNo || 'N/A'}`;
 
       return `
-        <button type="button" class="docreg-sidebar-row ${isActive ? 'is-active' : ''}" data-id="${s.id}">
+        <div class="docreg-sidebar-row ${isActive ? 'is-active' : ''}" role="button" tabindex="0" data-id="${s.id}">
+          <label class="docreg-checkbox-wrap shrink-0 flex items-center justify-center p-0.5 cursor-pointer" title="Select for batch printing">
+            <input type="checkbox" class="docreg-student-checkbox w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer" data-id="${s.id}" ${isChecked ? 'checked' : ''}>
+          </label>
           ${avatarHtml}
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-1">
@@ -1024,12 +1119,14 @@ export class DocumentRegisterUI {
             </div>
             <div class="flex items-center justify-between gap-1 mt-0.5">
               <span class="text-[10px] text-secondary font-mono-code truncate">${this._escapeHtml(subtitle)}</span>
-              <span class="docreg-status-pill ${pillClass}">${this._escapeHtml(status.label)}</span>
+              <span class="docreg-status-pill ${pillClass}">${this._escapeHtml(pillLabel)}</span>
             </div>
           </div>
-        </button>
+        </div>
       `;
     }).join('');
+
+    this._syncSelectionControls(filtered);
   }
 
   _renderActiveStudentPill() {
@@ -1799,20 +1896,23 @@ export class DocumentRegisterUI {
     }
   }
 
-  _applyTableStyleToSheet() {
-    if (!this.elA4Page) return;
+  _applyTableStyleToSheet(targetEl = this.elA4Page) {
+    if (!targetEl) return;
     const s = this.engine.settings;
     const style = s.tableStyle || 'academic';
 
-    this.elA4Page.classList.remove('style-academic', 'style-bento', 'style-minimalist', 'style-compact', 'style-ledger');
-    this.elA4Page.classList.add(`style-${style}`);
+    if (targetEl === this.elA4Page) {
+      targetEl.classList.remove('style-academic', 'style-bento', 'style-minimalist', 'style-compact', 'style-ledger');
+      targetEl.classList.add(`style-${style}`);
+    }
 
-    this.elA4Page.style.setProperty('--row-height', `${s.rowHeight || 7.0}mm`);
-    this.elA4Page.style.setProperty('--table-font-size', `${s.tableFontSize || 11.0}px`);
-    this.elA4Page.style.setProperty('--sig-gap', `${s.signatureGap || 45}mm`);
-    this.elA4Page.style.setProperty('--table-side', `${s.tableSide || 6}mm`);
+    const safeSigGap = Math.max(8, Math.min(20, Math.round((s.signatureGap || 45) * 0.32)));
+    targetEl.style.setProperty('--row-height', `${s.rowHeight || 7.0}mm`);
+    targetEl.style.setProperty('--table-font-size', `${s.tableFontSize || 11.0}px`);
+    targetEl.style.setProperty('--sig-gap', `${safeSigGap}mm`);
+    targetEl.style.setProperty('--table-side', `${s.tableSide || 6}mm`);
 
-    if (this.elTableStyleBadge) {
+    if (targetEl === this.elA4Page && this.elTableStyleBadge) {
       this.elTableStyleBadge.textContent = `STYLE: ${style.toUpperCase()}`;
     }
   }
@@ -1829,6 +1929,7 @@ export class DocumentRegisterUI {
 
     this.elA4Page.classList.toggle('is-canvas-mode', isCanvasMode && !isDual);
     this.elA4Page.classList.toggle('is-canvas-unlocked', Boolean(canvasCfg.unlocked) && !isDual);
+    this.elA4Page.classList.toggle('is-single-flow', !isCanvasMode && !isDual);
 
     if (!student) {
       this.elA4Page.innerHTML = `
@@ -1846,9 +1947,9 @@ export class DocumentRegisterUI {
 
     if (isDual) {
       this.elA4Page.innerHTML = `
-        ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY')}
+        <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY')}</div>
         <div class="dual-split-divider"></div>
-        ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}
+        <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
       `;
     } else if (isCanvasMode) {
       this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings);
@@ -1857,7 +1958,7 @@ export class DocumentRegisterUI {
       this.elA4Page.innerHTML = this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)');
     }
 
-    this._applyTableStyleToSheet();
+    this._applyTableStyleToSheet(this.elA4Page);
     this._bindInSheetEvents(student, receipt);
 
     if (this.elStageDocCountBadge) {
@@ -2153,18 +2254,15 @@ export class DocumentRegisterUI {
       headerLinesHtml = `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(settings.collegeName)}</div>`;
     }
 
-    // Photo Box
+    // Photo Box (Dedicated right/left slot so metadata never overlaps photo)
+    const hasPhoto = visible.photo !== false && settings.photoPosition !== 'none';
     let photoBoxHtml = '';
-    if (visible.photo !== false && settings.photoPosition !== 'none') {
+    if (hasPhoto) {
       photoBoxHtml = student.photoDataUrl
-        ? `<div class="student-photo-box" style="${settings.photoPosition === 'left' ? 'left: 4mm; right: auto;' : 'right: 4mm;'}"><img src="${student.photoDataUrl}" alt=""></div>`
-        : `<div class="student-photo-box" style="${settings.photoPosition === 'left' ? 'left: 4mm; right: auto;' : 'right: 4mm;'}"><span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
+        ? `<div class="student-photo-box"><img src="${student.photoDataUrl}" alt=""></div>`
+        : `<div class="student-photo-box"><span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
     }
-
-    // Active Student & Custom Fields arranged cleanly
-    const detailsPadStyle = (visible.photo === false || settings.photoPosition === 'none')
-      ? ''
-      : (settings.photoPosition === 'left' ? 'padding-left: 30mm;' : 'padding-right: 30mm;');
+    const photoBandClass = settings.photoPosition === 'left' ? 'photo-left' : '';
 
     const activeFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo' && visible[f.key]);
     const fieldRowsHtml = activeFields.map(f => {
@@ -2227,13 +2325,15 @@ export class DocumentRegisterUI {
         ${serialBadgeHtml}
         ${headerLinesHtml}
       </div>
-      ${photoBoxHtml}
-      <div class="details" style="${detailsPadStyle}">
-        ${fieldRowsHtml}
+      <div class="student-info-band ${photoBandClass}">
+        <div class="details">${fieldRowsHtml}</div>
+        ${hasPhoto ? `<div class="student-photo-slot">${photoBoxHtml}</div>` : ''}
       </div>
       ${this._buildTableMarkup(docs, settings)}
-      ${dateRowHtml}
-      ${sigBlocks.length > 0 ? `<div class="bottom" style="margin-top: ${settings.signatureGap || 45}mm;">${sigBlocks.join('')}</div>` : ''}
+      <div class="receipt-footer-anchor">
+        ${dateRowHtml}
+        ${sigBlocks.length > 0 ? `<div class="bottom">${sigBlocks.join('')}</div>` : ''}
+      </div>
     `;
   }
 
@@ -2502,38 +2602,71 @@ export class DocumentRegisterUI {
     window.print();
   }
 
-  _executeBatchPrintAll() {
-    const students = this.engine.students || [];
+  _executeBatchPrintSelected(explicitStudents = null) {
+    const students = Array.isArray(explicitStudents) && explicitStudents.length > 0
+      ? explicitStudents
+      : (this.engine.students || []).filter(s => this.selectedStudentIds.has(s.id));
+
     if (students.length === 0) {
-      toast.warning('No enrolled students to print');
+      toast.warning('Select at least one student from the sidebar to print');
       return;
+    }
+
+    if (this.engine.settings.canvasTemplate?.unlocked) {
+      this.engine.setCanvasUnlocked(false);
     }
 
     this._isBatchPrinting = true;
     const settings = this.engine.settings;
-    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout);
+    const isDual = settings.layoutMode === 'dual';
+    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
+
     const allReceiptsHtml = students.map(student => {
       const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      const inner = isCanvasMode
-        ? this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings)
-        : this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)');
+      const inner = isDual
+        ? `<div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY')}</div><div class="dual-split-divider"></div><div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>`
+        : (isCanvasMode
+          ? this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings)
+          : this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)'));
+
+      const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
       return `
-        <div class="sheet style-${settings.tableStyle || 'academic'} ${isCanvasMode ? 'is-canvas-mode' : ''} batch-page" style="page-break-after: always; margin-bottom: 20mm;">
+        <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} batch-page">
           ${inner}
         </div>
       `;
     }).join('');
 
-    const originalContent = this.elA4Page.innerHTML;
-    this.elA4Page.innerHTML = allReceiptsHtml;
+    if (this.elBatchPrintContainer) {
+      this.elBatchPrintContainer.innerHTML = allReceiptsHtml;
+      this._applyTableStyleToSheet(this.elBatchPrintContainer);
+    }
 
-    toast.info(`Preparing batch print for ${students.length} students...`);
-    setTimeout(() => {
-      window.print();
-      this.elA4Page.innerHTML = originalContent;
+    document.body.classList.add('docreg-is-batch-printing');
+
+    let cleaned = false;
+    const cleanupBatchPrint = () => {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove('docreg-is-batch-printing');
+      if (this.elBatchPrintContainer) {
+        this.elBatchPrintContainer.innerHTML = '';
+      }
       this._isBatchPrinting = false;
-      this._bindInSheetEvents(this.engine.getActiveStudent(), this.engine.getOrCreateStudentReceipt(this.engine.getActiveStudent()?.id, this.engine.activePreset));
-    }, 400);
+      this._renderLiveReceiptPreview();
+    };
+
+    const prevAfterPrint = window.onafterprint;
+    window.onafterprint = (evt) => {
+      cleanupBatchPrint();
+      window.onafterprint = prevAfterPrint || null;
+      if (typeof prevAfterPrint === 'function') prevAfterPrint(evt);
+    };
+
+    toast.info(`Preparing ${students.length} A4 page(s) for Chrome print preview...`);
+    requestAnimationFrame(() => {
+      window.print();
+    });
   }
 
   _escapeHtml(str) {
