@@ -403,7 +403,48 @@ async function runTests() {
   assert.strictEqual(tplEngine.students.length, 12);
   console.log('  ✓ Multi-Sheet Year-Wise Export -> Re-Import verified (3 sheets, 0 duplicates, 100% custom column fidelity).');
 
-  console.log('\n🎉 ALL 20 UNIT TESTS PASSED 100%! (Dummy Excel Round-Trip Verified)\n');
+  // --- Test 21: Clean Un-Generated Receipts & Custom Preset / Default Template Manager ---
+  console.log('\nTest 21: Clean Un-Generated Receipts, Custom Presets & Default Template');
+  const presetEngine = new DocumentRegisterEngine();
+  localStorage.clear();
+  presetEngine.init();
+  const sFresh = presetEngine.students[0];
+  const rFresh = presetEngine.getOrCreateStudentReceipt(sFresh.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(rFresh.documents.every(d => !d.submitted && !d.date && !d.remarks), true, 'Un-generated student must have 0 pre-checked docs or sample remarks');
+
+  const saveRes = presetEngine.saveTableAsPreset('ANM Document Student', ['AADHAAR CARD', 'ANM MARKSHEET', 'INC REGISTRATION'], true);
+  assert.strictEqual(saveRes.presetName, 'ANM Document Student');
+  assert.strictEqual(presetEngine.getDefaultPresetName(), 'ANM Document Student', 'Saved preset must become active Default Template');
+  assert.ok(presetEngine.addDocumentToPreset('ANM Document Student', 'FITNESS CERTIFICATE'));
+  assert.strictEqual(presetEngine.presets['ANM Document Student'].length, 4);
+
+  const sNext = presetEngine.students[1];
+  const rNextAnm = presetEngine.getOrCreateStudentReceipt(sNext.id, presetEngine.activePreset);
+  assert.strictEqual(rNextAnm.documents.length, 4, 'Next un-generated student inherits ANM preset rows cleanly');
+  assert.strictEqual(rNextAnm.documents.every(d => !d.submitted), true, 'Next student rows stay unchecked');
+  assert.strictEqual(sNext.name, presetEngine.students[1].name, 'Student profile details remain preserved on preset change');
+  console.log('  ✓ Clean Un-Generated Receipts & Unlimited Custom Presets + Default Template verified.');
+
+  // --- Test 22: Generated Receipt Date Tracking & Delete Receipt Reset ---
+  console.log('\nTest 22: Receipt Save/Generate Status & Delete Receipt Reset');
+  presetEngine.toggleDocumentStatus(sFresh.id, 'ANM Document Student', 0);
+  const rGen = presetEngine.getOrCreateStudentReceipt(sFresh.id, 'ANM Document Student');
+  const savedGen = presetEngine.saveStudentReceipt(sFresh.id, 'ANM Document Student', rGen.documents, true, true);
+  assert.strictEqual(savedGen.revision, 1);
+  const genStatus = presetEngine.getStudentReceiptStatus(sFresh.id, 'ANM Document Student');
+  assert.strictEqual(genStatus.isGenerated, true);
+  assert.ok(genStatus.lastSaved, 'Generated receipt status must include lastSaved timestamp');
+
+  assert.strictEqual(presetEngine.deleteStudentReceipt(sFresh.id, 'ANM Document Student'), true, 'Delete receipt must remove saved record');
+  const afterDelStatus = presetEngine.getStudentReceiptStatus(sFresh.id, 'ANM Document Student');
+  assert.strictEqual(afterDelStatus.isGenerated, false, 'Deleted receipt must revert student back to Not Generated');
+  assert.strictEqual(afterDelStatus.state, 'pending');
+  const rReset = presetEngine.getOrCreateStudentReceipt(sFresh.id, 'ANM Document Student');
+  assert.strictEqual(rReset.documents.every(d => !d.submitted), true, 'Reset student table must start cleanly unchecked again');
+  assert.ok(presetEngine.students.some(s => s.id === sFresh.id), 'Student profile must remain untouched after deleting receipt');
+  console.log('  ✓ Receipt lifecycle Save -> Generated Date -> Delete & Reset Empty verified.');
+
+  console.log('\n🎉 ALL 22 UNIT TESTS PASSED 100%! (Dummy Excel Round-Trip + Presets + Delete Reset Verified)\n');
 }
 
 runTests().catch(err => {

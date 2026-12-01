@@ -3382,21 +3382,34 @@
   <!-- =================================================================== -->
   <!-- 1. TOP CONTEXT RIBBON & WORKSTATION HEADER                          -->
   <!-- =================================================================== -->
-  <header class="bg-surface-container-low px-3 py-1.5 flex flex-nowrap items-center justify-between gap-2 shadow-sm shrink-0 w-full overflow-hidden border-b border-outline-variant/30 no-print z-20">
-    <!-- Left: Student Context Pill, School No, Batch & Preset -->
-    <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+  <header class="bg-surface-container-low px-3 py-1.5 flex flex-nowrap items-center justify-between gap-2 shadow-sm shrink-0 w-full overflow-visible border-b border-outline-variant/30 no-print z-20">
+    <!-- Left: Student Context Pill, Prev/Next, School No, Batch & Preset -->
+    <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-visible">
       <!-- Active Student Dark Slate Pill -->
-      <div id="docregActiveStudentPill" class="flex items-center gap-2 px-2.5 py-1 bg-slate-900 text-white rounded-xl shadow-md border border-slate-700/80 shrink-0 max-w-[250px] cursor-pointer hover:border-slate-500 transition-colors" title="Click to open Master Roster in Settings">
+      <div id="docregActiveStudentPill" class="flex items-center gap-2 px-2.5 py-1 bg-slate-900 text-white rounded-xl shadow-md border border-slate-700/80 shrink-0 max-w-[230px] cursor-pointer hover:border-slate-500 transition-colors" title="Click to open Master Roster in Settings">
         <div id="docregStudentAvatarMini" class="w-6 h-6 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0">
           <span class="material-symbols-outlined text-[16px] text-amber-400">person</span>
         </div>
         <div class="flex flex-col min-w-0">
           <div class="flex items-center gap-1.5">
-            <span id="docregActiveStudentName" class="font-headline-sm font-bold text-[12px] text-white tracking-wide truncate max-w-[140px]">RAHUL RAMESH PATIL</span>
+            <span id="docregActiveStudentName" class="font-headline-sm font-bold text-[12px] text-white tracking-wide truncate max-w-[130px]">RAHUL RAMESH PATIL</span>
             <span id="docregActiveStudentBadge" class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono-code font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 shrink-0">ST</span>
           </div>
           <span id="docregActiveStudentMeta" class="font-mono-code text-[10px] text-slate-400 truncate">1st Year • Roll: 101</span>
         </div>
+      </div>
+
+      <!-- Prev / Next Visible Student Navigation Pill (Respects Year & Search Filter + ArrowLeft / ArrowRight) -->
+      <div class="flex items-center bg-surface-container-lowest rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs overflow-hidden" title="Switch Previous / Next visible student (Arrow Left / Right keys)">
+        <button id="docregBtnPrevStudent" type="button" class="px-1.5 py-1 text-[11px] font-bold text-on-surface hover:bg-surface-container disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors" title="Previous Student (Left Arrow ←)">
+          <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+          <span class="hidden xl:inline">Prev</span>
+        </button>
+        <span id="docregNavPositionLabel" class="px-1.5 text-[10px] font-mono-code font-bold text-secondary border-x border-outline-variant/30 select-none">1/10</span>
+        <button id="docregBtnNextStudent" type="button" class="px-1.5 py-1 text-[11px] font-bold text-on-surface hover:bg-surface-container disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors" title="Next Student (Right Arrow →)">
+          <span class="hidden xl:inline">Next</span>
+          <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+        </button>
       </div>
 
       <!-- Student Fast Dropdown Selector (visible on wide 2xl screens; sidebar handles all screens) -->
@@ -3410,32 +3423,43 @@
       <!-- School / Badge No Input -->
       <div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs" title="School Form No. displayed in top-right badge">
         <span class="text-[10px] font-bold text-secondary uppercase font-mono-code">No.</span>
-        <input id="docregInputSchoolNo" type="text" value="45" class="w-11 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
+        <input id="docregInputSchoolNo" type="text" value="45" class="w-10 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
       </div>
 
       <!-- Academic Batch Year Input -->
       <div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs" title="Academic Batch Year">
         <span class="text-[10px] font-bold text-secondary uppercase font-mono-code">Batch</span>
-        <input id="docregInputAcademicYear" type="text" value="2026-27" class="w-20 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
+        <input id="docregInputAcademicYear" type="text" value="2026-27" class="w-16 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
       </div>
 
-      <!-- Category Preset Dropdown Bento Button -->
-      <div class="relative shrink-0">
+      <!-- Category Preset Dropdown Bento Button + Save Preset / Default Template -->
+      <div class="relative shrink-0 flex items-center gap-1">
         <button id="docregBtnPresetDropdown" type="button" class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container rounded-xl border border-outline-variant/40 hover:bg-surface-container-high hover:border-outline-variant/60 transition-all shadow-2xs cursor-pointer text-[11px] font-bold text-on-surface">
           <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
           <span class="text-secondary text-[10px] font-semibold">PRESET:</span>
-          <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[130px]">DEOMOGRA NURSING</span>
+          <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[125px]">DEOMOGRA NURSING</span>
+          <span id="docregCurrentPresetDefaultStar" class="hidden text-amber-500 text-[11px]" title="Active Default Template for new students">★</span>
           <span class="material-symbols-outlined text-[15px] text-secondary">arrow_drop_down</span>
         </button>
 
+        <button id="docregBtnOpenSavePresetModal" type="button" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl border border-emerald-400/40 shadow-2xs text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0" title="Save current document table as a reusable Preset or Default Template">
+          <span class="material-symbols-outlined text-[14px]">bookmark_add</span>
+          <span class="hidden md:inline">Save Preset</span>
+        </button>
+
         <!-- Floating Presets Menu -->
-        <div id="docregPresetFloatingMenu" class="hidden absolute left-0 top-full mt-1 w-64 bg-surface-container-lowest dark:bg-slate-900 border border-outline-variant/50 rounded-xl shadow-2xl py-1.5 z-50 overflow-hidden">
-          <div class="px-3 py-1 text-[11px] font-bold text-secondary uppercase tracking-wider border-b border-outline-variant/30 flex items-center justify-between">
-            <span>Category Presets</span>
-            <button id="docregBtnImportRenameToolPresets" type="button" class="text-[10px] text-primary hover:underline font-bold" title="Import checklists from Rename Tool">Sync Rename</button>
+        <div id="docregPresetFloatingMenu" class="hidden absolute left-0 top-full mt-1 w-72 bg-surface-container-lowest dark:bg-slate-900 border border-outline-variant/50 rounded-xl shadow-2xl py-1.5 z-50 overflow-hidden">
+          <div class="px-3 py-1.5 text-[10.5px] font-bold text-secondary uppercase tracking-wider border-b border-outline-variant/30 flex items-center justify-between gap-2">
+            <span>Presets (Click ★ = Default)</span>
+            <button id="docregBtnImportRenameToolPresets" type="button" class="text-[10px] text-primary hover:underline font-bold cursor-pointer" title="Import checklists from Rename Tool">Sync Rename</button>
           </div>
-          <div id="docregPresetMenuItems" class="max-h-60 overflow-y-auto py-1">
+          <div id="docregPresetMenuItems" class="max-h-64 overflow-y-auto py-1">
             <!-- Dynamic Preset Items -->
+          </div>
+          <div class="px-2.5 pt-1.5 mt-1 border-t border-outline-variant/30 flex items-center justify-between gap-1.5">
+            <button id="docregBtnMenuSaveAsPreset" type="button" class="flex-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10.5px] font-bold cursor-pointer hover:bg-emerald-100">
+              + Save Current Table as Preset
+            </button>
           </div>
         </div>
       </div>
@@ -3628,8 +3652,17 @@
       </div>
     </div>
 
-    <!-- Right: Save Draft, Backup/Restore, Save & Print Buttons -->
-    <div class="flex items-center gap-2.5">
+    <!-- Right: Generated Delete, Save Draft, Backup/Restore, Save & Print Buttons -->
+    <div class="flex items-center gap-2">
+      <!-- Generated Receipt Status Pill + Delete Receipt Action (Visible only when generated) -->
+      <div id="docregGeneratedStatusGroup" class="hidden items-center gap-1.5 px-2 py-1 rounded-xl bg-emerald-950/70 border border-emerald-600/40">
+        <span id="docregGeneratedDateBadge" class="text-[11px] font-mono-code font-bold text-emerald-300">✓ Generated: --</span>
+        <button id="docregBtnDeleteActiveReceipt" type="button" class="px-2 py-0.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all" title="Delete generated receipt & reset this student checklist to empty">
+          <span class="material-symbols-outlined text-[14px]">delete</span>
+          <span>Delete Receipt</span>
+        </button>
+      </div>
+
       <!-- Save Draft Button -->
       <button id="docregBtnSaveDraft" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer" title="Save current checklist locally">
         <span class="material-symbols-outlined text-[16px] text-amber-400">save</span>
@@ -3814,10 +3847,10 @@
         <!-- ============================================== -->
         <div id="docregPanelPresets" class="hidden space-y-4">
           <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="text-[13px] font-bold text-on-surface block">Document Checklist Management</span>
-                <span class="text-[11px] text-secondary">Add, edit via ✏️ Pencil, reorder, delete, or sync master document titles</span>
+                <span class="text-[13px] font-bold text-on-surface block">Preset Templates & Document Master List</span>
+                <span class="text-[11px] text-secondary">Create unlimited presets (e.g. ANM Document Student), set Default Template, and add/edit documents per preset</span>
               </div>
               <div class="flex items-center gap-2">
                 <button id="docregBtnSyncRenameMasterTab" type="button" class="px-3 py-1.5 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded-lg text-[11px] font-bold cursor-pointer hover:bg-blue-100 flex items-center gap-1">
@@ -3827,9 +3860,29 @@
               </div>
             </div>
 
+            <!-- Preset Selector & Manager Bar -->
+            <div class="flex flex-wrap items-center gap-2 p-2.5 bg-surface rounded-xl border border-outline-variant/40">
+              <span class="text-[11px] font-bold text-secondary uppercase">Editing Preset:</span>
+              <select id="docregMasterPresetSelect" class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface-container border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
+                <!-- Dynamic Presets -->
+              </select>
+              <button id="docregBtnMasterSetDefaultPreset" type="button" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer flex items-center gap-1 transition-all" title="Set selected preset as Default Template for new / un-generated students">
+                <span>★ Set Default</span>
+              </button>
+              <button id="docregBtnMasterNewPreset" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1">
+                <span>+ New Preset</span>
+              </button>
+              <button id="docregBtnMasterSaveCurrentTable" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1" title="Save active student's current checklist rows into this preset">
+                <span>Save Active Table Here</span>
+              </button>
+              <button id="docregBtnMasterDeletePreset" type="button" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+                <span>Delete Preset</span>
+              </button>
+            </div>
+
             <!-- Add Document Input Row -->
             <div class="flex items-center gap-2 pt-1">
-              <input id="docregMasterNewDocInput" type="text" placeholder="Type new document name (e.g. DOMICILE CERTIFICATE)..." class="flex-1 px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
+              <input id="docregMasterNewDocInput" type="text" placeholder="Type new document name to add to selected preset (e.g. ANM MARKSHEET)..." class="flex-1 px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
               <button id="docregBtnAddMasterDoc" type="button" class="px-4 py-1.5 bg-primary text-white text-[12px] font-bold rounded-lg hover:bg-primary-container cursor-pointer">
                 <span>+ Add Document</span>
               </button>
@@ -4390,6 +4443,76 @@
     <!-- Scrollable Multi-Page A4 Preview Viewport -->
     <div id="docregPrintPreviewBody" class="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/70">
       <div id="docregBatchPrintContainer" class="multi-page-print-wrapper"></div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 7. SAVE PRESET / DEFAULT TEMPLATE MODAL                             -->
+  <!-- =================================================================== -->
+  <div id="docregSavePresetModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print select-none">
+    <div class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/40 overflow-hidden animate-scale-up">
+      <div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-emerald-600">bookmark_add</span>
+          <h3 class="text-[13.5px] font-bold text-on-surface">Save Document Table as Preset</h3>
+        </div>
+        <button id="docregBtnCloseSavePresetTop" type="button" class="p-1 text-secondary hover:text-on-surface rounded-lg cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 text-[12px]">
+        <div class="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-[11px] text-blue-900 dark:text-blue-200">
+          Saves the current table's <span id="docregSavePresetDocCount" class="font-extrabold">18</span> document titles as a reusable preset. Applying a preset changes ONLY the document table and preserves student details.
+        </div>
+
+        <label class="block">
+          <span class="text-[11px] font-bold text-secondary uppercase">Preset Name (e.g. ANM Document Student)</span>
+          <input id="docregSavePresetNameInput" type="text" placeholder="e.g. ANM DOCUMENT STUDENT" class="mt-1 w-full px-3 py-2 text-[12.5px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
+        </label>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-outline-variant/40 bg-surface-container-low cursor-pointer">
+          <input id="docregChkSetAsDefaultTemplate" type="checkbox" class="rounded text-primary">
+          <div>
+            <span class="font-bold text-on-surface block text-[11.5px]">★ Set as Default Template</span>
+            <span class="text-[10.5px] text-secondary">Automatically load these documents (unchecked) for new & un-generated students</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2">
+        <button id="docregBtnCancelSavePreset" type="button" class="px-4 py-1.5 rounded-lg border border-outline-variant/50 text-secondary text-[12px] font-bold hover:bg-surface-container cursor-pointer">Cancel</button>
+        <button id="docregBtnConfirmSavePreset" type="button" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-bold shadow-sm cursor-pointer">Save Preset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- 8. DELETE GENERATED RECEIPT CONFIRMATION MODAL                      -->
+  <!-- =================================================================== -->
+  <div id="docregDeleteReceiptModal" class="hidden fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print select-none">
+    <div class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-rose-500/30 overflow-hidden animate-scale-up">
+      <div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-rose-50/70 dark:bg-rose-950/30">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-rose-600">delete_forever</span>
+          <h3 class="text-[13.5px] font-bold text-rose-900 dark:text-rose-200">Delete Generated Receipt?</h3>
+        </div>
+        <button id="docregBtnCloseDeleteReceiptTop" type="button" class="p-1 text-secondary hover:text-on-surface rounded-lg cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3 text-[12px]">
+        <p id="docregDeleteReceiptMeta" class="font-bold text-on-surface">Student Receipt • Generated on --</p>
+        <p class="text-[11.5px] text-secondary leading-relaxed">
+          Deleting this generated receipt removes only the saved document checkmarks, dates, and revision history for this student and resets her checklist back to empty (<span class="font-bold">Not Generated</span>). All student personal profile details remain untouched.
+        </p>
+      </div>
+
+      <div class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2">
+        <button id="docregBtnCancelDeleteReceipt" type="button" class="px-4 py-1.5 rounded-lg border border-outline-variant/50 text-secondary text-[12px] font-bold hover:bg-surface-container cursor-pointer">Keep Receipt</button>
+        <button id="docregBtnConfirmDeleteReceipt" type="button" class="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[12px] font-bold shadow-sm cursor-pointer">Delete Receipt & Reset Empty</button>
+      </div>
     </div>
   </div>
 

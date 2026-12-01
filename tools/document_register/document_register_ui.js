@@ -34,12 +34,15 @@ export class DocumentRegisterUI {
     this.activeDateEditIndex = null;
     this.selectedCanvasElementId = 'field_name';
     this._isBatchPrinting = false;
+    this._isSystemPrinting = false;
+    this.masterEditPresetName = null;
     this.draggedDocIndex = -1;
     this.selectedStudentIds = new Set();
   }
 
   init() {
     this.engine.init();
+    this.masterEditPresetName = this.engine.activePreset;
     this._bindElements();
     this._bindEvents();
     this._renderAll();
@@ -54,11 +57,17 @@ export class DocumentRegisterUI {
     this.elActiveStudentName = document.getElementById('docregActiveStudentName');
     this.elActiveStudentBadge = document.getElementById('docregActiveStudentBadge');
     this.elActiveStudentMeta = document.getElementById('docregActiveStudentMeta');
+    this.elBtnPrevStudent = document.getElementById('docregBtnPrevStudent');
+    this.elNavPositionLabel = document.getElementById('docregNavPositionLabel');
+    this.elBtnNextStudent = document.getElementById('docregBtnNextStudent');
     this.elStudentDropdownSelect = document.getElementById('docregStudentDropdownSelect');
     this.elInputSchoolNo = document.getElementById('docregInputSchoolNo');
     this.elInputAcademicYear = document.getElementById('docregInputAcademicYear');
     this.elBtnPresetDropdown = document.getElementById('docregBtnPresetDropdown');
     this.elCurrentPresetLabel = document.getElementById('docregCurrentPresetLabel');
+    this.elCurrentPresetDefaultStar = document.getElementById('docregCurrentPresetDefaultStar');
+    this.elBtnOpenSavePresetModal = document.getElementById('docregBtnOpenSavePresetModal');
+    this.elBtnMenuSaveAsPreset = document.getElementById('docregBtnMenuSaveAsPreset');
     this.elPresetFloatingMenu = document.getElementById('docregPresetFloatingMenu');
     this.elPresetMenuItems = document.getElementById('docregPresetMenuItems');
     this.elBtnImportRenameToolPresets = document.getElementById('docregBtnImportRenameToolPresets');
@@ -117,6 +126,9 @@ export class DocumentRegisterUI {
     this.elFooterStudentName = document.getElementById('docregFooterStudentName');
     this.elFooterDocsStatus = document.getElementById('docregFooterDocsStatus');
     this.elFooterRevisionText = document.getElementById('docregFooterRevisionText');
+    this.elGeneratedStatusGroup = document.getElementById('docregGeneratedStatusGroup');
+    this.elGeneratedDateBadge = document.getElementById('docregGeneratedDateBadge');
+    this.elBtnDeleteActiveReceipt = document.getElementById('docregBtnDeleteActiveReceipt');
     this.elBtnSaveDraft = document.getElementById('docregBtnSaveDraft');
     this.elBtnBackupMenuToggle = document.getElementById('docregBtnBackupMenuToggle');
     this.elBackupFloatingMenu = document.getElementById('docregBackupFloatingMenu');
@@ -173,11 +185,31 @@ export class DocumentRegisterUI {
     this.elEditStudentCustomFieldsSection = document.getElementById('docregEditStudentCustomFieldsSection');
     this.elEditStudentCustomFieldsContainer = document.getElementById('docregEditStudentCustomFieldsContainer');
 
-    // Tab 2: Document Master List
+    // Tab 2: Document Master List & Presets Manager
+    this.elMasterPresetSelect = document.getElementById('docregMasterPresetSelect');
+    this.elBtnMasterSetDefaultPreset = document.getElementById('docregBtnMasterSetDefaultPreset');
+    this.elBtnMasterNewPreset = document.getElementById('docregBtnMasterNewPreset');
+    this.elBtnMasterSaveCurrentTable = document.getElementById('docregBtnMasterSaveCurrentTable');
+    this.elBtnMasterDeletePreset = document.getElementById('docregBtnMasterDeletePreset');
     this.elMasterDocListTableBody = document.getElementById('docregMasterDocListTableBody');
     this.elMasterNewDocInput = document.getElementById('docregMasterNewDocInput');
     this.elBtnAddMasterDoc = document.getElementById('docregBtnAddMasterDoc');
     this.elBtnSyncRenameMasterTab = document.getElementById('docregBtnSyncRenameMasterTab');
+
+    // Save Preset & Delete Receipt Confirmation Modals
+    this.elSavePresetModal = document.getElementById('docregSavePresetModal');
+    this.elSavePresetDocCount = document.getElementById('docregSavePresetDocCount');
+    this.elSavePresetNameInput = document.getElementById('docregSavePresetNameInput');
+    this.elChkSetAsDefaultTemplate = document.getElementById('docregChkSetAsDefaultTemplate');
+    this.elBtnCloseSavePresetTop = document.getElementById('docregBtnCloseSavePresetTop');
+    this.elBtnCancelSavePreset = document.getElementById('docregBtnCancelSavePreset');
+    this.elBtnConfirmSavePreset = document.getElementById('docregBtnConfirmSavePreset');
+
+    this.elDeleteReceiptModal = document.getElementById('docregDeleteReceiptModal');
+    this.elDeleteReceiptMeta = document.getElementById('docregDeleteReceiptMeta');
+    this.elBtnCloseDeleteReceiptTop = document.getElementById('docregBtnCloseDeleteReceiptTop');
+    this.elBtnCancelDeleteReceipt = document.getElementById('docregBtnCancelDeleteReceipt');
+    this.elBtnConfirmDeleteReceipt = document.getElementById('docregBtnConfirmDeleteReceipt');
 
     // Tab 3: Header & Footer
     this.elMasterCollegeNameInput = document.getElementById('docregMasterCollegeNameInput');
@@ -246,17 +278,40 @@ export class DocumentRegisterUI {
   }
 
   _bindEvents() {
-    // Top Ribbon Student Dropdown Change
+    // Top Ribbon Student Dropdown & Prev/Next Change
     this.elStudentDropdownSelect?.addEventListener('change', (e) => {
       if (e.target.value) {
-        this.engine.setActiveStudent(e.target.value);
-        this._renderAll();
+        this._selectStudent(e.target.value);
       }
     });
+
+    this.elBtnPrevStudent?.addEventListener('click', () => this._navigateStudent(-1));
+    this.elBtnNextStudent?.addEventListener('click', () => this._navigateStudent(1));
 
     this.elActiveStudentPill?.addEventListener('click', () => {
       this._openMasterSettingsModal('docregPanelStudents');
     });
+
+    this.elBtnOpenSavePresetModal?.addEventListener('click', () => this._openSavePresetModal());
+    this.elBtnMenuSaveAsPreset?.addEventListener('click', () => {
+      this.elPresetFloatingMenu?.classList.add('hidden');
+      this._openSavePresetModal();
+    });
+
+    this.elBtnCloseSavePresetTop?.addEventListener('click', () => this._closeSavePresetModal());
+    this.elBtnCancelSavePreset?.addEventListener('click', () => this._closeSavePresetModal());
+    this.elBtnConfirmSavePreset?.addEventListener('click', () => this._confirmSavePreset());
+    this.elSavePresetNameInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this._confirmSavePreset();
+      }
+    });
+
+    this.elBtnDeleteActiveReceipt?.addEventListener('click', () => this._openDeleteReceiptModal());
+    this.elBtnCloseDeleteReceiptTop?.addEventListener('click', () => this._closeDeleteReceiptModal());
+    this.elBtnCancelDeleteReceipt?.addEventListener('click', () => this._closeDeleteReceiptModal());
+    this.elBtnConfirmDeleteReceipt?.addEventListener('click', () => this._confirmDeleteReceipt());
 
     this.elInputSchoolNo?.addEventListener('input', (e) => {
       this.engine.setSchoolNo(e.target.value);
@@ -396,12 +451,12 @@ export class DocumentRegisterUI {
       if (!rowBtn) return;
       const studentId = rowBtn.dataset.id;
       if (!studentId || studentId === this.engine.activeStudentId) return;
-      this.engine.setActiveStudent(studentId);
-      this._renderAll();
+      this._selectStudent(studentId);
     });
 
     this.elChkSelectAllVisible?.addEventListener('change', (e) => {
       const filtered = this._getFilteredSidebarStudents();
+    this._updateNavPositionControls(filtered);
       if (e.target.checked) {
         filtered.forEach(s => this.selectedStudentIds.add(s.id));
       } else {
@@ -412,6 +467,7 @@ export class DocumentRegisterUI {
 
     this.elBtnSelectGenerated?.addEventListener('click', () => {
       const filtered = this._getFilteredSidebarStudents();
+    this._updateNavPositionControls(filtered);
       filtered.forEach(s => this.selectedStudentIds.delete(s.id));
       let matched = 0;
       filtered.forEach(s => {
@@ -427,6 +483,7 @@ export class DocumentRegisterUI {
 
     this.elBtnGeneratePending?.addEventListener('click', () => {
       const filtered = this._getFilteredSidebarStudents();
+    this._updateNavPositionControls(filtered);
       const targetIds = filtered.map(s => s.id);
       const res = this.engine.generatePendingReceipts(targetIds, this.engine.activePreset);
       this._renderAll();
@@ -605,7 +662,50 @@ export class DocumentRegisterUI {
       this._renderEditModalPhotoPreview('');
     });
 
-    // Tab 2: Master Document List Add
+    // Tab 2: Master Document List & Unlimited Presets Manager
+    this.elMasterPresetSelect?.addEventListener('change', (e) => {
+      this.masterEditPresetName = e.target.value;
+      this.editingMasterDocIdx = null;
+      this._renderMasterDocList();
+    });
+
+    this.elBtnMasterSetDefaultPreset?.addEventListener('click', () => {
+      const targetPreset = this.masterEditPresetName || this.engine.activePreset;
+      if (this.engine.setDefaultPreset(targetPreset)) {
+        this._renderPresetsDropdown();
+        this._renderMasterDocList();
+        toast.success(`Set "${targetPreset}" as Default Template for new students!`);
+      }
+    });
+
+    this.elBtnMasterNewPreset?.addEventListener('click', () => {
+      this._openSavePresetModal('');
+    });
+
+    this.elBtnMasterSaveCurrentTable?.addEventListener('click', () => {
+      const targetPreset = this.masterEditPresetName || this.engine.activePreset;
+      const student = this.engine.getActiveStudent();
+      const receipt = student ? this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset) : null;
+      const docs = receipt?.documents || [];
+      this.engine.saveTableAsPreset(targetPreset, docs, false);
+      this._renderAll();
+      toast.success(`Saved active table (${docs.length} docs) into preset "${targetPreset}"!`);
+    });
+
+    this.elBtnMasterDeletePreset?.addEventListener('click', () => {
+      const keys = Object.keys(this.engine.presets || {});
+      if (keys.length <= 1) {
+        toast.warning('Cannot delete the last remaining preset.');
+        return;
+      }
+      const targetPreset = this.masterEditPresetName || this.engine.activePreset;
+      if (this.engine.deletePreset(targetPreset)) {
+        this.masterEditPresetName = this.engine.activePreset;
+        this._renderAll();
+        toast.info(`Deleted preset "${targetPreset}"`);
+      }
+    });
+
     this.elBtnAddMasterDoc?.addEventListener('click', () => this._handleAddMasterDoc());
     this.elMasterNewDocInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -966,9 +1066,41 @@ export class DocumentRegisterUI {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden')) {
+      if (e.key === 'Escape') {
+        if (this.elSavePresetModal && !this.elSavePresetModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeSavePresetModal();
+          return;
+        }
+        if (this.elDeleteReceiptModal && !this.elDeleteReceiptModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeDeleteReceiptModal();
+          return;
+        }
+        if (this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closePrintPreviewModal();
+          return;
+        }
+      }
+
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        const viewEl = document.getElementById('view-document-register');
+        if (!viewEl || viewEl.classList.contains('hidden') || viewEl.offsetParent === null) return;
+        const anyModalOpen = [
+          this.elMasterSettingsModal,
+          this.elEditStudentModal,
+          this.elPrintPreviewModal,
+          this.elSavePresetModal,
+          this.elDeleteReceiptModal
+        ].some(m => m && !m.classList.contains('hidden'));
+        if (anyModalOpen) return;
+
+        const ae = document.activeElement;
+        if (ae && (ae.matches('input, textarea, select') || ae.isContentEditable)) return;
+
         e.preventDefault();
-        this._closePrintPreviewModal();
+        this._navigateStudent(e.key === 'ArrowRight' ? 1 : -1);
       }
     });
 
@@ -980,6 +1112,126 @@ export class DocumentRegisterUI {
   }
 
   // --- ACTION HANDLERS ---
+
+  _selectStudent(studentId) {
+    if (!studentId) return;
+    this.engine.setActiveStudent(studentId);
+    const savedRec = this.engine.getLatestGeneratedReceiptForStudent(studentId, this.engine.activePreset);
+    if (savedRec && savedRec.presetName && this.engine.presets[savedRec.presetName]) {
+      this.engine.setActivePreset(savedRec.presetName);
+    }
+    this._renderAll();
+  }
+
+  _navigateStudent(delta) {
+    const visible = this._getFilteredSidebarStudents();
+    if (!visible || visible.length === 0) return;
+    const currentId = this.engine.activeStudentId;
+    let idx = visible.findIndex(s => s.id === currentId);
+    if (idx === -1) {
+      idx = delta > 0 ? 0 : visible.length - 1;
+    } else {
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= visible.length) return;
+      idx = nextIdx;
+    }
+    const target = visible[idx];
+    if (target) {
+      this._selectStudent(target.id);
+      const row = this.elSidebarStudentList?.querySelector(`.docreg-sidebar-row[data-id="${target.id}"]`);
+      row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  _updateNavPositionControls(filteredList = null) {
+    const visible = filteredList || this._getFilteredSidebarStudents();
+    const total = visible.length;
+    const currentId = this.engine.activeStudentId;
+    const idx = visible.findIndex(s => s.id === currentId);
+
+    if (this.elNavPositionLabel) {
+      this.elNavPositionLabel.textContent = total === 0
+        ? '0/0'
+        : `${idx === -1 ? '-' : idx + 1}/${total}`;
+    }
+    if (this.elBtnPrevStudent) {
+      this.elBtnPrevStudent.disabled = total <= 1 || idx <= 0;
+    }
+    if (this.elBtnNextStudent) {
+      this.elBtnNextStudent.disabled = total <= 1 || (idx !== -1 && idx >= total - 1);
+    }
+  }
+
+  _openSavePresetModal(initialName = null) {
+    const student = this.engine.getActiveStudent();
+    const receipt = student ? this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset) : null;
+    const docCount = receipt?.documents?.length || (this.engine.presets[this.engine.activePreset]?.length || 0);
+    if (this.elSavePresetDocCount) this.elSavePresetDocCount.textContent = String(docCount);
+    if (this.elSavePresetNameInput) {
+      this.elSavePresetNameInput.value = initialName !== null ? initialName : '';
+    }
+    if (this.elChkSetAsDefaultTemplate) {
+      this.elChkSetAsDefaultTemplate.checked = false;
+    }
+    this.elSavePresetModal?.classList.remove('hidden');
+    requestAnimationFrame(() => this.elSavePresetNameInput?.focus());
+  }
+
+  _closeSavePresetModal() {
+    this.elSavePresetModal?.classList.add('hidden');
+  }
+
+  _confirmSavePreset() {
+    const rawName = (this.elSavePresetNameInput?.value || '').trim();
+    if (!rawName) {
+      toast.warning('Enter a Preset Name (e.g. ANM Document Student)');
+      this.elSavePresetNameInput?.focus();
+      return;
+    }
+    const setAsDefault = Boolean(this.elChkSetAsDefaultTemplate?.checked);
+    const student = this.engine.getActiveStudent();
+    const receipt = student ? this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset) : null;
+    const docs = receipt?.documents || (this.engine.presets[this.engine.activePreset] || []);
+
+    const res = this.engine.saveTableAsPreset(rawName, docs, setAsDefault);
+    if (!res) return;
+
+    this.masterEditPresetName = res.presetName;
+    this._closeSavePresetModal();
+    this._renderAll();
+    toast.success(`Saved preset "${res.presetName}" (${res.docCount} docs)${setAsDefault ? ' & Set as Default Template ★' : ''}`);
+  }
+
+  _openDeleteReceiptModal() {
+    const student = this.engine.getActiveStudent();
+    if (!student) return;
+    const status = this.engine.getStudentReceiptStatus(student.id, this.engine.activePreset);
+    if (!status.isGenerated) {
+      toast.info('This student does not have a generated receipt yet.');
+      return;
+    }
+    const genDateStr = status.lastSaved ? formatDisplayDate(status.lastSaved.slice(0, 10)) : 'Today';
+    const targetPreset = status.presetName || this.engine.activePreset;
+    if (this.elDeleteReceiptMeta) {
+      this.elDeleteReceiptMeta.textContent = `${student.name} • ${targetPreset} • Generated: ${genDateStr} (Rev #${status.revision || 0})`;
+    }
+    this.elDeleteReceiptModal?.classList.remove('hidden');
+  }
+
+  _closeDeleteReceiptModal() {
+    this.elDeleteReceiptModal?.classList.add('hidden');
+  }
+
+  _confirmDeleteReceipt() {
+    const student = this.engine.getActiveStudent();
+    if (!student) return;
+    const status = this.engine.getStudentReceiptStatus(student.id, this.engine.activePreset);
+    const targetPreset = status.presetName || this.engine.activePreset;
+    this.engine.deleteStudentReceipt(student.id, targetPreset);
+    this._closeDeleteReceiptModal();
+    this._renderAll();
+    toast.info(`Deleted generated receipt for ${student.name}. Checklist reset to empty.`);
+  }
 
   _handleAddCustomColumn() {
     const label = this.elCustomColInput?.value.trim();
@@ -996,15 +1248,14 @@ export class DocumentRegisterUI {
   _handleAddMasterDoc() {
     const name = this.elMasterNewDocInput?.value.trim();
     if (!name) return;
-    const student = this.engine.getActiveStudent();
-    if (student) {
-      const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      this.engine.insertDocumentAt(student.id, this.engine.activePreset, receipt.documents.length - 1, name);
-    }
+    const targetPreset = this.masterEditPresetName || this.engine.activePreset;
+    this.engine.addDocumentToPreset(targetPreset, name);
     if (this.elMasterNewDocInput) this.elMasterNewDocInput.value = '';
+    this._renderPresetsDropdown();
     this._renderMasterDocList();
     this._renderLiveReceiptPreview();
-    toast.success(`Added document: ${name}`);
+    this._updateFooterTelemetry();
+    toast.success(`Added "${name.toUpperCase()}" to ${targetPreset}`);
   }
 
   _handleFit1Page() {
@@ -1144,6 +1395,7 @@ export class DocumentRegisterUI {
     if (!this.elSidebarStudentList) return;
 
     const filtered = this._getFilteredSidebarStudents();
+    this._updateNavPositionControls(filtered);
 
     if (filtered.length === 0) {
       this.elSidebarStudentList.innerHTML = `
@@ -1239,16 +1491,27 @@ export class DocumentRegisterUI {
   _renderPresetsDropdown() {
     const presets = this.engine.presets || {};
     const activePreset = this.engine.activePreset;
+    const defaultPreset = this.engine.getDefaultPresetName();
     if (this.elCurrentPresetLabel) this.elCurrentPresetLabel.textContent = activePreset;
+    if (this.elCurrentPresetDefaultStar) {
+      this.elCurrentPresetDefaultStar.classList.toggle('hidden', activePreset !== defaultPreset);
+    }
 
     if (this.elPresetMenuItems) {
       this.elPresetMenuItems.innerHTML = Object.keys(presets).map(name => {
         const isSelected = name === activePreset;
+        const isDefault = name === defaultPreset;
+        const safeName = this._escapeHtml(name);
         return `
-          <button type="button" class="docreg-preset-item w-full text-left px-3 py-1.5 hover:bg-surface-container flex items-center justify-between text-[11px] font-bold ${isSelected ? 'text-primary bg-primary/10' : 'text-on-surface'} cursor-pointer" data-preset="${name}">
-            <span>${name}</span>
-            <span class="text-[10px] font-mono-code text-secondary">(${presets[name]?.length || 0})</span>
-          </button>
+          <div class="docreg-preset-row flex items-center justify-between px-2.5 py-1.5 hover:bg-surface-container ${isSelected ? 'bg-primary/10' : ''}">
+            <button type="button" class="docreg-preset-item flex-1 min-w-0 text-left flex items-center justify-between gap-2 text-[11px] font-bold ${isSelected ? 'text-primary' : 'text-on-surface'} cursor-pointer" data-preset="${safeName}">
+              <span class="truncate">${safeName}</span>
+              <span class="text-[10px] font-mono-code text-secondary shrink-0">(${presets[name]?.length || 0})</span>
+            </button>
+            <button type="button" class="docreg-preset-star-btn ml-1.5 px-1.5 py-0.5 rounded text-[12px] cursor-pointer shrink-0 ${isDefault ? 'text-amber-500 bg-amber-500/15 font-extrabold' : 'text-slate-400 hover:text-amber-500'}" data-preset="${safeName}" title="${isDefault ? 'Active Default Template for new students' : 'Set as Default Template'}">
+              ${isDefault ? '★' : '☆'}
+            </button>
+          </div>
         `;
       }).join('');
 
@@ -1256,9 +1519,22 @@ export class DocumentRegisterUI {
         btn.addEventListener('click', () => {
           const presetName = btn.dataset.preset;
           this.engine.setActivePreset(presetName);
+          this.masterEditPresetName = presetName;
           this.elPresetFloatingMenu?.classList.add('hidden');
           this._renderAll();
-          toast.info(`Active Preset set to: ${presetName}`);
+          toast.info(`Switched document list to preset: ${presetName} (student details preserved)`);
+        });
+      });
+
+      this.elPresetMenuItems.querySelectorAll('.docreg-preset-star-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const presetName = btn.dataset.preset;
+          if (this.engine.setDefaultPreset(presetName)) {
+            this._renderPresetsDropdown();
+            this._renderMasterDocList();
+            toast.success(`"${presetName}" set as Default Template ★`);
+          }
         });
       });
     }
@@ -1580,20 +1856,49 @@ export class DocumentRegisterUI {
 
   _renderMasterDocList() {
     if (!this.elMasterDocListTableBody) return;
-    const student = this.engine.getActiveStudent();
-    if (!student) return;
-    const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-    const docs = receipt?.documents || [];
+    const presets = this.engine.presets || {};
+    const presetNames = Object.keys(presets);
+    if (!this.masterEditPresetName || !presets[this.masterEditPresetName]) {
+      this.masterEditPresetName = this.engine.activePreset;
+    }
+    const targetPreset = this.masterEditPresetName;
+    const defaultPreset = this.engine.getDefaultPresetName();
 
-    this.elMasterDocListTableBody.innerHTML = docs.map((doc, idx) => {
+    if (this.elMasterPresetSelect) {
+      this.elMasterPresetSelect.innerHTML = presetNames.map(name => {
+        const isDef = name === defaultPreset;
+        return `<option value="${this._escapeHtml(name)}" ${name === targetPreset ? 'selected' : ''}>${this._escapeHtml(name)}${isDef ? ' ★ Default' : ''} (${presets[name]?.length || 0})</option>`;
+      }).join('');
+    }
+
+    if (this.elBtnMasterSetDefaultPreset) {
+      const isDef = targetPreset === defaultPreset;
+      this.elBtnMasterSetDefaultPreset.className = isDef
+        ? 'px-2.5 py-1 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold cursor-pointer flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg border border-outline-variant/50 bg-surface-container text-secondary hover:text-amber-600 text-[11px] font-bold cursor-pointer flex items-center gap-1';
+      this.elBtnMasterSetDefaultPreset.innerHTML = isDef ? '<span>★ Default Active</span>' : '<span>☆ Set Default</span>';
+    }
+
+    const docs = presets[targetPreset] || [];
+
+    if (docs.length === 0) {
+      this.elMasterDocListTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-8 text-center text-secondary text-[12px]">No documents in "${this._escapeHtml(targetPreset)}" yet. Add documents above!</td>
+        </tr>
+      `;
+      return;
+    }
+
+    this.elMasterDocListTableBody.innerHTML = docs.map((docTitle, idx) => {
       const isEditing = this.editingMasterDocIdx === idx;
       const titleCell = isEditing
         ? `<div class="flex items-center gap-1.5">
-             <input id="docregMasterInlineEditInput_${idx}" class="master-doc-inline-edit-input flex-1 px-2 py-1 font-bold text-on-surface bg-amber-50/70 dark:bg-slate-800 border border-primary rounded outline-none" data-idx="${idx}" value="${this._escapeHtml(doc.name)}">
+             <input id="docregMasterInlineEditInput_${idx}" class="master-doc-inline-edit-input flex-1 px-2 py-1 font-bold text-on-surface bg-amber-50/70 dark:bg-slate-800 border border-primary rounded outline-none" data-idx="${idx}" value="${this._escapeHtml(docTitle)}">
              <button type="button" class="btn-master-save-doc px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-bold cursor-pointer" data-idx="${idx}" title="Save">✓</button>
              <button type="button" class="btn-master-cancel-doc px-2 py-1 bg-surface-container text-secondary rounded text-[11px] font-bold cursor-pointer" data-idx="${idx}" title="Cancel">×</button>
            </div>`
-        : `<span class="font-bold text-on-surface">${this._escapeHtml(doc.name)}</span>`;
+        : `<span class="font-bold text-on-surface">${this._escapeHtml(docTitle)}</span>`;
 
       return `
         <tr class="hover:bg-surface-container-low" data-idx="${idx}">
@@ -1631,11 +1936,11 @@ export class DocumentRegisterUI {
     const saveDocEdit = (idx) => {
       const inp = this.elMasterDocListTableBody.querySelector(`#docregMasterInlineEditInput_${idx}`);
       if (inp && inp.value.trim()) {
-        docs[idx].name = inp.value.trim().toUpperCase();
-        this.engine.saveStudentReceipt(student.id, this.engine.activePreset, docs, false);
-        toast.success(`Updated document: ${docs[idx].name}`);
+        this.engine.updateDocumentInPreset(targetPreset, idx, inp.value.trim());
+        toast.success(`Updated document: ${inp.value.trim().toUpperCase()}`);
       }
       this.editingMasterDocIdx = null;
+      this._renderPresetsDropdown();
       this._renderMasterDocList();
       this._renderLiveReceiptPreview();
     };
@@ -1676,7 +1981,8 @@ export class DocumentRegisterUI {
         const idx = parseInt(btn.dataset.idx, 10);
         if (idx > 0) {
           this.editingMasterDocIdx = null;
-          this.engine.reorderDocument(student.id, this.engine.activePreset, idx, idx - 1);
+          this.engine.reorderDocumentInPreset(targetPreset, idx, idx - 1);
+          this._renderPresetsDropdown();
           this._renderMasterDocList();
           this._renderLiveReceiptPreview();
         }
@@ -1688,7 +1994,8 @@ export class DocumentRegisterUI {
         const idx = parseInt(btn.dataset.idx, 10);
         if (idx < docs.length - 1) {
           this.editingMasterDocIdx = null;
-          this.engine.reorderDocument(student.id, this.engine.activePreset, idx, idx + 1);
+          this.engine.reorderDocumentInPreset(targetPreset, idx, idx + 1);
+          this._renderPresetsDropdown();
           this._renderMasterDocList();
           this._renderLiveReceiptPreview();
         }
@@ -1699,10 +2006,11 @@ export class DocumentRegisterUI {
       btn.addEventListener('click', () => {
         this.editingMasterDocIdx = null;
         const idx = parseInt(btn.dataset.idx, 10);
-        this.engine.deleteDocumentAt(student.id, this.engine.activePreset, idx);
+        this.engine.deleteDocumentFromPreset(targetPreset, idx);
+        this._renderPresetsDropdown();
         this._renderMasterDocList();
         this._renderLiveReceiptPreview();
-        toast.info('Document deleted');
+        toast.info(`Removed document from ${targetPreset}`);
       });
     });
   }
@@ -2633,6 +2941,21 @@ export class DocumentRegisterUI {
     if (this.elFooterDocsStatus) this.elFooterDocsStatus.textContent = `${received} / ${docs.length} Received`;
     if (this.elFooterRevisionText) this.elFooterRevisionText.textContent = `Revision #${receipt.revision || 0}`;
     if (this.elChecklistStatsBadge) this.elChecklistStatsBadge.textContent = `${received} / ${docs.length} Received`;
+
+    const status = this.engine.getStudentReceiptStatus(student.id, this.engine.activePreset);
+    if (this.elGeneratedStatusGroup) {
+      if (status.isGenerated) {
+        this.elGeneratedStatusGroup.classList.remove('hidden');
+        this.elGeneratedStatusGroup.classList.add('flex');
+        const dateStr = status.lastSaved ? formatDisplayDate(status.lastSaved.slice(0, 10)) : formatDisplayDate(getTodayDateString());
+        if (this.elGeneratedDateBadge) {
+          this.elGeneratedDateBadge.textContent = `✓ Generated: ${dateStr}`;
+        }
+      } else {
+        this.elGeneratedStatusGroup.classList.add('hidden');
+        this.elGeneratedStatusGroup.classList.remove('flex');
+      }
+    }
   }
 
   _compressPhoto(file, callback) {
@@ -2721,6 +3044,17 @@ export class DocumentRegisterUI {
     }
   }
 
+  _setNativeSystemPrintGuard(active) {
+    try {
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      if (typeof invoke === 'function') {
+        invoke('set_system_printing_active', { active: Boolean(active) }).catch(() => {});
+      }
+    } catch {
+      // Non-Tauri browser environment
+    }
+  }
+
   _setPrintPreviewZoom(scale = 0.82) {
     const z = Math.max(0.5, Math.min(1.2, Number(scale) || 0.82));
     if (this.elBatchPrintContainer) {
@@ -2778,6 +3112,24 @@ export class DocumentRegisterUI {
     if (this.elBatchPrintContainer) {
       this.elBatchPrintContainer.innerHTML = allReceiptsHtml;
       this._applyTableStyleToSheet(this.elBatchPrintContainer);
+
+      // Safe 1-page clamp on each print sheet so long document lists never push the bottom frame border off paper
+      if (!isDual && !isCanvasMode) {
+        this.elBatchPrintContainer.querySelectorAll('.sheet.is-print-clean').forEach((sheetEl, i) => {
+          const st = students[i];
+          const rec = st ? this.engine.getOrCreateStudentReceipt(st.id, this.engine.activePreset) : null;
+          const docLen = rec?.documents?.length || 18;
+          if (docLen > 18) {
+            const fit = this.engine.calculate1PageFit(docLen);
+            const clampedRowH = Math.min(Number(settings.rowHeight || 7), fit.rowHeight);
+            const clampedFont = Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize);
+            const clampedGap = Math.min(Number(settings.signatureGap || 45), fit.signatureGap);
+            sheetEl.style.setProperty('--row-height', `${clampedRowH}mm`);
+            sheetEl.style.setProperty('--table-font-size', `${clampedFont}px`);
+            sheetEl.style.setProperty('--sig-gap', `${clampedGap}mm`);
+          }
+        });
+      }
     }
 
     if (this.elPrintPreviewTitle) {
@@ -2792,17 +3144,22 @@ export class DocumentRegisterUI {
 
   _closePrintPreviewModal() {
     this._isBatchPrinting = false;
+    this._isSystemPrinting = false;
     document.body.classList.remove('docreg-is-batch-printing');
     this.elPrintPreviewModal?.classList.add('hidden');
     if (this.elBatchPrintContainer) {
       this.elBatchPrintContainer.innerHTML = '';
     }
+    this._setNativeSystemPrintGuard(false);
     this._setNativePrintPreviewGuard(false);
   }
 
   _triggerSystemPrint() {
     if (!this.elBatchPrintContainer || this.elBatchPrintContainer.children.length === 0) return;
     this._isBatchPrinting = true;
+    this._isSystemPrinting = true;
+    this._setNativePrintPreviewGuard(true);
+    this._setNativeSystemPrintGuard(true);
     document.body.classList.add('docreg-is-batch-printing');
 
     let cleaned = false;
@@ -2811,6 +3168,11 @@ export class DocumentRegisterUI {
       cleaned = true;
       document.body.classList.remove('docreg-is-batch-printing');
       this._isBatchPrinting = false;
+      this._isSystemPrinting = false;
+      this._setNativeSystemPrintGuard(false);
+      // Keep preview modal guard active while preview modal remains open
+      const modalStillOpen = Boolean(this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden'));
+      this._setNativePrintPreviewGuard(modalStillOpen);
     };
 
     const prevAfterPrint = window.onafterprint;
@@ -2819,6 +3181,12 @@ export class DocumentRegisterUI {
       window.onafterprint = prevAfterPrint || null;
       if (typeof prevAfterPrint === 'function') prevAfterPrint(evt);
     };
+
+    const onWindowFocusBack = () => {
+      setTimeout(finishPrint, 200);
+      window.removeEventListener('focus', onWindowFocusBack);
+    };
+    window.addEventListener('focus', onWindowFocusBack, { once: true });
 
     requestAnimationFrame(() => {
       window.print();

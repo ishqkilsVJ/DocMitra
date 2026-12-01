@@ -1,11 +1,20 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::UNIX_EPOCH;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::Emitter;
 
 static PRINT_PREVIEW_OPEN: AtomicBool = AtomicBool::new(false);
+static SYSTEM_PRINT_ACTIVE: AtomicBool = AtomicBool::new(false);
+static LAST_PRINT_ACTIVITY_MS: AtomicU64 = AtomicU64::new(0);
+
+fn current_epoch_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -752,6 +761,13 @@ fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<bool, String> {
 #[tauri::command]
 fn set_print_preview_open(open: bool) {
     PRINT_PREVIEW_OPEN.store(open, Ordering::SeqCst);
+    LAST_PRINT_ACTIVITY_MS.store(current_epoch_ms(), Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn set_system_printing_active(active: bool) {
+    SYSTEM_PRINT_ACTIVE.store(active, Ordering::SeqCst);
+    LAST_PRINT_ACTIVITY_MS.store(current_epoch_ms(), Ordering::SeqCst);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -759,10 +775,20 @@ pub fn run() {
   tauri::Builder::default()
     .on_window_event(|window, event| {
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        if PRINT_PREVIEW_OPEN.load(Ordering::SeqCst) {
+        let preview_open = PRINT_PREVIEW_OPEN.load(Ordering::SeqCst);
+        let print_active = SYSTEM_PRINT_ACTIVE.load(Ordering::SeqCst);
+        let last_ms = LAST_PRINT_ACTIVITY_MS.load(Ordering::SeqCst);
+        let recent_print = current_epoch_ms().saturating_sub(last_ms) < 1500;
+
+        if preview_open || print_active || recent_print {
           api.prevent_close();
-          PRINT_PREVIEW_OPEN.store(false, Ordering::SeqCst);
-          let _ = window.emit("docmitra-close-print-preview", ());
+          if print_active {
+            SYSTEM_PRINT_ACTIVE.store(false, Ordering::SeqCst);
+          }
+          if preview_open {
+            // Keep guard intact until JS confirms modal closure; emit event to close ONLY preview
+            let _ = window.emit("docmitra-close-print-preview", ());
+          }
         }
       }
     })
@@ -789,7 +815,8 @@ pub fn run() {
       read_binary_file,
       write_binary_file,
       get_machine_hardware_id,
-      set_print_preview_open
+      set_print_preview_open,
+      set_system_printing_active
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

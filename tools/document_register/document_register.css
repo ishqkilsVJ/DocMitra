@@ -205,10 +205,19 @@ body > #view-document-register.view-pane {
   flex-direction: column;
 }
 
+.document-register-scope .sheet.is-print-clean {
+  height: 291mm;
+  min-height: 291mm;
+  max-height: 291mm;
+  padding: 7mm 7mm 8mm 7mm;
+  overflow: hidden;
+}
+
 /* Real Box-Model Inner Border Frame (Guarantees 4 intact edges on screen & paper) */
 .document-register-scope .sheet-frame {
   width: 100%;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   border: 1.5px solid #111111;
@@ -990,10 +999,10 @@ body > #view-document-register.view-pane {
 
   .document-register-scope .sheet {
     width: 210mm !important;
-    height: 296mm !important;
-    min-height: 296mm !important;
-    max-height: 296mm !important;
-    padding: 6mm !important;
+    height: 291mm !important;
+    min-height: 291mm !important;
+    max-height: 291mm !important;
+    padding: 7mm 7mm 8mm 7mm !important;
     margin: 0 !important;
     zoom: 1 !important;
     box-sizing: border-box !important;
@@ -1013,8 +1022,11 @@ body > #view-document-register.view-pane {
 
   .document-register-scope .sheet-frame {
     width: 100% !important;
-    flex: 1 !important;
+    flex: 1 1 auto !important;
     height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
     border: 1.5px solid #111111 !important;
@@ -1025,8 +1037,9 @@ body > #view-document-register.view-pane {
   .document-register-scope .sheet.is-canvas-mode {
     display: block !important;
     width: 210mm !important;
-    height: 296mm !important;
-    min-height: 296mm !important;
+    height: 291mm !important;
+    min-height: 291mm !important;
+    max-height: 291mm !important;
     padding: 0 !important;
   }
 
@@ -1035,9 +1048,9 @@ body > #view-document-register.view-pane {
     break-after: auto !important;
   }
 
-  /* Canvas Mode safe 6mm border */
+  /* Canvas Mode safe bottom inset border */
   .document-register-scope .sheet.is-canvas-mode:before {
-    inset: 6mm !important;
+    inset: 7mm 7mm 8mm 7mm !important;
     border: 1.5px solid #111111 !important;
   }
 

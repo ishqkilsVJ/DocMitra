@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & LOCKED (`CP-083`)**  
+> **PRODUCTION SEALED & LOCKED (`CP-084`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-083` (Multi-Sheet Year-Wise `.xlsx` Excel Export, Default Excel Template, Custom Column Round-Trip `.xlsx` Import & Native Tauri Save Dialog)  
+> **Sealed Milestone:** `CP-084` (Clean Un-Generated Receipts, Save/Default Preset Manager, Receipt Delete, Prev/Next + Arrow Navigation, Bottom Print Border & Close Guard)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit user confirmation `UNLOCK DOCUMENT_REGISTER`.
 
 ---

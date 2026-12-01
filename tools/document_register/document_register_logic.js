@@ -280,6 +280,7 @@ export const DEFAULT_SETTINGS = {
   },
   savedTemplatePresets: {},
   showSealBox: false,
+  defaultPresetName: "DEOMOGRA NURSING",
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
 
@@ -509,6 +510,8 @@ export class DocumentRegisterEngine {
     const savedPreset = localStorage.getItem(STORAGE_KEYS.ACTIVE_PRESET);
     if (savedPreset && this.presets[savedPreset]) {
       this.activePreset = savedPreset;
+    } else if (this.settings.defaultPresetName && this.presets[this.settings.defaultPresetName]) {
+      this.activePreset = this.settings.defaultPresetName;
     }
   }
 
@@ -521,6 +524,7 @@ export class DocumentRegisterEngine {
         this.settings = {
           ...DEFAULT_SETTINGS,
           ...parsed,
+          defaultPresetName: parsed.defaultPresetName || DEFAULT_SETTINGS.defaultPresetName,
           labels: { ...DEFAULT_SETTINGS.labels, ...(parsed.labels || {}) },
           visibleReceiptFields: { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) },
           dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
@@ -856,6 +860,118 @@ export class DocumentRegisterEngine {
     return true;
   }
 
+  setActivePreset(presetName) {
+    const clean = String(presetName || '').trim();
+    if (!clean || !this.presets[clean]) return false;
+    this.activePreset = clean;
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, clean);
+    return true;
+  }
+
+  getDefaultPresetName() {
+    const def = this.settings.defaultPresetName;
+    if (def && this.presets[def]) return def;
+    const first = Object.keys(this.presets)[0];
+    return first || "DEOMOGRA NURSING";
+  }
+
+  setDefaultPreset(presetName) {
+    const clean = String(presetName || '').trim();
+    if (!clean || !this.presets[clean]) return false;
+    this.saveSettings({ defaultPresetName: clean });
+    return true;
+  }
+
+  saveTableAsPreset(presetName, documentsOrNames = [], setAsDefault = false) {
+    const cleanName = String(presetName || '').trim();
+    if (!cleanName) return false;
+    const docTitles = (Array.isArray(documentsOrNames) ? documentsOrNames : [])
+      .map(d => (typeof d === 'string' ? d : d?.name))
+      .map(s => String(s || '').trim().toUpperCase())
+      .filter(Boolean);
+
+    this.presets[cleanName] = docTitles;
+    this.savePresets();
+    this.setActivePreset(cleanName);
+    if (setAsDefault) {
+      this.setDefaultPreset(cleanName);
+    }
+    return { presetName: cleanName, docCount: docTitles.length, isDefault: Boolean(setAsDefault) };
+  }
+
+  renamePreset(oldName, newName) {
+    const oldKey = String(oldName || '').trim();
+    const newKey = String(newName || '').trim();
+    if (!oldKey || !newKey || !this.presets[oldKey] || oldKey === newKey) return false;
+    const docs = [...this.presets[oldKey]];
+    delete this.presets[oldKey];
+    this.presets[newKey] = docs;
+    this.savePresets();
+    if (this.activePreset === oldKey) {
+      this.setActivePreset(newKey);
+    }
+    if (this.settings.defaultPresetName === oldKey) {
+      this.setDefaultPreset(newKey);
+    }
+    return true;
+  }
+
+  _syncUnsavedRecordsForPreset(presetName) {
+    const clean = String(presetName || '').trim();
+    const titles = this.presets[clean];
+    if (!clean || !Array.isArray(titles)) return;
+    Object.keys(this.records).forEach(key => {
+      const rec = this.records[key];
+      if (rec && rec.presetName === clean && !rec.isSaved && (rec.revision || 0) === 0) {
+        delete this.records[key];
+      }
+    });
+    this.saveRecords();
+  }
+
+  addDocumentToPreset(presetName, docTitle) {
+    const cleanPreset = String(presetName || '').trim();
+    const cleanDoc = String(docTitle || '').trim().toUpperCase();
+    if (!cleanPreset || !cleanDoc) return false;
+    if (!Array.isArray(this.presets[cleanPreset])) this.presets[cleanPreset] = [];
+    this.presets[cleanPreset].push(cleanDoc);
+    this.savePresets();
+    this._syncUnsavedRecordsForPreset(cleanPreset);
+    return true;
+  }
+
+  updateDocumentInPreset(presetName, idx, newTitle) {
+    const cleanPreset = String(presetName || '').trim();
+    const cleanDoc = String(newTitle || '').trim().toUpperCase();
+    const list = this.presets[cleanPreset];
+    if (!Array.isArray(list) || idx < 0 || idx >= list.length || !cleanDoc) return false;
+    list[idx] = cleanDoc;
+    this.savePresets();
+    this._syncUnsavedRecordsForPreset(cleanPreset);
+    return true;
+  }
+
+  deleteDocumentFromPreset(presetName, idx) {
+    const cleanPreset = String(presetName || '').trim();
+    const list = this.presets[cleanPreset];
+    if (!Array.isArray(list) || idx < 0 || idx >= list.length) return false;
+    list.splice(idx, 1);
+    this.savePresets();
+    this._syncUnsavedRecordsForPreset(cleanPreset);
+    return true;
+  }
+
+  reorderDocumentInPreset(presetName, fromIdx, toIdx) {
+    const cleanPreset = String(presetName || '').trim();
+    const list = this.presets[cleanPreset];
+    if (!Array.isArray(list) || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return false;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    this.savePresets();
+    this._syncUnsavedRecordsForPreset(cleanPreset);
+    return true;
+  }
+
   deletePreset(presetName) {
     if (this.presets[presetName]) {
       delete this.presets[presetName];
@@ -863,6 +979,9 @@ export class DocumentRegisterEngine {
       if (this.activePreset === presetName) {
         this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING";
         localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+      }
+      if (this.settings.defaultPresetName === presetName) {
+        this.saveSettings({ defaultPresetName: this.activePreset });
       }
       return true;
     }
@@ -1055,7 +1174,19 @@ export class DocumentRegisterEngine {
     try {
       const data = localStorage.getItem(STORAGE_KEYS.RECORDS);
       if (data) {
-        this.records = JSON.parse(data);
+        const parsed = JSON.parse(data);
+        const cleaned = {};
+        let didPurgeLegacy = false;
+        Object.entries(parsed || {}).forEach(([k, rec]) => {
+          // Purge pre-CP-084 un-saved dummy-ticked caches so un-generated students start cleanly unchecked
+          if (rec && !rec.isSaved && (rec.revision || 0) === 0 && rec.schemaVersion !== 2) {
+            didPurgeLegacy = true;
+            return;
+          }
+          cleaned[k] = rec;
+        });
+        this.records = cleaned;
+        if (didPurgeLegacy) this.saveRecords();
       } else {
         this.records = {};
       }
@@ -1075,6 +1206,7 @@ export class DocumentRegisterEngine {
 
   /**
    * Gets or initializes the receipt record for the given student and preset.
+   * Un-generated receipts ALWAYS start cleanly unchecked (empty OK, date & remarks).
    */
   getOrCreateStudentReceipt(studentId, presetName = this.activePreset) {
     if (!studentId) return null;
@@ -1082,31 +1214,18 @@ export class DocumentRegisterEngine {
     const recordKey = `${studentId}_${presetName}`;
     let record = this.records[recordKey];
 
-    // If no existing record, initialize fresh document list from preset
+    // If no existing record, initialize fresh unchecked document list from preset
     if (!record) {
-      let documents = [];
-      if (presetName === "DEOMOGRA NURSING") {
-        documents = DEOMOGRA_DEFAULT_DOCS.map((docItem, idx) => ({
-          id: generateUUID(),
-          name: docItem[0],
-          submitted: docItem[1] === '✓',
-          status: docItem[1] === '✓' ? '✓' : '',
-          date: docItem[1] === '✓' ? getTodayDateString() : '',
-          remarks: docItem[2] || (docItem[1] === '✓' ? 'SUBMITTED' : ''),
-          order: idx + 1
-        }));
-      } else {
-        const presetDocs = this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"];
-        documents = presetDocs.map((docName, idx) => ({
-          id: generateUUID(),
-          name: docName,
-          submitted: false,
-          status: '',
-          date: '',
-          remarks: '',
-          order: idx + 1
-        }));
-      }
+      const presetDocs = this.presets[presetName] || this.presets[this.getDefaultPresetName()] || BUILTIN_PRESETS["DEOMOGRA NURSING"] || [];
+      const documents = presetDocs.map((docName, idx) => ({
+        id: generateUUID(),
+        name: String(docName || '').trim(),
+        submitted: false,
+        status: '',
+        date: '',
+        remarks: '',
+        order: idx + 1
+      }));
 
       record = {
         studentId,
@@ -1114,6 +1233,7 @@ export class DocumentRegisterEngine {
         documents,
         revision: 0,
         isSaved: false,
+        schemaVersion: 2,
         lastSaved: new Date().toISOString()
       };
       this.records[recordKey] = record;
@@ -1124,31 +1244,82 @@ export class DocumentRegisterEngine {
   }
 
   /**
+   * Finds any saved/generated receipt for a student across presets (preferring preferredPreset first).
+   */
+  getLatestGeneratedReceiptForStudent(studentId, preferredPreset = this.activePreset) {
+    if (!studentId) return null;
+    const prefKey = `${studentId}_${preferredPreset}`;
+    const prefRec = this.records[prefKey];
+    if (prefRec && (prefRec.isSaved === true || (prefRec.revision || 0) >= 1)) {
+      return prefRec;
+    }
+    const matches = Object.values(this.records).filter(
+      r => r && r.studentId === studentId && (r.isSaved === true || (r.revision || 0) >= 1)
+    );
+    if (matches.length === 0) return null;
+    matches.sort((a, b) => new Date(b.lastSaved || 0) - new Date(a.lastSaved || 0));
+    return matches[0];
+  }
+
+  /**
+   * Deletes ONLY the generated receipt data for a student + preset so the table resets cleanly to empty.
+   */
+  deleteStudentReceipt(studentId, presetName = this.activePreset) {
+    if (!studentId) return false;
+    const recordKey = `${studentId}_${presetName}`;
+    let removed = false;
+    if (this.records[recordKey]) {
+      delete this.records[recordKey];
+      removed = true;
+    }
+    // Also clean legacy matching records if presetName wasn't matched
+    if (!removed) {
+      Object.keys(this.records).forEach(k => {
+        if (k.startsWith(`${studentId}_`) && (this.records[k]?.isSaved || (this.records[k]?.revision || 0) >= 1)) {
+          delete this.records[k];
+          removed = true;
+        }
+      });
+    }
+    if (removed) {
+      this.saveRecords();
+    }
+    return removed;
+  }
+
+  /**
    * Read-only receipt status summary for sidebar badges (Choice 2-A: Save-Triggered).
    * Never mutates this.records or localStorage so 150+ rows render instantaneously.
    */
   getStudentReceiptStatus(studentId, presetName = this.activePreset) {
-    const defaultDocs = presetName === "DEOMOGRA NURSING"
-      ? DEOMOGRA_DEFAULT_DOCS
-      : (this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"]);
-    const defaultTotal = defaultDocs ? defaultDocs.length : 0;
+    const fallbackList = this.presets[presetName] || this.presets[this.getDefaultPresetName()] || BUILTIN_PRESETS["MAHA DBT"];
+    const defaultTotal = fallbackList ? fallbackList.length : 0;
 
     if (!studentId) {
-      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false };
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false, lastSaved: null, presetName };
     }
 
     const recordKey = `${studentId}_${presetName}`;
-    const record = this.records[recordKey];
+    let record = this.records[recordKey];
+    if (!(record && (record.isSaved === true || (record.revision || 0) >= 1))) {
+      // Fallback: check if this student has a saved receipt under another custom preset
+      const otherSaved = Object.values(this.records).find(
+        r => r && r.studentId === studentId && (r.isSaved === true || (r.revision || 0) >= 1)
+      );
+      if (otherSaved) record = otherSaved;
+    }
+
     const hasExplicitSave = Boolean(record && (record.isSaved === true || (record.revision || 0) >= 1));
 
     if (!hasExplicitSave) {
-      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false };
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0, isGenerated: false, lastSaved: null, presetName };
     }
 
     const docs = Array.isArray(record.documents) ? record.documents : [];
     const totalCount = docs.length;
     const submittedCount = docs.filter(d => d && d.submitted).length;
     const revision = record.revision || 0;
+    const lastSaved = record.lastSaved || null;
 
     if (totalCount > 0 && submittedCount === totalCount) {
       return {
@@ -1157,7 +1328,9 @@ export class DocumentRegisterEngine {
         submittedCount,
         totalCount,
         revision,
-        isGenerated: true
+        isGenerated: true,
+        lastSaved,
+        presetName: record.presetName || presetName
       };
     }
 
@@ -1168,7 +1341,9 @@ export class DocumentRegisterEngine {
       submittedCount,
       totalCount,
       revision,
-      isGenerated: true
+      isGenerated: true,
+      lastSaved,
+      presetName: record.presetName || presetName
     };
   }
 
@@ -1199,6 +1374,7 @@ export class DocumentRegisterEngine {
         documents: receipt.documents,
         revision: receipt.revision || 0,
         isSaved: true,
+        schemaVersion: 2,
         lastSaved: new Date().toISOString()
       };
       initializedCount++;
@@ -1226,6 +1402,7 @@ export class DocumentRegisterEngine {
       documents,
       revision,
       isSaved,
+      schemaVersion: 2,
       lastSaved: new Date().toISOString()
     };
 
