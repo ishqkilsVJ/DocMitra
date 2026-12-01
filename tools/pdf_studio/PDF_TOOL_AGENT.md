@@ -25,8 +25,8 @@
    - No matter how large, detailed, or clear the user's prompt is, **NEVER jump straight into coding or execution** (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
    - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`[A]`, `[B]`, `[C]`, `[D]`) as plain markdown text in chat requiring the user to manually type answers.
    - ALWAYS invoke Antigravity's built-in clickable **`ask_question`** UI so the user only clicks answers and hits Next/Submit.
-2. **Explain Every Question Concisely:**
-   - Include a short real-world example inside the question text (clear **Marathi / Hinglish**) explaining how the choice affects PDF Studio.
+2. **Explain Every Question with a Concise Example:**
+   - Write each question in **Simple Marathi + important English keywords** (`सोपी मराठी + इंग्लिश शब्द Mix`) and include a **short real-world example (`उदा. ...`)** inside the question showing how the choice affects PDF Studio.
 3. **Clear Clickable Options (`(Recommended)` First):**
    - Provide **2–4 concrete unnumbered options** per question in `ask_question`, placing the safest best-practice choice first prefixed with **`(Recommended)`**. *(Fallback only if `ask_question` is unavailable: explicitly inform the user instead of falling back to plain-text MCQs.)*
 4. **Clear Marathi/Hinglish Communication:**

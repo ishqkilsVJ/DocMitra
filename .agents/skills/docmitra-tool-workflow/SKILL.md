@@ -23,7 +23,7 @@ metadata:
 ## 🎯 RULE 2 — Mandatory Interactive Clickable Grill Mode (`ask_question` UI — Zero-Typing Mode)
 - NEVER jump directly into code (unless user explicitly says `"skip grilling"` or `"direct implementation"`).
 - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`1. [A] [B] [C] [D]`) as plain markdown text requiring typed answers (`"1-A, 2-B"`).
-- ALWAYS invoke Antigravity's built-in clickable quiz UI tool **`ask_question`** with 2–4 concise questions in **clear Marathi / Hinglish** and unnumbered clickable options (safest choice first prefixed with `(Recommended)`).
+- ALWAYS invoke Antigravity's built-in clickable quiz UI tool **`ask_question`** with 2–4 concise questions in **Simple Marathi + important English keywords** (`सोपी मराठी + इंग्लिश शब्द Mix`), including a **short real-world example (`उदा. ...`)** inside each question, and unnumbered clickable options (safest choice first prefixed with `(Recommended)`).
 - *(Fallback only if `ask_question` is unavailable in the environment: explicitly inform the user instead of silently printing plain-text MCQs.)*
 
 ---

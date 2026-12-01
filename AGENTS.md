@@ -18,8 +18,9 @@
 - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`1. [A] [B] [C] [D]`) as plain markdown text in chat requiring the user to manually type `"1-A, 2-B"`.
 - **Mandatory Built-In Clickable UI (`ask_question`):** Whenever clarification, design choices, or confirmations are needed, ALL agents MUST invoke Antigravity's built-in interactive clickable questionnaire tool **`ask_question`** so the user can simply click choices and click Next/Submit with **zero typing**.
 - Format each `ask_question` call cleanly:
-  - Write **2–4 focused questions** in concise **Marathi / Hinglish**.
-  - Provide **2–4 concrete unnumbered options** per question (the UI adds numbering and an `'Other'` option automatically).
+  - Write **2–4 focused questions** in **Simple Marathi + important English keywords** (सोपी मराठी + इंग्लिश शब्द Mix — short, clear sentences).
+  - Include a **concise real-world example (`उदा. ...`)** inside each question so the impact of the choice is immediately clear.
+  - Provide **2–4 concrete unnumbered options** per question in concise Marathi/English mix (the UI adds numbering and an `'Other'` option automatically).
   - Always place the safest/best choice **first**, prefixed with **`(Recommended)`**.
 - *(Fallback ONLY if `ask_question` is literally unavailable in the current chat environment: explicitly inform the user about the missing UI tool instead of silently falling back to long plain-text quizzes.)*
 

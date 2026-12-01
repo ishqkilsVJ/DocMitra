@@ -25,8 +25,8 @@
    - No matter how large, detailed, or clear the user's prompt is, **NEVER jump straight into coding or execution**.
    - **STRICT BAN on Plain-Text MCQ Lists:** NEVER print multiple-choice questions (`[A]`, `[B]`, `[C]`, `[D]`) in chat requiring the user to type answers manually.
    - ALWAYS invoke Antigravity's built-in clickable **`ask_question`** UI so the user only clicks answers and hits Next/Submit.
-2. **Explain Every Question with an Example:**
-   - Keep each question concise in **clear Marathi / Hinglish** with a short real-world example inside the question so its impact on the Rename Tool is clear.
+2. **Explain Every Question with a Concise Example:**
+   - Write each question in **Simple Marathi + important English keywords** (`सोपी मराठी + इंग्लिश शब्द Mix`) with a **short real-world example (`उदा. ...`)** inside the question so its impact on the Rename Tool is immediately clear.
 3. **Clear Clickable Options (`(Recommended)` First):**
    - Provide 2–4 concrete clickable choices per question, placing the safest best-practice option first prefixed with `(Recommended)` (e.g., 🟢 Safe Default, 🟠 Alternative). *(Fallback only if `ask_question` is unavailable: explicitly inform the user instead of falling back to plain-text quizzes.)*
 4. **100% Marathi/Hinglish Communication:**

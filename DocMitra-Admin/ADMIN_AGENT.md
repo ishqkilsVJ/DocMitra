@@ -23,8 +23,8 @@
 ## 🛑 2. Strict Mandatory Clickable Grill Mode (`ask_question` UI — कठोर पडताळणी मोड)
 1. **Zero-Exception Clickable Questioning Gate:**
    - No matter how small the request, process it through **`ask_question`** clickable UI in Marathi / Hinglish—**NEVER print plain-text MCQ lists (`[A]`, `[B]`, `[C]`, `[D]`) in chat**.
-2. **Clear Clickable Options:**
-   - Provide 2–4 concrete options per question with the safest choice first prefixed with `(Recommended)` (keep concise context/examples inside the question text).
+2. **Clear Clickable Options (`(Recommended)` First + Real Example):**
+   - Write questions in **Simple Marathi + English keywords** (`सोपी मराठी + इंग्लिश शब्द Mix`), include a **concise real-world example (`उदा. ...`)** inside each question, and provide 2–4 concrete options with the safest choice first prefixed with `(Recommended)`.
 3. **Wait for Clickable Approval:**
    - Wait for the user's clickable submission before generating code.
 
