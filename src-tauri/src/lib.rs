@@ -765,6 +765,126 @@ fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<bool, String> {
     }
 }
 
+#[tauri::command]
+fn fetch_latest_github_release(repo: String) -> Result<String, String> {
+    let clean_repo = repo.trim();
+    if !clean_repo.contains('/') || clean_repo.contains(' ') {
+        return Err("Invalid repository format".to_string());
+    }
+    let api_url = format!("https://api.github.com/repos/{}/releases?per_page=1", clean_repo);
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let mut cmd = std::process::Command::new("curl.exe");
+        cmd.args(&[
+            "-sSL",
+            "-w",
+            "\nHTTP_CODE:%{http_code}",
+            "-H",
+            "Accept: application/vnd.github+json",
+            "-H",
+            "User-Agent: DocMitra-Updater",
+            &api_url,
+        ]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let output = cmd.output().map_err(|e| format!("Failed to launch curl.exe: {}", e))?;
+        let text = String::from_utf8_lossy(&output.stdout).to_string();
+        if let Some((body, code_part)) = text.rsplit_once("\nHTTP_CODE:") {
+            let code = code_part.trim();
+            if code == "404" {
+                return Ok(r#"{"_notFound":true}"#.to_string());
+            }
+            if code.starts_with('2') && !body.trim().is_empty() {
+                return Ok(body.trim().to_string());
+            }
+            return Err(format!("GitHub API HTTP {}", code));
+        }
+        Err("Failed to parse GitHub API response".to_string())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = api_url;
+        Err("Auto-update native fetch only supported on Windows".to_string())
+    }
+}
+
+#[tauri::command]
+fn download_and_install_app_update(app: tauri::AppHandle, download_url: String) -> Result<bool, String> {
+    let clean_url = download_url.trim();
+    if !clean_url.starts_with("https://github.com/") && !clean_url.starts_with("https://objects.githubusercontent.com/") && !clean_url.starts_with("https://release-assets.githubusercontent.com/") {
+        return Err("Blocked untrusted update download URL".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+        let current_exe = std::env::current_exe().map_err(|e| format!("Cannot resolve current executable: {}", e))?;
+        let staged_exe = current_exe.with_file_name("app.exe.new");
+        let backup_exe = current_exe.with_file_name("app.exe.bak");
+
+        let _ = fs::remove_file(&staged_exe);
+
+        let mut cmd = std::process::Command::new("curl.exe");
+        cmd.args(&[
+            "-sSL",
+            "--fail",
+            "-H",
+            "User-Agent: DocMitra-Updater",
+            "-o",
+            staged_exe.to_string_lossy().as_ref(),
+            clean_url,
+        ]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let status = cmd.status().map_err(|e| format!("Failed to download update: {}", e))?;
+        if !status.success() {
+            let _ = fs::remove_file(&staged_exe);
+            return Err("Download failed from GitHub Releases. Please check your internet connection.".to_string());
+        }
+
+        // Strict integrity check: minimum size (> 1 MB) + Windows PE "MZ" header
+        let bytes_head = fs::read(&staged_exe).map_err(|e| format!("Cannot verify downloaded binary: {}", e))?;
+        if bytes_head.len() < 1_000_000 || bytes_head[0] != b'M' || bytes_head[1] != b'Z' {
+            let _ = fs::remove_file(&staged_exe);
+            return Err("Downloaded update file failed executable integrity check.".to_string());
+        }
+        strip_windows_file_locks(&staged_exe);
+
+        // Create silent atomic self-replacement batch helper
+        let updater_cmd = std::env::temp_dir().join("docmitra_self_update.cmd");
+        let cur_win = current_exe.to_string_lossy().replace('/', "\\");
+        let stg_win = staged_exe.to_string_lossy().replace('/', "\\");
+        let bak_win = backup_exe.to_string_lossy().replace('/', "\\");
+        let script_content = format!(
+            "@echo off\r\nset \"CUR={}\"\r\nset \"STG={}\"\r\nset \"BAK={}\"\r\n:retry\r\ntimeout /t 1 /nobreak >nul\r\ndel /f /q \"%BAK%\" >nul 2>&1\r\nmove /y \"%CUR%\" \"%BAK%\" >nul 2>&1\r\nif exist \"%CUR%\" goto retry\r\nmove /y \"%STG%\" \"%CUR%\" >nul 2>&1\r\nstart \"\" \"%CUR%\"\r\ndel \"%~f0\" >nul 2>&1\r\n",
+            cur_win, stg_win, bak_win
+        );
+        fs::write(&updater_cmd, script_content).map_err(|e| format!("Failed to stage updater script: {}", e))?;
+
+        let mut swap_proc = std::process::Command::new("cmd");
+        swap_proc.args(&["/C", updater_cmd.to_string_lossy().as_ref()]);
+        swap_proc.creation_flags(CREATE_NO_WINDOW);
+        swap_proc.spawn().map_err(|e| format!("Failed to start updater helper: {}", e))?;
+
+        // Exit cleanly after brief toast delay so file lock releases and new app.exe launches
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            app.exit(0);
+        });
+
+        Ok(true)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("Self-update is supported on Windows desktop only".to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -791,7 +911,9 @@ pub fn run() {
       open_file_external,
       read_binary_file,
       write_binary_file,
-      get_machine_hardware_id
+      get_machine_hardware_id,
+      fetch_latest_github_release,
+      download_and_install_app_update
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

@@ -15,6 +15,7 @@ import { initImageStudioUI } from './image-studio-ui.js';
 import { initPrintStudioUI } from './print-studio-ui.js';
 import { initFollowUpUI } from './followup-ui.js';
 import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
+import { updaterService } from '../services/updater-service.js';
 
 export function initAppShell() {
   // Initialize View Navigation
@@ -72,6 +73,12 @@ export function initAppShell() {
 
   // Wire Placeholder Action Buttons to Toast
   wirePlaceholderActions();
+
+  // Initialize GitHub Checkpoint Self-Updater (Settings -> About Us)
+  updaterService.init();
+  if (typeof window !== 'undefined') {
+    window.updaterService = updaterService;
+  }
 
   // Theme Toggle Button
   const themeBtn = document.getElementById('themeToggleBtn');

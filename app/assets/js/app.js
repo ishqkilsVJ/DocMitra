@@ -25775,8 +25775,111 @@ function Od() {
 	let e = new Dd();
 	return e.init(), e;
 }
+// src/core/build-info.js
+var kd = {
+	version: "1.4.6",
+	checkpoint: "CP-086",
+	checkpointNumber: 86,
+	repo: "ishqkilsVJ/DocMitra",
+	assetName: "DocMitra-app.exe"
+}, Ad = kd.version, jd = kd.checkpoint, Md = kd.repo, Nd = `https://api.github.com/repos/${Md}/releases?per_page=1`;
+function Pd(e) {
+	let t = String(e || "").match(/CP-(\d+)/i);
+	return t ? parseInt(t[1], 10) : 0;
+}
+function Fd(e, t, n, r = "") {
+	let i = Pd(e), a = Math.max(Pd(n), Pd(r));
+	if (a > 0 && i > 0) return a > i;
+	let o = String(n || "").replace(/^v/i, "").trim(), s = String(t || "0.0.0").split(".").map((e) => parseInt(e, 10) || 0), c = o.split(".").map((e) => parseInt(e, 10) || 0);
+	for (let e = 0; e < Math.max(s.length, c.length); e++) {
+		let t = s[e] || 0, n = c[e] || 0;
+		if (n > t) return !0;
+		if (n < t) return !1;
+	}
+	return !1;
+}
+var Id = new class {
+	constructor() {
+		this.latestRelease = null, this.updateAvailable = !1, this.downloadUrl = "", this.isChecking = !1, this.isInstalling = !1;
+	}
+	init() {
+		this.aboutBadgeEl = document.getElementById("settingsAboutUpdateDot"), this.checkBtn = document.getElementById("checkUpdatesSettingsBtn"), this.applyBtn = document.getElementById("applyUpdateBtn"), this.statusBox = document.getElementById("updateStatusContainer"), this.statusText = document.getElementById("updateStatusText"), this.changelogSection = document.getElementById("updateChangelogSection"), this.changelogText = document.getElementById("updateChangelogText"), this.currentVerEl = document.getElementById("updateCurrentVersionText"), this.headerVersionPill = document.getElementById("appHeaderVersionPill"), this.aboutVersionPill = document.getElementById("aboutInstalledVersionBadge"), this._syncInstalledLabels(), this.checkBtn && this.checkBtn.addEventListener("click", () => this.checkForUpdates(!0)), this.applyBtn && this.applyBtn.addEventListener("click", () => this.applyInAppUpdate()), document.querySelectorAll(".settings-subnav-btn[data-target-section=\"settings-section-about\"]").forEach((e) => {
+			e.addEventListener("click", () => {
+				!this.latestRelease && !this.isChecking && this.checkForUpdates(!1);
+			});
+		}), (typeof window > "u" || new URLSearchParams(window.location.search).get("test_mode") !== "1") && setTimeout(() => {
+			this.checkForUpdates(!1);
+		}, 3e3);
+	}
+	_syncInstalledLabels() {
+		let e = `${jd} (v${Ad})`;
+		this.currentVerEl && (this.currentVerEl.textContent = `Installed: ${e}`), this.headerVersionPill && (this.headerVersionPill.textContent = `v${Ad}`, this.headerVersionPill.title = `Installed Build: ${e}`), this.aboutVersionPill && (this.aboutVersionPill.textContent = `Desktop ${e}`);
+	}
+	_setUpdateBadge(e) {
+		this.aboutBadgeEl && this.aboutBadgeEl.classList.toggle("hidden", !e);
+	}
+	async _fetchLatestReleaseMetadata() {
+		let e = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
+		if (typeof e == "function") try {
+			let t = await e("fetch_latest_github_release", { repo: Md });
+			return JSON.parse(t);
+		} catch (e) {
+			console.warn("[DocMitra Updater] Native release fetch fallback to browser fetch:", e);
+		}
+		let t = await fetch(Nd, {
+			headers: { Accept: "application/vnd.github+json" },
+			cache: "no-store"
+		});
+		if (t.status === 404) return { _notFound: !0 };
+		if (!t.ok) throw Error(`GitHub API HTTP ${t.status}`);
+		let n = await t.json();
+		return Array.isArray(n) ? n.length > 0 ? n[0] : { _notFound: !0 } : n;
+	}
+	async checkForUpdates(e = !1) {
+		if (!this.isInstalling) {
+			if (this.isChecking) e && (this._promoteUserFeedback = !0, this.statusText && (this.statusText.innerHTML = "Checking GitHub Releases for latest DocMitra checkpoint..."));
+			else if (this.isChecking = !0, this._promoteUserFeedback = !!e, this._syncInstalledLabels(), e && this.statusText && (this.statusText.innerHTML = "Checking GitHub Releases for latest DocMitra checkpoint...", this.changelogSection && this.changelogSection.classList.add("hidden"), this.applyBtn && this.applyBtn.classList.add("hidden")), typeof navigator < "u" && !navigator.onLine) this.isChecking = !1, this.statusText && (this.statusText.innerHTML = "<strong>You are currently offline.</strong> Connect to the internet and try again.");
+			else try {
+				let e = await this._fetchLatestReleaseMetadata();
+				if (e && e._notFound) {
+					this.updateAvailable = !1, this._setUpdateBadge(!1), this.statusText && (this.statusText.innerHTML = `<strong>Up to date (${jd} • v${Ad}).</strong> No newer release published yet.`);
+					return;
+				}
+				this.latestRelease = e;
+				let t = String(e.tag_name || e.name || "").trim(), n = (Array.isArray(e.assets) ? e.assets : []).find((e) => e.name && e.name.toLowerCase().endsWith(".exe"));
+				if (this.downloadUrl = n ? n.browser_download_url : "", Fd(jd, Ad, t, e.name) && this.downloadUrl) this.updateAvailable = !0, this._setUpdateBadge(!0), this.statusText && (this.statusText.innerHTML = `<strong>New Update Ready: ${this._escape(t)}</strong> — Full desktop build ready (includes all missed checkpoints & UI updates).`), this.changelogSection && this.changelogText && (this.changelogText.textContent = e.body || `Includes latest DocMitra updates up to ${t}.`, this.changelogSection.classList.remove("hidden")), this.applyBtn && (this.applyBtn.classList.remove("hidden"), this.applyBtn.disabled = !1, this.applyBtn.textContent = `Download & Install ${t}`), this._promoteUserFeedback || f.show("Update Available", `New DocMitra ${t} ready in Settings -> About Us`, "info");
+				else if (this.updateAvailable = !1, this._setUpdateBadge(!1), this.applyBtn && this.applyBtn.classList.add("hidden"), this.statusText) {
+					let e = t || jd;
+					this.statusText.innerHTML = `<strong>You are up to date (${jd} • v${Ad}).</strong> Latest GitHub release is ${this._escape(e)}.`;
+				}
+			} catch (e) {
+				console.warn("[DocMitra Updater] Check failed:", e), this._promoteUserFeedback && this.statusText && (this.statusText.innerHTML = `<strong>Update check failed:</strong> ${this._escape(e.message || "Check internet connection")}`);
+			} finally {
+				this.isChecking = !1, this._promoteUserFeedback = !1;
+			}
+		}
+	}
+	async applyInAppUpdate() {
+		if (this.isInstalling || !this.downloadUrl) return;
+		let e = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
+		if (typeof e != "function") {
+			window.open(this.downloadUrl, "_blank", "noopener"), f.show("Browser Mode", "Opened latest DocMitra-app.exe download link.", "info");
+			return;
+		}
+		let t = String(this.latestRelease?.tag_name || "Latest").trim();
+		this.isInstalling = !0, this.applyBtn && (this.applyBtn.disabled = !0, this.applyBtn.textContent = `Downloading & Installing ${t}...`), this.checkBtn && (this.checkBtn.disabled = !0), this.statusText && (this.statusText.innerHTML = `<strong>Downloading ${this._escape(t)}...</strong> Please wait — DocMitra will restart automatically in a moment (all saved data stays safe).`);
+		try {
+			await e("download_and_install_app_update", { downloadUrl: this.downloadUrl }), f.show("Update Ready", `Applying ${t} and restarting DocMitra...`, "success");
+		} catch (e) {
+			console.error("[DocMitra Updater] Install failed:", e), this.isInstalling = !1, this.checkBtn && (this.checkBtn.disabled = !1), this.applyBtn && (this.applyBtn.disabled = !1, this.applyBtn.textContent = `Retry Install ${t}`), this.statusText && (this.statusText.innerHTML = `<strong>Update failed:</strong> ${this._escape(e.message || String(e))}`), f.show("Update Failed", e.message || "Could not install update", "error");
+		}
+	}
+	_escape(e) {
+		return String(e || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	}
+}();
 // src/ui/index.js
-function kd() {
+function Ld() {
 	let e = new d();
 	e.init(), new m().init(), Rt();
 	let t = Pt();
@@ -25817,7 +25920,7 @@ function kd() {
 		n === "bulk-renamer" && e !== "bulk-renamer" && t.handleClearQueue(!0);
 	}, gn(), Sn(), kn(), jn();
 	let n = Od();
-	typeof window < "u" && (window.documentRegisterUI = n), h();
+	typeof window < "u" && (window.documentRegisterUI = n), h(), Id.init(), typeof window < "u" && (window.updaterService = Id);
 	let r = document.getElementById("themeToggleBtn");
 	r && r.addEventListener("click", () => {
 		document.documentElement.classList.toggle("dark");
@@ -25825,5 +25928,5 @@ function kd() {
 		f.show(e ? "Dark Theme Enabled" : "Light Theme Enabled", "UI Preference Updated", "info");
 	}), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", kd) : kd();
-export { kd as initAppShell };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Ld) : Ld();
+export { Ld as initAppShell };
