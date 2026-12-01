@@ -217,6 +217,7 @@ export const DEFAULT_SETTINGS = {
     { key: "admissionNo", label: "Admission No", enabled: true, required: true },
     { key: "rollNo", label: "Roll No", enabled: false, required: false },
     { key: "name", label: "Student Full Name", enabled: true, required: true },
+    { key: "year", label: "Academic Year (1st/2nd/3rd)", enabled: true, required: false },
     { key: "category", label: "Category / Caste", enabled: true, required: false },
     { key: "dob", label: "Date of Birth", enabled: true, required: false },
     { key: "aadhaarNo", label: "Aadhaar Card No", enabled: true, required: false },
@@ -233,12 +234,15 @@ export const DEFAULT_SETTINGS = {
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
 
-// 10 Pre-loaded Realistic Maharashtrian Student Records
+export const ACADEMIC_YEARS = ["1st Year", "2nd Year", "3rd Year"];
+
+// 10 Pre-loaded Realistic Maharashtrian Student Records (4 in 1st Year, 3 in 2nd Year, 3 in 3rd Year)
 export const DEFAULT_STUDENTS_LIST = [
   {
     name: "RAHUL RAMESH PATIL",
     admissionNo: "ADM-2026-0001",
     rollNo: "101",
+    year: "1st Year",
     aadhaarNo: "9876 5432 1001",
     category: "ST",
     course: "GNM Nursing",
@@ -251,6 +255,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "SNEHA SURESH DESHMUKH",
     admissionNo: "ADM-2026-0002",
     rollNo: "102",
+    year: "1st Year",
     aadhaarNo: "9876 5432 1002",
     category: "OBC",
     course: "GNM Nursing",
@@ -263,6 +268,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "VIJAY PUNVASI YADAV",
     admissionNo: "ADM-2026-0003",
     rollNo: "103",
+    year: "1st Year",
     aadhaarNo: "9876 5432 1003",
     category: "OPEN",
     course: "GNM Nursing",
@@ -275,6 +281,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "POOJA SANTOSH SHINDE",
     admissionNo: "ADM-2026-0004",
     rollNo: "104",
+    year: "1st Year",
     aadhaarNo: "9876 5432 1004",
     category: "ST",
     course: "GNM Nursing",
@@ -287,6 +294,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "AMIT KUMAR SHARMA",
     admissionNo: "ADM-2026-0005",
     rollNo: "105",
+    year: "2nd Year",
     aadhaarNo: "9876 5432 1005",
     category: "OPEN",
     course: "GNM Nursing",
@@ -299,6 +307,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "KIRAN DILIP JADHAV",
     admissionNo: "ADM-2026-0006",
     rollNo: "106",
+    year: "2nd Year",
     aadhaarNo: "9876 5432 1006",
     category: "OBC",
     course: "GNM Nursing",
@@ -311,6 +320,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "MANISH MOHAN KALE",
     admissionNo: "ADM-2026-0007",
     rollNo: "107",
+    year: "2nd Year",
     aadhaarNo: "9876 5432 1007",
     category: "SC",
     course: "GNM Nursing",
@@ -323,6 +333,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "ANJALI SURESH PADVI",
     admissionNo: "ADM-2026-0008",
     rollNo: "108",
+    year: "3rd Year",
     aadhaarNo: "5076 0835 5179",
     category: "ST",
     course: "GNM Nursing",
@@ -335,6 +346,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "ROHAN SUNITA GAIKWAD",
     admissionNo: "ADM-2026-0009",
     rollNo: "109",
+    year: "3rd Year",
     aadhaarNo: "9876 5432 1009",
     category: "SC",
     course: "GNM Nursing",
@@ -347,6 +359,7 @@ export const DEFAULT_STUDENTS_LIST = [
     name: "KAVITA SANJAY SHINDE",
     admissionNo: "ADM-2026-0010",
     rollNo: "110",
+    year: "3rd Year",
     aadhaarNo: "9876 5432 1010",
     category: "NT / VJ",
     course: "GNM Nursing",
@@ -456,6 +469,17 @@ export class DocumentRegisterEngine {
       const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
       if (data) {
         this.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
+        if (Array.isArray(this.settings.enabledFields)) {
+          const hasYear = this.settings.enabledFields.some(f => f.key === 'year');
+          if (!hasYear) {
+            this.settings.enabledFields.splice(3, 0, {
+              key: "year",
+              label: "Academic Year (1st/2nd/3rd)",
+              enabled: true,
+              required: false
+            });
+          }
+        }
       } else {
         this.settings = { ...DEFAULT_SETTINGS };
       }
@@ -562,6 +586,15 @@ export class DocumentRegisterEngine {
     return count;
   }
 
+  normalizeYear(val) {
+    const raw = String(val || '').trim().toLowerCase();
+    if (!raw) return '1st Year';
+    if (raw.includes('3') || raw.includes('third') || raw === 'ty') return '3rd Year';
+    if (raw.includes('2') || raw.includes('second') || raw === 'sy') return '2nd Year';
+    if (raw.includes('1') || raw.includes('first') || raw === 'fy') return '1st Year';
+    return '1st Year';
+  }
+
   // --- STUDENTS ---
   loadStudents() {
     try {
@@ -569,7 +602,10 @@ export class DocumentRegisterEngine {
       if (data) {
         const parsed = JSON.parse(data);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          this.students = parsed;
+          this.students = parsed.map(s => ({
+            ...s,
+            year: this.normalizeYear(s.year || '1st Year')
+          }));
           return;
         }
       }
@@ -581,8 +617,9 @@ export class DocumentRegisterEngine {
   }
 
   resetStudentsToDefault() {
-    this.students = DEFAULT_STUDENTS_LIST.map((s, idx) => ({
+    this.students = DEFAULT_STUDENTS_LIST.map((s) => ({
       ...s,
+      year: this.normalizeYear(s.year),
       id: generateUUID(),
       createdAt: new Date().toISOString()
     }));
@@ -606,6 +643,7 @@ export class DocumentRegisterEngine {
       id: generateUUID(),
       admissionNo: studentData.admissionNo || '',
       rollNo: studentData.rollNo || '',
+      year: this.normalizeYear(studentData.year || '1st Year'),
       name: (studentData.name || '').trim().toUpperCase(),
       category: studentData.category || 'OPEN',
       dob: studentData.dob || '',
@@ -626,7 +664,11 @@ export class DocumentRegisterEngine {
   updateStudent(id, updateData) {
     const idx = this.students.findIndex(s => s.id === id);
     if (idx !== -1) {
-      this.students[idx] = { ...this.students[idx], ...updateData };
+      const nextData = { ...updateData };
+      if (nextData.year !== undefined) {
+        nextData.year = this.normalizeYear(nextData.year);
+      }
+      this.students[idx] = { ...this.students[idx], ...nextData };
       this.saveStudents();
       return this.students[idx];
     }
@@ -671,7 +713,7 @@ export class DocumentRegisterEngine {
   /**
    * Bulk adds students from copy-pasted multi-line text (one per line)
    */
-  parseQuickPasteNames(text, defaultCategory = "OPEN", defaultCourse = "GNM Nursing") {
+  parseQuickPasteNames(text, defaultCategory = "OPEN", defaultCourse = "GNM Nursing", defaultYear = "1st Year") {
     if (!text) return 0;
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     let addedCount = 0;
@@ -688,6 +730,7 @@ export class DocumentRegisterEngine {
           name: cleanName,
           admissionNo: autoAdmNo,
           rollNo: '',
+          year: defaultYear,
           category: defaultCategory,
           course: defaultCourse
         });
@@ -760,6 +803,7 @@ export class DocumentRegisterEngine {
         presetName,
         documents,
         revision: 0,
+        isSaved: false,
         lastSaved: new Date().toISOString()
       };
       this.records[recordKey] = record;
@@ -770,18 +814,67 @@ export class DocumentRegisterEngine {
   }
 
   /**
+   * Read-only receipt status summary for sidebar badges (Choice 2-A: Save-Triggered).
+   * Never mutates this.records or localStorage so 150+ rows render instantaneously.
+   */
+  getStudentReceiptStatus(studentId, presetName = this.activePreset) {
+    const defaultDocs = presetName === "DEOMOGRA NURSING"
+      ? DEOMOGRA_DEFAULT_DOCS
+      : (this.presets[presetName] || BUILTIN_PRESETS["MAHA DBT"]);
+    const defaultTotal = defaultDocs ? defaultDocs.length : 0;
+
+    if (!studentId) {
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0 };
+    }
+
+    const recordKey = `${studentId}_${presetName}`;
+    const record = this.records[recordKey];
+    const hasExplicitSave = Boolean(record && (record.isSaved === true || (record.revision || 0) >= 1));
+
+    if (!hasExplicitSave) {
+      return { state: 'pending', label: 'Pending', submittedCount: 0, totalCount: defaultTotal, revision: 0 };
+    }
+
+    const docs = Array.isArray(record.documents) ? record.documents : [];
+    const totalCount = docs.length;
+    const submittedCount = docs.filter(d => d && d.submitted).length;
+    const revision = record.revision || 0;
+
+    if (totalCount > 0 && submittedCount === totalCount) {
+      return {
+        state: 'done',
+        label: `${submittedCount}/${totalCount} Done`,
+        submittedCount,
+        totalCount,
+        revision
+      };
+    }
+
+    const revText = revision > 0 ? `Rev #${revision}` : 'Saved';
+    return {
+      state: 'partial',
+      label: `${submittedCount}/${totalCount} • ${revText}`,
+      submittedCount,
+      totalCount,
+      revision
+    };
+  }
+
+  /**
    * Saves updated document checklist items for the student
    */
-  saveStudentReceipt(studentId, presetName, documents, incrementRevision = false) {
+  saveStudentReceipt(studentId, presetName, documents, incrementRevision = false, markSaved = false) {
     const recordKey = `${studentId}_${presetName}`;
-    const prevRecord = this.records[recordKey] || { revision: 0 };
+    const prevRecord = this.records[recordKey] || { revision: 0, isSaved: false };
     const revision = incrementRevision ? (prevRecord.revision || 0) + 1 : (prevRecord.revision || 0);
+    const isSaved = Boolean(prevRecord.isSaved || incrementRevision || markSaved);
 
     const record = {
       studentId,
       presetName,
       documents,
       revision,
+      isSaved,
       lastSaved: new Date().toISOString()
     };
 
@@ -1001,6 +1094,7 @@ export class DocumentRegisterEngine {
         case 'admissionNo': return `"ADM-2026-0001"`;
         case 'rollNo': return `"101"`;
         case 'name': return `"ANJALI SURESH PADVI"`;
+        case 'year': return `"1st Year"`;
         case 'category': return `"ST"`;
         case 'dob': return `"2006-05-15"`;
         case 'aadhaarNo': return `"5076 0835 5179"`;
@@ -1053,6 +1147,7 @@ export class DocumentRegisterEngine {
         if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
         else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
         else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
+        else if (hdr.includes('year') || hdr === 'yr') fieldMapping[colIdx] = 'year';
         else if (hdr.includes('cat') || hdr.includes('caste')) fieldMapping[colIdx] = 'category';
         else if (hdr.includes('birth') || hdr.includes('dob')) fieldMapping[colIdx] = 'dob';
         else if (hdr.includes('aadhaar') || hdr.includes('aadhar') || hdr.includes('uid')) fieldMapping[colIdx] = 'aadhaarNo';
@@ -1070,6 +1165,7 @@ export class DocumentRegisterEngine {
         name: '',
         admissionNo: '',
         rollNo: '',
+        year: '1st Year',
         category: 'OPEN',
         dob: '',
         aadhaarNo: '',
@@ -1130,6 +1226,7 @@ export class DocumentRegisterEngine {
           name: item.name.trim().toUpperCase(),
           admissionNo: autoAdmNo,
           rollNo: item.rollNo || '',
+          year: this.normalizeYear(item.year || '1st Year'),
           category: item.category || 'OPEN',
           dob: item.dob || '',
           aadhaarNo: item.aadhaarNo || '',

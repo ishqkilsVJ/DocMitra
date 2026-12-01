@@ -14,6 +14,12 @@
   --docreg-border: #e2e8f0;
 }
 
+/* Safe positioning below persistent #app-header even if outer #view-container closed early */
+body > #view-document-register.view-pane {
+  top: 64px !important;
+  height: calc(100vh - 64px) !important;
+}
+
 /* Scrollbars */
 .document-register-scope ::-webkit-scrollbar {
   width: 6px;
@@ -72,6 +78,105 @@
 .dark .document-register-scope .dock-tab-btn.active {
   color: #60a5fa;
   border-bottom-color: #60a5fa;
+}
+
+/* ================================================= */
+/* LEFT STUDENT DIRECTORY SIDEBAR (290px BENTO)      */
+/* ================================================= */
+
+.document-register-scope #docregLeftSidebar {
+  width: 290px;
+  min-width: 290px;
+  max-width: 290px;
+}
+
+.document-register-scope .docreg-sidebar-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 62px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  border-radius: 0.65rem;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.14s ease-in-out;
+  width: 100%;
+  text-align: left;
+}
+
+.document-register-scope .docreg-sidebar-row:hover {
+  border-color: #93c5fd;
+  background-color: #f8fafc;
+}
+
+.document-register-scope .docreg-sidebar-row.is-active {
+  border-color: #0037b0;
+  background-color: #eff6ff;
+  box-shadow: 0 2px 8px rgba(0, 55, 176, 0.1);
+}
+
+.dark .document-register-scope .docreg-sidebar-row {
+  border-color: #1e293b;
+  background-color: #0f172a;
+}
+
+.dark .document-register-scope .docreg-sidebar-row:hover {
+  border-color: #3b82f6;
+  background-color: #1e293b;
+}
+
+.dark .document-register-scope .docreg-sidebar-row.is-active {
+  border-color: #3b82f6;
+  background-color: rgba(30, 58, 138, 0.35);
+}
+
+.document-register-scope .docreg-status-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 1.5px 6px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.document-register-scope .docreg-status-pill.is-done {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.document-register-scope .docreg-status-pill.is-partial {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.document-register-scope .docreg-status-pill.is-pending {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.dark .document-register-scope .docreg-status-pill.is-done {
+  background-color: rgba(22, 101, 52, 0.35);
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.4);
+}
+
+.dark .document-register-scope .docreg-status-pill.is-partial {
+  background-color: rgba(146, 64, 14, 0.35);
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.4);
+}
+
+.dark .document-register-scope .docreg-status-pill.is-pending {
+  background-color: rgba(51, 65, 85, 0.5);
+  color: #94a3b8;
+  border-color: rgba(100, 116, 139, 0.4);
 }
 
 /* ================================================= */
@@ -459,7 +564,7 @@
 /* Student Detail Underlines */
 .document-register-scope .student-val.has-underline {
   display: inline-block;
-  min-width: 60mm;
+  min-width: 20mm;
   border-bottom: 1px dotted #111111;
   padding-bottom: 1px;
 }
@@ -676,8 +781,10 @@
   #main-nav,
   .view-pane:not(#view-document-register),
   .no-print,
+  #docregLeftSidebar,
   #docregControlDock,
   #docregBottomBar,
+  #docregMasterSettingsModal,
   #docregRosterModal,
   #docregSettingsModal,
   #docregEditAllModal,
@@ -689,7 +796,8 @@
   .remove-col,
   .drag-handle,
   .add-row,
-  .btn-date-picker {
+  .btn-date-picker,
+  .btn-row-date-picker {
     display: none !important;
   }
 

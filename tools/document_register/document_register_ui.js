@@ -18,7 +18,10 @@ import { toast } from '../../shared/toast.js';
 export class DocumentRegisterUI {
   constructor() {
     this.engine = new DocumentRegisterEngine();
-    this.currentZoom = 0.82;
+    this.currentZoom = 0.72;
+    this.isFitZoomMode = true;
+    this.sidebarSearchQuery = '';
+    this.sidebarYearFilter = 'all';
     this.activePhotoUploadStudentId = null;
     this.activeDateEditIndex = null;
     this._isBatchPrinting = false;
@@ -30,6 +33,7 @@ export class DocumentRegisterUI {
     this._bindElements();
     this._bindEvents();
     this._renderAll();
+    requestAnimationFrame(() => this._applyAutoResponsiveZoom());
     console.info('[DocMitra] Document Register Master Workstation V3 initialized successfully.');
   }
 
@@ -56,11 +60,19 @@ export class DocumentRegisterUI {
     this.elBtnZoomFit = document.getElementById('docregBtnZoomFit');
     this.elZoomLabel = document.getElementById('docregZoomLabel');
 
-    // Master Settings Hero Button
-    this.elBtnOpenMasterSettings = document.getElementById('docregBtnOpenMasterSettings');
-    this.elBtnSubBarMasterSettings = document.getElementById('docregBtnSubBarMasterSettings');
+    // Left Student Directory Sidebar (290px)
+    this.elLeftSidebar = document.getElementById('docregLeftSidebar');
+    this.elSidebarTotalCount = document.getElementById('docregSidebarTotalCount');
+    this.elBtnSidebarAddStudent = document.getElementById('docregBtnSidebarAddStudent');
+    this.elSidebarSearchInput = document.getElementById('docregSidebarSearchInput');
+    this.elBtnSidebarClearSearch = document.getElementById('docregBtnSidebarClearSearch');
+    this.elSidebarYearFilters = document.getElementById('docregSidebarYearFilters');
+    this.elSidebarStudentList = document.getElementById('docregSidebarStudentList');
 
-    // Stage & A4 Page (Full width)
+    // Settings Button in Sub-Header (replaces Configure Template)
+    this.elBtnOpenMasterSettings = document.getElementById('docregBtnOpenMasterSettings');
+
+    // Stage & A4 Page
     this.elMainStage = document.getElementById('docregMainStage');
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
@@ -228,13 +240,104 @@ export class DocumentRegisterUI {
     });
 
     // Zoom Controls
-    this.elBtnZoomIn?.addEventListener('click', () => this._setZoom(this.currentZoom + 0.05));
-    this.elBtnZoomOut?.addEventListener('click', () => this._setZoom(this.currentZoom - 0.05));
-    this.elBtnZoomFit?.addEventListener('click', () => this._fitZoomToWindow());
+    this.elBtnZoomIn?.addEventListener('click', () => {
+      this.isFitZoomMode = false;
+      this._setZoom(this.currentZoom + 0.05);
+    });
+    this.elBtnZoomOut?.addEventListener('click', () => {
+      this.isFitZoomMode = false;
+      this._setZoom(this.currentZoom - 0.05);
+    });
+    this.elBtnZoomFit?.addEventListener('click', () => {
+      this.isFitZoomMode = true;
+      this._fitZoomToWindow();
+    });
 
-    // Master Settings Modal Open/Close
+    window.addEventListener('resize', () => {
+      if (this.isFitZoomMode) {
+        this._applyAutoResponsiveZoom();
+      }
+    });
+
+    if (typeof ResizeObserver !== 'undefined' && this.elPreviewViewport) {
+      this._viewportObserver = new ResizeObserver(() => {
+        if (this.isFitZoomMode) {
+          this._applyAutoResponsiveZoom();
+        }
+      });
+      this._viewportObserver.observe(this.elPreviewViewport);
+    }
+
+    // Left Sidebar: + Add Student Quick Action (Choice 1-A)
+    this.elBtnSidebarAddStudent?.addEventListener('click', () => {
+      const targetYear = this.sidebarYearFilter !== 'all' ? this.sidebarYearFilter : '1st Year';
+      const nextNum = String(this.engine.students.length + 1).padStart(4, '0');
+      const currentYearNum = new Date().getFullYear();
+      const student = this.engine.addStudent({
+        name: 'NEW STUDENT',
+        admissionNo: `ADM-${currentYearNum}-${nextNum}`,
+        rollNo: '',
+        year: targetYear,
+        course: 'GNM Nursing',
+        category: 'OPEN'
+      });
+      this.sidebarSearchQuery = '';
+      if (this.elSidebarSearchInput) this.elSidebarSearchInput.value = '';
+      this.elBtnSidebarClearSearch?.classList.add('hidden');
+
+      this.engine.setActiveStudent(student.id);
+      this._renderAll();
+      this._openMasterSettingsModal('panelStudents');
+
+      // Focus the newly added row's name input in Master Roster Modal
+      const newNameInput = this.elSpreadsheetTableBody?.querySelector(`tr[data-id="${student.id}"] input[data-field="name"]`);
+      if (newNameInput) {
+        newNameInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        newNameInput.focus();
+        newNameInput.select();
+      }
+      toast.success(`Added student in ${targetYear}`);
+    });
+
+    // Left Sidebar: Instant Search Input
+    this.elSidebarSearchInput?.addEventListener('input', (e) => {
+      this.sidebarSearchQuery = e.target.value || '';
+      if (this.sidebarSearchQuery.trim()) {
+        this.elBtnSidebarClearSearch?.classList.remove('hidden');
+      } else {
+        this.elBtnSidebarClearSearch?.classList.add('hidden');
+      }
+      this._renderLeftSidebar();
+    });
+
+    this.elBtnSidebarClearSearch?.addEventListener('click', () => {
+      this.sidebarSearchQuery = '';
+      if (this.elSidebarSearchInput) this.elSidebarSearchInput.value = '';
+      this.elBtnSidebarClearSearch?.classList.add('hidden');
+      this._renderLeftSidebar();
+      this.elSidebarSearchInput?.focus();
+    });
+
+    // Left Sidebar: Academic Year Filter Pills
+    this.elSidebarYearFilters?.addEventListener('click', (e) => {
+      const pill = e.target.closest('.docreg-year-pill');
+      if (!pill) return;
+      this.sidebarYearFilter = pill.dataset.year || 'all';
+      this._renderLeftSidebar();
+    });
+
+    // Left Sidebar: Event Delegation for 1-Click Student Receipt Selection (supports 150+ rows at 60fps)
+    this.elSidebarStudentList?.addEventListener('click', (e) => {
+      const rowBtn = e.target.closest('.docreg-sidebar-row');
+      if (!rowBtn) return;
+      const studentId = rowBtn.dataset.id;
+      if (!studentId || studentId === this.engine.activeStudentId) return;
+      this.engine.setActiveStudent(studentId);
+      this._renderAll();
+    });
+
+    // Sub-Header Settings Button Opens Master Settings Modal (Choice 3-A)
     this.elBtnOpenMasterSettings?.addEventListener('click', () => this._openMasterSettingsModal('panelStudents'));
-    this.elBtnSubBarMasterSettings?.addEventListener('click', () => this._openMasterSettingsModal('panelHeader'));
     this.elBtnCloseMasterSettingsModalTop?.addEventListener('click', () => this._closeMasterSettingsModal());
     this.elBtnCloseMasterSettingsModalFooter?.addEventListener('click', () => this._closeMasterSettingsModal());
 
@@ -530,8 +633,9 @@ export class DocumentRegisterUI {
       const student = this.engine.getActiveStudent();
       if (!student) return;
       const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, false);
+      this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, false, true);
       this._updateFooterTelemetry();
+      this._renderLeftSidebar();
       toast.success('Draft saved locally!');
     });
 
@@ -598,6 +702,7 @@ export class DocumentRegisterUI {
   _renderAll() {
     this._renderActiveStudentPill();
     this._renderStudentDropdown();
+    this._renderLeftSidebar();
     this._renderPresetsDropdown();
     this._updateLayoutButtons();
     this._renderSpreadsheetRoster();
@@ -607,6 +712,103 @@ export class DocumentRegisterUI {
     this._renderModalStyleSliders();
     this._renderLiveReceiptPreview();
     this._updateFooterTelemetry();
+  }
+
+  _getInitials(name) {
+    const parts = String(name || 'S').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'ST';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  _renderLeftSidebar() {
+    const allStudents = this.engine.students || [];
+    const activeStudent = this.engine.getActiveStudent();
+    const activeId = activeStudent?.id || null;
+
+    if (this.elSidebarTotalCount) {
+      this.elSidebarTotalCount.textContent = String(allStudents.length);
+    }
+
+    // Compute live year counts across full roster
+    const counts = { all: allStudents.length, '1st Year': 0, '2nd Year': 0, '3rd Year': 0 };
+    allStudents.forEach(s => {
+      const y = s.year || '1st Year';
+      if (counts[y] !== undefined) counts[y]++;
+    });
+
+    if (this.elSidebarYearFilters) {
+      this.elSidebarYearFilters.querySelectorAll('.docreg-year-pill').forEach(pill => {
+        const y = pill.dataset.year;
+        const countEl = pill.querySelector(`[data-year-count="${y}"]`);
+        if (countEl) countEl.textContent = `(${counts[y] ?? 0})`;
+
+        const isSelected = y === this.sidebarYearFilter;
+        if (isSelected) {
+          pill.className = 'docreg-year-pill active px-2 py-1 rounded-lg text-[10px] font-bold border border-primary bg-primary text-white flex items-center justify-between cursor-pointer transition-all';
+        } else {
+          pill.className = 'docreg-year-pill px-2 py-1 rounded-lg text-[10px] font-semibold border border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-between cursor-pointer transition-all';
+        }
+      });
+    }
+
+    if (!this.elSidebarStudentList) return;
+
+    const query = (this.sidebarSearchQuery || '').trim().toLowerCase();
+    const filtered = allStudents.filter(s => {
+      const matchesYear = this.sidebarYearFilter === 'all' || (s.year || '1st Year') === this.sidebarYearFilter;
+      if (!matchesYear) return false;
+      if (!query) return true;
+      return (
+        (s.name || '').toLowerCase().includes(query) ||
+        (s.rollNo || '').toLowerCase().includes(query) ||
+        (s.admissionNo || '').toLowerCase().includes(query)
+      );
+    });
+
+    if (filtered.length === 0) {
+      this.elSidebarStudentList.innerHTML = `
+        <div class="py-10 px-3 text-center text-secondary text-[11px] space-y-1.5">
+          <span class="material-symbols-outlined text-[28px] opacity-40 block mx-auto">person_search</span>
+          <p class="font-semibold">No matching students</p>
+          <p class="text-[10px] opacity-75">Try another search or Academic Year filter</p>
+        </div>
+      `;
+      return;
+    }
+
+    const html = filtered.map(s => {
+      const isActive = s.id === activeId;
+      const status = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
+      const pillClass = status.state === 'done'
+        ? 'is-done'
+        : (status.state === 'partial' ? 'is-partial' : 'is-pending');
+
+      const avatarHtml = s.photoDataUrl
+        ? `<img src="${s.photoDataUrl}" alt="" class="w-8 h-8 rounded-lg object-cover border border-outline-variant/40 shrink-0">`
+        : `<div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-primary dark:text-blue-300 font-bold text-[11px] flex items-center justify-center shrink-0 border border-blue-200 dark:border-blue-800">${this._escapeHtml(this._getInitials(s.name))}</div>`;
+
+      const subtitle = s.rollNo
+        ? `${s.year || '1st Year'} • Roll: ${s.rollNo}`
+        : `${s.year || '1st Year'} • Adm: ${s.admissionNo || 'N/A'}`;
+
+      return `
+        <button type="button" class="docreg-sidebar-row ${isActive ? 'is-active' : ''}" data-id="${s.id}">
+          ${avatarHtml}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11.5px] font-bold text-on-surface truncate">${this._escapeHtml(s.name || 'UNNAMED')}</span>
+            </div>
+            <div class="flex items-center justify-between gap-1 mt-0.5">
+              <span class="text-[10px] text-secondary font-mono-code truncate">${this._escapeHtml(subtitle)}</span>
+              <span class="docreg-status-pill ${pillClass}">${this._escapeHtml(status.label)}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    this.elSidebarStudentList.innerHTML = html;
   }
 
   _renderActiveStudentPill() {
@@ -621,7 +823,7 @@ export class DocumentRegisterUI {
     if (this.elActiveStudentName) this.elActiveStudentName.textContent = student.name || 'UNNAMED';
     if (this.elActiveStudentBadge) this.elActiveStudentBadge.textContent = student.category || 'ST';
     if (this.elActiveStudentMeta) {
-      this.elActiveStudentMeta.textContent = `${student.admissionNo || 'NO-ADM'} | Roll: ${student.rollNo || 'N/A'}`;
+      this.elActiveStudentMeta.textContent = `${student.year || '1st Year'} • Roll: ${student.rollNo || 'N/A'}`;
     }
 
     if (this.elStudentAvatarMini) {
@@ -702,7 +904,7 @@ export class DocumentRegisterUI {
     if (students.length === 0) {
       this.elSpreadsheetTableBody.innerHTML = `
         <tr>
-          <td colspan="10" class="py-8 text-center text-slate-400">
+          <td colspan="11" class="py-8 text-center text-slate-400">
             No students found in Roster. Click <strong>+ Add Student</strong> or <strong>Reset 10 Dummies</strong>.
           </td>
         </tr>
@@ -727,6 +929,13 @@ export class DocumentRegisterUI {
           <td class="py-2 px-1 text-center">${photoHtml}</td>
           <td class="py-2 px-2">
             <input class="cell-grid-input font-bold text-on-surface uppercase w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="name" value="${this._escapeHtml(s.name)}">
+          </td>
+          <td class="py-2 px-2">
+            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="year">
+              <option value="1st Year" ${(s.year || '1st Year') === '1st Year' ? 'selected' : ''}>1st Year</option>
+              <option value="2nd Year" ${s.year === '2nd Year' ? 'selected' : ''}>2nd Year</option>
+              <option value="3rd Year" ${s.year === '3rd Year' ? 'selected' : ''}>3rd Year</option>
+            </select>
           </td>
           <td class="py-2 px-2">
             <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="admissionNo" value="${this._escapeHtml(s.admissionNo || '')}">
@@ -779,6 +988,7 @@ export class DocumentRegisterUI {
         const val = input.value.trim();
         this.engine.updateStudent(id, { [field]: field === 'name' ? val.toUpperCase() : val });
         this._renderActiveStudentPill();
+        this._renderLeftSidebar();
         this._renderLiveReceiptPreview();
       });
     });
@@ -786,9 +996,11 @@ export class DocumentRegisterUI {
     this.elSpreadsheetTableBody.querySelectorAll('.cell-grid-select').forEach(sel => {
       sel.addEventListener('change', () => {
         const id = sel.dataset.id;
+        const field = sel.dataset.field || 'category';
         const val = sel.value;
-        this.engine.updateStudent(id, { category: val });
+        this.engine.updateStudent(id, { [field]: val });
         this._renderActiveStudentPill();
+        this._renderLeftSidebar();
         this._renderLiveReceiptPreview();
       });
     });
@@ -808,6 +1020,7 @@ export class DocumentRegisterUI {
         const id = btn.dataset.id;
         this.engine.updateStudentPhoto(id, '');
         this._renderSpreadsheetRoster();
+        this._renderLeftSidebar();
         this._renderLiveReceiptPreview();
         this._renderActiveStudentPill();
         toast.info('Student photo cleared');
@@ -1176,25 +1389,29 @@ export class DocumentRegisterUI {
       }
     }
 
-    // Student Details Section with Underline Toggles
+    // Student Details Section with Underline Toggles & Safe Photo Box Clearance
+    const detailsPadStyle = settings.photoPosition === 'none'
+      ? ''
+      : (settings.photoPosition === 'left' ? 'padding-left: 30mm;' : 'padding-right: 30mm;');
+
     const detailsHtml = `
-      <div class="details layout-1-col">
+      <div class="details layout-1-col" style="${detailsPadStyle}">
         <div class="row" style="margin-bottom: 2mm;">
           <span class="tag">&bull; ${this._escapeHtml(labels.studentName || 'NAME OF STUDENT')} :-</span>
-          <span class="student-val ${underlineClass} font-bold uppercase">${this._escapeHtml(student.name || '')}</span>
+          <span class="student-val ${underlineClass} font-bold uppercase" style="min-width: 52mm;">${this._escapeHtml(student.name || '')}</span>
         </div>
         <div class="row" style="margin-bottom: 2mm;">
           <span class="tag">&bull; ${this._escapeHtml(labels.course || 'COURSE')} :-</span>
-          <span class="student-val ${underlineClass} font-semibold">${this._escapeHtml(student.course || 'GNM Nursing')}</span>
-          <span class="tag" style="margin-left: 6mm;">&bull; ${this._escapeHtml(labels.rollNo || 'ROLL NO.')} :-</span>
-          <span class="student-val ${underlineClass}" style="min-width: 25mm;">${this._escapeHtml(student.rollNo || 'N/A')}</span>
+          <span class="student-val ${underlineClass} font-semibold" style="min-width: 34mm;">${this._escapeHtml(student.course || 'GNM Nursing')}</span>
+          <span class="tag" style="margin-left: 4mm;">&bull; ${this._escapeHtml(labels.rollNo || 'ROLL NO.')} :-</span>
+          <span class="student-val ${underlineClass}" style="min-width: 18mm;">${this._escapeHtml(student.rollNo || 'N/A')}</span>
         </div>
         <div class="row" style="margin-bottom: 2mm;">
           <span class="tag">&bull; ${this._escapeHtml(labels.aadhaarNo || 'AADHAAR CARD NO.')} :-</span>
-          <span class="student-val ${underlineClass} font-mono-code">${this._escapeHtml(student.aadhaarNo || '')}</span>
+          <span class="student-val ${underlineClass} font-mono-code" style="min-width: 34mm;">${this._escapeHtml(student.aadhaarNo || '')}</span>
           ${student.dob ? `
-            <span class="tag" style="margin-left: 6mm;">&bull; ${this._escapeHtml(labels.dob || 'DOB')} :-</span>
-            <span class="student-val ${underlineClass}" style="min-width: 25mm;">${this._escapeHtml(student.dob)}</span>
+            <span class="tag" style="margin-left: 4mm;">&bull; ${this._escapeHtml(labels.dob || 'DOB')} :-</span>
+            <span class="student-val ${underlineClass}" style="min-width: 20mm;">${this._escapeHtml(student.dob)}</span>
           ` : ''}
         </div>
       </div>
@@ -1320,6 +1537,7 @@ export class DocumentRegisterUI {
         const idx = parseInt(btn.dataset.idx, 10);
         this.engine.toggleDocumentStatus(student.id, this.engine.activePreset, idx);
         this._renderLiveReceiptPreview();
+        this._renderLeftSidebar();
         this._updateFooterTelemetry();
       });
     });
@@ -1379,6 +1597,7 @@ export class DocumentRegisterUI {
         const idx = parseInt(btn.dataset.idx, 10);
         this.engine.deleteDocumentAt(student.id, this.engine.activePreset, idx);
         this._renderLiveReceiptPreview();
+        this._renderLeftSidebar();
         this._updateFooterTelemetry();
       });
     });
@@ -1493,19 +1712,35 @@ export class DocumentRegisterUI {
     this.currentZoom = Math.max(0.4, Math.min(1.4, scale));
     if (this.elA4Page) {
       this.elA4Page.style.transform = `scale(${this.currentZoom})`;
+      // Trim excess whitespace below scaled A4 box when scaled down
+      const collapseBottom = this.currentZoom < 1 ? -Math.round(1122 * (1 - this.currentZoom)) : 0;
+      this.elA4Page.style.marginBottom = `${collapseBottom}px`;
     }
     if (this.elZoomLabel) {
-      this.elZoomLabel.textContent = `${Math.round(this.currentZoom * 100)}%`;
+      this.elZoomLabel.textContent = this.isFitZoomMode
+        ? 'Fit'
+        : `${Math.round(this.currentZoom * 100)}%`;
     }
   }
 
-  _fitZoomToWindow() {
+  _applyAutoResponsiveZoom() {
     if (!this.elPreviewViewport || !this.elA4Page) return;
-    const viewportHeight = this.elPreviewViewport.clientHeight - 40;
-    // A4 height in pixels approx 1122px (297mm at 96dpi)
-    const targetScale = Math.max(0.5, Math.min(1.1, viewportHeight / 1122));
+    const vw = this.elPreviewViewport.clientWidth;
+    const vh = this.elPreviewViewport.clientHeight;
+    if (vw <= 0 || vh <= 0) return;
+
+    const availW = vw - 36;
+    const availH = vh - 32;
+    const scaleW = availW / 794;
+    const scaleH = availH / 1122;
+    // Ensure zero horizontal overflow and readable fit on both 1366x768 & 1920x1080
+    const targetScale = Math.max(0.48, Math.min(1.05, Math.min(scaleW, scaleH)));
     this._setZoom(targetScale);
-    if (this.elZoomLabel) this.elZoomLabel.textContent = 'Fit';
+  }
+
+  _fitZoomToWindow() {
+    this.isFitZoomMode = true;
+    this._applyAutoResponsiveZoom();
   }
 
   _updateFooterTelemetry() {
@@ -1564,9 +1799,9 @@ export class DocumentRegisterUI {
       return;
     }
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-    this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true);
+    const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
-    toast.success(`Saved revision #${receipt.revision + 1} & opening print dialog...`);
+    toast.success(`Saved revision #${saved.revision} & opening print dialog...`);
     window.print();
   }
 

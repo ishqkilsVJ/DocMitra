@@ -4,28 +4,27 @@
   <!-- =================================================================== -->
   <!-- 1. TOP CONTEXT RIBBON & WORKSTATION HEADER                          -->
   <!-- =================================================================== -->
-  <header class="bg-surface-container-low px-gutter py-space-sm flex flex-nowrap items-center justify-between gap-space-sm shadow-sm shrink-0 w-full overflow-hidden border-b border-outline-variant/30 no-print z-20">
-    <!-- Left: Student Selector & Academic Context -->
-    <div class="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden mr-2">
+  <header class="bg-surface-container-low px-3 py-1.5 flex flex-nowrap items-center justify-between gap-2 shadow-sm shrink-0 w-full overflow-hidden border-b border-outline-variant/30 no-print z-20">
+    <!-- Left: Student Context Pill, School No, Batch & Preset -->
+    <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
       <!-- Active Student Dark Slate Pill -->
-      <div id="docregActiveStudentPill" class="flex items-center gap-2.5 px-3 py-1.5 bg-slate-900 text-white rounded-xl shadow-md border border-slate-700/80 shrink-0 max-w-[320px] cursor-pointer hover:border-slate-500 transition-colors" title="Click to view/change student in Roster">
-        <div id="docregStudentAvatarMini" class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0">
-          <span class="material-symbols-outlined text-[18px] text-amber-400">person</span>
+      <div id="docregActiveStudentPill" class="flex items-center gap-2 px-2.5 py-1 bg-slate-900 text-white rounded-xl shadow-md border border-slate-700/80 shrink-0 max-w-[250px] cursor-pointer hover:border-slate-500 transition-colors" title="Click to open Master Roster in Settings">
+        <div id="docregStudentAvatarMini" class="w-6 h-6 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-amber-400">person</span>
         </div>
         <div class="flex flex-col min-w-0">
           <div class="flex items-center gap-1.5">
-            <span id="docregActiveStudentName" class="font-headline-sm font-bold text-[13px] text-white tracking-wide truncate max-w-[160px]">RAHUL RAMESH PATIL</span>
-            <span id="docregActiveStudentBadge" class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono-code font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 shrink-0">ST</span>
+            <span id="docregActiveStudentName" class="font-headline-sm font-bold text-[12px] text-white tracking-wide truncate max-w-[140px]">RAHUL RAMESH PATIL</span>
+            <span id="docregActiveStudentBadge" class="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-mono-code font-bold bg-blue-500/20 text-blue-300 border border-blue-500/40 shrink-0">ST</span>
           </div>
-          <span id="docregActiveStudentMeta" class="font-mono-code text-[11px] text-slate-400 truncate">ADM-2026-0001 | Roll: 101</span>
+          <span id="docregActiveStudentMeta" class="font-mono-code text-[10px] text-slate-400 truncate">1st Year • Roll: 101</span>
         </div>
-        <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">expand_more</span>
       </div>
 
-      <!-- Student Fast Dropdown Selector -->
-      <div class="flex items-center gap-1.5 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs">
-        <span class="material-symbols-outlined text-[16px] text-primary">school</span>
-        <select id="docregStudentDropdownSelect" class="bg-transparent text-[12px] font-bold text-on-surface outline-none cursor-pointer max-w-[180px] truncate">
+      <!-- Student Fast Dropdown Selector (visible on wide 2xl screens; sidebar handles all screens) -->
+      <div class="hidden 2xl:flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs">
+        <span class="material-symbols-outlined text-[15px] text-primary">school</span>
+        <select id="docregStudentDropdownSelect" class="bg-transparent text-[11px] font-bold text-on-surface outline-none cursor-pointer max-w-[155px] truncate">
           <!-- Rendered dynamically -->
         </select>
       </div>
@@ -33,22 +32,22 @@
       <!-- School / Badge No Input -->
       <div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs" title="School Form No. displayed in top-right badge">
         <span class="text-[10px] font-bold text-secondary uppercase font-mono-code">No.</span>
-        <input id="docregInputSchoolNo" type="text" value="45" class="w-10 text-[12px] font-mono-code font-bold text-center bg-transparent border-b border-outline-variant/50 focus:border-primary outline-none">
+        <input id="docregInputSchoolNo" type="text" value="45" class="w-11 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
       </div>
 
       <!-- Academic Batch Year Input -->
       <div class="flex items-center gap-1 bg-surface-container-lowest px-2 py-1 rounded-xl border border-outline-variant/40 shrink-0 shadow-2xs" title="Academic Batch Year">
         <span class="text-[10px] font-bold text-secondary uppercase font-mono-code">Batch</span>
-        <input id="docregInputAcademicYear" type="text" value="2026-27" class="w-16 text-[12px] font-mono-code font-bold text-center bg-transparent border-b border-outline-variant/50 focus:border-primary outline-none">
+        <input id="docregInputAcademicYear" type="text" value="2026-27" class="w-20 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
       </div>
 
       <!-- Category Preset Dropdown Bento Button -->
       <div class="relative shrink-0">
-        <button id="docregBtnPresetDropdown" type="button" class="flex items-center gap-2 px-3 py-1.5 bg-surface-container rounded-xl border border-outline-variant/40 hover:bg-surface-container-high hover:border-outline-variant/60 transition-all shadow-2xs cursor-pointer text-[12px] font-bold text-on-surface">
+        <button id="docregBtnPresetDropdown" type="button" class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container rounded-xl border border-outline-variant/40 hover:bg-surface-container-high hover:border-outline-variant/60 transition-all shadow-2xs cursor-pointer text-[11px] font-bold text-on-surface">
           <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-          <span class="text-secondary text-[11px] font-semibold">PRESET:</span>
-          <span id="docregCurrentPresetLabel" class="text-primary font-bold">DEOMOGRA NURSING</span>
-          <span class="material-symbols-outlined text-[16px] text-secondary">arrow_drop_down</span>
+          <span class="text-secondary text-[10px] font-semibold">PRESET:</span>
+          <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[130px]">DEOMOGRA NURSING</span>
+          <span class="material-symbols-outlined text-[15px] text-secondary">arrow_drop_down</span>
         </button>
 
         <!-- Floating Presets Menu -->
@@ -64,7 +63,7 @@
       </div>
     </div>
 
-    <!-- Right: Zoom Controls, Master Settings Hero Button & Batch Print -->
+    <!-- Right: Layout Switcher, Zoom Controls & Batch Print -->
     <div class="flex items-center gap-2 shrink-0">
       <!-- Layout Switcher (Single Full A4 vs Dual Split 2-in-1) -->
       <div class="flex items-center bg-surface-container-low p-0.5 rounded-lg border border-outline-variant/40 text-[11px] font-bold">
@@ -84,12 +83,6 @@
         <button id="docregBtnZoomFit" type="button" class="px-1.5 py-0.5 text-[10px] font-bold rounded hover:bg-surface-container text-secondary cursor-pointer" title="Fit to Screen Window">Fit</button>
       </div>
 
-      <!-- MASTER SETTINGS HERO BUTTON (Choice 1-A) -->
-      <button id="docregBtnOpenMasterSettings" type="button" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-[12px] transition-all flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-98" title="Open Master Settings (Students, Documents, Header, Elements, Fit)">
-        <span class="material-symbols-outlined text-[17px]">tune</span>
-        <span>Master Settings</span>
-      </button>
-
       <!-- Print All Students Button -->
       <button id="docregBtnPrintAllStudents" type="button" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-[12px] transition-all flex items-center gap-1.5 cursor-pointer shadow-sm" title="Batch print all students' receipts in 1-click">
         <span class="material-symbols-outlined text-[16px]">print_connect</span>
@@ -99,37 +92,95 @@
   </header>
 
   <!-- =================================================================== -->
-  <!-- 2. FULL-WIDTH WORKSTATION: SCREEN-FIT LIVE A4 STAGE                 -->
+  <!-- 2. BENTO WORKSPACE: 290px LEFT STUDENT DIRECTORY + CENTER A4 STAGE  -->
   <!-- =================================================================== -->
-  <main id="docregMainStage" class="flex-1 min-h-0 flex flex-col bg-slate-200/80 dark:bg-slate-950 overflow-hidden relative">
-    
-    <!-- Stage Sub-Bar: Checklist Quick Status & Fit Indicator -->
-    <div class="px-5 py-1.5 bg-surface-container-lowest/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-outline-variant/30 flex items-center justify-between text-[11px] shrink-0 no-print z-10 shadow-2xs">
-      <div class="flex items-center gap-2.5">
-        <span class="material-symbols-outlined text-[16px] text-primary">preview</span>
-        <span class="font-bold text-on-surface">Live A4 Document Checklist</span>
-        <span id="docregStageDocCountBadge" class="px-2 py-0.2 rounded-full font-mono-code font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300">18 Documents</span>
-        <span id="docregChecklistStatsBadge" class="px-2 py-0.2 rounded-full font-mono-code font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">10 / 18 Received</span>
-      </div>
+  <div class="flex-1 min-h-0 flex flex-row overflow-hidden w-full relative">
 
-      <div class="flex items-center gap-2">
-        <span id="docregTableStyleBadge" class="text-secondary font-mono-code text-[10px] uppercase font-bold">STYLE: ACADEMIC</span>
-        <button id="docregBtnSubBarMasterSettings" type="button" class="text-[11px] text-primary hover:underline font-bold flex items-center gap-0.5 cursor-pointer">
-          <span class="material-symbols-outlined text-[14px]">tune</span>
-          <span>Configure Template</span>
+    <!-- LEFT-SIDE STUDENT DIRECTORY SIDEBAR (Fixed 290px Bento Panel) -->
+    <aside id="docregLeftSidebar" class="w-[290px] shrink-0 h-full flex flex-col bg-surface-container-lowest border-r border-outline-variant/40 no-print select-none z-10">
+      <!-- Sidebar Header: Students Count + Compact + Add Button -->
+      <div class="px-3 py-2.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-primary">groups</span>
+          <span class="font-headline-sm text-[13px] font-bold text-on-surface">Students</span>
+          <span id="docregSidebarTotalCount" class="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-mono-code text-[10px] font-bold">10</span>
+        </div>
+        <button id="docregBtnSidebarAddStudent" type="button" class="px-2.5 py-1 bg-primary hover:bg-primary-container text-white text-[11px] font-bold rounded-lg flex items-center gap-1 cursor-pointer shadow-xs transition-all" title="Add new student">
+          <span class="material-symbols-outlined text-[14px]">person_add</span>
+          <span>+ Add</span>
         </button>
       </div>
-    </div>
 
-    <!-- Scrollable Preview Viewport with Screen-Fit Centering -->
-    <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex justify-center items-start">
-      <!-- Live A4 Page Render Frame -->
-      <div id="docregA4Page" class="sheet style-academic">
-        <!-- Dynamic Live Receipt Markup Rendered by document_register_ui.js -->
+      <!-- Instant Search + Academic Year Filter Pills -->
+      <div class="p-2.5 border-b border-outline-variant/30 space-y-2 bg-surface shrink-0">
+        <!-- Search Box -->
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[16px] text-secondary absolute left-2.5 pointer-events-none">search</span>
+          <input id="docregSidebarSearchInput" type="text" placeholder="Search Name, Roll or Adm No..." class="w-full pl-8 pr-7 py-1.5 text-[11px] font-medium rounded-lg bg-surface-container-low border border-outline-variant/40 focus:border-primary focus:bg-surface outline-none transition-colors">
+          <button id="docregBtnSidebarClearSearch" type="button" class="hidden absolute right-2 text-secondary hover:text-on-surface cursor-pointer" title="Clear search">
+            <span class="material-symbols-outlined text-[14px]">close</span>
+          </button>
+        </div>
+
+        <!-- Academic Year Filter Pills -->
+        <div id="docregSidebarYearFilters" class="grid grid-cols-2 gap-1.5">
+          <button type="button" class="docreg-year-pill active px-2 py-1 rounded-lg text-[10px] font-bold border border-primary bg-primary text-white flex items-center justify-between cursor-pointer transition-all" data-year="all">
+            <span>All</span>
+            <span class="font-mono-code opacity-90" data-year-count="all">(10)</span>
+          </button>
+          <button type="button" class="docreg-year-pill px-2 py-1 rounded-lg text-[10px] font-semibold border border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-between cursor-pointer transition-all" data-year="1st Year">
+            <span>1st Year</span>
+            <span class="font-mono-code" data-year-count="1st Year">(4)</span>
+          </button>
+          <button type="button" class="docreg-year-pill px-2 py-1 rounded-lg text-[10px] font-semibold border border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-between cursor-pointer transition-all" data-year="2nd Year">
+            <span>2nd Year</span>
+            <span class="font-mono-code" data-year-count="2nd Year">(3)</span>
+          </button>
+          <button type="button" class="docreg-year-pill px-2 py-1 rounded-lg text-[10px] font-semibold border border-outline-variant/40 bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-between cursor-pointer transition-all" data-year="3rd Year">
+            <span>3rd Year</span>
+            <span class="font-mono-code" data-year-count="3rd Year">(3)</span>
+          </button>
+        </div>
       </div>
-    </div>
 
-  </main>
+      <!-- Scrollable Student Roster List (Smoothly handles 150+ students) -->
+      <div id="docregSidebarStudentList" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5 bg-surface-container-low/40">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </aside>
+
+    <!-- CENTER LIVE A4 RECEIPT PREVIEW STAGE -->
+    <main id="docregMainStage" class="flex-1 min-w-0 h-full flex flex-col bg-slate-200/80 dark:bg-slate-950 overflow-hidden relative">
+      
+      <!-- Stage Sub-Bar: Checklist Quick Status & Right-Side Settings Button -->
+      <div class="px-4 py-1.5 bg-surface-container-lowest/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-outline-variant/30 flex items-center justify-between gap-2 text-[11px] shrink-0 no-print z-10 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0 overflow-hidden">
+          <span class="material-symbols-outlined text-[16px] text-primary shrink-0">preview</span>
+          <span class="font-bold text-on-surface truncate">Live A4 Document Checklist</span>
+          <span id="docregStageDocCountBadge" class="px-2 py-0.2 rounded-full font-mono-code font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 shrink-0">18 Documents</span>
+          <span id="docregChecklistStatsBadge" class="px-2 py-0.2 rounded-full font-mono-code font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 shrink-0">10 / 18 Received</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span id="docregTableStyleBadge" class="hidden sm:inline-block text-secondary font-mono-code text-[10px] uppercase font-bold">STYLE: ACADEMIC</span>
+          <button id="docregBtnOpenMasterSettings" type="button" class="px-3 py-1 bg-primary hover:bg-primary-container text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98" title="Open Master Settings & Template Designer">
+            <span class="material-symbols-outlined text-[15px]">settings</span>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Preview Viewport with Screen-Fit Centering -->
+      <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex justify-center items-start">
+        <!-- Live A4 Page Render Frame -->
+        <div id="docregA4Page" class="sheet style-academic">
+          <!-- Dynamic Live Receipt Markup Rendered by document_register_ui.js -->
+        </div>
+      </div>
+
+    </main>
+
+  </div>
 
   <!-- =================================================================== -->
   <!-- 3. LOCKED DARK BOTTOM ACTION BAR                                    -->
@@ -295,16 +346,17 @@
               <table class="w-full text-left text-[12px] border-collapse">
                 <thead class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[11px] border-b border-outline-variant/40 z-10">
                   <tr>
-                    <th class="py-2.5 px-2 text-center w-12">Sr.</th>
-                    <th class="py-2.5 px-2 text-center w-20">Photo</th>
+                    <th class="py-2.5 px-2 text-center w-10">Sr.</th>
+                    <th class="py-2.5 px-2 text-center w-16">Photo</th>
                     <th class="py-2.5 px-2">Student Full Name</th>
-                    <th class="py-2.5 px-2 w-32">Admission / Form No</th>
-                    <th class="py-2.5 px-2 w-24">Roll / PRN No</th>
-                    <th class="py-2.5 px-2 w-32">Course</th>
-                    <th class="py-2.5 px-2 w-36">Aadhaar Card No</th>
-                    <th class="py-2.5 px-2 w-28">DOB</th>
-                    <th class="py-2.5 px-2 w-24">Category</th>
-                    <th class="py-2.5 px-2 text-center w-20">Actions</th>
+                    <th class="py-2.5 px-2 w-24">Year</th>
+                    <th class="py-2.5 px-2 w-28">Admission / Form No</th>
+                    <th class="py-2.5 px-2 w-20">Roll / PRN</th>
+                    <th class="py-2.5 px-2 w-28">Course</th>
+                    <th class="py-2.5 px-2 w-32">Aadhaar Card No</th>
+                    <th class="py-2.5 px-2 w-24">DOB</th>
+                    <th class="py-2.5 px-2 w-22">Category</th>
+                    <th class="py-2.5 px-2 text-center w-16">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="docregSpreadsheetTableBody" class="divide-y divide-outline-variant/20 bg-surface">

@@ -193,7 +193,55 @@ async function runTests() {
   assert.strictEqual(freshEngine.students.length, engine.students.length);
   console.log('  ✓ Full JSON Database Backup & Restore verified.');
 
-  console.log('\n🎉 ALL 13 V3 UNIT TESTS PASSED 100%!\n');
+  // --- Test 14: Academic Year Distribution, Normalization & CSV Year Column ---
+  console.log('\nTest 14: Academic Year Model, Normalization & CSV Sync');
+  const yearEngine = new DocumentRegisterEngine();
+  localStorage.clear();
+  yearEngine.init();
+  assert.strictEqual(yearEngine.students.filter(s => s.year === '1st Year').length, 4, 'Should have 4 students in 1st Year');
+  assert.strictEqual(yearEngine.students.filter(s => s.year === '2nd Year').length, 3, 'Should have 3 students in 2nd Year');
+  assert.strictEqual(yearEngine.students.filter(s => s.year === '3rd Year').length, 3, 'Should have 3 students in 3rd Year');
+  assert.strictEqual(yearEngine.normalizeYear('SY'), '2nd Year');
+  assert.strictEqual(yearEngine.normalizeYear('3rd'), '3rd Year');
+
+  const csvWithYear = yearEngine.generateCsvTemplate();
+  assert.ok(csvWithYear.includes('"Academic Year (1st/2nd/3rd)"'), 'CSV template must include Academic Year column');
+  const parsedYearCsv = yearEngine.parseCsvData(`\uFEFF"Student Name","Academic Year (1st/2nd/3rd)","Admission No","Roll No"\n"Sagar Vijay More","2nd Year","ADM-2026-0999","210"`);
+  assert.strictEqual(parsedYearCsv[0].year, '2nd Year');
+  console.log('  ✓ Academic Year model, distribution (4/3/3), and CSV column verified.');
+
+  // --- Test 15: Live Receipt Status Badges (Pending -> Partial/Rev -> Done) ---
+  console.log('\nTest 15: Save-Triggered Receipt Status Badges (Choice 2-A)');
+  const testStudent = yearEngine.students[0];
+  const pendingStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(pendingStatus.state, 'pending', 'Unsaved student must report pending');
+  assert.strictEqual(pendingStatus.label, 'Pending');
+
+  // Calling getOrCreateStudentReceipt without saving must still remain Pending
+  const rDraftOnly = yearEngine.getOrCreateStudentReceipt(testStudent.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING').state, 'pending', 'Unsaved preview visit must remain pending');
+
+  // Explicit Save Draft with partial docs
+  yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, false, true);
+  const partialDraftStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(partialDraftStatus.state, 'partial');
+  assert.ok(partialDraftStatus.label.includes('/18 • Saved'));
+
+  // Save & Print increments revision
+  yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, true, true);
+  const revStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(revStatus.state, 'partial');
+  assert.ok(revStatus.label.includes('• Rev #1'));
+
+  // Mark all documents submitted and save
+  const allDoneDocs = rDraftOnly.documents.map(d => ({ ...d, submitted: true, status: '✓' }));
+  yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', allDoneDocs, false, true);
+  const doneStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
+  assert.strictEqual(doneStatus.state, 'done');
+  assert.strictEqual(doneStatus.label, '18/18 Done');
+  console.log('  ✓ Live Receipt Status Badges verified across Pending, Partial, Rev #1, and Done.');
+
+  console.log('\n🎉 ALL 15 UNIT TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => {
