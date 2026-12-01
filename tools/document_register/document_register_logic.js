@@ -8,6 +8,8 @@
  */
 
 import { DEFAULT_CHECKLISTS_DATA } from '../rename_tool/rename_tool_logic.js';
+import writeXlsxFile from 'write-excel-file/universal';
+import readXlsxFile from 'read-excel-file/universal';
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {
@@ -1432,58 +1434,375 @@ export class DocumentRegisterEngine {
     }
   }
 
-  // --- DYNAMIC EXCEL / CSV ENGINE (RFC 4180 with UTF-8 BOM) ---
+  // --- DYNAMIC EXCEL (.XLSX MULTI-SHEET) & CSV ENGINE ---
 
-  generateCsvTemplate() {
-    const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
+  _getExcelColumnsSchema(includeStatusColumns = false) {
+    const coreAlwaysInclude = new Set(['name', 'admissionNo', 'rollNo', 'year', 'category', 'course', 'dob', 'aadhaarNo', 'mobile']);
+    const builtInFields = (this.settings.enabledFields || []).filter(f => f.enabled || coreAlwaysInclude.has(f.key));
     const customColumns = this.settings.customColumns || [];
 
-    const headers = [
-      ...enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`),
-      ...customColumns.map(c => `"${c.label.replace(/"/g, '""')}"`)
+    const cols = [
+      ...builtInFields.map(f => ({
+        kind: 'builtin',
+        key: f.key,
+        label: f.label,
+        width: f.key === 'name' ? 30 : (f.key === 'year' ? 24 : (f.key === 'aadhaarNo' || f.key === 'admissionNo' ? 20 : 18))
+      })),
+      ...customColumns.map(c => ({
+        kind: 'custom',
+        key: c.key,
+        label: c.label,
+        width: Math.max(18, Math.min(32, String(c.label || '').length + 6))
+      }))
     ];
 
-    const sampleValues = [
-      ...enabledFields.map(f => {
-        switch (f.key) {
-          case 'admissionNo': return `"ADM-2026-0001"`;
-          case 'rollNo': return `"101"`;
-          case 'name': return `"ANJALI SURESH PADVI"`;
-          case 'year': return `"1st Year"`;
-          case 'category': return `"ST"`;
-          case 'dob': return `"2006-05-15"`;
-          case 'aadhaarNo': return `"5076 0835 5179"`;
-          case 'panNo': return `"ABCDE1234F"`;
-          case 'mobile': return `"9876543210"`;
-          case 'course': return `"GNM Nursing"`;
-          default: return `""`;
-        }
-      }),
-      ...customColumns.map(() => `""`)
+    if (includeStatusColumns) {
+      cols.push(
+        { kind: 'status', key: '_receiptStatus', label: 'Receipt Status', width: 20 },
+        { kind: 'status', key: '_docsSubmitted', label: 'Documents Submitted', width: 20 }
+      );
+    }
+
+    return cols;
+  }
+
+  _sanitizeSheetTitle(rawTitle, usedNames = new Set()) {
+    let clean = String(rawTitle || 'Sheet').replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) clean = 'Sheet';
+    clean = clean.slice(0, 31);
+    let candidate = clean;
+    let suffix = 2;
+    while (usedNames.has(candidate.toLowerCase())) {
+      const suffixStr = ` ${suffix}`;
+      candidate = clean.slice(0, 31 - suffixStr.length) + suffixStr;
+      suffix++;
+    }
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  _buildStyledHeaderRow(cols) {
+    return cols.map(c => ({
+      value: String(c.label),
+      type: String,
+      fontWeight: 'bold',
+      backgroundColor: '#1e3a8a',
+      color: '#ffffff',
+      align: 'center',
+      alignVertical: 'center',
+      height: 24,
+      borderColor: '#cbd5e1',
+      borderStyle: 'thin'
+    }));
+  }
+
+  async _workbookToBytes(sheets) {
+    const blob = await writeXlsxFile(sheets).toBlob();
+    const arrBuf = await blob.arrayBuffer();
+    return {
+      blob,
+      bytes: new Uint8Array(arrBuf),
+      sheetNames: sheets.map(s => s.sheet)
+    };
+  }
+
+  /**
+   * Generates Default Blank Copy-Paste Excel Template (.xlsx) matching active fields + Custom Columns.
+   */
+  async generateTemplateXlsxBytes() {
+    const cols = this._getExcelColumnsSchema(false);
+    const headerRow = this._buildStyledHeaderRow(cols);
+
+    const sampleMap = {
+      admissionNo: 'ADM-2026-0001',
+      rollNo: '101',
+      name: 'ANJALI SURESH PADVI',
+      year: '1st Year',
+      category: 'ST',
+      dob: '2006-05-15',
+      aadhaarNo: '5076 0835 5179',
+      panNo: 'ABCDE1234F',
+      mobile: '9876543210',
+      course: 'GNM Nursing'
+    };
+
+    const sampleRow = cols.map(c => ({
+      value: c.kind === 'custom' ? `Sample ${c.label}` : (sampleMap[c.key] || ''),
+      type: String,
+      color: '#475569',
+      fontStyle: 'italic',
+      borderColor: '#e2e8f0',
+      borderStyle: 'thin'
+    }));
+
+    const sheet = {
+      sheet: 'Student Import Template',
+      data: [headerRow, sampleRow],
+      columns: cols.map(c => ({ width: c.width })),
+      stickyRowsCount: 1
+    };
+
+    const result = await this._workbookToBytes([sheet]);
+    return {
+      ...result,
+      headers: cols.map(c => c.label),
+      customColumnsCount: (this.settings.customColumns || []).length
+    };
+  }
+
+  /**
+   * Exports complete student roster as Multi-Sheet Excel (.xlsx) grouped by Academic Year
+   * (1 worksheet per distinct year, including ALL enabled built-in + custom columns + receipt status).
+   */
+  async exportRosterToXlsxBytes() {
+    const cols = this._getExcelColumnsSchema(true);
+    const headerRow = this._buildStyledHeaderRow(cols);
+    const students = this.students || [];
+
+    // Group students cleanly by normalized Academic Year
+    const grouped = new Map();
+    students.forEach(student => {
+      const yr = student.year ? this.normalizeYear(student.year) : '1st Year';
+      if (!grouped.has(yr)) grouped.set(yr, []);
+      grouped.get(yr).push(student);
+    });
+
+    if (grouped.size === 0) {
+      grouped.set('1st Year', []);
+    }
+
+    // Order canonical years first (1st Year, 2nd Year, 3rd Year), then any additional custom years naturally
+    const orderedYears = [
+      ...ACADEMIC_YEARS.filter(y => grouped.has(y)),
+      ...Array.from(grouped.keys()).filter(y => !ACADEMIC_YEARS.includes(y)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     ];
+
+    const usedNames = new Set();
+    const sheets = orderedYears.map(yr => {
+      const sheetName = this._sanitizeSheetTitle(yr, usedNames);
+      const yrStudents = grouped.get(yr) || [];
+
+      const dataRows = yrStudents.map((student, rowIdx) => {
+        const status = this.getStudentReceiptStatus(student.id, this.activePreset);
+        const bg = rowIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+        return cols.map(c => {
+          let val = '';
+          if (c.kind === 'custom') {
+            val = student.customFields?.[c.key] ?? '';
+          } else if (c.kind === 'status') {
+            if (c.key === '_receiptStatus') {
+              val = status.isGenerated ? '✓ Generated' : 'Not Generated';
+            } else {
+              val = status.isGenerated
+                ? `${status.submittedCount}/${status.totalCount}`
+                : `0/${status.totalCount}`;
+            }
+          } else {
+            val = student[c.key] ?? '';
+          }
+
+          return {
+            value: String(val),
+            type: String,
+            backgroundColor: bg,
+            borderColor: '#e2e8f0',
+            borderStyle: 'thin'
+          };
+        });
+      });
+
+      return {
+        sheet: sheetName,
+        data: [headerRow, ...dataRows],
+        columns: cols.map(c => ({ width: c.width })),
+        stickyRowsCount: 1
+      };
+    });
+
+    const result = await this._workbookToBytes(sheets);
+    return {
+      ...result,
+      totalStudents: students.length,
+      headers: cols.map(c => c.label),
+      customColumnsCount: (this.settings.customColumns || []).length
+    };
+  }
+
+  _formatCellValue(raw) {
+    if (raw === null || raw === undefined) return '';
+    if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+      const y = raw.getUTCFullYear();
+      const m = String(raw.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(raw.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return String(raw).trim();
+  }
+
+  _parseTabularRowsToStudents(rows, sheetName = '') {
+    if (!Array.isArray(rows) || rows.length < 2) return [];
+
+    const headers = rows[0].map(h => this._formatCellValue(h).toLowerCase());
+    if (headers.every(h => !h)) return [];
+
+    const fieldMapping = {};
+    const customFieldMapping = {};
+    const ignoredCols = new Set();
+    const enabledFields = this.settings.enabledFields || [];
+    const customColumns = this.settings.customColumns || [];
+
+    const readOnlyHeaders = ['receipt status', 'documents submitted', 'sr.no', 'sr no', 'serial no'];
+
+    headers.forEach((hdr, colIdx) => {
+      if (!hdr || readOnlyHeaders.includes(hdr)) {
+        ignoredCols.add(colIdx);
+        return;
+      }
+
+      // 1. Custom columns take top priority (exact label or key)
+      for (const cc of customColumns) {
+        if (hdr === cc.label.toLowerCase() || hdr === cc.key.toLowerCase()) {
+          customFieldMapping[colIdx] = cc.key;
+          return;
+        }
+      }
+
+      // 2. Built-in configured fields
+      for (const f of enabledFields) {
+        const lbl = f.label.toLowerCase();
+        const key = f.key.toLowerCase();
+        if (hdr === lbl || hdr === key || hdr.includes(key) || lbl.includes(hdr)) {
+          fieldMapping[colIdx] = f.key;
+          break;
+        }
+      }
+
+      // 3. Alias fallback
+      if (!fieldMapping[colIdx]) {
+        if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
+        else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
+        else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
+        else if (hdr.includes('year') || hdr === 'yr') fieldMapping[colIdx] = 'year';
+        else if (hdr.includes('cat') || hdr.includes('caste')) fieldMapping[colIdx] = 'category';
+        else if (hdr.includes('birth') || hdr.includes('dob')) fieldMapping[colIdx] = 'dob';
+        else if (hdr.includes('aadhaar') || hdr.includes('aadhar') || hdr.includes('uid')) fieldMapping[colIdx] = 'aadhaarNo';
+        else if (hdr.includes('pan')) fieldMapping[colIdx] = 'panNo';
+        else if (hdr.includes('mobile') || hdr.includes('phone') || hdr.includes('contact')) fieldMapping[colIdx] = 'mobile';
+        else if (hdr.includes('course') || hdr.includes('branch') || hdr.includes('class')) fieldMapping[colIdx] = 'course';
+      }
+    });
+
+    // Infer default year from Excel worksheet tab name (e.g., "2nd Year" tab)
+    const sheetLower = String(sheetName || '').toLowerCase();
+    const inferredYearFromSheet = /(1st|2nd|3rd|first|second|third|fy|sy|ty|year)/i.test(sheetLower)
+      ? this.normalizeYear(sheetName)
+      : '1st Year';
+
+    const parsedStudents = [];
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      if (!Array.isArray(cols) || cols.length === 0) continue;
+
+      const studentObj = {
+        name: '',
+        admissionNo: '',
+        rollNo: '',
+        year: inferredYearFromSheet,
+        category: 'OPEN',
+        dob: '',
+        aadhaarNo: '',
+        panNo: '',
+        mobile: '',
+        course: 'GNM Nursing',
+        customFields: {}
+      };
+
+      let hasYearCell = false;
+      cols.forEach((rawVal, colIdx) => {
+        if (ignoredCols.has(colIdx)) return;
+        const val = this._formatCellValue(rawVal);
+
+        if (customFieldMapping[colIdx]) {
+          studentObj.customFields[customFieldMapping[colIdx]] = val;
+        } else {
+          const fieldKey = fieldMapping[colIdx];
+          if (fieldKey) {
+            if (fieldKey === 'year' && val) {
+              hasYearCell = true;
+              studentObj.year = this.normalizeYear(val);
+            } else if (fieldKey !== 'year' || val) {
+              studentObj[fieldKey] = val;
+            }
+          }
+        }
+      });
+
+      if (!hasYearCell) {
+        studentObj.year = inferredYearFromSheet;
+      }
+
+      if (studentObj.name) {
+        parsedStudents.push(studentObj);
+      }
+    }
+
+    return parsedStudents;
+  }
+
+  /**
+   * Parses all worksheets from a real `.xlsx` Blob / ArrayBuffer / Uint8Array.
+   */
+  async parseXlsxData(input) {
+    if (!input) return { students: [], sheetNames: [] };
+    const sheets = await readXlsxFile(input);
+    const allStudents = [];
+    const sheetNames = [];
+
+    for (const sh of sheets) {
+      sheetNames.push(sh.sheet);
+      const parsed = this._parseTabularRowsToStudents(sh.data, sh.sheet);
+      allStudents.push(...parsed);
+    }
+
+    return { students: allStudents, sheetNames };
+  }
+
+  generateCsvTemplate() {
+    const cols = this._getExcelColumnsSchema(false);
+    const headers = cols.map(c => `"${c.label.replace(/"/g, '""')}"`);
+
+    const sampleValues = cols.map(c => {
+      if (c.kind === 'custom') return `""`;
+      switch (c.key) {
+        case 'admissionNo': return `"ADM-2026-0001"`;
+        case 'rollNo': return `"101"`;
+        case 'name': return `"ANJALI SURESH PADVI"`;
+        case 'year': return `"1st Year"`;
+        case 'category': return `"ST"`;
+        case 'dob': return `"2006-05-15"`;
+        case 'aadhaarNo': return `"5076 0835 5179"`;
+        case 'panNo': return `"ABCDE1234F"`;
+        case 'mobile': return `"9876543210"`;
+        case 'course': return `"GNM Nursing"`;
+        default: return `""`;
+      }
+    });
 
     return '\uFEFF' + headers.join(',') + '\r\n' + sampleValues.join(',') + '\r\n';
   }
 
   exportRosterToCsv() {
-    const enabledFields = this.settings.enabledFields.filter(f => f.enabled);
-    const customColumns = this.settings.customColumns || [];
-
-    const headers = [
-      ...enabledFields.map(f => `"${f.label.replace(/"/g, '""')}"`),
-      ...customColumns.map(c => `"${c.label.replace(/"/g, '""')}"`)
-    ];
+    const cols = this._getExcelColumnsSchema(false);
+    const headers = cols.map(c => `"${c.label.replace(/"/g, '""')}"`);
 
     const rows = this.students.map(student => {
-      const builtInVals = enabledFields.map(f => {
-        const val = student[f.key] || '';
+      return cols.map(c => {
+        const val = c.kind === 'custom'
+          ? (student.customFields?.[c.key] || '')
+          : (student[c.key] || '');
         return `"${String(val).replace(/"/g, '""')}"`;
-      });
-      const customVals = customColumns.map(c => {
-        const val = student.customFields?.[c.key] || '';
-        return `"${String(val).replace(/"/g, '""')}"`;
-      });
-      return [...builtInVals, ...customVals].join(',');
+      }).join(',');
     });
 
     return '\uFEFF' + headers.join(',') + '\r\n' + rows.join('\r\n') + '\r\n';
@@ -1494,81 +1813,8 @@ export class DocumentRegisterEngine {
     const cleanText = csvText.replace(/^\uFEFF/, '').trim();
     const lines = cleanText.split(/\r?\n/).filter(line => line.trim().length > 0);
     if (lines.length < 2) return [];
-
-    const headerLine = lines[0];
-    const headers = this._parseCsvLine(headerLine).map(h => h.toLowerCase().trim());
-
-    const fieldMapping = {};
-    const customFieldMapping = {};
-    const enabledFields = this.settings.enabledFields;
-    const customColumns = this.settings.customColumns || [];
-
-    headers.forEach((hdr, colIdx) => {
-      // Check custom columns first for exact/clean match
-      for (const cc of customColumns) {
-        if (hdr === cc.label.toLowerCase() || hdr === cc.key.toLowerCase()) {
-          customFieldMapping[colIdx] = cc.key;
-          return;
-        }
-      }
-
-      for (const f of enabledFields) {
-        const lbl = f.label.toLowerCase();
-        const key = f.key.toLowerCase();
-        if (hdr === lbl || hdr === key || hdr.includes(key) || lbl.includes(hdr)) {
-          fieldMapping[colIdx] = f.key;
-          break;
-        }
-      }
-      if (!fieldMapping[colIdx]) {
-        if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
-        else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
-        else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
-        else if (hdr.includes('year') || hdr === 'yr') fieldMapping[colIdx] = 'year';
-        else if (hdr.includes('cat') || hdr.includes('caste')) fieldMapping[colIdx] = 'category';
-        else if (hdr.includes('birth') || hdr.includes('dob')) fieldMapping[colIdx] = 'dob';
-        else if (hdr.includes('aadhaar') || hdr.includes('aadhar') || hdr.includes('uid')) fieldMapping[colIdx] = 'aadhaarNo';
-        else if (hdr.includes('mobile') || hdr.includes('phone') || hdr.includes('contact')) fieldMapping[colIdx] = 'mobile';
-        else if (hdr.includes('course') || hdr.includes('branch') || hdr.includes('class')) fieldMapping[colIdx] = 'course';
-      }
-    });
-
-    const parsedStudents = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = this._parseCsvLine(lines[i]);
-      if (cols.length === 0) continue;
-
-      const studentObj = {
-        name: '',
-        admissionNo: '',
-        rollNo: '',
-        year: '1st Year',
-        category: 'OPEN',
-        dob: '',
-        aadhaarNo: '',
-        panNo: '',
-        mobile: '',
-        course: 'GNM Nursing',
-        customFields: {}
-      };
-
-      cols.forEach((val, colIdx) => {
-        if (customFieldMapping[colIdx]) {
-          studentObj.customFields[customFieldMapping[colIdx]] = val.trim();
-        } else {
-          const fieldKey = fieldMapping[colIdx];
-          if (fieldKey) {
-            studentObj[fieldKey] = val.trim();
-          }
-        }
-      });
-
-      if (studentObj.name) {
-        parsedStudents.push(studentObj);
-      }
-    }
-
-    return parsedStudents;
+    const rows = lines.map(line => this._parseCsvLine(line));
+    return this._parseTabularRowsToStudents(rows, '');
   }
 
   _parseCsvLine(line) {
@@ -1596,19 +1842,48 @@ export class DocumentRegisterEngine {
     return result;
   }
 
-  importStudents(studentsList) {
-    let count = 0;
+  importStudentsDetailed(studentsList) {
+    let addedCount = 0;
+    let updatedCount = 0;
     const currentYear = new Date().getFullYear();
-    const existingCount = this.students.length;
 
-    studentsList.forEach(item => {
-      if (item.name && item.name.trim()) {
-        const autoAdmNo = item.admissionNo || `ADM-${currentYear}-${String(existingCount + count + 1).padStart(4, '0')}`;
+    (studentsList || []).forEach(item => {
+      const cleanName = String(item?.name || '').trim().toUpperCase();
+      if (!cleanName) return;
+
+      const normYear = this.normalizeYear(item.year || '1st Year');
+      const cleanAdm = String(item.admissionNo || '').trim();
+
+      // Match existing student by non-empty admissionNo OR exact (name + year) to prevent duplicates on round-trip
+      const existing = this.students.find(s =>
+        (cleanAdm && String(s.admissionNo || '').trim().toUpperCase() === cleanAdm.toUpperCase()) ||
+        (String(s.name || '').trim().toUpperCase() === cleanName && this.normalizeYear(s.year || '1st Year') === normYear)
+      );
+
+      if (existing) {
+        const patch = {
+          name: cleanName,
+          year: normYear,
+          customFields: { ...(existing.customFields || {}), ...(item.customFields || {}) }
+        };
+        if (cleanAdm) patch.admissionNo = cleanAdm;
+        if (item.rollNo) patch.rollNo = item.rollNo;
+        if (item.category) patch.category = item.category;
+        if (item.dob) patch.dob = item.dob;
+        if (item.aadhaarNo) patch.aadhaarNo = item.aadhaarNo;
+        if (item.panNo) patch.panNo = item.panNo;
+        if (item.mobile) patch.mobile = item.mobile;
+        if (item.course) patch.course = item.course;
+
+        this.updateStudent(existing.id, patch);
+        updatedCount++;
+      } else {
+        const autoAdmNo = cleanAdm || `ADM-${currentYear}-${String(this.students.length + 1).padStart(4, '0')}`;
         this.addStudent({
-          name: item.name.trim().toUpperCase(),
+          name: cleanName,
           admissionNo: autoAdmNo,
           rollNo: item.rollNo || '',
-          year: this.normalizeYear(item.year || '1st Year'),
+          year: normYear,
           category: item.category || 'OPEN',
           dob: item.dob || '',
           aadhaarNo: item.aadhaarNo || '',
@@ -1617,10 +1892,15 @@ export class DocumentRegisterEngine {
           course: item.course || 'GNM Nursing',
           customFields: { ...(item.customFields || {}) }
         });
-        count++;
+        addedCount++;
       }
     });
-    return count;
+
+    return { addedCount, updatedCount, totalProcessed: addedCount + updatedCount };
+  }
+
+  importStudents(studentsList) {
+    return this.importStudentsDetailed(studentsList).totalProcessed;
   }
 
   async compressImage(imageFile, maxWidth = 300, maxHeight = 360, quality = 0.85) {

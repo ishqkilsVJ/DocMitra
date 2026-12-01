@@ -363,17 +363,22 @@
               </button>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button id="docregBtnDownloadRosterCsv" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
-                <span class="material-symbols-outlined text-[15px]">download</span>
-                <span>Export Template CSV</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="docregBtnDownloadDefaultTemplate" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs" title="Download blank copy-paste Excel (.xlsx) template matching active settings & Custom Columns">
+                <span class="material-symbols-outlined text-[15px]">description</span>
+                <span>Default Template (.xlsx)</span>
               </button>
 
-              <button id="docregBtnTriggerRosterCsvImport" type="button" class="px-3 py-1.5 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant/50 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer">
-                <span class="material-symbols-outlined text-[15px]">upload</span>
-                <span>Import CSV / Excel</span>
+              <button id="docregBtnExportYearWiseExcel" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs" title="Export all students across Year-wise Excel (.xlsx) sheets including all Custom Columns">
+                <span class="material-symbols-outlined text-[15px]">download</span>
+                <span>Export Excel (.xlsx)</span>
               </button>
-              <input id="docregFileInputRosterCsv" type="file" accept=".csv, .txt, .xlsx" class="hidden">
+
+              <button id="docregBtnTriggerRosterCsvImport" type="button" class="px-3 py-1.5 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant/50 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer" title="Import student rows from Excel (.xlsx) or CSV (.csv)">
+                <span class="material-symbols-outlined text-[15px]">upload</span>
+                <span>Import Excel / CSV</span>
+              </button>
+              <input id="docregFileInputRosterCsv" type="file" accept=".xlsx, .csv, .txt" class="hidden">
             </div>
           </div>
 
@@ -383,7 +388,7 @@
               <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-[16px] text-primary">view_column</span>
                 <span class="text-[12px] font-bold text-on-surface">Custom Columns</span>
-                <span class="text-[10px] text-secondary">(Automatically syncs to Table, Edit Form, CSV Export/Import & Mail-Merge Fields)</span>
+                <span class="text-[10px] text-secondary">(Automatically syncs to Table, Edit Form, Excel Template/Export/Import & Mail-Merge Fields)</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <input id="docregCustomColInput" type="text" placeholder="e.g. Mother Name, Blood Group..." class="w-56 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">

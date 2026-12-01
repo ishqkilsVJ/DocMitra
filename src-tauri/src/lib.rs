@@ -109,6 +109,19 @@ fn pick_native_folder() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+fn pick_native_save_file(default_name: String, extension: String, filter_name: String) -> Result<Option<String>, String> {
+    let ext = extension.trim_start_matches('.').to_string();
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("Save File - DocMitra")
+        .set_file_name(&default_name);
+    if !ext.is_empty() {
+        dialog = dialog.add_filter(&filter_name, &[ext.as_str()]);
+    }
+    let path = dialog.save_file();
+    Ok(path.map(|p| p.to_string_lossy().replace('\\', "/")))
+}
+
+#[tauri::command]
 fn pick_native_files() -> Result<FilesResult, String> {
     let selected = rfd::FileDialog::new()
         .set_title("Select Documents - DocMitra")
@@ -765,6 +778,7 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       pick_native_folder,
+      pick_native_save_file,
       pick_native_files,
       list_native_directory,
       rename_native_file,

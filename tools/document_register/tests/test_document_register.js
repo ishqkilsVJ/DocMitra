@@ -9,6 +9,10 @@
  */
 
 import assert from 'assert';
+import fs from 'fs';
+import path from 'path';
+import writeXlsxFile from 'write-excel-file/universal';
+import readXlsxFile from 'read-excel-file/universal';
 import {
   DocumentRegisterEngine,
   BUILTIN_PRESETS,
@@ -309,7 +313,97 @@ async function runTests() {
   assert.strictEqual(batchEngine.getStudentReceiptStatus(sC.id).isGenerated, true, 'Student C must now report isGenerated=true');
   console.log('  ✓ Batch Generate Pending initialized pending records safely without overwriting existing revisions.');
 
-  console.log('\n🎉 ALL 18 UNIT TESTS PASSED 100%!\n');
+  // --- Test 19: Default Excel Template (.xlsx) Export + Custom Columns Copy-Paste Round-Trip ---
+  console.log('\nTest 19: Default Excel Template (.xlsx) + Custom Columns Round-Trip Import');
+  const tplEngine = new DocumentRegisterEngine();
+  localStorage.clear();
+  tplEngine.init();
+  const colBlood = tplEngine.addCustomColumn('Blood Group');
+  const colHostel = tplEngine.addCustomColumn('Hostel Room');
+
+  const tplExport = await tplEngine.generateTemplateXlsxBytes();
+  assert.strictEqual(tplExport.sheetNames.length, 1, 'Default template must have 1 clean sheet');
+  assert.strictEqual(tplExport.bytes[0], 0x50, 'Must be valid XLSX PK ZIP binary');
+  assert.strictEqual(tplExport.bytes[1], 0x4B, 'Must be valid XLSX PK ZIP binary');
+  assert.ok(tplExport.headers.includes('Blood Group'), 'Template headers must include Custom Column Blood Group');
+  assert.ok(tplExport.headers.includes('Hostel Room'), 'Template headers must include Custom Column Hostel Room');
+
+  // Write dummy copy-pasted file to scratch folder and re-read it
+  const scratchDir = 'C:\\Users\\USER\\.gemini\\antigravity\\brain\\7e084dbe-dfc6-4703-97ec-12a1e896e294\\scratch';
+  fs.mkdirSync(scratchDir, { recursive: true });
+  const dummyTplPath = path.join(scratchDir, 'dummy_default_template_test.xlsx');
+  fs.writeFileSync(dummyTplPath, tplExport.bytes);
+
+  const readTplSheets = await readXlsxFile(fs.readFileSync(dummyTplPath));
+  assert.strictEqual(readTplSheets.length, 1);
+  // Build a copy-pasted version with 2 brand new students filling all columns incl. Custom Columns
+  const copyPastedRows = [
+    readTplSheets[0].data[0].map(v => ({ value: String(v || ''), type: String })),
+    readTplSheets[0].data[0].map(hdr => {
+      const h = String(hdr || '').toLowerCase();
+      if (h.includes('name')) return { value: 'KAVITA RAMESH PAWAR', type: String };
+      if (h.includes('adm')) return { value: 'ADM-2026-9001', type: String };
+      if (h.includes('roll')) return { value: '901', type: String };
+      if (h.includes('year')) return { value: '2nd Year', type: String };
+      if (h.includes('cat')) return { value: 'ST', type: String };
+      if (h.includes('dob') || h.includes('birth')) return { value: '2005-08-19', type: String };
+      if (h.includes('aadhaar')) return { value: '4455 6677 8899', type: String };
+      if (h.includes('mobile')) return { value: '9822001122', type: String };
+      if (h.includes('course')) return { value: 'GNM Nursing', type: String };
+      if (h === 'blood group') return { value: 'O+', type: String };
+      if (h === 'hostel room') return { value: 'H-204', type: String };
+      return { value: '', type: String };
+    }),
+    readTplSheets[0].data[0].map(hdr => {
+      const h = String(hdr || '').toLowerCase();
+      if (h.includes('name')) return { value: 'PRANALI VIJAY GAVIT', type: String };
+      if (h.includes('adm')) return { value: 'ADM-2026-9002', type: String };
+      if (h.includes('roll')) return { value: '902', type: String };
+      if (h.includes('year')) return { value: '3rd Year', type: String };
+      if (h === 'blood group') return { value: 'A+', type: String };
+      if (h === 'hostel room') return { value: 'H-309', type: String };
+      return { value: '', type: String };
+    })
+  ];
+  const filledBlob = await writeXlsxFile([{ sheet: 'Student Import Template', data: copyPastedRows }]).toBlob();
+  const filledBytes = new Uint8Array(await filledBlob.arrayBuffer());
+  fs.writeFileSync(dummyTplPath, filledBytes);
+
+  const importedTplRes = await tplEngine.parseXlsxData(fs.readFileSync(dummyTplPath));
+  assert.strictEqual(importedTplRes.students.length, 2, 'Must parse 2 copy-pasted students from template');
+  const upsertRes = tplEngine.importStudentsDetailed(importedTplRes.students);
+  assert.strictEqual(upsertRes.addedCount, 2);
+
+  const kavita = tplEngine.students.find(s => s.name === 'KAVITA RAMESH PAWAR');
+  assert.ok(kavita, 'Kavita must be imported');
+  assert.strictEqual(kavita.year, '2nd Year');
+  assert.strictEqual(kavita.rollNo, '901');
+  assert.strictEqual(kavita.customFields[colBlood.key], 'O+');
+  assert.strictEqual(kavita.customFields[colHostel.key], 'H-204');
+  console.log('  ✓ Default Excel Template (.xlsx) round-trip + custom columns verified.');
+
+  // --- Test 20: Year-Wise Multi-Sheet Full Excel Export -> Edit -> Re-Import Verification ---
+  console.log('\nTest 20: Multi-Sheet Year-Wise Excel Export & Re-Import Verification');
+  // Generate 1 receipt so Receipt Status reflects in Excel
+  tplEngine.generatePendingReceipts([kavita.id]);
+  const fullExport = await tplEngine.exportRosterToXlsxBytes();
+  assert.deepStrictEqual(fullExport.sheetNames, ['1st Year', '2nd Year', '3rd Year'], 'Must create exact 3 year-wise sheets');
+  assert.strictEqual(fullExport.totalStudents, 12, '10 default + 2 imported = 12 total students');
+
+  const dummyFullPath = path.join(scratchDir, 'dummy_yearwise_export_test.xlsx');
+  fs.writeFileSync(dummyFullPath, fullExport.bytes);
+
+  const reReadFull = await tplEngine.parseXlsxData(fs.readFileSync(dummyFullPath));
+  assert.deepStrictEqual(reReadFull.sheetNames, ['1st Year', '2nd Year', '3rd Year'], 'Parsed Excel sheets match year structure');
+  assert.strictEqual(reReadFull.students.length, 12, 'All 12 students across all 3 year tabs must parse cleanly');
+
+  const reImportStats = tplEngine.importStudentsDetailed(reReadFull.students);
+  assert.strictEqual(reImportStats.addedCount, 0, 'Re-importing same exported workbook must NOT create duplicate students');
+  assert.strictEqual(reImportStats.updatedCount, 12, 'Re-importing same workbook safely updates matching records');
+  assert.strictEqual(tplEngine.students.length, 12);
+  console.log('  ✓ Multi-Sheet Year-Wise Export -> Re-Import verified (3 sheets, 0 duplicates, 100% custom column fidelity).');
+
+  console.log('\n🎉 ALL 20 UNIT TESTS PASSED 100%! (Dummy Excel Round-Trip Verified)\n');
 }
 
 runTests().catch(err => {

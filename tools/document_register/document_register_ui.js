@@ -147,7 +147,8 @@ export class DocumentRegisterUI {
     this.elQuickPasteDrawerTextarea = document.getElementById('docregQuickPasteDrawerTextarea');
     this.elBtnProcessDrawerPaste = document.getElementById('docregBtnProcessDrawerPaste');
     this.elBtnReset10Dummies = document.getElementById('docregBtnReset10Dummies');
-    this.elBtnDownloadRosterCsv = document.getElementById('docregBtnDownloadRosterCsv');
+    this.elBtnDownloadDefaultTemplate = document.getElementById('docregBtnDownloadDefaultTemplate');
+    this.elBtnExportYearWiseExcel = document.getElementById('docregBtnExportYearWiseExcel');
     this.elBtnTriggerRosterCsvImport = document.getElementById('docregBtnTriggerRosterCsvImport');
     this.elFileInputRosterCsv = document.getElementById('docregFileInputRosterCsv');
     this.elHiddenRosterPhotoInput = document.getElementById('docregHiddenRosterPhotoInput');
@@ -516,36 +517,81 @@ export class DocumentRegisterUI {
       e.target.value = '';
     });
 
-    // CSV Roster Export & Import (includes Custom Columns automatically)
-    this.elBtnDownloadRosterCsv?.addEventListener('click', () => {
-      const csvStr = this.engine.generateCsvTemplate();
-      const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `DocMitra_Student_List_${this.engine.academicYear}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast.success('Downloaded Dynamic CSV Template (includes Custom Columns)!');
+    // 1. Default Template Excel (.xlsx) Export (Current active columns + all Custom Columns)
+    this.elBtnDownloadDefaultTemplate?.addEventListener('click', async () => {
+      try {
+        const res = await this.engine.generateTemplateXlsxBytes();
+        const fileName = `DocMitra_Default_Template_${this.engine.academicYear || '2026-27'}.xlsx`;
+        const saveRes = await this._saveBinaryFileWithDialog(
+          res.bytes,
+          fileName,
+          'xlsx',
+          'Excel Workbook (*.xlsx)',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        if (saveRes.cancelled) return;
+        toast.success(`Default Excel Template saved (${res.headers.length} columns incl. ${res.customColumnsCount} custom)!`);
+      } catch (err) {
+        console.error('[DocRegister] Default Excel template export failed:', err);
+        toast.error(`Failed to export Default Excel Template: ${err.message}`);
+      }
+    });
+
+    // 2. Full Multi-Sheet Year-Wise Student Data Export (.xlsx)
+    this.elBtnExportYearWiseExcel?.addEventListener('click', async () => {
+      try {
+        const res = await this.engine.exportRosterToXlsxBytes();
+        const fileName = `DocMitra_Students_YearWise_${this.engine.academicYear || '2026-27'}.xlsx`;
+        const saveRes = await this._saveBinaryFileWithDialog(
+          res.bytes,
+          fileName,
+          'xlsx',
+          'Excel Workbook (*.xlsx)',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        if (saveRes.cancelled) return;
+        toast.success(`Exported ${res.totalStudents} students across ${res.sheetNames.length} year sheet(s): ${res.sheetNames.join(', ')}`);
+      } catch (err) {
+        console.error('[DocRegister] Year-wise Excel export failed:', err);
+        toast.error(`Failed to export Excel data: ${err.message}`);
+      }
     });
 
     this.elBtnTriggerRosterCsvImport?.addEventListener('click', () => this.elFileInputRosterCsv?.click());
 
-    this.elFileInputRosterCsv?.addEventListener('change', (e) => {
+    // 3. Smart Real Excel (.xlsx) & CSV Roster Import (Reads ALL sheets + custom columns + smart upsert)
+    this.elFileInputRosterCsv?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const parsed = this.engine.parseCsvData(evt.target.result);
-        if (parsed.length === 0) {
-          toast.error('No valid student rows found in CSV');
+      try {
+        const isXlsx = /\.xlsx?$/i.test(file.name);
+        let parsedStudents = [];
+        let sheetCount = 1;
+
+        if (isXlsx) {
+          const buf = await file.arrayBuffer();
+          const xlsxRes = await this.engine.parseXlsxData(buf);
+          parsedStudents = xlsxRes.students || [];
+          sheetCount = xlsxRes.sheetNames?.length || 1;
+        } else {
+          const text = await file.text();
+          parsedStudents = this.engine.parseCsvData(text);
+        }
+
+        if (parsedStudents.length === 0) {
+          toast.error('No valid student rows found in the selected Excel / CSV file.');
+          e.target.value = '';
           return;
         }
-        const imported = this.engine.importStudents(parsed);
+
+        const stats = this.engine.importStudentsDetailed(parsedStudents);
         this._renderAll();
-        toast.success(`Imported ${imported} students into Student List!`);
-      };
-      reader.readAsText(file);
+        const sheetNote = isXlsx ? ` across ${sheetCount} sheet(s)` : '';
+        toast.success(`Excel/CSV Import complete${sheetNote}: ${stats.addedCount} added, ${stats.updatedCount} updated.`);
+      } catch (err) {
+        console.error('[DocRegister] Excel/CSV import failed:', err);
+        toast.error(`Failed to import file: ${err.message}`);
+      }
       e.target.value = '';
     });
 
@@ -873,17 +919,15 @@ export class DocumentRegisterUI {
       this.elBackupFloatingMenu?.classList.toggle('hidden');
     });
 
-    this.elBtnExportBackupJson?.addEventListener('click', () => {
+    this.elBtnExportBackupJson?.addEventListener('click', async () => {
       const jsonStr = this.engine.exportDatabaseToJson();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `DocMitra_Document_Register_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const bytes = new TextEncoder().encode(jsonStr);
+      const fileName = `DocMitra_Document_Register_Backup_${new Date().toISOString().slice(0, 10)}.json`;
       this.elBackupFloatingMenu?.classList.add('hidden');
-      toast.success('Exported complete JSON database backup!');
+      const saveRes = await this._saveBinaryFileWithDialog(bytes, fileName, 'json', 'JSON Backup (*.json)', 'application/json');
+      if (!saveRes.cancelled) {
+        toast.success('Exported complete JSON database backup!');
+      }
     });
 
     this.elBtnImportBackupJson?.addEventListener('click', () => {
@@ -2620,6 +2664,50 @@ export class DocumentRegisterUI {
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
+  }
+
+  async _saveBinaryFileWithDialog(bytesUint8, defaultFileName, extension, filterName, mimeType) {
+    const invoke = typeof window !== 'undefined'
+      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+      : null;
+
+    if (typeof invoke === 'function') {
+      const chosenPath = await invoke('pick_native_save_file', {
+        defaultName: defaultFileName,
+        extension,
+        filterName
+      });
+      if (!chosenPath) {
+        return { success: false, cancelled: true };
+      }
+      const extSuffix = `.${extension.replace(/^\./, '')}`;
+      const finalPath = chosenPath.toLowerCase().endsWith(extSuffix.toLowerCase())
+        ? chosenPath
+        : `${chosenPath}${extSuffix}`;
+
+      await invoke('write_binary_file', {
+        path: finalPath,
+        bytes: Array.from(bytesUint8)
+      });
+
+      const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
+      if (parentFolder) {
+        invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+      }
+      return { success: true, cancelled: false, path: finalPath };
+    }
+
+    // Browser / Playwright fallback
+    const blob = new Blob([bytesUint8], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = defaultFileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { success: true, cancelled: false, path: defaultFileName, isBrowserDownload: true };
   }
 
   _setNativePrintPreviewGuard(open) {
