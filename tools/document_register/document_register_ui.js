@@ -17,6 +17,7 @@
 
 import { DocumentRegisterEngine, DEFAULT_CANVAS_ELEMENTS, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { toast } from '../../shared/toast.js';
+import html2canvas from 'html2canvas';
 
 const PX_PER_MM = 96 / 25.4;
 
@@ -110,13 +111,7 @@ export class DocumentRegisterUI {
     this.elMainStage = document.getElementById('docregMainStage');
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
-    this.elPrintPreviewModal = document.getElementById('docregPrintPreviewModal');
-    this.elPrintPreviewTitle = document.getElementById('docregPrintPreviewTitle');
-    this.elPrintPreviewBody = document.getElementById('docregPrintPreviewBody');
-    this.elBtnTriggerSystemPrint = document.getElementById('docregBtnTriggerSystemPrint');
-    this.elBtnClosePrintPreview = document.getElementById('docregBtnClosePrintPreview');
-    this.previewZoomBtns = document.querySelectorAll('.docreg-preview-zoom-btn');
-    this.elBatchPrintContainer = document.getElementById('docregBatchPrintContainer');
+    this.elPdfExportStage = document.getElementById('docregPdfExportStage');
     this.elStageDocCountBadge = document.getElementById('docregStageDocCountBadge');
     this.elChecklistStatsBadge = document.getElementById('docregChecklistStatsBadge');
     this.elTableStyleBadge = document.getElementById('docregTableStyleBadge');
@@ -1055,16 +1050,6 @@ export class DocumentRegisterUI {
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
     this.elBtnPrintSelected?.addEventListener('click', () => this._executeBatchPrintSelected());
 
-    // In-App Multi-Page A4 Print Preview Modal Actions
-    this.elBtnClosePrintPreview?.addEventListener('click', () => this._closePrintPreviewModal());
-    this.elBtnTriggerSystemPrint?.addEventListener('click', () => this._triggerSystemPrint());
-    this.previewZoomBtns?.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const z = parseFloat(btn.dataset.zoom || '0.82');
-        this._setPrintPreviewZoom(z);
-      });
-    });
-
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (this.elSavePresetModal && !this.elSavePresetModal.classList.contains('hidden')) {
@@ -1077,11 +1062,6 @@ export class DocumentRegisterUI {
           this._closeDeleteReceiptModal();
           return;
         }
-        if (this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden')) {
-          e.preventDefault();
-          this._closePrintPreviewModal();
-          return;
-        }
       }
 
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -1090,7 +1070,6 @@ export class DocumentRegisterUI {
         const anyModalOpen = [
           this.elMasterSettingsModal,
           this.elEditStudentModal,
-          this.elPrintPreviewModal,
           this.elSavePresetModal,
           this.elDeleteReceiptModal
         ].some(m => m && !m.classList.contains('hidden'));
@@ -1103,12 +1082,6 @@ export class DocumentRegisterUI {
         this._navigateStudent(e.key === 'ArrowRight' ? 1 : -1);
       }
     });
-
-    if (typeof window !== 'undefined' && window.__TAURI__?.event?.listen) {
-      window.__TAURI__.event.listen('docmitra-close-print-preview', () => {
-        this._closePrintPreviewModal();
-      });
-    }
   }
 
   // --- ACTION HANDLERS ---
@@ -1360,7 +1333,7 @@ export class DocumentRegisterUI {
     if (this.elBtnPrintSelected) {
       this.elBtnPrintSelected.classList.toggle('hidden', totalSelectedCount === 0);
       if (this.elBtnPrintSelectedLabel) {
-        this.elBtnPrintSelectedLabel.textContent = `Print Selected (${totalSelectedCount})`;
+        this.elBtnPrintSelectedLabel.textContent = `Download Selected PDF (${totalSelectedCount})`;
       }
     }
   }
@@ -2367,42 +2340,53 @@ export class DocumentRegisterUI {
     return '';
   }
 
-  _buildTableMarkup(docs, settings) {
+  _buildTableMarkup(docs, settings, forPdfExport = false) {
     const tableRowsHtml = docs.map((doc, idx) => {
       const isOk = doc.submitted;
       const displayDate = doc.date ? formatDisplayDate(doc.date) : '';
 
-      return `
-        <tr draggable="true" data-idx="${idx}" class="doc-item-row">
-          <td class="col-sr cell-sr" style="font-weight: bold;">
-            <span>${idx + 1}</span>
-          </td>
-          <td class="col-name">
-            <input class="cell-input in-sheet-doc-name" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">
-          </td>
-          <td class="col-ok">
-            <button type="button" class="btn-ok-toggle ${isOk ? 'is-ok' : 'is-pending'}" data-idx="${idx}" title="Click to toggle Submitted (✓ / ✗)">
-              ${isOk ? '✓' : '✗'}
-            </button>
-          </td>
-          <td class="col-date" style="white-space: nowrap;">
-            <span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span>
-            <button type="button" class="btn-row-date-picker no-print" data-idx="${idx}" title="Change Submission Date">📅</button>
-          </td>
-          <td class="col-remark">
-            <input class="cell-input in-sheet-doc-remark" data-idx="${idx}" value="${this._escapeHtml(doc.remarks || '')}" placeholder="">
-          </td>
+      const nameCellInner = forPdfExport
+        ? `<span class="pdf-cell-text" style="font-weight: bold;">${this._escapeHtml(doc.name)}</span>`
+        : `<input class="cell-input in-sheet-doc-name" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">`;
+
+      const okCellInner = forPdfExport
+        ? `<span style="font-weight: bold; color: #111111;">${isOk ? '✓' : '✗'}</span>`
+        : `<button type="button" class="btn-ok-toggle ${isOk ? 'is-ok' : 'is-pending'}" data-idx="${idx}" title="Click to toggle Submitted (✓ / ✗)">${isOk ? '✓' : '✗'}</button>`;
+
+      const dateCellInner = forPdfExport
+        ? `<span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span>`
+        : `<span class="in-sheet-doc-date font-mono-code text-[11px]">${displayDate}</span><button type="button" class="btn-row-date-picker no-print" data-idx="${idx}" title="Change Submission Date">📅</button>`;
+
+      const remarkCellInner = forPdfExport
+        ? `<span class="pdf-cell-text">${this._escapeHtml(doc.remarks || '')}</span>`
+        : `<input class="cell-input in-sheet-doc-remark" data-idx="${idx}" value="${this._escapeHtml(doc.remarks || '')}" placeholder="">`;
+
+      const actionCellHtml = forPdfExport
+        ? ''
+        : `
           <td class="col-action action-col remove-col no-print">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="row-action-btn btn-insert-row" data-idx="${idx}" title="Insert new document row below">＋</button>
               <button type="button" class="row-action-btn btn-del-row" data-idx="${idx}" title="Delete this document row">🗑</button>
             </div>
           </td>
+        `;
+
+      return `
+        <tr ${forPdfExport ? '' : 'draggable="true"'} data-idx="${idx}" class="doc-item-row">
+          <td class="col-sr cell-sr" style="font-weight: bold;">
+            <span>${idx + 1}</span>
+          </td>
+          <td class="col-name">${nameCellInner}</td>
+          <td class="col-ok">${okCellInner}</td>
+          <td class="col-date" style="white-space: nowrap;">${dateCellInner}</td>
+          <td class="col-remark">${remarkCellInner}</td>
+          ${actionCellHtml}
         </tr>
       `;
     }).join('');
 
-    const quickAddRowHtml = `
+    const quickAddRowHtml = forPdfExport ? '' : `
       <tr class="add-row no-print">
         <td class="col-sr" style="font-weight: bold; color: #64748b;">${docs.length + 1}</td>
         <td class="col-name">
@@ -2430,7 +2414,7 @@ export class DocumentRegisterUI {
             <th class="col-ok">OK</th>
             <th class="col-date">DATE</th>
             <th class="col-remark">Remark</th>
-            <th class="col-action action-col remove-col no-print">Action</th>
+            ${forPdfExport ? '' : '<th class="col-action action-col remove-col no-print">Action</th>'}
           </tr>
         </thead>
         <tbody>
@@ -2441,7 +2425,7 @@ export class DocumentRegisterUI {
     `;
   }
 
-  _buildCanvasReceiptHtml(student, receipt, docs, settings) {
+  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false) {
     const els = { ...DEFAULT_CANVAS_ELEMENTS, ...(settings.canvasTemplate?.elements || {}) };
     const visible = settings.visibleReceiptFields || {};
     const labels = settings.labels || {};
@@ -2515,7 +2499,7 @@ export class DocumentRegisterUI {
     });
 
     // 7. Document Table
-    parts.push(wrapEl('docTable', this._buildTableMarkup(docs, settings)));
+    parts.push(wrapEl('docTable', this._buildTableMarkup(docs, settings, forPdfExport)));
 
     // 8. Admission Date Row
     if (dateBlock.enabled !== false) {
@@ -2604,7 +2588,7 @@ export class DocumentRegisterUI {
     });
   }
 
-  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle) {
+  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false) {
     const schoolNo = this.engine.schoolNo || '45';
     const badgeShape = settings.badgeShape || 'circle';
     const badgeLabel = settings.badgeLabel || 'NO.';
@@ -2717,7 +2701,7 @@ export class DocumentRegisterUI {
         <div class="details">${fieldRowsHtml}</div>
         ${hasPhoto ? `<div class="student-photo-slot">${photoBoxHtml}</div>` : ''}
       </div>
-      ${this._buildTableMarkup(docs, settings)}
+      ${this._buildTableMarkup(docs, settings, forPdfExport)}
       <div class="receipt-footer-anchor">
         ${dateRowHtml}
         ${sigBlocks.length > 0 ? `<div class="bottom">${sigBlocks.join('')}</div>` : ''}
@@ -2989,7 +2973,7 @@ export class DocumentRegisterUI {
     reader.readAsDataURL(file);
   }
 
-  async _saveBinaryFileWithDialog(bytesUint8, defaultFileName, extension, filterName, mimeType) {
+  async _saveBinaryFileWithDialog(bytesUint8, defaultFileName, extension, filterName, mimeType, options = {}) {
     const invoke = typeof window !== 'undefined'
       ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
       : null;
@@ -3013,9 +2997,13 @@ export class DocumentRegisterUI {
         bytes: Array.from(bytesUint8)
       });
 
-      const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
-      if (parentFolder) {
-        invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+      if (options.openSavedFile) {
+        invoke('open_file_external', { path: finalPath }).catch(() => {});
+      } else {
+        const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
+        if (parentFolder) {
+          invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+        }
       }
       return { success: true, cancelled: false, path: finalPath };
     }
@@ -3033,170 +3021,162 @@ export class DocumentRegisterUI {
     return { success: true, cancelled: false, path: defaultFileName, isBrowserDownload: true };
   }
 
-  _setNativePrintPreviewGuard(open) {
-    try {
-      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-      if (typeof invoke === 'function') {
-        invoke('set_print_preview_open', { open: Boolean(open) }).catch(() => {});
-      }
-    } catch {
-      // Non-Tauri browser environment
+  _buildSafePdfFileName(students) {
+    const clean = (s) => String(s || 'Student').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Receipt';
+    if (students.length === 1) {
+      const st = students[0];
+      const namePart = clean(st.name);
+      const rollPart = st.rollNo ? `_${clean(st.rollNo)}` : '';
+      return `${namePart}${rollPart}_Receipt_A4.pdf`;
     }
+    return `DocMitra_Receipts_A4_${students.length}Students_${this.engine.academicYear || '2026-27'}.pdf`;
   }
 
-  _setNativeSystemPrintGuard(active) {
-    try {
-      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-      if (typeof invoke === 'function') {
-        invoke('set_system_printing_active', { active: Boolean(active) }).catch(() => {});
-      }
-    } catch {
-      // Non-Tauri browser environment
+  async _generateAndSaveA4Pdf(students) {
+    if (!Array.isArray(students) || students.length === 0) return null;
+    const PDFDocument = window.PDFLib?.PDFDocument;
+    if (!PDFDocument) {
+      toast.error('PDF library not loaded yet. Please try again.');
+      return null;
     }
-  }
-
-  _setPrintPreviewZoom(scale = 0.82) {
-    const z = Math.max(0.5, Math.min(1.2, Number(scale) || 0.82));
-    if (this.elBatchPrintContainer) {
-      this.elBatchPrintContainer.style.setProperty('--preview-zoom', String(z));
-    }
-    this.previewZoomBtns?.forEach(btn => {
-      const btnZ = parseFloat(btn.dataset.zoom || '0.82');
-      const isActive = Math.abs(btnZ - z) < 0.02;
-      btn.className = isActive
-        ? 'docreg-preview-zoom-btn px-2 py-1 rounded bg-blue-600 text-white cursor-pointer'
-        : 'docreg-preview-zoom-btn px-2 py-1 rounded hover:bg-slate-700 cursor-pointer';
-    });
-  }
-
-  _openPrintPreviewModal(students, titleText = '') {
-    if (!Array.isArray(students) || students.length === 0) return;
 
     if (this.engine.settings.canvasTemplate?.unlocked) {
       this.engine.setCanvasUnlocked(false);
     }
 
+    const stage = this.elPdfExportStage || (() => {
+      const d = document.createElement('div');
+      d.id = 'docregPdfExportStage';
+      document.querySelector('.document-register-scope')?.appendChild(d) || document.body.appendChild(d);
+      this.elPdfExportStage = d;
+      return d;
+    })();
+
     const settings = this.engine.settings;
     const isDual = settings.layoutMode === 'dual';
     const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
 
-    const allReceiptsHtml = students.map(student => {
-      const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      let inner = '';
-      if (isDual) {
-        inner = `
-          <div class="sheet-frame">
-            <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY')}</div>
-            <div class="dual-split-divider"></div>
-            <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
+    try {
+      const pdfDoc = await PDFDocument.create();
+      const A4_WIDTH_PT = 595.28;
+      const A4_HEIGHT_PT = 841.89;
+
+      for (let i = 0; i < students.length; i++) {
+        const student = students[i];
+        if (students.length > 1) {
+          toast.info(`Generating A4 PDF page ${i + 1} of ${students.length}...`);
+        }
+
+        const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
+        let inner = '';
+        if (isDual) {
+          inner = `
+            <div class="sheet-frame">
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true)}</div>
+              <div class="dual-split-divider"></div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true)}</div>
+            </div>
+          `;
+        } else if (isCanvasMode) {
+          inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true);
+        } else {
+          inner = `
+            <div class="sheet-frame">
+              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true)}
+            </div>
+          `;
+        }
+
+        const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
+        stage.innerHTML = `
+          <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean is-pdf-export">
+            ${inner}
           </div>
         `;
-      } else if (isCanvasMode) {
-        inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings);
-      } else {
-        inner = `
-          <div class="sheet-frame">
-            ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)')}
-          </div>
-        `;
-      }
+        this._applyTableStyleToSheet(stage);
 
-      const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
-      return `
-        <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean batch-page">
-          ${inner}
-        </div>
-      `;
-    }).join('');
-
-    if (this.elBatchPrintContainer) {
-      this.elBatchPrintContainer.innerHTML = allReceiptsHtml;
-      this._applyTableStyleToSheet(this.elBatchPrintContainer);
-
-      // Safe 1-page clamp on each print sheet so long document lists never push the bottom frame border off paper
-      if (!isDual && !isCanvasMode) {
-        this.elBatchPrintContainer.querySelectorAll('.sheet.is-print-clean').forEach((sheetEl, i) => {
-          const st = students[i];
-          const rec = st ? this.engine.getOrCreateStudentReceipt(st.id, this.engine.activePreset) : null;
-          const docLen = rec?.documents?.length || 18;
+        const sheetEl = stage.querySelector('.sheet');
+        if (!isDual && !isCanvasMode && sheetEl) {
+          const docLen = receipt?.documents?.length || 18;
           if (docLen > 18) {
             const fit = this.engine.calculate1PageFit(docLen);
-            const clampedRowH = Math.min(Number(settings.rowHeight || 7), fit.rowHeight);
-            const clampedFont = Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize);
-            const clampedGap = Math.min(Number(settings.signatureGap || 45), fit.signatureGap);
-            sheetEl.style.setProperty('--row-height', `${clampedRowH}mm`);
-            sheetEl.style.setProperty('--table-font-size', `${clampedFont}px`);
-            sheetEl.style.setProperty('--sig-gap', `${clampedGap}mm`);
+            sheetEl.style.setProperty('--row-height', `${Math.min(Number(settings.rowHeight || 7), fit.rowHeight)}mm`);
+            sheetEl.style.setProperty('--table-font-size', `${Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize)}px`);
+            sheetEl.style.setProperty('--sig-gap', `${Math.min(Number(settings.signatureGap || 45), fit.signatureGap)}mm`);
+          }
+        }
+
+        // Wait briefly for embedded base64 photos/logos to decode cleanly
+        const imgs = Array.from(sheetEl.querySelectorAll('img'));
+        await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+
+        const canvas = await html2canvas(sheetEl, {
+          scale: 3,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          width: sheetEl.offsetWidth,
+          height: sheetEl.offsetHeight,
+          windowWidth: sheetEl.offsetWidth,
+          windowHeight: sheetEl.offsetHeight,
+          onclone: (clonedDoc) => {
+            clonedDoc.documentElement.style.background = '#ffffff';
+            clonedDoc.body.style.background = '#ffffff';
           }
         });
+
+        const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+        const pngImage = await pdfDoc.embedPng(pngBytes);
+
+        const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
+        page.drawImage(pngImage, {
+          x: 0,
+          y: 0,
+          width: A4_WIDTH_PT,
+          height: A4_HEIGHT_PT
+        });
       }
-    }
 
-    if (this.elPrintPreviewTitle) {
-      this.elPrintPreviewTitle.textContent = titleText || `A4 Print Preview — ${students.length} Page${students.length > 1 ? 's' : ''}`;
-    }
+      const pdfBytes = await pdfDoc.save();
+      const fileName = this._buildSafePdfFileName(students);
+      if (typeof window !== 'undefined') {
+        window.__DOCREG_LAST_PDF = {
+          fileName,
+          pageCount: pdfDoc.getPageCount(),
+          byteLength: pdfBytes.length
+        };
+      }
 
-    this._setPrintPreviewZoom(0.82);
-    this.elPrintPreviewModal?.classList.remove('hidden');
-    if (this.elPrintPreviewBody) this.elPrintPreviewBody.scrollTop = 0;
-    this._setNativePrintPreviewGuard(true);
+      const saveRes = await this._saveBinaryFileWithDialog(
+        pdfBytes,
+        fileName,
+        'pdf',
+        'PDF Document (*.pdf)',
+        'application/pdf',
+        { openSavedFile: true }
+      );
+
+      if (saveRes.cancelled) {
+        toast.info('PDF save cancelled.');
+        return saveRes;
+      }
+
+      toast.success(`Saved & opened A4 PDF (${pdfDoc.getPageCount()} page${pdfDoc.getPageCount() > 1 ? 's' : ''}): ${fileName}`);
+      return saveRes;
+    } catch (err) {
+      console.error('[DocRegister] Failed to generate A4 PDF:', err);
+      toast.error(`PDF generation failed: ${err.message}`);
+      return null;
+    } finally {
+      stage.innerHTML = '';
+    }
   }
 
-  _closePrintPreviewModal() {
-    this._isBatchPrinting = false;
-    this._isSystemPrinting = false;
-    document.body.classList.remove('docreg-is-batch-printing');
-    this.elPrintPreviewModal?.classList.add('hidden');
-    if (this.elBatchPrintContainer) {
-      this.elBatchPrintContainer.innerHTML = '';
-    }
-    this._setNativeSystemPrintGuard(false);
-    this._setNativePrintPreviewGuard(false);
-  }
-
-  _triggerSystemPrint() {
-    if (!this.elBatchPrintContainer || this.elBatchPrintContainer.children.length === 0) return;
-    this._isBatchPrinting = true;
-    this._isSystemPrinting = true;
-    this._setNativePrintPreviewGuard(true);
-    this._setNativeSystemPrintGuard(true);
-    document.body.classList.add('docreg-is-batch-printing');
-
-    let cleaned = false;
-    const finishPrint = () => {
-      if (cleaned) return;
-      cleaned = true;
-      document.body.classList.remove('docreg-is-batch-printing');
-      this._isBatchPrinting = false;
-      this._isSystemPrinting = false;
-      this._setNativeSystemPrintGuard(false);
-      // Keep preview modal guard active while preview modal remains open
-      const modalStillOpen = Boolean(this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden'));
-      this._setNativePrintPreviewGuard(modalStillOpen);
-    };
-
-    const prevAfterPrint = window.onafterprint;
-    window.onafterprint = (evt) => {
-      finishPrint();
-      window.onafterprint = prevAfterPrint || null;
-      if (typeof prevAfterPrint === 'function') prevAfterPrint(evt);
-    };
-
-    const onWindowFocusBack = () => {
-      setTimeout(finishPrint, 200);
-      window.removeEventListener('focus', onWindowFocusBack);
-    };
-    window.addEventListener('focus', onWindowFocusBack, { once: true });
-
-    requestAnimationFrame(() => {
-      window.print();
-    });
-  }
-
-  _executeSaveAndPrint() {
+  async _executeSaveAndPrint() {
     const student = this.engine.getActiveStudent();
     if (!student) {
-      toast.warning('No student selected to print');
+      toast.warning('No student selected to export PDF');
       return;
     }
     if (this.engine.settings.canvasTemplate?.unlocked) {
@@ -3205,22 +3185,22 @@ export class DocumentRegisterUI {
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
-    toast.success(`Saved revision #${saved.revision} — Opening A4 Print Preview...`);
-    this._openPrintPreviewModal([student], `A4 Print Preview — ${student.name} (Rev #${saved.revision})`);
+    toast.info(`Saved revision #${saved.revision} — Generating A4 PDF...`);
+    await this._generateAndSaveA4Pdf([student]);
   }
 
-  _executeBatchPrintSelected(explicitStudents = null) {
+  async _executeBatchPrintSelected(explicitStudents = null) {
     const students = Array.isArray(explicitStudents) && explicitStudents.length > 0
       ? explicitStudents
       : (this.engine.students || []).filter(s => this.selectedStudentIds.has(s.id));
 
     if (students.length === 0) {
-      toast.warning('Select at least one student from the sidebar to print');
+      toast.warning('Select at least one student from the sidebar to download PDF');
       return;
     }
 
-    toast.info(`Prepared ${students.length} A4 page(s) in Print Preview.`);
-    this._openPrintPreviewModal(students, `Batch A4 Print Preview — ${students.length} Student${students.length > 1 ? 's' : ''}`);
+    toast.info(`Generating ${students.length}-page A4 PDF...`);
+    await this._generateAndSaveA4Pdf(students);
   }
 
   _escapeHtml(str) {

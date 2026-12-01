@@ -1,20 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::Emitter;
-
-static PRINT_PREVIEW_OPEN: AtomicBool = AtomicBool::new(false);
-static SYSTEM_PRINT_ACTIVE: AtomicBool = AtomicBool::new(false);
-static LAST_PRINT_ACTIVITY_MS: AtomicU64 = AtomicU64::new(0);
-
-fn current_epoch_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
+use std::time::UNIX_EPOCH;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -667,6 +654,26 @@ fn open_in_explorer(path: String) -> Result<bool, String> {
     }
 }
 
+#[tauri::command]
+fn open_file_external(path: String) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let win_path = path.replace('/', "\\");
+        let mut cmd = std::process::Command::new("cmd");
+        cmd.args(&["/C", "start", "", &win_path]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = cmd.spawn();
+        Ok(true)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        Ok(false)
+    }
+}
+
 fn hash_hardware_string(input: &str) -> String {
     let mut h1: u64 = 0xcbf29ce484222325;
     let mut h2: u64 = 0x100000001b3;
@@ -758,40 +765,9 @@ fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<bool, String> {
     }
 }
 
-#[tauri::command]
-fn set_print_preview_open(open: bool) {
-    PRINT_PREVIEW_OPEN.store(open, Ordering::SeqCst);
-    LAST_PRINT_ACTIVITY_MS.store(current_epoch_ms(), Ordering::SeqCst);
-}
-
-#[tauri::command]
-fn set_system_printing_active(active: bool) {
-    SYSTEM_PRINT_ACTIVE.store(active, Ordering::SeqCst);
-    LAST_PRINT_ACTIVITY_MS.store(current_epoch_ms(), Ordering::SeqCst);
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
-    .on_window_event(|window, event| {
-      if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-        let preview_open = PRINT_PREVIEW_OPEN.load(Ordering::SeqCst);
-        let print_active = SYSTEM_PRINT_ACTIVE.load(Ordering::SeqCst);
-        let last_ms = LAST_PRINT_ACTIVITY_MS.load(Ordering::SeqCst);
-        let recent_print = current_epoch_ms().saturating_sub(last_ms) < 1500;
-
-        if preview_open || print_active || recent_print {
-          api.prevent_close();
-          if print_active {
-            SYSTEM_PRINT_ACTIVE.store(false, Ordering::SeqCst);
-          }
-          if preview_open {
-            // Keep guard intact until JS confirms modal closure; emit event to close ONLY preview
-            let _ = window.emit("docmitra-close-print-preview", ());
-          }
-        }
-      }
-    })
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -812,11 +788,10 @@ pub fn run() {
       move_native_file,
       import_native_file,
       open_in_explorer,
+      open_file_external,
       read_binary_file,
       write_binary_file,
-      get_machine_hardware_id,
-      set_print_preview_open,
-      set_system_printing_active
+      get_machine_hardware_id
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

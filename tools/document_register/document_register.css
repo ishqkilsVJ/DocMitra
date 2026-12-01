@@ -894,6 +894,56 @@ body > #view-document-register.view-pane {
   pointer-events: none;
 }
 
+/* Off-screen 1:1 A4 Vector/Canvas PDF Export Staging */
+.document-register-scope #docregPdfExportStage {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 210mm;
+  pointer-events: none;
+  z-index: -10;
+  background: #ffffff;
+}
+
+.document-register-scope .sheet.is-pdf-export {
+  width: 210mm !important;
+  height: 297mm !important;
+  min-height: 297mm !important;
+  max-height: 297mm !important;
+  padding: 7mm !important;
+  margin: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  zoom: 1 !important;
+  transform: none !important;
+  background: #ffffff !important;
+  overflow: hidden !important;
+}
+
+.document-register-scope .sheet.is-pdf-export.is-canvas-mode {
+  padding: 0 !important;
+}
+
+.document-register-scope .sheet.is-pdf-export .sheet-frame {
+  height: 100% !important;
+  min-height: 0 !important;
+  border: 1.5px solid #111111 !important;
+}
+
+.document-register-scope .sheet.is-pdf-export .receipt-footer-anchor {
+  margin-top: auto !important;
+  padding-bottom: 1mm !important;
+}
+
+.document-register-scope .pdf-cell-text {
+  display: block;
+  width: 100%;
+  font-size: inherit;
+  line-height: 1.25;
+  color: #111111;
+  word-break: break-word;
+}
+
 /* ================================================= */
 /* STRICT @media print RULES (ZERO APPLICATION CHROME)*/
 /* ================================================= */
@@ -904,9 +954,14 @@ body > #view-document-register.view-pane {
     margin: 0;
   }
 
+  html,
   body {
     background-color: #ffffff !important;
     color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
     overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
