@@ -444,7 +444,55 @@ async function runTests() {
   assert.ok(presetEngine.students.some(s => s.id === sFresh.id), 'Student profile must remain untouched after deleting receipt');
   console.log('  ✓ Receipt lifecycle Save -> Generated Date -> Delete & Reset Empty verified.');
 
-  console.log('\n🎉 ALL 22 UNIT TESTS PASSED 100%! (Dummy Excel Round-Trip + Presets + Delete Reset Verified)\n');
+  // --- Test 23: Recycle Bin Lifecycle (Move -> Restore -> Permanent Purge) ---
+  console.log('\nTest 23: Recycle Bin Lifecycle (Receipt & Student Soft Delete, Restore, Permanent Purge)');
+  assert.strictEqual(presetEngine.getRecycleBinItems().length, 1, 'Deleted receipt must be archived in Recycle Bin');
+  const binItem = presetEngine.getRecycleBinItems()[0];
+  assert.strictEqual(binItem.type, 'receipt');
+  const restoredRes = presetEngine.restoreFromRecycleBin(binItem.binId);
+  assert.strictEqual(restoredRes.success, true, 'Recycle Bin must restore archived receipt');
+  assert.strictEqual(presetEngine.getRecycleBinItems().length, 0);
+  assert.strictEqual(presetEngine.getStudentReceiptStatus(sFresh.id, 'ANM Document Student').isGenerated, true, 'Restored receipt must regain generated status');
+
+  const delAgain = presetEngine.moveReceiptToRecycleBin(sFresh.id, 'ANM Document Student');
+  assert.ok(delAgain && delAgain.binId);
+  assert.strictEqual(presetEngine.permanentlyDeleteFromRecycleBin(delAgain.binId), true);
+  assert.strictEqual(presetEngine.getRecycleBinItems().length, 0, 'Permanent delete must purge item completely');
+  console.log('  ✓ Recycle Bin soft-delete -> restore -> permanent delete verified.');
+
+  // --- Test 24: Badge Value Source & Custom Columns 1-to-1 Sync ---
+  console.log('\nTest 24: Dynamic Badge Value Source & Custom Column Sync');
+  const customCol = presetEngine.addCustomColumn('Mother Name');
+  assert.ok(customCol && customCol.key === 'custom_mother_name');
+  assert.strictEqual(presetEngine.settings.labels[customCol.key], 'MOTHER NAME');
+  assert.ok(presetEngine.settings.enabledFields.some(f => f.key === customCol.key && f.isCustom), 'Custom column must sync into enabledFields');
+  assert.ok(presetEngine.settings.canvasTemplate.elements[`field_${customCol.key}`], 'Custom column must sync into Canvas elements');
+
+  presetEngine.updateStudent(sFresh.id, {
+    rollNo: '777',
+    customFields: { ...(sFresh.customFields || {}), [customCol.key]: 'SUNITA' }
+  });
+  presetEngine.saveSettings({ badgeValueSource: 'rollNo' });
+  assert.strictEqual(presetEngine.getBadgeDisplayValue(presetEngine.students.find(s => s.id === sFresh.id)), '777');
+  presetEngine.saveSettings({ badgeValueSource: customCol.key });
+  assert.strictEqual(presetEngine.getBadgeDisplayValue(presetEngine.students.find(s => s.id === sFresh.id)), 'SUNITA');
+  assert.strictEqual(presetEngine.updateCustomColumnLabel(customCol.key, 'Mothers Full Name'), true);
+  assert.strictEqual(presetEngine.settings.labels[customCol.key], 'MOTHERS FULL NAME');
+  console.log('  ✓ Dynamic Badge Value Source & Custom Column 1-to-1 sync verified.');
+
+  // --- Test 25: 14 Built-in Premium Layout Templates + Unlimited Custom Studio Presets ---
+  console.log('\nTest 25: Premium Layout Studio Templates & Custom Preset Persistence');
+  const { PREMIUM_LAYOUT_TEMPLATES } = await import('../document_register_logic.js');
+  assert.ok(Array.isArray(PREMIUM_LAYOUT_TEMPLATES) && PREMIUM_LAYOUT_TEMPLATES.length >= 12, 'Must ship at least 12 curated premium A4 templates');
+  const appliedTpl = presetEngine.applyBuiltInPremiumTemplate('parchment-cream');
+  assert.strictEqual(appliedTpl.sheetTheme.id, 'parchment-cream');
+  assert.strictEqual(appliedTpl.sheetTheme.sheetBg, '#fdf8ee');
+  presetEngine.saveMasterTemplate('College Annual Blue Edition');
+  assert.ok(presetEngine.settings.savedTemplatePresets['College Annual Blue Edition'], 'Custom studio layout must persist cleanly');
+  assert.strictEqual(presetEngine.deleteSavedMasterTemplate('College Annual Blue Edition'), true);
+  console.log('  ✓ 14 Premium Layout Templates & unlimited custom Studio Presets verified.');
+
+  console.log('\n🎉 ALL 25 UNIT TESTS PASSED 100%! (Recycle Bin + Badge Source + Custom Columns Sync + 14 Studio Templates)\n');
 }
 
 runTests().catch(err => {

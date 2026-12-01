@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & LOCKED (`CP-085`)**  
+> **PRODUCTION SEALED & LOCKED (`CP-087`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-085` (Direct 300-DPI A4 PDF Download Engine, Multi-Page Batch PDF, Native Save & Auto-Open PDF, Remove Print Preview Modal)  
+> **Sealed Milestone:** `CP-087` (V5 Declutter & Sidebar-Only Student Name, Prev/Next Stage Bar, Locked Student Rows + Mini Recycle Bin, Tab 2 Drag-to-Top, Dynamic Badge Source, Custom Columns 1-to-1 Sync & Dedicated Full-Screen Visual A4 Layout Studio with 14 Premium Themes)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit user confirmation `UNLOCK DOCUMENT_REGISTER`.
 
 ---

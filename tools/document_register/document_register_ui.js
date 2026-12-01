@@ -15,7 +15,7 @@
  * STRICT RULE: All toasts routed through shared/toast.js. Strict @media print fidelity.
  */
 
-import { DocumentRegisterEngine, DEFAULT_CANVAS_ELEMENTS, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
+import { DocumentRegisterEngine, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { toast } from '../../shared/toast.js';
 import html2canvas from 'html2canvas';
 
@@ -39,6 +39,10 @@ export class DocumentRegisterUI {
     this.masterEditPresetName = null;
     this.draggedDocIndex = -1;
     this.selectedStudentIds = new Set();
+    this.unlockedStudentRows = new Set();
+    this.deleteReceiptTargetStudentId = null;
+    this.studioSelectedElId = 'field_name';
+    this.studioZoom = 0.68;
   }
 
   init() {
@@ -140,10 +144,20 @@ export class DocumentRegisterUI {
     this.elBtnCloseMasterSettingsModalFooter = document.getElementById('docregBtnCloseMasterSettingsModalFooter');
     this.masterTabBtns = document.querySelectorAll('.master-tab-btn');
 
-    // Tab 1: Student List + Custom Columns
+    // Tab 1: Student List + Custom Columns + Recycle Bin + Scrollbar Controls
     this.elCustomColInput = document.getElementById('docregCustomColInput');
     this.elBtnAddCustomCol = document.getElementById('docregBtnAddCustomCol');
     this.elCustomColsPills = document.getElementById('docregCustomColsPills');
+    this.elBtnToggleRecycleBin = document.getElementById('docregBtnToggleRecycleBin');
+    this.elRecycleBinCountBadge = document.getElementById('docregRecycleBinCountBadge');
+    this.elRecycleBinDrawer = document.getElementById('docregRecycleBinDrawer');
+    this.elRecycleBinItemsList = document.getElementById('docregRecycleBinItemsList');
+    this.elBtnEmptyRecycleBin = document.getElementById('docregBtnEmptyRecycleBin');
+    this.elBtnCloseRecycleBinDrawer = document.getElementById('docregBtnCloseRecycleBinDrawer');
+    this.elSpreadsheetScrollContainer = document.getElementById('docregSpreadsheetScrollContainer');
+    this.elBtnRosterLockAll = document.getElementById('docregBtnRosterLockAll');
+    this.elBtnRosterScrollLeft = document.getElementById('docregBtnRosterScrollLeft');
+    this.elBtnRosterScrollRight = document.getElementById('docregBtnRosterScrollRight');
     this.elSpreadsheetTableHead = document.getElementById('docregSpreadsheetTableHead');
     this.elSpreadsheetTableBody = document.getElementById('docregSpreadsheetTableBody');
     this.elMasterRosterCountBadge = document.getElementById('docregMasterRosterCountBadge');
@@ -216,6 +230,7 @@ export class DocumentRegisterUI {
     this.elHiddenLogoInput = document.getElementById('docregHiddenLogoInput');
     this.badgeShapeBtns = document.querySelectorAll('.badge-shape-btn');
     this.elMasterBadgeLabel = document.getElementById('docregMasterBadgeLabel');
+    this.elBadgeValueSourceSelect = document.getElementById('docregBadgeValueSourceSelect');
     this.elBtnMasterAddHeaderLine = document.getElementById('docregBtnMasterAddHeaderLine');
     this.elMasterHeaderLinesList = document.getElementById('docregMasterHeaderLinesList');
     this.elReceiptFieldCheckboxes = document.getElementById('docregReceiptFieldCheckboxes');
@@ -237,22 +252,52 @@ export class DocumentRegisterUI {
     this.chkFooterDateEnabled = document.getElementById('chkFooterDateEnabled');
     this.inputFooterDateLabel = document.getElementById('inputFooterDateLabel');
 
-    // Tab 4: Element Designer & Page Fit
+    // Tab 4: Element Designer & Page Fit (Dynamic Custom-Synced Field Labels)
     this.elModalActiveTemplateBadge = document.getElementById('docregModalActiveTemplateBadge');
     this.elBtnModalUnlockDesigner = document.getElementById('docregBtnModalUnlockDesigner');
     this.elBtnModalSaveMasterTpl = document.getElementById('docregBtnModalSaveMasterTpl');
     this.elBtnModalResetCanvas = document.getElementById('docregBtnModalResetCanvas');
     this.elMasterTemplateSelect = document.getElementById('docregMasterTemplateSelect');
-    this.labelInputs = {
-      studentName: document.getElementById('labelInput_studentName'),
-      admissionNo: document.getElementById('labelInput_admissionNo'),
-      rollNo: document.getElementById('labelInput_rollNo'),
-      aadhaarNo: document.getElementById('labelInput_aadhaarNo'),
-      dob: document.getElementById('labelInput_dob'),
-      course: document.getElementById('labelInput_course'),
-      category: document.getElementById('labelInput_category'),
-      year: document.getElementById('labelInput_year')
-    };
+    this.elDynamicElementLabelInputs = document.getElementById('docregDynamicElementLabelInputs');
+    this.elElementsSyncCountBadge = document.getElementById('docregElementsSyncCountBadge');
+
+    // Dedicated Visual A4 Layout Studio Modal (#docregLayoutStudioModal)
+    this.elLayoutStudioModal = document.getElementById('docregLayoutStudioModal');
+    this.elStudioActiveThemeBadge = document.getElementById('docregStudioActiveThemeBadge');
+    this.elStudioCustomTplName = document.getElementById('docregStudioCustomTplName');
+    this.elBtnStudioSaveCustomTpl = document.getElementById('docregBtnStudioSaveCustomTpl');
+    this.elBtnStudioFit1Page = document.getElementById('docregBtnStudioFit1Page');
+    this.elBtnStudioResetLayout = document.getElementById('docregBtnStudioResetLayout');
+    this.elBtnStudioLockAndApply = document.getElementById('docregBtnStudioLockAndApply');
+    this.elBtnCloseLayoutStudio = document.getElementById('docregBtnCloseLayoutStudio');
+    this.elStudioBuiltInThemesGrid = document.getElementById('docregStudioBuiltInThemesGrid');
+    this.elStudioCustomThemesList = document.getElementById('docregStudioCustomThemesList');
+    this.elStudioInputSheetBg = document.getElementById('studioInputSheetBg');
+    this.elStudioLabelSheetBg = document.getElementById('studioLabelSheetBg');
+    this.elStudioInputBorderColor = document.getElementById('studioInputBorderColor');
+    this.elStudioLabelBorderColor = document.getElementById('studioLabelBorderColor');
+    this.elStudioInputHeaderBg = document.getElementById('studioInputHeaderBg');
+    this.elBtnStudioClearHeaderBg = document.getElementById('docregBtnStudioClearHeaderBg');
+    this.elStudioSelectBorderStyle = document.getElementById('studioSelectBorderStyle');
+    this.elStudioSelectTableStyle = document.getElementById('studioSelectTableStyle');
+    this.elStudioSelectFontFamily = document.getElementById('studioSelectFontFamily');
+    this.elStudioSelectPhotoPosition = document.getElementById('studioSelectPhotoPosition');
+    this.elStudioSelectFieldsLayout = document.getElementById('studioSelectFieldsLayout');
+    this.elStudioSelectedElBadge = document.getElementById('studioSelectedElBadge');
+    this.elStudioElFontSize = document.getElementById('studioElFontSize');
+    this.elStudioElWidthMm = document.getElementById('studioElWidthMm');
+    this.elStudioElColor = document.getElementById('studioElColor');
+    this.elStudioElPosX = document.getElementById('studioElPosX');
+    this.elStudioElPosY = document.getElementById('studioElPosY');
+    this.elStudioElBtnBold = document.getElementById('studioElBtnBold');
+    this.elStudioElBtnItalic = document.getElementById('studioElBtnItalic');
+    this.studioAlignBtns = document.querySelectorAll('.studio-el-align-btn');
+    this.elStudioFieldsChecklist = document.getElementById('docregStudioFieldsChecklist');
+    this.elStudioClerkNameInput = document.getElementById('studioClerkNameInput');
+    this.elStudioClerkSubInput = document.getElementById('studioClerkSubInput');
+    this.elStudioCanvasStage = document.getElementById('docregStudioCanvasStage');
+    this.elStudioCanvasWrapper = document.getElementById('docregStudioCanvasWrapper');
+    this.elStudioA4Page = document.getElementById('docregStudioA4Page');
     this.chkShowUnderline = document.getElementById('chkShowUnderline');
     this.underlineRadios = document.querySelectorAll('input[name="underlineStyleRadio"]');
     this.elPhotoPositionSelect = document.getElementById('docregPhotoPositionSelect');
@@ -546,9 +591,35 @@ export class DocumentRegisterUI {
 
     this.elBtnReset10Dummies?.addEventListener('click', () => {
       this.engine.resetStudentsToDefault();
+      this.unlockedStudentRows.clear();
       this.engine.setActiveStudent(this.engine.students[0]?.id);
       this._renderAll();
       toast.success('Reset Student List to 10 default records!');
+    });
+
+    // Tab 1: Mini Recycle Bin + Row Lock/Unlock + Prominent Scroll Controls
+    this.elBtnToggleRecycleBin?.addEventListener('click', () => {
+      this.elRecycleBinDrawer?.classList.toggle('hidden');
+      this._renderRecycleBin();
+    });
+    this.elBtnCloseRecycleBinDrawer?.addEventListener('click', () => {
+      this.elRecycleBinDrawer?.classList.add('hidden');
+    });
+    this.elBtnEmptyRecycleBin?.addEventListener('click', () => {
+      this.engine.emptyRecycleBin();
+      this._renderRecycleBin();
+      toast.info('Recycle Bin permanently emptied.');
+    });
+    this.elBtnRosterLockAll?.addEventListener('click', () => {
+      this.unlockedStudentRows.clear();
+      this._renderSpreadsheetRoster();
+      toast.info('All Student List rows locked 🔒');
+    });
+    this.elBtnRosterScrollLeft?.addEventListener('click', () => {
+      this.elSpreadsheetScrollContainer?.scrollBy({ left: -340, behavior: 'smooth' });
+    });
+    this.elBtnRosterScrollRight?.addEventListener('click', () => {
+      this.elSpreadsheetScrollContainer?.scrollBy({ left: 340, behavior: 'smooth' });
     });
 
     // Photo Picker Handler (supports both Spreadsheet Grid & Edit Student Sub-Modal)
@@ -761,6 +832,12 @@ export class DocumentRegisterUI {
       this._renderLiveReceiptPreview();
     });
 
+    this.elBadgeValueSourceSelect?.addEventListener('change', (e) => {
+      this.engine.saveSettings({ badgeValueSource: e.target.value || 'schoolNo' });
+      this._renderLiveReceiptPreview();
+      toast.success('Top-Right Badge source updated!');
+    });
+
     this.elBtnMasterAddHeaderLine?.addEventListener('click', () => {
       const lines = [...(this.engine.settings.headerLines || [])];
       lines.push({
@@ -835,10 +912,9 @@ export class DocumentRegisterUI {
       el.addEventListener(evtName, bindSigField);
     });
 
-    // Tab 4: Element Designer & Page Fit Controls
+    // Tab 4: Element Designer & Page Fit Controls -> Launches Separate Dedicated Visual Layout Studio
     this.elBtnModalUnlockDesigner?.addEventListener('click', () => {
-      this._closeMasterSettingsModal();
-      this._setCanvasUnlockedState(true);
+      this._openLayoutStudioModal();
     });
 
     this.elBtnModalSaveMasterTpl?.addEventListener('click', () => this._handleSaveMasterTemplate());
@@ -846,10 +922,140 @@ export class DocumentRegisterUI {
 
     this.elBtnModalResetCanvas?.addEventListener('click', () => {
       this.engine.resetCanvasLayout();
+      this.engine.applyBuiltInPremiumTemplate('deomogra-classic');
       this._renderDesignerTab();
       this._renderLiveReceiptPreview();
-      toast.info('Reset layout to Deomogra Classic Flow');
+      toast.info('Reset layout to Deomogra Classic Crisp');
     });
+
+    // Dedicated Visual Layout Studio Modal Bindings
+    this.elBtnCloseLayoutStudio?.addEventListener('click', () => this._closeLayoutStudioModal(false));
+    this.elBtnStudioLockAndApply?.addEventListener('click', () => this._lockAndApplyStudioLayout());
+    this.elBtnStudioResetLayout?.addEventListener('click', () => {
+      this.engine.resetCanvasLayout();
+      this.engine.applyBuiltInPremiumTemplate('deomogra-classic');
+      this._renderLayoutStudioModal();
+      this._renderLiveReceiptPreview();
+      toast.info('Reset Studio layout to Deomogra Classic Crisp');
+    });
+    this.elBtnStudioFit1Page?.addEventListener('click', () => {
+      this._handleFit1Page();
+      this._renderLayoutStudioCanvas();
+    });
+    this.elBtnStudioSaveCustomTpl?.addEventListener('click', () => {
+      const name = (this.elStudioCustomTplName?.value || '').trim();
+      if (!name) {
+        toast.warning('Enter a Template Name (e.g. Royal Nursing Blue)');
+        this.elStudioCustomTplName?.focus();
+        return;
+      }
+      this.engine.saveMasterTemplate(name);
+      if (this.elStudioCustomTplName) this.elStudioCustomTplName.value = '';
+      this._renderLayoutStudioModal();
+      this._renderDesignerTab();
+      toast.success(`Saved Custom Layout Template "${name}"!`);
+    });
+
+    const updateThemeField = (patch) => {
+      const nextTheme = { ...(this.engine.settings.sheetTheme || {}), ...patch };
+      this.engine.saveSettings({ sheetTheme: nextTheme });
+      if (this.elStudioLabelSheetBg) this.elStudioLabelSheetBg.textContent = nextTheme.sheetBg || '#ffffff';
+      if (this.elStudioLabelBorderColor) this.elStudioLabelBorderColor.textContent = nextTheme.borderColor || '#111827';
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    };
+    this.elStudioInputSheetBg?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', sheetBg: e.target.value }));
+    this.elStudioInputBorderColor?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', borderColor: e.target.value }));
+    this.elStudioInputHeaderBg?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', headerBg: e.target.value }));
+    this.elBtnStudioClearHeaderBg?.addEventListener('click', () => updateThemeField({ id: 'custom-studio', headerBg: 'transparent' }));
+    this.elStudioSelectBorderStyle?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', borderStyle: e.target.value }));
+    this.elStudioSelectFontFamily?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', fontFamily: e.target.value }));
+    this.elStudioSelectTableStyle?.addEventListener('change', (e) => {
+      this.engine.saveSettings({ tableStyle: e.target.value });
+      this._renderLayoutStudioCanvas();
+      this._renderDesignerTab();
+      this._renderLiveReceiptPreview();
+    });
+    this.elStudioSelectPhotoPosition?.addEventListener('change', (e) => {
+      const pos = e.target.value;
+      const visible = { ...(this.engine.settings.visibleReceiptFields || {}), photo: pos !== 'none' };
+      this.engine.saveSettings({ photoPosition: pos, showPhoto: pos !== 'none', visibleReceiptFields: visible });
+      this._renderLayoutStudioFieldsChecklist();
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    });
+    this.elStudioSelectFieldsLayout?.addEventListener('change', (e) => {
+      this.engine.saveSettings({ studentFieldsLayout: e.target.value });
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    });
+
+    // Studio Element Inspector Live Controls
+    this.elStudioElFontSize?.addEventListener('input', (e) => {
+      if (!this.studioSelectedElId) return;
+      this.engine.updateCanvasElement(this.studioSelectedElId, { fontSize: parseFloat(e.target.value) || 11 });
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElWidthMm?.addEventListener('input', (e) => {
+      if (!this.studioSelectedElId) return;
+      this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) });
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElColor?.addEventListener('input', (e) => {
+      if (!this.studioSelectedElId) return;
+      this.engine.updateCanvasElement(this.studioSelectedElId, { color: e.target.value });
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElPosX?.addEventListener('input', (e) => {
+      if (!this.studioSelectedElId) return;
+      this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) });
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElPosY?.addEventListener('input', (e) => {
+      if (!this.studioSelectedElId) return;
+      this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) });
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElBtnBold?.addEventListener('click', () => {
+      if (!this.studioSelectedElId) return;
+      const cur = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
+      this.engine.updateCanvasElement(this.studioSelectedElId, { bold: !cur?.bold });
+      this._renderStudioInspectorState();
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElBtnItalic?.addEventListener('click', () => {
+      if (!this.studioSelectedElId) return;
+      const cur = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
+      this.engine.updateCanvasElement(this.studioSelectedElId, { italic: !cur?.italic });
+      this._renderStudioInspectorState();
+      this._renderLayoutStudioCanvas();
+    });
+    this.studioAlignBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!this.studioSelectedElId) return;
+        this.engine.updateCanvasElement(this.studioSelectedElId, { align: btn.dataset.align });
+        this._renderStudioInspectorState();
+        this._renderLayoutStudioCanvas();
+      });
+    });
+
+    const syncStudioClerk = () => {
+      const s = this.engine.settings;
+      const signatures = {
+        ...s.signatures,
+        clerk: {
+          ...(s.signatures?.clerk || {}),
+          clerkName: this.elStudioClerkNameInput?.value || '',
+          subtitle: this.elStudioClerkSubInput?.value ?? ''
+        }
+      };
+      this.engine.saveSettings({ signatures });
+      this._renderFooterControls();
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    };
+    this.elStudioClerkNameInput?.addEventListener('input', syncStudioClerk);
+    this.elStudioClerkSubInput?.addEventListener('input', syncStudioClerk);
 
     this.elBtnCanvasResetLayout?.addEventListener('click', () => {
       this.engine.resetCanvasLayout();
@@ -912,16 +1118,6 @@ export class DocumentRegisterUI {
 
     this.elBtnCanvasFit1Page?.addEventListener('click', () => this._handleFit1Page());
     this.elBtnModalFit1Page?.addEventListener('click', () => this._handleFit1Page());
-
-    // Field Labels
-    Object.entries(this.labelInputs).forEach(([key, input]) => {
-      input?.addEventListener('input', (e) => {
-        const labels = { ...(this.engine.settings.labels || {}), [key]: e.target.value };
-        if (key === 'studentName') labels.name = e.target.value;
-        this.engine.saveSettings({ labels });
-        this._renderLiveReceiptPreview();
-      });
-    });
 
     this.chkShowUnderline?.addEventListener('change', (e) => {
       this.engine.saveSettings({ showUnderline: e.target.checked });
@@ -1052,6 +1248,11 @@ export class DocumentRegisterUI {
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeLayoutStudioModal(false);
+          return;
+        }
         if (this.elSavePresetModal && !this.elSavePresetModal.classList.contains('hidden')) {
           e.preventDefault();
           this._closeSavePresetModal();
@@ -1071,7 +1272,8 @@ export class DocumentRegisterUI {
           this.elMasterSettingsModal,
           this.elEditStudentModal,
           this.elSavePresetModal,
-          this.elDeleteReceiptModal
+          this.elDeleteReceiptModal,
+          this.elLayoutStudioModal
         ].some(m => m && !m.classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -1175,12 +1377,14 @@ export class DocumentRegisterUI {
     toast.success(`Saved preset "${res.presetName}" (${res.docCount} docs)${setAsDefault ? ' & Set as Default Template ★' : ''}`);
   }
 
-  _openDeleteReceiptModal() {
-    const student = this.engine.getActiveStudent();
+  _openDeleteReceiptModal(explicitStudentId = null) {
+    const targetId = explicitStudentId || this.engine.getActiveStudent()?.id;
+    const student = this.engine.students.find(s => s.id === targetId);
     if (!student) return;
+    this.deleteReceiptTargetStudentId = student.id;
     const status = this.engine.getStudentReceiptStatus(student.id, this.engine.activePreset);
     if (!status.isGenerated) {
-      toast.info('This student does not have a generated receipt yet.');
+      toast.info(`${student.name} does not have a generated receipt yet.`);
       return;
     }
     const genDateStr = status.lastSaved ? formatDisplayDate(status.lastSaved.slice(0, 10)) : 'Today';
@@ -1192,18 +1396,20 @@ export class DocumentRegisterUI {
   }
 
   _closeDeleteReceiptModal() {
+    this.deleteReceiptTargetStudentId = null;
     this.elDeleteReceiptModal?.classList.add('hidden');
   }
 
   _confirmDeleteReceipt() {
-    const student = this.engine.getActiveStudent();
+    const targetId = this.deleteReceiptTargetStudentId || this.engine.getActiveStudent()?.id;
+    const student = this.engine.students.find(s => s.id === targetId);
     if (!student) return;
     const status = this.engine.getStudentReceiptStatus(student.id, this.engine.activePreset);
     const targetPreset = status.presetName || this.engine.activePreset;
-    this.engine.deleteStudentReceipt(student.id, targetPreset);
+    this.engine.moveReceiptToRecycleBin(student.id, targetPreset);
     this._closeDeleteReceiptModal();
     this._renderAll();
-    toast.info(`Deleted generated receipt for ${student.name}. Checklist reset to empty.`);
+    toast.info(`Moved receipt for ${student.name} to Recycle Bin. Checklist reset to empty.`);
   }
 
   _handleAddCustomColumn() {
@@ -1278,6 +1484,7 @@ export class DocumentRegisterUI {
     this._renderPresetsDropdown();
     this._updateLayoutButtons();
     this._renderCustomColumnsPills();
+    this._renderRecycleBin();
     this._renderSpreadsheetRoster();
     this._renderMasterDocList();
     this._renderHeaderAndFooterTab();
@@ -1551,6 +1758,74 @@ export class DocumentRegisterUI {
     });
   }
 
+  _renderRecycleBin() {
+    const items = this.engine.getRecycleBinItems();
+    if (this.elRecycleBinCountBadge) {
+      this.elRecycleBinCountBadge.textContent = String(items.length);
+    }
+    if (!this.elRecycleBinItemsList) return;
+
+    if (items.length === 0) {
+      this.elRecycleBinItemsList.innerHTML = `
+        <div class="py-4 text-center text-[11px] text-rose-800/70 dark:text-rose-300/80 font-medium">
+          Recycle Bin is empty. Deleted student receipts and student records appear here safely before permanent removal.
+        </div>
+      `;
+      return;
+    }
+
+    this.elRecycleBinItemsList.innerHTML = items.map(item => {
+      const when = item.deletedAt ? formatDisplayDate(item.deletedAt.slice(0, 10)) : 'Today';
+      const badge = item.type === 'student'
+        ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9.5px] font-extrabold uppercase">Student</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[9.5px] font-extrabold uppercase">Receipt</span>`;
+      const meta = item.type === 'student'
+        ? `${item.year || ''} ${item.rollNo ? '• Roll: ' + item.rollNo : ''}`
+        : `${item.presetName || ''} • Rev #${item.revision || 0}`;
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-surface border border-rose-200/70 dark:border-rose-900/50 text-[11px]">
+          <div class="flex items-center gap-2 min-w-0">
+            ${badge}
+            <div class="min-w-0">
+              <div class="font-bold text-on-surface truncate">${this._escapeHtml(item.studentName || 'Record')}</div>
+              <div class="text-[10px] text-secondary font-mono-code truncate">${this._escapeHtml(meta)} • Deleted: ${when}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="btn-recycle-restore px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer flex items-center gap-1" data-bin-id="${item.binId}">
+              <span class="material-symbols-outlined text-[13px]">restore_from_trash</span>
+              <span>Restore</span>
+            </button>
+            <button type="button" class="btn-recycle-purge px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-bold cursor-pointer flex items-center gap-1" data-bin-id="${item.binId}">
+              <span class="material-symbols-outlined text-[13px]">delete_forever</span>
+              <span>Delete Forever</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.elRecycleBinItemsList.querySelectorAll('.btn-recycle-restore').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = this.engine.restoreFromRecycleBin(btn.dataset.binId);
+        if (res.success) {
+          this._renderAll();
+          toast.success(`Restored "${res.restored?.studentName}" cleanly!`);
+        }
+      });
+    });
+
+    this.elRecycleBinItemsList.querySelectorAll('.btn-recycle-purge').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (this.engine.permanentlyDeleteFromRecycleBin(btn.dataset.binId)) {
+          this._renderRecycleBin();
+          toast.info('Permanently erased from Recycle Bin.');
+        }
+      });
+    });
+  }
+
   _renderSpreadsheetRoster() {
     if (!this.elSpreadsheetTableHead || !this.elSpreadsheetTableBody) return;
     const students = this.engine.students || [];
@@ -1566,7 +1841,7 @@ export class DocumentRegisterUI {
       <tr>
         <th class="py-2.5 px-2 text-center w-10">Sr.</th>
         <th class="py-2.5 px-2 text-center w-14">Photo</th>
-        <th class="py-2.5 px-2 min-w-[200px]">Student Full Name</th>
+        <th class="py-2.5 px-2 min-w-[205px]">Student Full Name</th>
         <th class="py-2.5 px-2 min-w-[100px]">Year</th>
         <th class="py-2.5 px-2 min-w-[140px]">Admission / Form No</th>
         <th class="py-2.5 px-2 min-w-[85px]">Roll / PRN</th>
@@ -1575,7 +1850,7 @@ export class DocumentRegisterUI {
         <th class="py-2.5 px-2 min-w-[125px]">DOB</th>
         <th class="py-2.5 px-2 min-w-[95px]">Category</th>
         ${customCols.map(c => `<th class="py-2.5 px-2 min-w-[130px] text-primary">${this._escapeHtml(c.label)}</th>`).join('')}
-        <th class="py-2.5 px-2 text-center min-w-[115px]">Actions</th>
+        <th class="py-2.5 px-2 text-center min-w-[195px]">Lock / Actions</th>
       </tr>
     `;
 
@@ -1592,12 +1867,17 @@ export class DocumentRegisterUI {
 
     this.elSpreadsheetTableBody.innerHTML = students.map((s, idx) => {
       const isActive = activeStudent && s.id === activeStudent.id;
+      const isUnlocked = this.unlockedStudentRows.has(s.id);
+      const roAttr = isUnlocked ? '' : 'readonly';
+      const disAttr = isUnlocked ? '' : 'disabled';
+      const recStatus = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
+
       const photoHtml = s.photoDataUrl
         ? `<div class="relative group w-9 h-9 mx-auto">
              <img src="${s.photoDataUrl}" class="w-9 h-9 rounded-md object-cover border border-slate-300 shadow-2xs">
-             <button type="button" class="btn-clear-roster-photo absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" data-id="${s.id}" title="Remove Photo">✕</button>
+             ${isUnlocked ? `<button type="button" class="btn-clear-roster-photo absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white rounded-full text-[9px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" data-id="${s.id}" title="Remove Photo">✕</button>` : ''}
            </div>`
-        : `<button type="button" class="btn-pick-roster-photo px-1.5 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 rounded text-[10px] font-bold text-secondary flex items-center justify-center gap-0.5 mx-auto cursor-pointer" data-id="${s.id}" title="Upload Passport Photo">
+        : `<button type="button" class="btn-pick-roster-photo px-1.5 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 rounded text-[10px] font-bold text-secondary flex items-center justify-center gap-0.5 mx-auto ${isUnlocked ? 'cursor-pointer' : 'opacity-45 cursor-not-allowed'}" data-id="${s.id}" ${disAttr} title="${isUnlocked ? 'Upload Passport Photo' : 'Unlock row first to change photo'}">
              <span class="material-symbols-outlined text-[13px]">add_a_photo</span>
            </button>`;
 
@@ -1605,42 +1885,42 @@ export class DocumentRegisterUI {
         const val = s.customFields?.[c.key] || '';
         return `
           <td class="py-2 px-2">
-            <input class="cell-custom-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-custom-key="${c.key}" value="${this._escapeHtml(val)}" placeholder="—">
+            <input class="cell-custom-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-custom-key="${c.key}" value="${this._escapeHtml(val)}" placeholder="—" ${roAttr}>
           </td>
         `;
       }).join('');
 
       return `
-        <tr class="roster-grid-row ${isActive ? 'bg-blue-50/70 dark:bg-blue-950/40 font-semibold' : 'hover:bg-surface-container-low'} transition-colors" data-id="${s.id}">
+        <tr class="roster-grid-row ${isUnlocked ? 'bg-amber-50/40 dark:bg-amber-950/20' : 'docreg-row-locked'} ${isActive ? 'ring-1 ring-inset ring-blue-500/40 font-semibold' : 'hover:bg-surface-container-low'} transition-colors" data-id="${s.id}">
           <td class="py-2 px-2 text-center font-mono-code text-secondary text-[11px]">${idx + 1}</td>
           <td class="py-2 px-1 text-center">${photoHtml}</td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input font-bold text-on-surface uppercase w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="name" value="${this._escapeHtml(s.name)}">
+            <input class="cell-grid-input font-bold text-on-surface uppercase w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="name" value="${this._escapeHtml(s.name)}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="year">
+            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="year" ${disAttr}>
               <option value="1st Year" ${(s.year || '1st Year') === '1st Year' ? 'selected' : ''}>1st Year</option>
               <option value="2nd Year" ${s.year === '2nd Year' ? 'selected' : ''}>2nd Year</option>
               <option value="3rd Year" ${s.year === '3rd Year' ? 'selected' : ''}>3rd Year</option>
             </select>
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="admissionNo" value="${this._escapeHtml(s.admissionNo || '')}">
+            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="admissionNo" value="${this._escapeHtml(s.admissionNo || '')}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="rollNo" value="${this._escapeHtml(s.rollNo || '')}">
+            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="rollNo" value="${this._escapeHtml(s.rollNo || '')}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="course" value="${this._escapeHtml(s.course || 'GNM Nursing')}">
+            <input class="cell-grid-input text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="course" value="${this._escapeHtml(s.course || 'GNM Nursing')}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="aadhaarNo" value="${this._escapeHtml(s.aadhaarNo || '')}">
+            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="aadhaarNo" value="${this._escapeHtml(s.aadhaarNo || '')}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b border-transparent focus:border-primary outline-none" data-id="${s.id}" data-field="dob" value="${this._escapeHtml(s.dob || '')}">
+            <input class="cell-grid-input font-mono-code text-[11px] w-full bg-transparent border-b ${isUnlocked ? 'border-amber-400/60' : 'border-transparent'} focus:border-primary outline-none" data-id="${s.id}" data-field="dob" value="${this._escapeHtml(s.dob || '')}" ${roAttr}>
           </td>
           <td class="py-2 px-2">
-            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="category">
+            <select class="cell-grid-select text-[11px] font-bold bg-transparent border border-outline-variant/30 rounded px-1 py-0.5 w-full" data-id="${s.id}" data-field="category" ${disAttr}>
               <option value="OPEN" ${s.category === 'OPEN' ? 'selected' : ''}>OPEN</option>
               <option value="OBC" ${s.category === 'OBC' ? 'selected' : ''}>OBC</option>
               <option value="SC" ${s.category === 'SC' ? 'selected' : ''}>SC</option>
@@ -1652,13 +1932,21 @@ export class DocumentRegisterUI {
           ${customCellsHtml}
           <td class="py-2 px-2 text-center">
             <div class="flex items-center justify-center gap-1">
-              <button type="button" class="btn-edit-roster-student p-1 text-amber-600 hover:bg-amber-100 rounded cursor-pointer" data-id="${s.id}" title="Edit Student Details">
-                <span class="material-symbols-outlined text-[15px]">edit</span>
+              <button type="button" class="btn-toggle-lock-row px-1.5 py-1 rounded text-[10px] font-bold flex items-center gap-0.5 cursor-pointer ${isUnlocked ? 'bg-emerald-600 text-white' : 'bg-surface-container text-secondary hover:text-amber-700'}" data-id="${s.id}" title="${isUnlocked ? 'Lock this row back' : 'Unlock row for inline editing'}">
+                <span class="material-symbols-outlined text-[13px]">${isUnlocked ? 'lock_open' : 'lock'}</span>
               </button>
-              <button type="button" class="btn-select-roster-student p-1 text-blue-600 hover:bg-blue-100 rounded cursor-pointer" data-id="${s.id}" title="Load Receipt">
+              <button type="button" class="btn-edit-roster-student px-1.5 py-1 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded text-[10px] font-bold flex items-center gap-0.5 cursor-pointer" data-id="${s.id}" title="Edit Student Details Modal">
+                <span class="material-symbols-outlined text-[13px]">edit</span>
+                <span>Edit</span>
+              </button>
+              <button type="button" class="btn-select-roster-student p-1 text-blue-600 hover:bg-blue-100 rounded cursor-pointer" data-id="${s.id}" title="Load on A4 Stage">
                 <span class="material-symbols-outlined text-[15px]">check_circle</span>
               </button>
-              <button type="button" class="btn-del-roster-student p-1 text-rose-600 hover:bg-rose-100 rounded cursor-pointer" data-id="${s.id}" title="Delete student">
+              ${recStatus.isGenerated ? `
+              <button type="button" class="btn-del-roster-receipt px-1.5 py-1 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded text-[10px] font-bold cursor-pointer" data-id="${s.id}" title="Delete Generated Receipt (Move to Recycle Bin)">
+                Del Rcpt
+              </button>` : ''}
+              <button type="button" class="btn-del-roster-student p-1 text-rose-600 hover:bg-rose-100 rounded cursor-pointer" data-id="${s.id}" title="Move student to Recycle Bin">
                 <span class="material-symbols-outlined text-[15px]">delete</span>
               </button>
             </div>
@@ -1720,7 +2008,22 @@ export class DocumentRegisterUI {
       });
     });
 
-    // Explicit Pencil Edit Sub-Modal Trigger
+    // Explicit Row Lock/Unlock Toggle
+    this.elSpreadsheetTableBody.querySelectorAll('.btn-toggle-lock-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.id;
+        if (this.unlockedStudentRows.has(sid)) {
+          this.unlockedStudentRows.delete(sid);
+          toast.info('Student row locked 🔒');
+        } else {
+          this.unlockedStudentRows.add(sid);
+          toast.info('Student row unlocked for editing 🔓');
+        }
+        this._renderSpreadsheetRoster();
+      });
+    });
+
+    // Explicit Pencil Edit Sub-Modal Trigger (Unlocks row & opens Edit Modal)
     this.elSpreadsheetTableBody.querySelectorAll('.btn-edit-roster-student').forEach(btn => {
       btn.addEventListener('click', () => {
         this._openEditStudentModal(btn.dataset.id);
@@ -1735,11 +2038,18 @@ export class DocumentRegisterUI {
       });
     });
 
+    this.elSpreadsheetTableBody.querySelectorAll('.btn-del-roster-receipt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this._openDeleteReceiptModal(btn.dataset.id);
+      });
+    });
+
     this.elSpreadsheetTableBody.querySelectorAll('.btn-del-roster-student').forEach(btn => {
       btn.addEventListener('click', () => {
+        this.unlockedStudentRows.delete(btn.dataset.id);
         this.engine.deleteStudent(btn.dataset.id);
         this._renderAll();
-        toast.info('Student removed from Student List');
+        toast.info('Moved student to Recycle Bin (Restorable)');
       });
     });
   }
@@ -1857,7 +2167,7 @@ export class DocumentRegisterUI {
     if (docs.length === 0) {
       this.elMasterDocListTableBody.innerHTML = `
         <tr>
-          <td colspan="4" class="py-8 text-center text-secondary text-[12px]">No documents in "${this._escapeHtml(targetPreset)}" yet. Add documents above!</td>
+          <td colspan="5" class="py-8 text-center text-secondary text-[12px]">No documents in "${this._escapeHtml(targetPreset)}" yet. Add documents above!</td>
         </tr>
       `;
       return;
@@ -1874,7 +2184,10 @@ export class DocumentRegisterUI {
         : `<span class="font-bold text-on-surface">${this._escapeHtml(docTitle)}</span>`;
 
       return `
-        <tr class="hover:bg-surface-container-low" data-idx="${idx}">
+        <tr class="docreg-master-row hover:bg-surface-container-low" data-idx="${idx}">
+          <td class="py-2 px-2 text-center select-none">
+            <span class="docreg-drag-handle material-symbols-outlined text-[18px] inline-flex items-center justify-center p-0.5 rounded hover:bg-surface-container" data-idx="${idx}" title="Drag up/down cleanly straight to #1">drag_indicator</span>
+          </td>
           <td class="py-2 px-3 text-center font-mono-code text-[11px] text-secondary">${idx + 1}</td>
           <td class="py-2 px-3">${titleCell}</td>
           <td class="py-2 px-3 text-center">
@@ -1896,6 +2209,60 @@ export class DocumentRegisterUI {
         </tr>
       `;
     }).join('');
+
+    // Bulletproof Pointer Drag-and-Drop Reorder (Supports dragging row #18 straight to #1)
+    this.elMasterDocListTableBody.querySelectorAll('.docreg-drag-handle').forEach(handle => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        const fromIdx = parseInt(handle.dataset.idx, 10);
+        const rows = Array.from(this.elMasterDocListTableBody.querySelectorAll('.docreg-master-row'));
+        const sourceRow = rows[fromIdx];
+        if (!sourceRow) return;
+
+        let targetIdx = fromIdx;
+        sourceRow.classList.add('docreg-master-dragging');
+
+        const onMove = (mv) => {
+          rows.forEach(r => r.classList.remove('docreg-master-drag-over'));
+          const hovered = document.elementFromPoint(mv.clientX, mv.clientY)?.closest('.docreg-master-row');
+          if (hovered && this.elMasterDocListTableBody.contains(hovered)) {
+            const hIdx = parseInt(hovered.dataset.idx, 10);
+            if (!Number.isNaN(hIdx)) {
+              targetIdx = hIdx;
+              if (hIdx !== fromIdx) hovered.classList.add('docreg-master-drag-over');
+            }
+          } else if (rows.length > 0) {
+            const firstRect = rows[0].getBoundingClientRect();
+            const lastRect = rows[rows.length - 1].getBoundingClientRect();
+            if (mv.clientY <= firstRect.top + 8) {
+              targetIdx = 0;
+              if (fromIdx !== 0) rows[0].classList.add('docreg-master-drag-over');
+            } else if (mv.clientY >= lastRect.bottom - 8) {
+              targetIdx = rows.length - 1;
+              if (fromIdx !== targetIdx) rows[targetIdx].classList.add('docreg-master-drag-over');
+            }
+          }
+        };
+
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          rows.forEach(r => r.classList.remove('docreg-master-dragging', 'docreg-master-drag-over'));
+          if (targetIdx !== fromIdx && !Number.isNaN(targetIdx)) {
+            this.editingMasterDocIdx = null;
+            this.engine.reorderDocumentInPreset(targetPreset, fromIdx, targetIdx);
+            this._renderPresetsDropdown();
+            this._renderMasterDocList();
+            this._renderLiveReceiptPreview();
+            toast.success(`Moved document #${fromIdx + 1} to Position #${targetIdx + 1}`);
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    });
 
     // Focus active inline edit input cleanly
     if (this.editingMasterDocIdx !== null) {
@@ -2006,6 +2373,22 @@ export class DocumentRegisterUI {
         ? 'badge-shape-btn py-1.5 px-2 rounded border border-primary bg-primary/10 text-primary text-[11px] font-bold text-center cursor-pointer'
         : 'badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer';
     });
+
+    if (this.elBadgeValueSourceSelect) {
+      const customCols = s.customColumns || [];
+      const builtInOpts = [
+        { val: 'schoolNo', label: 'Fixed School Form No. (Header "No.")' },
+        { val: 'rollNo', label: 'Student Roll / PRN No.' },
+        { val: 'admissionNo', label: 'Student Admission No.' },
+        { val: 'category', label: 'Student Category' },
+        { val: 'year', label: 'Academic Year' }
+      ];
+      const customOpts = customCols.map(c => ({ val: c.key, label: `${c.label} [Custom Column]` }));
+      const curSrc = s.badgeValueSource || 'schoolNo';
+      this.elBadgeValueSourceSelect.innerHTML = [...builtInOpts, ...customOpts].map(o => `
+        <option value="${this._escapeHtml(o.val)}" ${curSrc === o.val ? 'selected' : ''}>${this._escapeHtml(o.label)}</option>
+      `).join('');
+    }
 
     this._renderLogoPreviews();
     this._renderHeaderLinesRepeater();
@@ -2162,20 +2545,74 @@ export class DocumentRegisterUI {
     const canvas = s.canvasTemplate || {};
 
     if (this.elModalActiveTemplateBadge) {
-      this.elModalActiveTemplateBadge.textContent = `Active: ${canvas.activeMasterTemplateName || 'Deomogra Classic Flow'}`;
+      this.elModalActiveTemplateBadge.textContent = `Active: ${canvas.activeMasterTemplateName || 'Deomogra Classic Crisp'}`;
     }
 
     if (this.elMasterTemplateSelect) {
       const savedNames = Object.keys(s.savedTemplatePresets || {});
-      const options = ['Deomogra Classic Flow', ...savedNames];
-      this.elMasterTemplateSelect.innerHTML = options.map(n => `
-        <option value="${this._escapeHtml(n)}" ${n === canvas.activeMasterTemplateName ? 'selected' : ''}>${this._escapeHtml(n)}</option>
+      const builtInHtml = PREMIUM_LAYOUT_TEMPLATES.map(t => `
+        <option value="${this._escapeHtml(t.name)}" ${t.name === canvas.activeMasterTemplateName ? 'selected' : ''}>★ ${this._escapeHtml(t.name)} (${this._escapeHtml(t.category)})</option>
       `).join('');
+      const savedHtml = savedNames.map(n => `
+        <option value="${this._escapeHtml(n)}" ${n === canvas.activeMasterTemplateName ? 'selected' : ''}>Saved: ${this._escapeHtml(n)}</option>
+      `).join('');
+      this.elMasterTemplateSelect.innerHTML = `<option value="Deomogra Classic Flow">Default: Deomogra Classic Flow</option>${builtInHtml}${savedHtml}`;
     }
 
-    Object.entries(this.labelInputs).forEach(([key, input]) => {
-      if (input) input.value = labels[key] || '';
-    });
+    // Dynamic 1-to-1 Synced Student Field Labels (Built-in + Custom Columns)
+    if (this.elDynamicElementLabelInputs) {
+      const builtInFields = [
+        { key: 'studentName', title: 'Student Name Label', fallback: 'NAME OF STUDENT', isCustom: false },
+        { key: 'admissionNo', title: 'Admission No Label', fallback: 'ADMISSION NO.', isCustom: false },
+        { key: 'rollNo', title: 'Roll / PRN No Label', fallback: 'ROLL NO.', isCustom: false },
+        { key: 'aadhaarNo', title: 'Aadhaar Card Label', fallback: 'AADHAAR CARD NO.', isCustom: false },
+        { key: 'dob', title: 'Date of Birth Label', fallback: 'DATE OF BIRTH', isCustom: false },
+        { key: 'course', title: 'Course Label', fallback: 'COURSE', isCustom: false },
+        { key: 'category', title: 'Category Label', fallback: 'CATEGORY', isCustom: false },
+        { key: 'year', title: 'Academic Year Label', fallback: 'ACADEMIC YEAR', isCustom: false }
+      ];
+      const customFields = (s.customColumns || []).map(c => ({
+        key: c.key,
+        id: c.id,
+        title: `${c.label} [Custom]`,
+        fallback: c.label.toUpperCase(),
+        isCustom: true
+      }));
+      const allLabelDefs = [...builtInFields, ...customFields];
+
+      if (this.elElementsSyncCountBadge) {
+        this.elElementsSyncCountBadge.textContent = `${allLabelDefs.length} Fields (${customFields.length} Custom)`;
+      }
+
+      this.elDynamicElementLabelInputs.innerHTML = allLabelDefs.map(f => {
+        const val = labels[f.key] || (f.key === 'studentName' ? (labels.name || f.fallback) : f.fallback);
+        return `
+          <div class="space-y-1">
+            <label class="block font-bold ${f.isCustom ? 'text-primary' : 'text-secondary'} truncate" title="${this._escapeHtml(f.title)}">${this._escapeHtml(f.title)}:</label>
+            <input type="text" class="docreg-dynamic-el-label-input w-full px-2.5 py-1 font-bold rounded bg-surface border ${f.isCustom ? 'border-primary/40' : 'border-outline-variant/40'}" data-key="${this._escapeHtml(f.key)}" data-custom="${f.isCustom ? '1' : '0'}" value="${this._escapeHtml(val)}">
+          </div>
+        `;
+      }).join('');
+
+      this.elDynamicElementLabelInputs.querySelectorAll('.docreg-dynamic-el-label-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const key = inp.dataset.key;
+          const isCustom = inp.dataset.custom === '1';
+          const newVal = e.target.value;
+          if (isCustom) {
+            this.engine.updateCustomColumnLabel(key, newVal || key);
+            this._renderCustomColumnsPills();
+            this._renderSpreadsheetRoster();
+            this._renderReceiptFieldToggles();
+          } else {
+            const nextLabels = { ...(this.engine.settings.labels || {}), [key]: newVal };
+            if (key === 'studentName') nextLabels.name = newVal;
+            this.engine.saveSettings({ labels: nextLabels });
+          }
+          this._renderLiveReceiptPreview();
+        });
+      });
+    }
 
     if (this.chkShowUnderline) this.chkShowUnderline.checked = s.showUnderline !== false;
     const currentUnderline = s.underlineStyle || 'dotted';
@@ -2201,6 +2638,297 @@ export class DocumentRegisterUI {
     if (this.labelSigGapModal) this.labelSigGapModal.textContent = `${s.signatureGap || 45} mm`;
     if (this.sliderSideMarginModal) this.sliderSideMarginModal.value = s.tableSide || 6;
     if (this.labelSideMarginModal) this.labelSideMarginModal.textContent = `${s.tableSide || 6} mm`;
+  }
+
+  // --- DEDICATED VISUAL A4 LAYOUT STUDIO CONTROLLER ---
+
+  _openLayoutStudioModal() {
+    if (!this.elLayoutStudioModal) return;
+    if (!this.engine.settings.canvasTemplate?.useCustomLayout) {
+      this.engine.saveSettings({
+        canvasTemplate: {
+          ...(this.engine.settings.canvasTemplate || {}),
+          useCustomLayout: true
+        }
+      });
+    }
+    this.elLayoutStudioModal.classList.remove('hidden');
+    this._renderLayoutStudioModal();
+  }
+
+  _closeLayoutStudioModal(lockTemplate = false) {
+    if (!this.elLayoutStudioModal) return;
+    if (lockTemplate) {
+      this.engine.setCanvasUnlocked(false);
+    }
+    this.elLayoutStudioModal.classList.add('hidden');
+    this._renderAll();
+  }
+
+  _lockAndApplyStudioLayout() {
+    const canvas = this.engine.settings.canvasTemplate || {};
+    this.engine.saveSettings({
+      canvasTemplate: {
+        ...canvas,
+        useCustomLayout: true,
+        unlocked: false
+      }
+    });
+    this.elLayoutStudioModal?.classList.add('hidden');
+    this._renderAll();
+    toast.success(`Locked & Applied Master Template "${canvas.activeMasterTemplateName || 'Custom Layout'}" to all students!`);
+  }
+
+  _renderLayoutStudioModal() {
+    const s = this.engine.settings;
+    const theme = s.sheetTheme || {};
+    const canvas = s.canvasTemplate || {};
+
+    if (this.elStudioActiveThemeBadge) {
+      this.elStudioActiveThemeBadge.textContent = canvas.activeMasterTemplateName || 'Deomogra Classic Crisp';
+    }
+    if (this.elStudioInputSheetBg) this.elStudioInputSheetBg.value = theme.sheetBg || '#ffffff';
+    if (this.elStudioLabelSheetBg) this.elStudioLabelSheetBg.textContent = theme.sheetBg || '#ffffff';
+    if (this.elStudioInputBorderColor) this.elStudioInputBorderColor.value = theme.borderColor || '#111827';
+    if (this.elStudioLabelBorderColor) this.elStudioLabelBorderColor.textContent = theme.borderColor || '#111827';
+    if (this.elStudioInputHeaderBg && theme.headerBg && theme.headerBg !== 'transparent') {
+      this.elStudioInputHeaderBg.value = theme.headerBg;
+    }
+    if (this.elStudioSelectBorderStyle) this.elStudioSelectBorderStyle.value = theme.borderStyle || 'double';
+    if (this.elStudioSelectTableStyle) this.elStudioSelectTableStyle.value = s.tableStyle || 'academic';
+    if (this.elStudioSelectFontFamily) this.elStudioSelectFontFamily.value = theme.fontFamily || 'serif';
+    if (this.elStudioSelectPhotoPosition) this.elStudioSelectPhotoPosition.value = s.photoPosition || 'right';
+    if (this.elStudioSelectFieldsLayout) this.elStudioSelectFieldsLayout.value = s.studentFieldsLayout || '1-col';
+    if (this.elStudioClerkNameInput) this.elStudioClerkNameInput.value = s.signatures?.clerk?.clerkName || '';
+    if (this.elStudioClerkSubInput) this.elStudioClerkSubInput.value = s.signatures?.clerk?.subtitle || '';
+
+    this._renderLayoutStudioThemesGrid();
+    this._renderLayoutStudioCustomThemesList();
+    this._renderLayoutStudioFieldsChecklist();
+    this._renderStudioInspectorState();
+    this._renderLayoutStudioCanvas();
+    requestAnimationFrame(() => this._fitStudioCanvasZoom());
+  }
+
+  _renderLayoutStudioThemesGrid() {
+    if (!this.elStudioBuiltInThemesGrid) return;
+    const activeId = this.engine.settings.sheetTheme?.id || 'deomogra-classic';
+
+    this.elStudioBuiltInThemesGrid.innerHTML = PREMIUM_LAYOUT_TEMPLATES.map(tpl => {
+      const isActive = tpl.id === activeId;
+      return `
+        <button type="button" class="docreg-studio-theme-card ${isActive ? 'is-active' : ''}" data-tpl-id="${this._escapeHtml(tpl.id)}" title="${this._escapeHtml(tpl.description)}">
+          <div class="flex items-center gap-1.5 mb-1">
+            <span class="w-4 h-4 rounded border shadow-2xs shrink-0" style="background-color: ${tpl.sheetBg}; border-color: ${tpl.borderColor};"></span>
+            <span class="w-4 h-4 rounded shrink-0" style="background-color: ${tpl.headerBg === 'transparent' ? tpl.accentColor : tpl.headerBg}; border: 1px solid ${tpl.accentColor};"></span>
+            <span class="text-[9px] font-mono-code font-bold uppercase text-slate-500 ml-auto truncate">${this._escapeHtml(tpl.category)}</span>
+          </div>
+          <div class="text-[11px] font-bold text-slate-900 truncate">${this._escapeHtml(tpl.name)}</div>
+        </button>
+      `;
+    }).join('');
+
+    this.elStudioBuiltInThemesGrid.querySelectorAll('.docreg-studio-theme-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.engine.applyBuiltInPremiumTemplate(btn.dataset.tplId);
+        this._renderLayoutStudioModal();
+        this._renderLiveReceiptPreview();
+        this._renderDesignerTab();
+        toast.success(`Applied theme: ${this.engine.settings.canvasTemplate?.activeMasterTemplateName}`);
+      });
+    });
+  }
+
+  _renderLayoutStudioCustomThemesList() {
+    if (!this.elStudioCustomThemesList) return;
+    const saved = this.engine.settings.savedTemplatePresets || {};
+    const names = Object.keys(saved);
+    const activeName = this.engine.settings.canvasTemplate?.activeMasterTemplateName;
+
+    if (names.length === 0) {
+      this.elStudioCustomThemesList.innerHTML = `<div class="text-[10.5px] text-secondary italic py-1">No custom templates saved yet. Customize colors/positions & click Save Preset above.</div>`;
+      return;
+    }
+
+    this.elStudioCustomThemesList.innerHTML = names.map(name => `
+      <div class="flex items-center justify-between gap-1.5 p-1.5 rounded-lg border ${name === activeName ? 'border-primary bg-primary/10' : 'border-outline-variant/30 bg-surface-container-low'} text-[11px]">
+        <button type="button" class="btn-studio-apply-custom flex-1 text-left font-bold text-on-surface truncate cursor-pointer" data-name="${this._escapeHtml(name)}">${this._escapeHtml(name)}</button>
+        <button type="button" class="btn-studio-del-custom p-0.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-name="${this._escapeHtml(name)}" title="Delete Custom Template">
+          <span class="material-symbols-outlined text-[14px]">delete</span>
+        </button>
+      </div>
+    `).join('');
+
+    this.elStudioCustomThemesList.querySelectorAll('.btn-studio-apply-custom').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.engine.applyMasterTemplatePreset(btn.dataset.name);
+        this._renderLayoutStudioModal();
+        this._renderLiveReceiptPreview();
+        this._renderDesignerTab();
+        toast.success(`Loaded custom layout "${btn.dataset.name}"`);
+      });
+    });
+
+    this.elStudioCustomThemesList.querySelectorAll('.btn-studio-del-custom').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.engine.deleteSavedMasterTemplate(btn.dataset.name);
+        this._renderLayoutStudioCustomThemesList();
+        this._renderDesignerTab();
+        toast.info(`Deleted template "${btn.dataset.name}"`);
+      });
+    });
+  }
+
+  _renderLayoutStudioFieldsChecklist() {
+    if (!this.elStudioFieldsChecklist) return;
+    const visible = this.engine.settings.visibleReceiptFields || {};
+    const allFields = this._getAllReceiptFieldDefinitions();
+
+    this.elStudioFieldsChecklist.innerHTML = allFields.map(f => {
+      const checked = Boolean(visible[f.key]);
+      return `
+        <label class="flex items-center gap-1.5 p-1.5 rounded border ${checked ? 'border-primary/40 bg-primary/5' : 'border-outline-variant/30'} cursor-pointer truncate">
+          <input type="checkbox" class="chk-studio-field-toggle rounded text-primary" data-key="${this._escapeHtml(f.key)}" ${checked ? 'checked' : ''}>
+          <span class="font-semibold truncate">${this._escapeHtml(f.label)}</span>
+        </label>
+      `;
+    }).join('');
+
+    this.elStudioFieldsChecklist.querySelectorAll('.chk-studio-field-toggle').forEach(chk => {
+      chk.addEventListener('change', () => {
+        this.engine.toggleReceiptField(chk.dataset.key, chk.checked);
+        this._renderReceiptFieldToggles();
+        this._renderLayoutStudioCanvas();
+        this._renderLiveReceiptPreview();
+      });
+    });
+  }
+
+  _renderStudioInspectorState() {
+    const els = this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS;
+    const elCfg = els[this.studioSelectedElId];
+    if (this.elStudioSelectedElBadge) {
+      this.elStudioSelectedElBadge.textContent = elCfg ? (elCfg.label || this.studioSelectedElId) : 'Click element';
+    }
+    if (!elCfg) return;
+    if (this.elStudioElFontSize) this.elStudioElFontSize.value = elCfg.fontSize || 11;
+    if (this.elStudioElWidthMm) this.elStudioElWidthMm.value = Math.round(elCfg.wMm || 80);
+    if (this.elStudioElColor) this.elStudioElColor.value = elCfg.color || '#111111';
+    if (this.elStudioElPosX) this.elStudioElPosX.value = Math.round((elCfg.xMm || 12) * 2) / 2;
+    if (this.elStudioElPosY) this.elStudioElPosY.value = Math.round((elCfg.yMm || 37) * 2) / 2;
+    if (this.elStudioElBtnBold) {
+      this.elStudioElBtnBold.className = elCfg.bold
+        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 font-extrabold cursor-pointer'
+        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold cursor-pointer';
+    }
+    if (this.elStudioElBtnItalic) {
+      this.elStudioElBtnItalic.className = elCfg.italic
+        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 italic font-serif cursor-pointer'
+        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif cursor-pointer';
+    }
+    this.studioAlignBtns.forEach(b => {
+      const active = (elCfg.align || 'left') === b.dataset.align;
+      b.className = active
+        ? 'studio-el-align-btn flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 text-[10px] font-bold cursor-pointer'
+        : 'studio-el-align-btn flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold cursor-pointer';
+    });
+  }
+
+  _fitStudioCanvasZoom() {
+    if (!this.elStudioCanvasStage || !this.elStudioA4Page) return;
+    const sw = this.elStudioCanvasStage.clientWidth;
+    const sh = this.elStudioCanvasStage.clientHeight;
+    if (sw <= 0 || sh <= 0) return;
+    this.studioZoom = Math.max(0.45, Math.min(0.92, Math.min((sw - 48) / 794, (sh - 44) / 1122)));
+    this.elStudioA4Page.style.transform = `scale(${this.studioZoom})`;
+    this.elStudioA4Page.style.transformOrigin = 'top center';
+    const collapseBottom = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
+    this.elStudioA4Page.style.marginBottom = `${collapseBottom}px`;
+  }
+
+  _renderLayoutStudioCanvas() {
+    if (!this.elStudioA4Page) return;
+    const student = this.engine.getActiveStudent() || this.engine.students[0];
+    if (!student) return;
+    const settings = this.engine.settings;
+    const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
+    const docs = receipt.documents;
+
+    this.elStudioA4Page.classList.remove('style-academic', 'style-bento', 'style-minimalist', 'style-compact', 'style-ledger');
+    this.elStudioA4Page.classList.add(`style-${settings.tableStyle || 'academic'}`, 'is-canvas-mode', 'is-canvas-unlocked', 'canvas-unlocked');
+    this.elStudioA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, false, this.studioSelectedElId);
+    this._applyTableStyleToSheet(this.elStudioA4Page);
+    this._applySheetThemeVariables(this.elStudioA4Page, settings);
+    this._bindStudioDragEvents();
+  }
+
+  _bindStudioDragEvents() {
+    if (!this.elStudioA4Page) return;
+    this.elStudioA4Page.querySelectorAll('.docreg-canvas-el').forEach(el => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const elId = el.dataset.elId;
+        this.studioSelectedElId = elId;
+        this.elStudioA4Page.querySelectorAll('.docreg-canvas-el').forEach(n => n.classList.remove('is-selected'));
+        el.classList.add('is-selected');
+        this._renderStudioInspectorState();
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origLeftMm = parseFloat(el.style.left) || 12;
+        const origTopMm = parseFloat(el.style.top) || 12;
+        let currentXMm = origLeftMm;
+        let currentYMm = origTopMm;
+        const scalePxPerMm = (this.studioZoom || 0.7) * PX_PER_MM;
+
+        const onMove = (moveEvt) => {
+          const dxMm = (moveEvt.clientX - startX) / scalePxPerMm;
+          const dyMm = (moveEvt.clientY - startY) / scalePxPerMm;
+          currentXMm = Math.round(Math.max(4, Math.min(198, origLeftMm + dxMm)) * 2) / 2;
+          currentYMm = Math.round(Math.max(4, Math.min(285, origTopMm + dyMm)) * 2) / 2;
+          el.style.left = `${currentXMm}mm`;
+          el.style.top = `${currentYMm}mm`;
+          if (this.elStudioElPosX) this.elStudioElPosX.value = currentXMm;
+          if (this.elStudioElPosY) this.elStudioElPosY.value = currentYMm;
+        };
+
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          if (currentXMm !== origLeftMm || currentYMm !== origTopMm) {
+            this.engine.updateCanvasElement(elId, { xMm: currentXMm, yMm: currentYMm });
+            this._renderStudioInspectorState();
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    });
+  }
+
+  _applySheetThemeVariables(targetSheetEl, settings = this.engine.settings) {
+    if (!targetSheetEl) return;
+    const t = settings.sheetTheme || {};
+    const hasCustomTheme = Boolean(
+      (t.sheetBg && t.sheetBg !== '#ffffff') ||
+      (t.headerBg && t.headerBg !== 'transparent') ||
+      (t.borderColor && t.borderColor !== '#111827') ||
+      (t.borderStyle && t.borderStyle !== 'double') ||
+      (t.fontFamily && t.fontFamily !== 'serif')
+    );
+    targetSheetEl.classList.toggle('has-studio-theme', hasCustomTheme || Boolean(t.id && t.id !== 'deomogra-classic'));
+    targetSheetEl.style.setProperty('--docreg-sheet-bg', t.sheetBg || '#ffffff');
+    targetSheetEl.style.setProperty('--docreg-header-bg', t.headerBg || 'transparent');
+    targetSheetEl.style.setProperty('--docreg-border-color', t.borderColor || '#111827');
+    targetSheetEl.style.setProperty('--docreg-border-style', t.borderStyle || 'double');
+    targetSheetEl.style.setProperty('--docreg-border-width', t.borderStyle === 'none' ? '0px' : (t.borderStyle === 'double' ? '3px' : '1.8px'));
+    targetSheetEl.style.setProperty('--docreg-text-color', t.textColor || '#111827');
+    targetSheetEl.style.setProperty('--docreg-font-family', t.fontFamily === 'sans'
+      ? '"Inter", "Segoe UI", Arial, sans-serif'
+      : '"Times New Roman", Georgia, serif');
   }
 
   _renderCanvasToolbarState() {
@@ -2320,6 +3048,7 @@ export class DocumentRegisterUI {
     }
 
     this._applyTableStyleToSheet(this.elA4Page);
+    this._applySheetThemeVariables(this.elA4Page, settings);
     this._bindInSheetEvents(student, receipt);
 
     if (this.elStageDocCountBadge) {
@@ -2425,7 +3154,7 @@ export class DocumentRegisterUI {
     `;
   }
 
-  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false) {
+  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false, explicitSelectedId = null) {
     const els = { ...DEFAULT_CANVAS_ELEMENTS, ...(settings.canvasTemplate?.elements || {}) };
     const visible = settings.visibleReceiptFields || {};
     const labels = settings.labels || {};
@@ -2433,10 +3162,10 @@ export class DocumentRegisterUI {
     const dateBlock = settings.dateBlock || { enabled: true, label: 'DATE OF ADMISSION :' };
     const showUnderline = settings.showUnderline !== false;
     const underlineClass = showUnderline ? `has-underline underline-${settings.underlineStyle || 'dotted'}` : '';
-    const schoolNo = this.engine.schoolNo || '45';
+    const badgeVal = this.engine.getBadgeDisplayValue(student);
     const badgeShape = settings.badgeShape || 'circle';
     const badgeLabel = settings.badgeLabel || 'NO.';
-    const selectedId = this.selectedCanvasElementId;
+    const selectedId = explicitSelectedId !== null ? explicitSelectedId : this.selectedCanvasElementId;
 
     const wrapEl = (id, innerHtml, extraStyle = '') => {
       const cfg = els[id] || { xMm: 12, yMm: 40, wMm: 80, fontSize: 11, color: '#111111', bold: false, italic: false, align: 'left' };
@@ -2454,7 +3183,9 @@ export class DocumentRegisterUI {
     parts.push(wrapEl('logo', logoInner));
 
     // 2. College Name
-    parts.push(wrapEl('collegeName', `<div>${this._escapeHtml(settings.collegeName || 'DEOMOGRA SCHOOL OF NURSING')}</div>`));
+    const headerBg = settings.sheetTheme?.headerBg;
+    const headerExtra = (headerBg && headerBg !== 'transparent') ? `background-color: ${headerBg}; padding: 3px 6px; border-radius: 4px;` : '';
+    parts.push(wrapEl('collegeName', `<div>${this._escapeHtml(settings.collegeName || 'DEOMOGRA SCHOOL OF NURSING')}</div>`, headerExtra));
 
     // 3. Header Subtitles (skip line 0 since rendered by collegeName, filter batch line toggle)
     const subLines = (settings.headerLines || []).slice(1).filter(l => {
@@ -2467,11 +3198,11 @@ export class DocumentRegisterUI {
           ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : '');
     parts.push(wrapEl('headerSubtitles', subLinesHtml));
 
-    // 4. Number Badge
+    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column)
     parts.push(wrapEl('badge', `
       <div class="serial badge-shape-${badgeShape}">
         <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-        <span class="badge-num">${this._escapeHtml(schoolNo)}</span>
+        <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
       </div>
     `));
 
@@ -2589,7 +3320,7 @@ export class DocumentRegisterUI {
   }
 
   _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false) {
-    const schoolNo = this.engine.schoolNo || '45';
+    const badgeVal = this.engine.getBadgeDisplayValue(student);
     const badgeShape = settings.badgeShape || 'circle';
     const badgeLabel = settings.badgeLabel || 'NO.';
     const labels = settings.labels || {};
@@ -2606,9 +3337,9 @@ export class DocumentRegisterUI {
 
     // Badge
     const serialBadgeHtml = `
-      <div class="serial badge-shape-${badgeShape}" title="School Form No.">
+      <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
         <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-        <span class="badge-num">${this._escapeHtml(schoolNo)}</span>
+        <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
       </div>
     `;
 
@@ -2692,13 +3423,13 @@ export class DocumentRegisterUI {
       : '';
 
     return `
-      <div class="header">
+      <div class="header sheet-header-themed">
         ${logoHtml}
         ${serialBadgeHtml}
         ${headerLinesHtml}
       </div>
       <div class="student-info-band ${photoBandClass}">
-        <div class="details">${fieldRowsHtml}</div>
+        <div class="details" style="${settings.studentFieldsLayout === '2-col' ? 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;' : ''}">${fieldRowsHtml}</div>
         ${hasPhoto ? `<div class="student-photo-slot">${photoBoxHtml}</div>` : ''}
       </div>
       ${this._buildTableMarkup(docs, settings, forPdfExport)}
@@ -3096,6 +3827,7 @@ export class DocumentRegisterUI {
         this._applyTableStyleToSheet(stage);
 
         const sheetEl = stage.querySelector('.sheet');
+        this._applySheetThemeVariables(sheetEl, settings);
         if (!isDual && !isCanvasMode && sheetEl) {
           const docLen = receipt?.documents?.length || 18;
           if (docLen > 18) {
@@ -3110,18 +3842,19 @@ export class DocumentRegisterUI {
         const imgs = Array.from(sheetEl.querySelectorAll('img'));
         await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
 
+        const activeBg = settings.sheetTheme?.sheetBg || '#ffffff';
         const canvas = await html2canvas(sheetEl, {
           scale: 3,
           useCORS: true,
-          backgroundColor: '#ffffff',
+          backgroundColor: activeBg,
           logging: false,
           width: sheetEl.offsetWidth,
           height: sheetEl.offsetHeight,
           windowWidth: sheetEl.offsetWidth,
           windowHeight: sheetEl.offsetHeight,
           onclone: (clonedDoc) => {
-            clonedDoc.documentElement.style.background = '#ffffff';
-            clonedDoc.body.style.background = '#ffffff';
+            clonedDoc.documentElement.style.background = activeBg;
+            clonedDoc.body.style.background = activeBg;
           }
         });
 

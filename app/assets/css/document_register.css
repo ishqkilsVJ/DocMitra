@@ -916,7 +916,7 @@ body > #view-document-register.view-pane {
   box-shadow: none !important;
   zoom: 1 !important;
   transform: none !important;
-  background: #ffffff !important;
+  background-color: var(--docreg-sheet-bg, #ffffff) !important;
   overflow: hidden !important;
 }
 
@@ -927,7 +927,110 @@ body > #view-document-register.view-pane {
 .document-register-scope .sheet.is-pdf-export .sheet-frame {
   height: 100% !important;
   min-height: 0 !important;
-  border: 1.5px solid #111111 !important;
+  border-color: var(--docreg-border-color, #111111) !important;
+}
+
+/* Studio Canvas & Sheet Theme CSS Variables (PDF/html2canvas safe hex colors) */
+.document-register-scope .sheet.has-studio-theme {
+  background-color: var(--docreg-sheet-bg, #ffffff) !important;
+  color: var(--docreg-text-color, #111827);
+  font-family: var(--docreg-font-family, "Times New Roman", Georgia, serif);
+}
+
+.document-register-scope .sheet.has-studio-theme .sheet-frame {
+  border-color: var(--docreg-border-color, #111827) !important;
+  border-style: var(--docreg-border-style, double) !important;
+  border-width: var(--docreg-border-width, 3px) !important;
+}
+
+.document-register-scope .sheet.has-studio-theme.is-canvas-mode:before {
+  border-color: var(--docreg-border-color, #111827) !important;
+  border-style: var(--docreg-border-style, double) !important;
+  border-width: var(--docreg-border-width, 3px) !important;
+}
+
+.document-register-scope .sheet-header-themed {
+  background-color: var(--docreg-header-bg, transparent);
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+
+/* Prominent Horizontal + Vertical Scrollbar for Tab 1 Student List */
+.document-register-scope .docreg-spreadsheet-scrollbox::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+.document-register-scope .docreg-spreadsheet-scrollbox::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 6px;
+}
+.document-register-scope .docreg-spreadsheet-scrollbox::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border-radius: 6px;
+  border: 2px solid #e2e8f0;
+}
+.document-register-scope .docreg-spreadsheet-scrollbox::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Locked Student Row Input Protection */
+.document-register-scope .docreg-row-locked {
+  background-color: rgba(248, 250, 252, 0.72);
+}
+.dark .document-register-scope .docreg-row-locked {
+  background-color: rgba(15, 23, 42, 0.45);
+}
+.document-register-scope .docreg-row-locked input[readonly],
+.document-register-scope .docreg-row-locked select:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+/* Tab 2 Document Master List Drag & Drop Highlights */
+.document-register-scope .docreg-drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: #64748b;
+}
+.document-register-scope .docreg-drag-handle:active {
+  cursor: grabbing;
+  color: #0037b0;
+}
+.document-register-scope tr.docreg-master-dragging {
+  opacity: 0.45;
+  background-color: #dbeafe !important;
+}
+.document-register-scope tr.docreg-master-drag-over {
+  box-shadow: inset 0 3px 0 0 #2563eb;
+  background-color: #eff6ff !important;
+}
+
+/* Dedicated Visual Layout Studio Canvas Stage & Grid */
+.document-register-scope #docregLayoutStudioModal .sheet.canvas-unlocked {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.05) 1px, transparent 1px);
+  background-size: 5mm 5mm;
+}
+.document-register-scope .docreg-studio-theme-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 7px 8px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-align: left;
+}
+.document-register-scope .docreg-studio-theme-card:hover {
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+}
+.document-register-scope .docreg-studio-theme-card.is-active {
+  border-color: #0037b0;
+  box-shadow: 0 0 0 2px rgba(0, 55, 176, 0.2);
 }
 
 .document-register-scope .sheet.is-pdf-export .receipt-footer-anchor {

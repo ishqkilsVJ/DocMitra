@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'docmitra_docreg_settings',
   PRESETS: 'docmitra_docreg_presets',
   RECORDS: 'docmitra_docreg_records',
+  RECYCLE_BIN: 'docmitra_docreg_recycle_bin',
   ACTIVE_STUDENT_ID: 'docmitra_docreg_active_student_id',
   ACTIVE_PRESET: 'docmitra_docreg_active_preset',
   SCHOOL_NO: 'docmitra_docreg_school_no',
@@ -189,7 +190,249 @@ export const DEFAULT_CANVAS_ELEMENTS = {
   sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" }
 };
 
-// Default Settings & Template Configuration (V4 Free-Style Canvas & Mail-Merge)
+// 14 Curated Premium A4 Sheet Themes & Layout Templates (PDF/html2canvas safe hex colors)
+export const PREMIUM_LAYOUT_TEMPLATES = [
+  {
+    id: "deomogra-classic",
+    name: "Deomogra Classic Crisp",
+    category: "Classic",
+    description: "Traditional white parchment with deep navy title & double official frame.",
+    sheetBg: "#ffffff",
+    headerBg: "transparent",
+    borderColor: "#111827",
+    borderStyle: "double",
+    accentColor: "#0d3859",
+    textColor: "#111827",
+    fontFamily: "serif",
+    tableStyle: "academic",
+    photoPosition: "right",
+    badgeShape: "circle",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "parchment-cream",
+    name: "Royal Parchment Cream",
+    category: "Heritage",
+    description: "Warm archival cream paper with mahogany typography & antique gold double border.",
+    sheetBg: "#fdf8ee",
+    headerBg: "#f6ecd6",
+    borderColor: "#b4822c",
+    borderStyle: "double",
+    accentColor: "#5c3d1e",
+    textColor: "#2c1e0f",
+    fontFamily: "serif",
+    tableStyle: "academic",
+    photoPosition: "right",
+    badgeShape: "stamp",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "navy-executive",
+    name: "Imperial Navy Header",
+    category: "Executive",
+    description: "Cool pearl sheet paired with soft slate-navy header ribbon and clean ledger grid.",
+    sheetBg: "#f8fafc",
+    headerBg: "#e8f0fa",
+    borderColor: "#1e3a8a",
+    borderStyle: "solid",
+    accentColor: "#0f296b",
+    textColor: "#0f172a",
+    fontFamily: "sans",
+    tableStyle: "ledger",
+    photoPosition: "right",
+    badgeShape: "box",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "emerald-institution",
+    name: "Emerald Botanical Guard",
+    category: "Academic",
+    description: "Fresh mint-ivory paper with forest green institutional accents & modern rounded frame.",
+    sheetBg: "#f3fbf6",
+    headerBg: "#dff5e8",
+    borderColor: "#059669",
+    borderStyle: "solid",
+    accentColor: "#065f46",
+    textColor: "#064e3b",
+    fontFamily: "sans",
+    tableStyle: "bento",
+    photoPosition: "right",
+    badgeShape: "circle",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "heritage-gold",
+    name: "Heritage Gold Certificate",
+    category: "Diploma",
+    description: "Luminous ivory-gold surface framed in bronze double borders for distinction records.",
+    sheetBg: "#fffdf5",
+    headerBg: "#fef3c7",
+    borderColor: "#b45309",
+    borderStyle: "double",
+    accentColor: "#78350f",
+    textColor: "#291d0e",
+    fontFamily: "serif",
+    tableStyle: "academic",
+    photoPosition: "right",
+    badgeShape: "stamp",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "sapphire-double",
+    name: "Sapphire Double Frame",
+    category: "University",
+    description: "Sky-vellum tinted canvas with vibrant cobalt header bar & crisp double frame.",
+    sheetBg: "#f4f8ff",
+    headerBg: "#dbeafe",
+    borderColor: "#1d4ed8",
+    borderStyle: "double",
+    accentColor: "#1e40af",
+    textColor: "#0f172a",
+    fontFamily: "sans",
+    tableStyle: "ledger",
+    photoPosition: "left",
+    badgeShape: "circle",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "lavender-bento",
+    name: "Soft Lavender Bento",
+    category: "Modern",
+    description: "Gentle lilac-tinted studio paper with deep indigo typography and modern Bento grid.",
+    sheetBg: "#faf7ff",
+    headerBg: "#ede9fe",
+    borderColor: "#6d28d9",
+    borderStyle: "solid",
+    accentColor: "#4c1d95",
+    textColor: "#1e1b4b",
+    fontFamily: "sans",
+    tableStyle: "bento",
+    photoPosition: "right",
+    badgeShape: "box",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "teal-clinical",
+    name: "Clinical Nursing Teal",
+    category: "Medical",
+    description: "Designed for Nursing & Medical colleges: sterile aqua tint & deep clinical teal framing.",
+    sheetBg: "#f2fbfb",
+    headerBg: "#ccfbf1",
+    borderColor: "#0f766e",
+    borderStyle: "double",
+    accentColor: "#115e59",
+    textColor: "#134e4a",
+    fontFamily: "sans",
+    tableStyle: "academic",
+    photoPosition: "right",
+    badgeShape: "circle",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "coral-academic",
+    name: "Warm Terracotta Official",
+    category: "Heritage",
+    description: "Subtle peach-vellum background paired with deep sienna ink and formal ledger lines.",
+    sheetBg: "#fff7f4",
+    headerBg: "#ffedd5",
+    borderColor: "#c2410c",
+    borderStyle: "double",
+    accentColor: "#9a3412",
+    textColor: "#431407",
+    fontFamily: "serif",
+    tableStyle: "ledger",
+    photoPosition: "right",
+    badgeShape: "stamp",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "slate-ledger",
+    name: "Executive Slate Ledger",
+    category: "Compact",
+    description: "Cool steel-paper contrast engineered for high-density official registers & filing.",
+    sheetBg: "#f4f6f9",
+    headerBg: "#e2e8f0",
+    borderColor: "#334155",
+    borderStyle: "solid",
+    accentColor: "#0f172a",
+    textColor: "#0f172a",
+    fontFamily: "sans",
+    tableStyle: "compact",
+    photoPosition: "right",
+    badgeShape: "box",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "rosewood-diploma",
+    name: "Rosewood Crimson Stamp",
+    category: "University",
+    description: "Blush parchment sheet with burgundy crest typography and prominent stamp badge.",
+    sheetBg: "#fff5f7",
+    headerBg: "#ffe4e6",
+    borderColor: "#be123c",
+    borderStyle: "double",
+    accentColor: "#881337",
+    textColor: "#4c0519",
+    fontFamily: "serif",
+    tableStyle: "academic",
+    photoPosition: "left",
+    badgeShape: "stamp",
+    studentFieldsLayout: "1-col"
+  },
+  {
+    id: "sandstone-archival",
+    name: "Sandstone Registrar File",
+    category: "Registrar",
+    description: "Warm stone paper with espresso headings and compact two-column student metadata.",
+    sheetBg: "#f9f6f0",
+    headerBg: "#ece6da",
+    borderColor: "#57534e",
+    borderStyle: "solid",
+    accentColor: "#292524",
+    textColor: "#1c1917",
+    fontFamily: "serif",
+    tableStyle: "compact",
+    photoPosition: "right",
+    badgeShape: "box",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "indigo-modern",
+    name: "Modern Midnight Border",
+    category: "Modern",
+    description: "Crisp mist background with bold midnight indigo banner and crisp minimalist rows.",
+    sheetBg: "#f5f7ff",
+    headerBg: "#e0e7ff",
+    borderColor: "#3730a3",
+    borderStyle: "solid",
+    accentColor: "#1e1b4b",
+    textColor: "#0f172a",
+    fontFamily: "sans",
+    tableStyle: "minimalist",
+    photoPosition: "right",
+    badgeShape: "circle",
+    studentFieldsLayout: "2-col"
+  },
+  {
+    id: "olive-official",
+    name: "Sage & Olive Secretariat",
+    category: "Government",
+    description: "Tasteful sage-tinted vellum with moss green borders suited for scholarship verification.",
+    sheetBg: "#f7faf3",
+    headerBg: "#ecfccb",
+    borderColor: "#4d7c0f",
+    borderStyle: "double",
+    accentColor: "#365314",
+    textColor: "#1a2e05",
+    fontFamily: "serif",
+    tableStyle: "academic",
+    photoPosition: "right",
+    badgeShape: "stamp",
+    studentFieldsLayout: "1-col"
+  }
+];
+
+// Default Settings & Template Configuration (V5 Studio & Mail-Merge)
 export const DEFAULT_SETTINGS = {
   collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
   docTitle: "LIST OF DOCUMENT (ORIGNAL)",
@@ -199,6 +442,17 @@ export const DEFAULT_SETTINGS = {
   schoolNo: "45",
   badgeShape: "circle", // 'circle' | 'stamp' | 'box'
   badgeLabel: "NO.",    // 'NO.' | 'ADM. NO.' | 'ROLL NO.' | 'FORM NO.'
+  badgeValueSource: "schoolNo", // 'schoolNo' | 'rollNo' | 'admissionNo' | 'category' | 'year' | customKey
+  sheetTheme: {
+    id: "deomogra-classic",
+    sheetBg: "#ffffff",
+    headerBg: "transparent",
+    borderColor: "#111827",
+    borderStyle: "double",
+    accentColor: "#0d3859",
+    textColor: "#111827",
+    fontFamily: "serif"
+  },
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
@@ -478,6 +732,7 @@ export class DocumentRegisterEngine {
     this.settings = { ...DEFAULT_SETTINGS };
     this.presets = { ...BUILTIN_PRESETS };
     this.records = {}; // studentId_preset -> ReceiptRecord
+    this.recycleBin = []; // Array of { binId, type, studentId, studentName, presetName, deletedAt, receiptData?, studentData?, relatedRecords? }
     this.activeStudentId = null;
     this.activePreset = "DEOMOGRA NURSING";
     this.schoolNo = "45";
@@ -492,6 +747,7 @@ export class DocumentRegisterEngine {
     this.loadPresets();
     this.loadStudents();
     this.loadRecords();
+    this.loadRecycleBin();
 
     const savedSchoolNo = localStorage.getItem(STORAGE_KEYS.SCHOOL_NO);
     if (savedSchoolNo) this.schoolNo = savedSchoolNo;
@@ -530,6 +786,8 @@ export class DocumentRegisterEngine {
           dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
           customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [],
           savedTemplatePresets: parsed.savedTemplatePresets || {},
+          badgeValueSource: parsed.badgeValueSource || DEFAULT_SETTINGS.badgeValueSource,
+          sheetTheme: { ...DEFAULT_SETTINGS.sheetTheme, ...(parsed.sheetTheme || {}) },
           signatures: {
             clerk: { ...DEFAULT_SETTINGS.signatures.clerk, ...(parsed.signatures?.clerk || {}) },
             student: { ...DEFAULT_SETTINGS.signatures.student, ...(parsed.signatures?.student || {}) },
@@ -651,8 +909,16 @@ export class DocumentRegisterEngine {
       visibleFields[key] = true; // Auto-available & visible when added so clerk sees immediate sync
     }
 
+    const nextLabels = { ...(this.settings.labels || {}), [key]: cleanLabel.toUpperCase() };
+    const nextEnabledFields = Array.isArray(this.settings.enabledFields) ? [...this.settings.enabledFields] : [];
+    if (!nextEnabledFields.some(f => f.key === key)) {
+      nextEnabledFields.push({ key, label: cleanLabel, enabled: true, required: false, isCustom: true });
+    }
+
     this.saveSettings({
       customColumns: cols,
+      labels: nextLabels,
+      enabledFields: nextEnabledFields,
       visibleReceiptFields: visibleFields,
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
@@ -661,6 +927,51 @@ export class DocumentRegisterEngine {
     });
 
     return col;
+  }
+
+  updateCustomColumnLabel(colIdOrKey, newLabel) {
+    const cleanLabel = String(newLabel || '').trim();
+    if (!cleanLabel) return false;
+    const cols = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [];
+    const idx = cols.findIndex(c => c.id === colIdOrKey || c.key === colIdOrKey);
+    if (idx === -1) return false;
+
+    const key = cols[idx].key;
+    cols[idx] = { ...cols[idx], label: cleanLabel };
+    const nextLabels = { ...(this.settings.labels || {}), [key]: cleanLabel.toUpperCase() };
+    const nextEnabledFields = (this.settings.enabledFields || []).map(f => f.key === key ? { ...f, label: cleanLabel } : f);
+    const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
+    if (canvasEls[`field_${key}`]) {
+      canvasEls[`field_${key}`] = { ...canvasEls[`field_${key}`], label: `{${cleanLabel}}` };
+    }
+
+    this.saveSettings({
+      customColumns: cols,
+      labels: nextLabels,
+      enabledFields: nextEnabledFields,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        elements: canvasEls
+      }
+    });
+    return true;
+  }
+
+  /**
+   * Resolves the Top-Right Badge display value based on badgeValueSource setting
+   */
+  getBadgeDisplayValue(student = null) {
+    const src = this.settings.badgeValueSource || 'schoolNo';
+    if (src === 'schoolNo') return this.schoolNo || '45';
+    if (!student) return this.schoolNo || '45';
+    if (src === 'rollNo') return student.rollNo || '-';
+    if (src === 'admissionNo') return student.admissionNo || '-';
+    if (src === 'category') return student.category || '-';
+    if (src === 'year') return student.year || '-';
+    if (src.startsWith('custom_') && student.customFields) {
+      return student.customFields[src] || '-';
+    }
+    return student[src] || this.schoolNo || '45';
   }
 
   deleteCustomColumn(colIdOrKey) {
@@ -672,11 +983,18 @@ export class DocumentRegisterEngine {
     const nextVisible = { ...(this.settings.visibleReceiptFields || {}) };
     delete nextVisible[target.key];
 
+    const nextLabels = { ...(this.settings.labels || {}) };
+    delete nextLabels[target.key];
+
+    const nextEnabledFields = (this.settings.enabledFields || []).filter(f => f.key !== target.key);
+
     const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
     delete canvasEls[`field_${target.key}`];
 
     this.saveSettings({
       customColumns: nextCols,
+      labels: nextLabels,
+      enabledFields: nextEnabledFields,
       visibleReceiptFields: nextVisible,
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
@@ -749,6 +1067,10 @@ export class DocumentRegisterEngine {
       visibleReceiptFields: { ...(s.visibleReceiptFields || {}) },
       signatures: JSON.parse(JSON.stringify(s.signatures || DEFAULT_SETTINGS.signatures)),
       dateBlock: { ...(s.dateBlock || DEFAULT_SETTINGS.dateBlock) },
+      sheetTheme: { ...(s.sheetTheme || DEFAULT_SETTINGS.sheetTheme) },
+      headerLines: JSON.parse(JSON.stringify(s.headerLines || DEFAULT_SETTINGS.headerLines)),
+      photoPosition: s.photoPosition || "right",
+      studentFieldsLayout: s.studentFieldsLayout || "1-col",
       tableStyle: s.tableStyle,
       rowHeight: s.rowHeight,
       tableFontSize: s.tableFontSize,
@@ -756,7 +1078,8 @@ export class DocumentRegisterEngine {
       showUnderline: s.showUnderline,
       underlineStyle: s.underlineStyle,
       badgeShape: s.badgeShape,
-      badgeLabel: s.badgeLabel
+      badgeLabel: s.badgeLabel,
+      badgeValueSource: s.badgeValueSource || "schoolNo"
     };
 
     const presets = { ...(s.savedTemplatePresets || {}), [cleanName]: snapshot };
@@ -764,9 +1087,45 @@ export class DocumentRegisterEngine {
       savedTemplatePresets: presets,
       canvasTemplate: {
         ...canvas,
-        useCustomLayout: true,
+        useCustomLayout: Boolean(canvas.useCustomLayout),
         unlocked: false,
         activeMasterTemplateName: cleanName
+      }
+    });
+  }
+
+  applyBuiltInPremiumTemplate(templateId) {
+    const tpl = PREMIUM_LAYOUT_TEMPLATES.find(t => t.id === templateId || t.name === templateId);
+    if (!tpl) return null;
+
+    const nextHeaders = JSON.parse(JSON.stringify(this.settings.headerLines || DEFAULT_SETTINGS.headerLines));
+    if (nextHeaders[0]) nextHeaders[0].color = tpl.accentColor;
+
+    const currentEls = JSON.parse(JSON.stringify(this.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS));
+    if (currentEls.collegeName) currentEls.collegeName.color = tpl.accentColor;
+    if (currentEls.docTable) currentEls.docTable.color = tpl.textColor;
+
+    return this.saveSettings({
+      sheetTheme: {
+        id: tpl.id,
+        sheetBg: tpl.sheetBg,
+        headerBg: tpl.headerBg,
+        borderColor: tpl.borderColor,
+        borderStyle: tpl.borderStyle,
+        accentColor: tpl.accentColor,
+        textColor: tpl.textColor,
+        fontFamily: tpl.fontFamily
+      },
+      headerLines: nextHeaders,
+      tableStyle: tpl.tableStyle || this.settings.tableStyle,
+      photoPosition: tpl.photoPosition || this.settings.photoPosition,
+      showPhoto: tpl.photoPosition !== 'none',
+      badgeShape: tpl.badgeShape || this.settings.badgeShape,
+      studentFieldsLayout: tpl.studentFieldsLayout || this.settings.studentFieldsLayout,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        activeMasterTemplateName: tpl.name,
+        elements: currentEls
       }
     });
   }
@@ -775,6 +1134,12 @@ export class DocumentRegisterEngine {
     if (!presetName || presetName === "Deomogra Classic Flow") {
       return this.resetCanvasLayout();
     }
+    // Check built-in premium templates first
+    const builtIn = PREMIUM_LAYOUT_TEMPLATES.find(t => t.id === presetName || t.name === presetName);
+    if (builtIn) {
+      return this.applyBuiltInPremiumTemplate(builtIn.id);
+    }
+
     const presets = this.settings.savedTemplatePresets || {};
     const snapshot = presets[presetName];
     if (!snapshot) return null;
@@ -783,6 +1148,10 @@ export class DocumentRegisterEngine {
       visibleReceiptFields: { ...(snapshot.visibleReceiptFields || this.settings.visibleReceiptFields) },
       signatures: JSON.parse(JSON.stringify(snapshot.signatures || this.settings.signatures)),
       dateBlock: { ...(snapshot.dateBlock || this.settings.dateBlock) },
+      sheetTheme: { ...(snapshot.sheetTheme || DEFAULT_SETTINGS.sheetTheme) },
+      headerLines: snapshot.headerLines ? JSON.parse(JSON.stringify(snapshot.headerLines)) : this.settings.headerLines,
+      photoPosition: snapshot.photoPosition || this.settings.photoPosition,
+      studentFieldsLayout: snapshot.studentFieldsLayout || this.settings.studentFieldsLayout,
       tableStyle: snapshot.tableStyle || this.settings.tableStyle,
       rowHeight: snapshot.rowHeight || this.settings.rowHeight,
       tableFontSize: snapshot.tableFontSize || this.settings.tableFontSize,
@@ -791,6 +1160,7 @@ export class DocumentRegisterEngine {
       underlineStyle: snapshot.underlineStyle || this.settings.underlineStyle,
       badgeShape: snapshot.badgeShape || this.settings.badgeShape,
       badgeLabel: snapshot.badgeLabel || this.settings.badgeLabel,
+      badgeValueSource: snapshot.badgeValueSource || this.settings.badgeValueSource,
       canvasTemplate: {
         useCustomLayout: true,
         unlocked: false,
@@ -798,6 +1168,15 @@ export class DocumentRegisterEngine {
         elements: JSON.parse(JSON.stringify(snapshot.elements || DEFAULT_CANVAS_ELEMENTS))
       }
     });
+  }
+
+  deleteSavedMasterTemplate(presetName) {
+    if (!presetName) return false;
+    const presets = { ...(this.settings.savedTemplatePresets || {}) };
+    if (!(presetName in presets)) return false;
+    delete presets[presetName];
+    this.saveSettings({ savedTemplatePresets: presets });
+    return true;
   }
 
   resetCanvasLayout() {
@@ -1104,16 +1483,67 @@ export class DocumentRegisterEngine {
     return null;
   }
 
+  /**
+   * Moves student & all matching saved receipts into Recycle Bin (non-destructive soft delete)
+   */
   deleteStudent(id) {
-    this.students = this.students.filter(s => s.id !== id);
-    // Remove records matching this student
+    return this.moveStudentToRecycleBin(id);
+  }
+
+  // --- RECYCLE BIN LIFECYCLE (SOFT DELETE + RESTORE + PERMANENT PURGE) ---
+
+  loadRecycleBin() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.RECYCLE_BIN);
+      this.recycleBin = data ? (JSON.parse(data) || []) : [];
+    } catch (e) {
+      console.warn('[DocRegister] Failed to load recycle bin:', e);
+      this.recycleBin = [];
+    }
+  }
+
+  saveRecycleBin() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.RECYCLE_BIN, JSON.stringify(this.recycleBin));
+    } catch (e) {
+      console.error('[DocRegister] Failed to save recycle bin:', e);
+    }
+  }
+
+  getRecycleBinItems() {
+    return [...(this.recycleBin || [])];
+  }
+
+  moveStudentToRecycleBin(id) {
+    const student = this.students.find(s => s.id === id);
+    if (!student) return false;
+
+    const relatedRecords = {};
     Object.keys(this.records).forEach(key => {
       if (key.startsWith(`${id}_`)) {
+        relatedRecords[key] = JSON.parse(JSON.stringify(this.records[key]));
         delete this.records[key];
       }
     });
+
+    this.recycleBin.unshift({
+      binId: generateUUID(),
+      type: 'student',
+      studentId: id,
+      studentName: student.name,
+      rollNo: student.rollNo || '',
+      admissionNo: student.admissionNo || '',
+      year: student.year || '',
+      deletedAt: new Date().toISOString(),
+      studentData: JSON.parse(JSON.stringify(student)),
+      relatedRecords
+    });
+
+    this.students = this.students.filter(s => s.id !== id);
     this.saveStudents();
     this.saveRecords();
+    this.saveRecycleBin();
+
     if (this.activeStudentId === id) {
       this.activeStudentId = this.students[0]?.id || null;
       if (this.activeStudentId) {
@@ -1122,6 +1552,110 @@ export class DocumentRegisterEngine {
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_STUDENT_ID);
       }
     }
+    return true;
+  }
+
+  moveReceiptToRecycleBin(studentId, presetName = this.activePreset) {
+    if (!studentId) return null;
+    const student = this.students.find(s => s.id === studentId);
+    const recordKey = `${studentId}_${presetName}`;
+    let matchedKey = null;
+    let recToTrash = null;
+
+    if (this.records[recordKey] && (this.records[recordKey].isSaved || (this.records[recordKey].revision || 0) >= 1)) {
+      matchedKey = recordKey;
+      recToTrash = this.records[recordKey];
+    } else if (this.records[recordKey]) {
+      // Un-saved draft rows exist; only trash if saved, otherwise check any saved receipt for student
+      const otherKey = Object.keys(this.records).find(
+        k => k.startsWith(`${studentId}_`) && (this.records[k]?.isSaved || (this.records[k]?.revision || 0) >= 1)
+      );
+      if (otherKey) {
+        matchedKey = otherKey;
+        recToTrash = this.records[otherKey];
+      } else {
+        matchedKey = recordKey;
+        recToTrash = this.records[recordKey];
+      }
+    } else {
+      const otherKey = Object.keys(this.records).find(
+        k => k.startsWith(`${studentId}_`) && (this.records[k]?.isSaved || (this.records[k]?.revision || 0) >= 1)
+      );
+      if (otherKey) {
+        matchedKey = otherKey;
+        recToTrash = this.records[otherKey];
+      }
+    }
+
+    if (!matchedKey || !recToTrash) return null;
+
+    const trashEntry = {
+      binId: generateUUID(),
+      type: 'receipt',
+      recordKey: matchedKey,
+      studentId,
+      studentName: student?.name || 'Student Record',
+      rollNo: student?.rollNo || '',
+      presetName: recToTrash.presetName || presetName,
+      revision: recToTrash.revision || 0,
+      deletedAt: new Date().toISOString(),
+      receiptData: JSON.parse(JSON.stringify(recToTrash))
+    };
+
+    delete this.records[matchedKey];
+    // Clean any un-saved sibling draft too
+    if (this.records[recordKey] && matchedKey !== recordKey) {
+      delete this.records[recordKey];
+    }
+
+    this.recycleBin.unshift(trashEntry);
+    this.saveRecords();
+    this.saveRecycleBin();
+    return trashEntry;
+  }
+
+  restoreFromRecycleBin(binId) {
+    const idx = this.recycleBin.findIndex(item => item.binId === binId);
+    if (idx === -1) return { success: false, error: 'Item not found in Recycle Bin' };
+
+    const item = this.recycleBin[idx];
+    if (item.type === 'student' && item.studentData) {
+      if (!this.students.some(s => s.id === item.studentData.id)) {
+        this.students.push(item.studentData);
+      }
+      if (item.relatedRecords) {
+        Object.entries(item.relatedRecords).forEach(([k, v]) => {
+          this.records[k] = v;
+        });
+      }
+      this.activeStudentId = item.studentData.id;
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_STUDENT_ID, this.activeStudentId);
+      this.saveStudents();
+      this.saveRecords();
+    } else if (item.type === 'receipt' && item.receiptData) {
+      const key = item.recordKey || `${item.studentId}_${item.presetName}`;
+      this.records[key] = item.receiptData;
+      this.saveRecords();
+    }
+
+    this.recycleBin.splice(idx, 1);
+    this.saveRecycleBin();
+    return { success: true, restored: item };
+  }
+
+  permanentlyDeleteFromRecycleBin(binId) {
+    const before = this.recycleBin.length;
+    this.recycleBin = this.recycleBin.filter(item => item.binId !== binId);
+    if (this.recycleBin.length !== before) {
+      this.saveRecycleBin();
+      return true;
+    }
+    return false;
+  }
+
+  emptyRecycleBin() {
+    this.recycleBin = [];
+    this.saveRecycleBin();
     return true;
   }
 
@@ -1262,29 +1796,11 @@ export class DocumentRegisterEngine {
   }
 
   /**
-   * Deletes ONLY the generated receipt data for a student + preset so the table resets cleanly to empty.
+   * Deletes ONLY the generated receipt data for a student + preset (archiving to Recycle Bin first).
    */
   deleteStudentReceipt(studentId, presetName = this.activePreset) {
-    if (!studentId) return false;
-    const recordKey = `${studentId}_${presetName}`;
-    let removed = false;
-    if (this.records[recordKey]) {
-      delete this.records[recordKey];
-      removed = true;
-    }
-    // Also clean legacy matching records if presetName wasn't matched
-    if (!removed) {
-      Object.keys(this.records).forEach(k => {
-        if (k.startsWith(`${studentId}_`) && (this.records[k]?.isSaved || (this.records[k]?.revision || 0) >= 1)) {
-          delete this.records[k];
-          removed = true;
-        }
-      });
-    }
-    if (removed) {
-      this.saveRecords();
-    }
-    return removed;
+    const moved = this.moveReceiptToRecycleBin(studentId, presetName);
+    return Boolean(moved);
   }
 
   /**
@@ -1566,7 +2082,8 @@ export class DocumentRegisterEngine {
       settings: this.settings,
       presets: this.presets,
       students: this.students,
-      records: this.records
+      records: this.records,
+      recycleBin: this.recycleBin
     };
     return JSON.stringify(exportData, null, 2);
   }
@@ -1583,6 +2100,7 @@ export class DocumentRegisterEngine {
       if (data.presets) this.presets = { ...BUILTIN_PRESETS, ...data.presets };
       if (data.students) this.students = data.students;
       if (data.records) this.records = data.records;
+      if (Array.isArray(data.recycleBin)) this.recycleBin = data.recycleBin;
       if (data.schoolNo) this.schoolNo = data.schoolNo;
       if (data.academicYear) this.academicYear = data.academicYear;
       if (data.activePreset) this.activePreset = data.activePreset;
@@ -1591,6 +2109,7 @@ export class DocumentRegisterEngine {
       this.savePresets();
       this.saveStudents();
       this.saveRecords();
+      this.saveRecycleBin();
       localStorage.setItem(STORAGE_KEYS.SCHOOL_NO, this.schoolNo);
       localStorage.setItem(STORAGE_KEYS.ACADEMIC_YEAR, this.academicYear);
       localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
