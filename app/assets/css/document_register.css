@@ -241,8 +241,8 @@ body > #view-document-register.view-pane {
   position: relative;
   z-index: 1;
   text-align: center;
-  min-height: 27mm;
-  padding: 2mm 30mm 2mm;
+  min-height: 28mm;
+  padding: 2mm 34mm 3mm;
 }
 
 /* Left College Logo */
@@ -255,16 +255,16 @@ body > #view-document-register.view-pane {
   object-fit: contain;
 }
 
-/* Top-Right Badge Stack (NO. Box + Optional Student/College Copy Label Below) */
+/* Top-Right Badge Stack (NO. Box + Vibrant Student/College Copy Badge Below) */
 .document-register-scope .docreg-badge-wrap {
   position: absolute;
   right: 1mm;
-  top: 1mm;
+  top: 0.5mm;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  max-width: 28mm;
+  gap: 5px;
+  max-width: 34mm;
 }
 
 .document-register-scope .docreg-badge-wrap .serial {
@@ -275,23 +275,37 @@ body > #view-document-register.view-pane {
 
 .document-register-scope .docreg-copy-pill {
   display: inline-block;
-  padding: 1.5px 6px;
-  border-radius: 999px;
+  padding: 2.5px 9px;
+  border-radius: 5px;
   font-family: 'Noto Sans Devanagari', Arial, Helvetica, sans-serif;
-  font-size: 7.5px;
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: 0.3px;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.55px;
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
-  max-width: 28mm;
+  max-width: 34mm;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--docreg-table-header-bg, #0f172a);
-  background: #ffffff;
-  border: 1.5px solid var(--docreg-table-header-bg, #0f172a);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: #ffffff;
+  background: #1d4ed8;
+  border: 1.5px solid #1e3a8a;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.document-register-scope .docreg-copy-pill.is-copy-student {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1e3a8a !important;
+}
+
+.document-register-scope .docreg-copy-pill.is-copy-college {
+  background: #be123c !important;
+  color: #ffffff !important;
+  border-color: #881337 !important;
 }
 
 /* Selectable School / Serial Badge Shapes */
@@ -726,6 +740,33 @@ body > #view-document-register.view-pane {
   background: #fecdd3;
 }
 
+/* Static 1:1 Print & Preview Status Badges (Matches Live ✓ / ✗ Pill Identically) */
+.document-register-scope .docreg-ok-badge {
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  width: 21px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  user-select: none;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+.document-register-scope .docreg-ok-badge.is-ok {
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #86efac !important;
+}
+.document-register-scope .docreg-ok-badge.is-pending {
+  background: #ffe4e6 !important;
+  color: #9f1239 !important;
+  border-color: #fecdd3 !important;
+}
+
 /* In-Row Action Buttons (Insert Below, Delete, Drag) */
 .document-register-scope .row-action-btn {
   border: 1px solid #cbd5e1;
@@ -875,12 +916,6 @@ body > #view-document-register.view-pane {
 
 .document-register-scope .sheet.is-print-clean input {
   pointer-events: none;
-}
-
-.document-register-scope .sheet.is-print-clean .btn-ok-toggle {
-  border: 0 !important;
-  background: transparent !important;
-  color: #000000 !important;
 }
 
 .document-register-scope .multi-page-print-wrapper {
@@ -1110,10 +1145,36 @@ body > #view-document-register.view-pane {
   background: #eff6ff;
   border-radius: 3px;
 }
+.document-register-scope .docreg-docname-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.document-register-scope .in-sheet-adm-date-input {
+  width: 25mm;
+  border: none;
+  border-bottom: 1px dashed #64748b;
+  background: transparent;
+  font-family: 'JetBrains Mono', Arial, sans-serif;
+  font-size: inherit;
+  font-weight: bold;
+  color: inherit;
+  padding: 0 2px;
+  outline: none;
+}
+.document-register-scope .in-sheet-adm-date-input:focus {
+  background: #eff6ff;
+  border-bottom-color: #1d4ed8;
+  border-radius: 2px;
+}
 .document-register-scope .docreg-priority-badge {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  flex-shrink: 0;
   font-size: 7.5px;
   font-weight: 800;
   padding: 1px 4px;
@@ -1123,6 +1184,9 @@ body > #view-document-register.view-pane {
   vertical-align: middle;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 .document-register-scope .docreg-priority-badge.is-necessary {
   background-color: #dcfce7;

@@ -633,7 +633,24 @@ async function runTests() {
   assert.deepStrictEqual(v54Engine.getActiveReceiptCopies().map(c => c.label), ['']);
   console.log('  ✓ V5.4 Copy Toggles, Custom Copy Labels & Strict Submit-Only Status verified.');
 
-  console.log('\n🎉 ALL 28 UNIT TESTS PASSED 100%! (V5.4 Full Feature Verification)\n');
+  // --- Test 29: V5.6 Direct Admission Date Persistence & Distinct Student/College Copy Keys ---
+  console.log('\nTest 29: V5.6 Direct Admission Date Persistence & Distinct Copy Keys');
+  v54Engine.updateStudent(sCopy.id, { admissionDate: '01/12/2026' });
+  const updatedAdmStudent = v54Engine.students.find(st => st.id === sCopy.id);
+  assert.strictEqual(updatedAdmStudent.admissionDate, '01/12/2026', 'Direct typed DD/MM/YYYY Admission Date must persist cleanly');
+  v54Engine.saveSettings({
+    copyOptions: {
+      studentCopyEnabled: true,
+      studentCopyLabel: 'STUDENT COPY',
+      collegeCopyEnabled: true,
+      collegeCopyLabel: 'COLLEGE COPY'
+    }
+  });
+  const activeCopiesV56 = v54Engine.getActiveReceiptCopies();
+  assert.deepStrictEqual(activeCopiesV56.map(c => c.key), ['student', 'college'], 'Must preserve student/college color keys cleanly');
+  console.log('  ✓ V5.6 Direct Admission Date & Dual Colored Copy Keys verified.');
+
+  console.log('\n🎉 ALL 29 UNIT TESTS PASSED 100%! (V5.6 Full Feature Verification)\n');
 }
 
 runTests().catch(err => {

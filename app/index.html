@@ -200,7 +200,7 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.2</span>
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.3</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
 
@@ -281,7 +281,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.2</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.3</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
@@ -3636,24 +3636,24 @@
             <span id="docregToggleDateColLabel">Date Col: ON</span>
           </button>
 
-          <!-- Receipt Copy Toggles (1 or 2 full A4 pages per student, badge printed below No. box) -->
-          <div class="flex items-center gap-2 px-2.5 py-0.5 rounded-xl bg-surface-container border border-outline-variant/50 shrink-0 shadow-2xs"
-            title="Tick Student Copy and/or College Copy. Ticking both generates 2 separate A4 receipts per student; labels customizable in Settings.">
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10.5px] font-bold text-on-surface">
-              <input id="docregChkStudentCopy" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-0 cursor-pointer">
+          <!-- Receipt Copy Toggles (Controls 1 or 2 colored A4 pages generated in Print Preview / Print) -->
+          <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-xl bg-surface-container border border-outline-variant/50 shrink-0 shadow-2xs"
+            title="Tick Student Copy and/or College Copy. Ticking both generates 2 colored A4 copies when Print / Save PDF is clicked.">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10px] font-bold text-blue-700 dark:text-blue-300">
+              <input id="docregChkStudentCopy" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer">
               <span id="docregLblStudentCopyToggle">Student Copy</span>
             </label>
             <span class="text-outline-variant/60 text-[10px]">|</span>
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10.5px] font-bold text-on-surface">
-              <input id="docregChkCollegeCopy" type="checkbox" class="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-0 cursor-pointer">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10px] font-bold text-rose-700 dark:text-rose-300">
+              <input id="docregChkCollegeCopy" type="checkbox" class="w-3.5 h-3.5 rounded border-slate-300 text-rose-600 focus:ring-0 cursor-pointer">
               <span id="docregLblCollegeCopyToggle">College Copy</span>
             </label>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 shrink-0">
           <span id="docregTableStyleBadge"
-            class="hidden lg:inline-block text-secondary font-mono-code text-[10px] uppercase font-bold">STYLE:
+            class="hidden 2xl:inline-block text-secondary font-mono-code text-[10px] uppercase font-bold">STYLE:
             ACADEMIC</span>
           <button id="docregBtnOpenMasterSettings" type="button"
             class="px-3 py-1 bg-primary hover:bg-primary-container text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98"
@@ -3725,15 +3725,11 @@
         </div>
       </div>
 
-      <!-- Scrollable Preview Viewport with Screen-Fit Centering (Stacks Copy 1 + Copy 2 vertically when both checked) -->
-      <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex flex-col items-center gap-4">
-        <!-- Live A4 Page Render Frame (Copy 1 - Interactive) -->
+      <!-- Scrollable Preview Viewport (Plain Single A4 Receipt Sheet during editing) -->
+      <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex justify-center items-start">
+        <!-- Live A4 Page Render Frame (Plain Clean Single Receipt) -->
         <div id="docregA4Page" class="sheet style-academic shrink-0">
           <!-- Dynamic Live Receipt Markup Rendered by document_register_ui.js -->
-        </div>
-        <!-- Extra Copy Live Stack (Renders Copy 2 e.g. College Copy live below Copy 1 when both checkboxes ticked) -->
-        <div id="docregStageExtraCopies" class="hidden flex-col items-center gap-4 shrink-0">
-          <!-- Dynamic Extra Copy Preview Sheets Rendered by document_register_ui.js -->
         </div>
       </div>
 
@@ -5603,7 +5599,7 @@
                     Administrative Suite</span>
                 </div>
                 <span id="aboutInstalledVersionBadge"
-                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-092 (v1.5.2)</span>
+                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-093 (v1.5.3)</span>
               </div>
 
               <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -5614,7 +5610,7 @@
                       <span class="material-symbols-outlined text-[18px] text-primary">system_update_alt</span>
                       <span>Software Updates (GitHub Checkpoint Sync)</span>
                     </span>
-                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-092 (v1.5.2)</span>
+                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-093 (v1.5.3)</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="checkUpdatesSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors">

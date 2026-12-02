@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!CAUTION]
-> **STRICT PRODUCTION FREEZE — SEALED & LOCKED (`CP-092`)**  
+> **STRICT PRODUCTION FREEZE — SEALED & LOCKED (`CP-093`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-092` (V5.5: Zero Dark Print Strip, In-App 1:1 Multi-Page Print Preview with Safe Back/Close & Tauri Close Guard, and Live + Print 2-Page Student Copy + College Copy Stacked Receipts)  
+> **Sealed Milestone:** `CP-093` (V5.6: Plain Single Main Receipt, Direct Typable Date of Admission DD/MM/YYYY, Green ✓ / Rose ✗ Print OK Icons, Inline Right-Aligned Document Priority Badges, and Colored Student/College Copy Badges Below NO. Box)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
 
 ---

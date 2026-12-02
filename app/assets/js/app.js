@@ -27139,28 +27139,25 @@ var Td = class {
 			this.elA4Page.innerHTML = "\n        <div class=\"sheet-frame h-full flex flex-col items-center justify-center py-24 text-center text-slate-400\">\n          <span class=\"material-symbols-outlined text-[48px] text-slate-300 mb-2\">receipt_long</span>\n          <p class=\"font-bold text-[16px] text-slate-700\">Receipt Preview Standby</p>\n          <p class=\"text-[12px] max-w-sm mt-1\">Select or add a candidate from Student List to generate the official A4 Document Checklist.</p>\n        </div>\n      ";
 			return;
 		}
-		let a = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), o = a.documents, s = this.engine.getActiveReceiptCopies(t), c = s[0]?.label || "";
-		n ? this.elA4Page.innerHTML = `
+		let a = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), o = a.documents, s = this.engine.getActiveReceiptCopies(t);
+		return n ? this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, o, t, "COLLEGE OFFICE COPY", !1, s[0]?.label || "")}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, o, t, "COLLEGE OFFICE COPY", !1, "", "college")}</div>
           <div class="dual-split-divider"></div>
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, o, t, "CANDIDATE ACKNOWLEDGEMENT COPY", !1, s[1]?.label || s[0]?.label || "")}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, o, t, "CANDIDATE ACKNOWLEDGEMENT COPY", !1, "", "student")}</div>
         </div>
-      ` : i ? (this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(e, a, o, t, !1, null, c), this._bindCanvasDragEvents()) : this.elA4Page.innerHTML = `
+      ` : i ? (this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(e, a, o, t, !1, null, "", "student"), this._bindCanvasDragEvents()) : this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          ${this._buildClassicReceiptHtml(e, a, o, t, "LIST OF DOCUMENT (ORIGNAL)", !1, c)}
+          ${this._buildClassicReceiptHtml(e, a, o, t, "LIST OF DOCUMENT (ORIGNAL)", !1, "", "student")}
         </div>
-      `, this._applyTableStyleToSheet(this.elA4Page), this._applySheetThemeVariables(this.elA4Page, t), this._bindInSheetEvents(e, a), this.elStageExtraCopies && (this.elStageExtraCopies.innerHTML = "", !n && s.length > 1 ? (this.elStageExtraCopies.classList.remove("hidden"), this.elStageExtraCopies.classList.add("flex"), s.slice(1).forEach((n, r) => {
-			let s = document.createElement("div"), c = i ? "is-canvas-mode" : "is-single-flow";
-			s.className = `sheet style-${t.tableStyle || "academic"} ${c} is-print-clean shrink-0`, s.dataset.copyKey = n.key || `extra_${r}`, s.innerHTML = i ? this._buildCanvasReceiptHtml(e, a, o, t, !0, null, n.label) : `<div class="sheet-frame">${this._buildClassicReceiptHtml(e, a, o, t, "LIST OF DOCUMENT (ORIGNAL)", !0, n.label)}</div>`, this.elStageExtraCopies.appendChild(s), this._applyTableStyleToSheet(s), this._applySheetThemeVariables(s, t);
-		})) : (this.elStageExtraCopies.classList.add("hidden"), this.elStageExtraCopies.classList.remove("flex")), this._setZoom(this.currentZoom || .72)), this.elStageDocCountBadge && (this.elStageDocCountBadge.textContent = `${o.length} Documents`);
+      `, this._applyTableStyleToSheet(this.elA4Page), this._applySheetThemeVariables(this.elA4Page, t), this._bindInSheetEvents(e, a), this._setZoom(this.currentZoom || .72), this.elStageDocCountBadge && (this.elStageDocCountBadge.textContent = `${o.length} Documents`), s;
 	}
 	_getStudentFieldDisplayValue(e, t) {
 		return t.startsWith("custom_") ? e.customFields?.[t] || "" : t === "name" ? e.name || "" : t === "course" ? e.course || "GNM Nursing" : t === "rollNo" ? e.rollNo || "N/A" : t === "aadhaarNo" ? e.aadhaarNo || "" : t === "admissionNo" ? e.admissionNo || "" : t === "dob" ? e.dob || "" : t === "category" ? e.category || "" : t === "year" && e.year || "";
 	}
 	_buildTableMarkup(e, t, n = !1) {
 		let r = t.showDateColumn !== !1, i = e.map((e, t) => {
-			let i = e.submitted, a = e.date ? wd(e.date) : "", o = this._renderPriorityBadgeHtml(e.name), s = n ? `<span class="pdf-cell-text" style="font-weight: bold;">${this._escapeHtml(e.name)}</span>${o}` : `<div class="flex items-center gap-1 min-w-0"><input class="cell-input in-sheet-doc-name flex-1 min-w-0" data-idx="${t}" value="${this._escapeHtml(e.name)}" style="font-weight: bold;">${o}</div>`, c = n ? `<span class="pdf-cell-text" style="font-weight: bold; color: #111111;">${i ? "✓" : "✗"}</span>` : `<button type="button" class="btn-ok-toggle ${i ? "is-ok" : "is-pending"}" data-idx="${t}" title="Click to toggle Submitted (✓ / ✗)">${i ? "✓" : "✗"}</button>`, l = r ? n ? `<td class="col-date" style="white-space: nowrap;"><span class="pdf-cell-text in-sheet-doc-date font-mono-code text-[11px]">${a}</span></td>` : `<td class="col-date" style="white-space: nowrap;"><input type="text" class="in-sheet-doc-date-input" data-idx="${t}" value="${this._escapeHtml(a)}" placeholder="DD/MM/YYYY" title="Type submission date directly (DD/MM/YYYY)"></td>` : "", u = n ? `<span class="pdf-cell-text">${this._escapeHtml(e.remarks || "")}</span>` : `<input class="cell-input in-sheet-doc-remark" data-idx="${t}" value="${this._escapeHtml(e.remarks || "")}" placeholder="">`, d = n ? "" : `
+			let i = e.submitted, a = e.date ? wd(e.date) : "", o = this._renderPriorityBadgeHtml(e.name), s = n ? `<div class="docreg-docname-row"><span class="pdf-cell-text font-bold">${this._escapeHtml(e.name)}</span>${o}</div>` : `<div class="docreg-docname-row"><input class="cell-input in-sheet-doc-name flex-1 min-w-0" data-idx="${t}" value="${this._escapeHtml(e.name)}" style="font-weight: bold;">${o}</div>`, c = n ? `<span class="docreg-ok-badge ${i ? "is-ok" : "is-pending"}">${i ? "✓" : "✗"}</span>` : `<button type="button" class="btn-ok-toggle ${i ? "is-ok" : "is-pending"}" data-idx="${t}" title="Click to toggle Submitted (✓ / ✗)">${i ? "✓" : "✗"}</button>`, l = r ? n ? `<td class="col-date" style="white-space: nowrap;"><span class="pdf-cell-text in-sheet-doc-date font-mono-code text-[11px]">${a}</span></td>` : `<td class="col-date" style="white-space: nowrap;"><input type="text" class="in-sheet-doc-date-input" data-idx="${t}" value="${this._escapeHtml(a)}" placeholder="DD/MM/YYYY" title="Type submission date directly (DD/MM/YYYY)"></td>` : "", u = n ? `<span class="pdf-cell-text">${this._escapeHtml(e.remarks || "")}</span>` : `<input class="cell-input in-sheet-doc-remark" data-idx="${t}" value="${this._escapeHtml(e.remarks || "")}" placeholder="">`, d = n ? "" : `
           <td class="col-action action-col remove-col no-print">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="row-action-btn btn-insert-row" data-idx="${t}" title="Insert new document row below">＋</button>
@@ -27223,17 +27220,17 @@ var Td = class {
       </table>
     `;
 	}
-	_buildCanvasReceiptHtml(e, t, n, r, i = !1, a = null, o = null) {
-		let s = {
+	_buildCanvasReceiptHtml(e, t, n, r, i = !1, a = null, o = null, s = "student") {
+		let c = {
 			..._d,
 			...r.canvasTemplate?.elements || {}
-		}, c = r.visibleReceiptFields || {}, l = r.labels || {}, u = r.signatures || {}, d = r.dateBlock || {
+		}, l = r.visibleReceiptFields || {}, u = r.labels || {}, d = r.signatures || {}, f = r.dateBlock || {
 			enabled: !0,
 			label: "DATE OF ADMISSION :"
-		}, f = r.showUnderline !== !1;
-		f && `${r.underlineStyle || "dotted"}`;
-		let p = this.engine.getBadgeDisplayValue(e), m = r.badgeShape || "circle", h = r.badgeLabel || "NO.", g = a === null ? this.selectedCanvasElementId : a, _ = (e, t, n = "") => {
-			let r = s[e] || {
+		}, p = r.showUnderline !== !1;
+		p && `${r.underlineStyle || "dotted"}`;
+		let m = this.engine.getBadgeDisplayValue(e), h = r.badgeShape || "circle", g = r.badgeLabel || "NO.", _ = a === null ? this.selectedCanvasElementId : a, v = (e, t, n = "") => {
+			let r = c[e] || {
 				xMm: 12,
 				yMm: 40,
 				wMm: 80,
@@ -27243,40 +27240,40 @@ var Td = class {
 				italic: !1,
 				align: "left"
 			};
-			return `<div class="docreg-canvas-el ${g === e ? "is-selected" : ""}" data-el-id="${e}" style="${`left: ${r.xMm}mm; top: ${r.yMm}mm; width: ${r.wMm}mm; font-size: ${r.fontSize || 11}px; color: ${r.color || "#111111"}; font-weight: ${r.bold ? "bold" : "normal"}; font-style: ${r.italic ? "italic" : "normal"}; text-align: ${r.align || "left"}; ${n}`}">${t}</div>`;
-		}, v = [], y = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>";
-		v.push(_("logo", y));
-		let b = r.sheetTheme?.headerBg, x = b && b !== "transparent" ? `background-color: ${b}; padding: 3px 6px; border-radius: 4px;` : "";
-		v.push(_("collegeName", `<div>${this._escapeHtml(r.collegeName || "DEOMOGRA SCHOOL OF NURSING")}</div>`, x));
-		let S = (r.headerLines || []).slice(1).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))), C = S.map((e) => `<div>${this._escapeHtml(e.text)}</div>`).join("") + (r.showBatchLine !== !1 && !S.some((e) => String(e.text || "").toUpperCase().includes("BATCH")) ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : "");
-		v.push(_("headerSubtitles", C));
-		let w = o === null ? this.engine.getActiveReceiptCopies(r)[0]?.label || "" : o;
-		if (v.push(_("badge", `
-      <div class="flex flex-col items-center gap-0.5">
-        <div class="serial badge-shape-${m}">
-          <span class="badge-lbl">${this._escapeHtml(h)}</span>
-          <span class="badge-num">${this._escapeHtml(p)}</span>
+			return `<div class="docreg-canvas-el ${_ === e ? "is-selected" : ""}" data-el-id="${e}" style="${`left: ${r.xMm}mm; top: ${r.yMm}mm; width: ${r.wMm}mm; font-size: ${r.fontSize || 11}px; color: ${r.color || "#111111"}; font-weight: ${r.bold ? "bold" : "normal"}; font-style: ${r.italic ? "italic" : "normal"}; text-align: ${r.align || "left"}; ${n}`}">${t}</div>`;
+		}, y = [], b = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>";
+		y.push(v("logo", b));
+		let x = r.sheetTheme?.headerBg, S = x && x !== "transparent" ? `background-color: ${x}; padding: 3px 6px; border-radius: 4px;` : "";
+		y.push(v("collegeName", `<div>${this._escapeHtml(r.collegeName || "DEOMOGRA SCHOOL OF NURSING")}</div>`, S));
+		let C = (r.headerLines || []).slice(1).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))), w = C.map((e) => `<div>${this._escapeHtml(e.text)}</div>`).join("") + (r.showBatchLine !== !1 && !C.some((e) => String(e.text || "").toUpperCase().includes("BATCH")) ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : "");
+		y.push(v("headerSubtitles", w));
+		let T = o === null ? "" : o, E = s === "college" ? "is-copy-college" : "is-copy-student";
+		if (y.push(v("badge", `
+      <div class="flex flex-col items-center gap-1.5">
+        <div class="serial badge-shape-${h}">
+          <span class="badge-lbl">${this._escapeHtml(g)}</span>
+          <span class="badge-num">${this._escapeHtml(m)}</span>
         </div>
-        ${w ? `<div class="docreg-copy-pill">${this._escapeHtml(w)}</div>` : ""}
+        ${T ? `<div class="docreg-copy-pill ${E}">${this._escapeHtml(T)}</div>` : ""}
       </div>
-    `)), c.photo !== !1 && r.photoPosition !== "none") {
+    `)), l.photo !== !1 && r.photoPosition !== "none") {
 			let t = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>";
-			v.push(_("photo", t));
+			y.push(v("photo", t));
 		}
-		let T = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), E = 64;
-		T.forEach((t) => {
-			if (!c[t.key]) return;
-			let n = `field_${t.key}`, i = s[n] || {};
-			typeof i.yMm == "number" && (E = Math.max(E, i.yMm + 7));
-			let a = i.labelStyle || {}, o = i.valueStyle || {}, u = `font-size:${a.fontSize || i.fontSize || 11}px; color:${a.color || i.color || "#111111"}; font-weight:${a.bold ?? i.bold ? "bold" : "normal"}; font-style:${a.italic ?? i.italic ? "italic" : "normal"}; ${a.underline ? "text-decoration: underline;" : ""}`, d = (o.underline === void 0 ? f : o.underline) ? `has-underline underline-${r.underlineStyle || "dotted"}` : "", p = `min-width: 22mm; font-size:${o.fontSize || i.fontSize || 11}px; color:${o.color || i.color || "#111111"}; font-weight:${o.bold ?? i.bold ? "bold" : "normal"}; font-style:${o.italic ?? i.italic ? "italic" : "normal"};`, m = l[t.key] || (t.key === "name" ? l.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), h = this._getStudentFieldDisplayValue(e, t.key);
-			v.push(_(n, `
+		let D = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), O = 64;
+		D.forEach((t) => {
+			if (!l[t.key]) return;
+			let n = `field_${t.key}`, i = c[n] || {};
+			typeof i.yMm == "number" && (O = Math.max(O, i.yMm + 7));
+			let a = i.labelStyle || {}, o = i.valueStyle || {}, s = `font-size:${a.fontSize || i.fontSize || 11}px; color:${a.color || i.color || "#111111"}; font-weight:${a.bold ?? i.bold ? "bold" : "normal"}; font-style:${a.italic ?? i.italic ? "italic" : "normal"}; ${a.underline ? "text-decoration: underline;" : ""}`, d = (o.underline === void 0 ? p : o.underline) ? `has-underline underline-${r.underlineStyle || "dotted"}` : "", f = `min-width: 22mm; font-size:${o.fontSize || i.fontSize || 11}px; color:${o.color || i.color || "#111111"}; font-weight:${o.bold ?? i.bold ? "bold" : "normal"}; font-style:${o.italic ?? i.italic ? "italic" : "normal"};`, m = u[t.key] || (t.key === "name" ? u.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), h = this._getStudentFieldDisplayValue(e, t.key);
+			y.push(v(n, `
         <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
-          <span class="tag docreg-field-tag" style="${u}">&bull; ${this._escapeHtml(m)} :-</span>
-          <span class="student-val docreg-field-val ${d}" style="${p}"><span>${h ? this._escapeHtml(h) : "&nbsp;"}</span></span>
+          <span class="tag docreg-field-tag" style="${s}">&bull; ${this._escapeHtml(m)} :-</span>
+          <span class="student-val docreg-field-val ${d}" style="${f}"><span>${h ? this._escapeHtml(h) : "&nbsp;"}</span></span>
         </div>
       `));
 		});
-		let D = { ...s.docTable || {
+		let k = { ...c.docTable || {
 			id: "docTable",
 			label: "Document Table",
 			xMm: 12,
@@ -27286,38 +27283,38 @@ var Td = class {
 			color: "#111111",
 			align: "left"
 		} };
-		(D.yMm || 70) < E && (D.yMm = E);
-		let O = g === "docTable" ? "is-selected" : "", k = `left: ${D.xMm}mm; top: ${D.yMm}mm; width: ${D.wMm}mm; font-size: ${D.fontSize || 11}px; color: ${D.color || "#111111"}; font-weight: ${D.bold ? "bold" : "normal"}; font-style: ${D.italic ? "italic" : "normal"}; text-align: ${D.align || "left"};`;
-		if (v.push(`<div class="docreg-canvas-el ${O}" data-el-id="docTable" style="${k}">${this._buildTableMarkup(n, r, i)}</div>`), d.enabled !== !1) {
-			let t = e.admissionDate || wd(Cd());
-			v.push(_("dateRow", `<div>${this._escapeHtml(d.label || "DATE OF ADMISSION :")} ${this._escapeHtml(t)}</div>`));
+		(k.yMm || 70) < O && (k.yMm = O);
+		let A = _ === "docTable" ? "is-selected" : "", j = `left: ${k.xMm}mm; top: ${k.yMm}mm; width: ${k.wMm}mm; font-size: ${k.fontSize || 11}px; color: ${k.color || "#111111"}; font-weight: ${k.bold ? "bold" : "normal"}; font-style: ${k.italic ? "italic" : "normal"}; text-align: ${k.align || "left"};`;
+		if (y.push(`<div class="docreg-canvas-el ${A}" data-el-id="docTable" style="${j}">${this._buildTableMarkup(n, r, i)}</div>`), f.enabled !== !1) {
+			let t = e.admissionDate || wd(Cd()), n = i ? `<span>${this._escapeHtml(t)}</span>` : `<input type="text" class="in-sheet-adm-date-input" value="${this._escapeHtml(t)}" placeholder="DD/MM/YYYY" title="Type Date of Admission directly (e.g. 01/12/2026)">`;
+			y.push(v("dateRow", `<div>${this._escapeHtml(f.label || "DATE OF ADMISSION :")} ${n}</div>`));
 		}
-		if (u.clerk?.enabled !== !1) {
-			let e = u.clerk?.title || u.clerk?.label || "Dealing Clerk / Receiver", t = u.clerk?.clerkName || "", n = u.clerk?.subtitle || "";
-			v.push(_("sigClerk", `
+		if (d.clerk?.enabled !== !1) {
+			let e = d.clerk?.title || d.clerk?.label || "Dealing Clerk / Receiver", t = d.clerk?.clerkName || "", n = d.clerk?.subtitle || "";
+			y.push(v("sigClerk", `
         <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
         <div style="font-weight: bold;">${this._escapeHtml(e)}</div>
         ${t ? `<div style="font-size: 10px; color: #444;">(${this._escapeHtml(t)})</div>` : ""}
         ${n ? `<div style="font-size: 9px; color: #666;">${this._escapeHtml(n)}</div>` : ""}
       `));
 		}
-		if (u.student?.enabled !== !1) {
-			let t = u.student?.title || u.student?.label || "Candidate's Signature", n = u.student?.autoSyncName === !1 ? u.student?.subtitle || "" : e.name || "";
-			v.push(_("sigStudent", `
+		if (d.student?.enabled !== !1) {
+			let t = d.student?.title || d.student?.label || "Candidate's Signature", n = d.student?.autoSyncName === !1 ? d.student?.subtitle || "" : e.name || "";
+			y.push(v("sigStudent", `
         <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
         <div style="font-weight: bold;">${this._escapeHtml(t)}</div>
         ${n ? `<div style="font-size: 10px; color: #444; font-weight: bold; text-transform: uppercase;">(${this._escapeHtml(n)})</div>` : ""}
       `));
 		}
-		if (u.principal?.enabled) {
-			let e = u.principal?.title || u.principal?.label || "Principal / Competent Authority", t = u.principal?.subtitle || "SEAL & SIGN";
-			v.push(_("sigPrincipal", `
+		if (d.principal?.enabled) {
+			let e = d.principal?.title || d.principal?.label || "Principal / Competent Authority", t = d.principal?.subtitle || "SEAL & SIGN";
+			y.push(v("sigPrincipal", `
         <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
         <div style="font-weight: bold;">${this._escapeHtml(e)}</div>
         ${t ? `<div style="font-size: 9.5px; color: #555;">(${this._escapeHtml(t)})</div>` : ""}
       `));
 		}
-		return v.join("");
+		return y.join("");
 	}
 	_bindCanvasDragEvents() {
 		this.engine.settings.canvasTemplate?.unlocked && this.elA4Page && this.elA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => {
@@ -27338,41 +27335,41 @@ var Td = class {
 			});
 		});
 	}
-	_buildClassicReceiptHtml(e, t, n, r, i, a = !1, o = null) {
-		let s = this.engine.getBadgeDisplayValue(e), c = r.badgeShape || "circle", l = r.badgeLabel || "NO.", u = r.labels || {}, d = r.visibleReceiptFields || {}, f = r.signatures || {}, p = r.dateBlock || {
+	_buildClassicReceiptHtml(e, t, n, r, i, a = !1, o = null, s = "student") {
+		let c = this.engine.getBadgeDisplayValue(e), l = r.badgeShape || "circle", u = r.badgeLabel || "NO.", d = r.labels || {}, f = r.visibleReceiptFields || {}, p = r.signatures || {}, m = r.dateBlock || {
 			enabled: !0,
 			label: "DATE OF ADMISSION :"
-		}, m = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, h = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>", g = o === null ? this.engine.getActiveReceiptCopies(r)[0]?.label || "" : o, _ = `
+		}, h = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, g = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>", _ = o === null ? "" : o, v = s === "college" ? "is-copy-college" : "is-copy-student", y = `
       <div class="docreg-badge-wrap">
-        <div class="serial badge-shape-${c}" title="Badge Value (${this._escapeHtml(r.badgeValueSource || "schoolNo")})">
-          <span class="badge-lbl">${this._escapeHtml(l)}</span>
-          <span class="badge-num">${this._escapeHtml(s)}</span>
+        <div class="serial badge-shape-${l}" title="Badge Value (${this._escapeHtml(r.badgeValueSource || "schoolNo")})">
+          <span class="badge-lbl">${this._escapeHtml(u)}</span>
+          <span class="badge-num">${this._escapeHtml(c)}</span>
         </div>
-        ${g ? `<div class="docreg-copy-pill">${this._escapeHtml(g)}</div>` : ""}
+        ${_ ? `<div class="docreg-copy-pill ${v}">${this._escapeHtml(_)}</div>` : ""}
       </div>
-    `, v = (r.headerLines || []).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))).map((e, t) => {
+    `, b = (r.headerLines || []).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))).map((e, t) => {
 			let n = t === 0 && r.collegeName || e.text;
 			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
 		}).join("");
-		v ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
-		let y = d.photo !== !1 && r.photoPosition !== "none", b = "";
-		y && (b = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span class=\"placeholder-text\" style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>");
-		let x = r.photoPosition === "left" ? "photo-left" : "", S = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo" && d[e.key]), C = new Map(S.map((e) => [e.key, e])), w = r.studentFieldsArrangement || {
+		b ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
+		let x = f.photo !== !1 && r.photoPosition !== "none", S = "";
+		x && (S = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span class=\"placeholder-text\" style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>");
+		let C = r.photoPosition === "left" ? "photo-left" : "", w = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo" && f[e.key]), T = new Map(w.map((e) => [e.key, e])), E = r.studentFieldsArrangement || {
 			linesCount: 2,
 			order: [],
 			lines: {}
-		}, T = r.studentFieldsLayout === "2-col" ? "2-col" : "1-col", E = [...(w.order || []).filter((e) => e !== "name" && C.has(e)), ...S.map((e) => e.key).filter((e) => e !== "name" && !(w.order || []).includes(e))], D = r.sheetTheme?.fieldLabelColor || "", O = r.sheetTheme?.fieldValueColor || "", k = (t) => {
-			let n = u[t.key] || (t.key === "name" ? u.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(e, t.key);
+		}, D = r.studentFieldsLayout === "2-col" ? "2-col" : "1-col", O = [...(E.order || []).filter((e) => e !== "name" && T.has(e)), ...w.map((e) => e.key).filter((e) => e !== "name" && !(E.order || []).includes(e))], k = r.sheetTheme?.fieldLabelColor || "", A = r.sheetTheme?.fieldValueColor || "", j = (t) => {
+			let n = d[t.key] || (t.key === "name" ? d.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(e, t.key);
 			return `
         <div class="inline-flex items-baseline gap-1 mb-1">
-          <span class="tag" style="${D ? `color:${D};` : ""}">&bull; ${this._escapeHtml(n)} :-</span>
-          <span class="student-val ${m} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"}; ${O ? `color:${O};` : ""}"><span>${r ? this._escapeHtml(r) : "&nbsp;"}</span></span>
+          <span class="tag" style="${k ? `color:${k};` : ""}">&bull; ${this._escapeHtml(n)} :-</span>
+          <span class="student-val ${h} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"}; ${A ? `color:${A};` : ""}"><span>${r ? this._escapeHtml(r) : "&nbsp;"}</span></span>
         </div>
       `;
-		}, A = (C.has("name") ? `<div class="w-full">${k(C.get("name"))}</div>` : "") + (E.length > 0 ? `<div style="${T === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : "display: flex; flex-direction: column;"}">${E.map((e) => k(C.get(e))).join("")}</div>` : ""), j = [];
-		if (f.clerk?.enabled !== !1) {
-			let e = f.clerk?.title || f.clerk?.label || "Dealing Clerk / Receiver", t = f.clerk?.clerkName || "", n = f.clerk?.subtitle || "";
-			j.push(`
+		}, M = (T.has("name") ? `<div class="w-full">${j(T.get("name"))}</div>` : "") + (O.length > 0 ? `<div style="${D === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : "display: flex; flex-direction: column;"}">${O.map((e) => j(T.get(e))).join("")}</div>` : ""), N = [];
+		if (p.clerk?.enabled !== !1) {
+			let e = p.clerk?.title || p.clerk?.label || "Dealing Clerk / Receiver", t = p.clerk?.clerkName || "", n = p.clerk?.subtitle || "";
+			N.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -27381,9 +27378,9 @@ var Td = class {
         </div>
       `);
 		}
-		if (f.student?.enabled !== !1) {
-			let t = f.student?.title || f.student?.label || "Candidate's Signature", n = f.student?.autoSyncName === !1 ? f.student?.subtitle || "" : e.name || "";
-			j.push(`
+		if (p.student?.enabled !== !1) {
+			let t = p.student?.title || p.student?.label || "Candidate's Signature", n = p.student?.autoSyncName === !1 ? p.student?.subtitle || "" : e.name || "";
+			N.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(t)}</div>
@@ -27391,9 +27388,9 @@ var Td = class {
         </div>
       `);
 		}
-		if (f.principal?.enabled) {
-			let e = f.principal?.title || f.principal?.label || "Principal / Competent Authority", t = f.principal?.subtitle || "SEAL & SIGN";
-			j.push(`
+		if (p.principal?.enabled) {
+			let e = p.principal?.title || p.principal?.label || "Principal / Competent Authority", t = p.principal?.subtitle || "SEAL & SIGN";
+			N.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -27401,27 +27398,32 @@ var Td = class {
         </div>
       `);
 		}
-		let M = e.admissionDate || wd(Cd()), N = p.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(p.label || "DATE OF ADMISSION :")} ${this._escapeHtml(M)}</div>`;
+		let P = e.admissionDate || wd(Cd()), F = a ? `<span>${this._escapeHtml(P)}</span>` : `<input type="text" class="in-sheet-adm-date-input" value="${this._escapeHtml(P)}" placeholder="DD/MM/YYYY" title="Type Date of Admission directly (e.g. 01/12/2026)">`, ee = m.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(m.label || "DATE OF ADMISSION :")} ${F}</div>`;
 		return `
       <div class="header sheet-header-themed">
-        ${h}
-        ${_}
-        ${v}
+        ${g}
+        ${y}
+        ${b}
       </div>
-      <div class="student-info-band ${x}">
-        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${A}</div>
-        ${y ? `<div class="student-photo-slot">${b}</div>` : ""}
+      <div class="student-info-band ${C}">
+        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${M}</div>
+        ${x ? `<div class="student-photo-slot">${S}</div>` : ""}
       </div>
       ${this._buildTableMarkup(n, r, a)}
       <div class="receipt-footer-anchor">
-        ${j.length > 0 ? `<div class="bottom">${j.join("")}</div>` : ""}
-        ${N ? `<div class="mt-2">${N}</div>` : ""}
+        ${N.length > 0 ? `<div class="bottom">${N.join("")}</div>` : ""}
+        ${ee ? `<div class="mt-2">${ee}</div>` : ""}
       </div>
     `;
 	}
 	_bindInSheetEvents(e, t) {
 		if (!this.elA4Page || this.engine.settings.canvasTemplate?.unlocked) return;
-		this.elA4Page.querySelectorAll(".btn-ok-toggle").forEach((t) => {
+		this.elA4Page.querySelectorAll(".in-sheet-adm-date-input").forEach((t) => {
+			t.addEventListener("change", () => {
+				let n = t.value.trim();
+				this.engine.updateStudent(e.id, { admissionDate: n }), this._renderFooterControls(), f.success(`Admission date updated: ${n || "Default Today"}`);
+			});
+		}), this.elA4Page.querySelectorAll(".btn-ok-toggle").forEach((t) => {
 			t.addEventListener("click", (n) => {
 				n.stopPropagation();
 				let r = parseInt(t.dataset.idx, 10);
@@ -27759,13 +27761,13 @@ var Td = class {
 				let f = "";
 				f = i ? `
             <div class="sheet-frame">
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(t, l, l.documents, r, "COLLEGE OFFICE COPY", !0, o[0]?.label || "")}</div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(t, l, l.documents, r, "COLLEGE OFFICE COPY", !0, o[0]?.label || "", o[0]?.key || "student")}</div>
               <div class="dual-split-divider"></div>
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(t, l, l.documents, r, "CANDIDATE ACKNOWLEDGEMENT COPY", !0, o[1]?.label || o[0]?.label || "")}</div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(t, l, l.documents, r, "CANDIDATE ACKNOWLEDGEMENT COPY", !0, o[1]?.label || o[0]?.label || "", o[1]?.key || "college")}</div>
             </div>
-          ` : a ? this._buildCanvasReceiptHtml(t, l, l.documents, r, !0, null, u.label) : `
+          ` : a ? this._buildCanvasReceiptHtml(t, l, l.documents, r, !0, null, u.label, u.key || "student") : `
             <div class="sheet-frame">
-              ${this._buildClassicReceiptHtml(t, l, l.documents, r, "LIST OF DOCUMENT (ORIGNAL)", !0, u.label)}
+              ${this._buildClassicReceiptHtml(t, l, l.documents, r, "LIST OF DOCUMENT (ORIGNAL)", !0, u.label, u.key || "student")}
             </div>
           `;
 				let p = a ? "is-canvas-mode" : i ? "" : "is-single-flow", m = document.createElement("div");
@@ -27893,9 +27895,9 @@ function kd() {
 }
 // src/core/build-info.js
 var Ad = {
-	version: "1.5.2",
-	checkpoint: "CP-092",
-	checkpointNumber: 92,
+	version: "1.5.3",
+	checkpoint: "CP-093",
+	checkpointNumber: 93,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, jd = Ad.version, Md = Ad.checkpoint, Nd = Ad.repo, Pd = `https://api.github.com/repos/${Nd}/releases?per_page=1`;

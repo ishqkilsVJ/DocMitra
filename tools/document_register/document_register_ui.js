@@ -3854,23 +3854,22 @@ export class DocumentRegisterUI {
     const docs = receipt.documents;
 
     const copies = this.engine.getActiveReceiptCopies(settings);
-    const primaryCopyLabel = copies[0]?.label || '';
 
     if (isDual) {
       this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY', false, copies[0]?.label || '')}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY', false, '', 'college')}</div>
           <div class="dual-split-divider"></div>
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', false, copies[1]?.label || copies[0]?.label || '')}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', false, '', 'student')}</div>
         </div>
       `;
     } else if (isCanvasMode) {
-      this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, false, null, primaryCopyLabel);
+      this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, false, null, '', 'student');
       this._bindCanvasDragEvents();
     } else {
       this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', false, primaryCopyLabel)}
+          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', false, '', 'student')}
         </div>
       `;
     }
@@ -3878,35 +3877,12 @@ export class DocumentRegisterUI {
     this._applyTableStyleToSheet(this.elA4Page);
     this._applySheetThemeVariables(this.elA4Page, settings);
     this._bindInSheetEvents(student, receipt);
-
-    // Render Extra Copies (e.g. College Copy) live vertically below Page 1 when BOTH copies are checked!
-    if (this.elStageExtraCopies) {
-      this.elStageExtraCopies.innerHTML = '';
-      if (!isDual && copies.length > 1) {
-        this.elStageExtraCopies.classList.remove('hidden');
-        this.elStageExtraCopies.classList.add('flex');
-        copies.slice(1).forEach((copyItem, cIdx) => {
-          const extraSheet = document.createElement('div');
-          const modeCls = isCanvasMode ? 'is-canvas-mode' : 'is-single-flow';
-          extraSheet.className = `sheet style-${settings.tableStyle || 'academic'} ${modeCls} is-print-clean shrink-0`;
-          extraSheet.dataset.copyKey = copyItem.key || `extra_${cIdx}`;
-          extraSheet.innerHTML = isCanvasMode
-            ? this._buildCanvasReceiptHtml(student, receipt, docs, settings, true, null, copyItem.label)
-            : `<div class="sheet-frame">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label)}</div>`;
-          this.elStageExtraCopies.appendChild(extraSheet);
-          this._applyTableStyleToSheet(extraSheet);
-          this._applySheetThemeVariables(extraSheet, settings);
-        });
-      } else {
-        this.elStageExtraCopies.classList.add('hidden');
-        this.elStageExtraCopies.classList.remove('flex');
-      }
-      this._setZoom(this.currentZoom || 0.72);
-    }
+    this._setZoom(this.currentZoom || 0.72);
 
     if (this.elStageDocCountBadge) {
       this.elStageDocCountBadge.textContent = `${docs.length} Documents`;
     }
+    return copies;
   }
 
   _getStudentFieldDisplayValue(student, key) {
@@ -3930,11 +3906,11 @@ export class DocumentRegisterUI {
       const badgeHtml = this._renderPriorityBadgeHtml(doc.name);
 
       const nameCellInner = forPdfExport
-        ? `<span class="pdf-cell-text" style="font-weight: bold;">${this._escapeHtml(doc.name)}</span>${badgeHtml}`
-        : `<div class="flex items-center gap-1 min-w-0"><input class="cell-input in-sheet-doc-name flex-1 min-w-0" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">${badgeHtml}</div>`;
+        ? `<div class="docreg-docname-row"><span class="pdf-cell-text font-bold">${this._escapeHtml(doc.name)}</span>${badgeHtml}</div>`
+        : `<div class="docreg-docname-row"><input class="cell-input in-sheet-doc-name flex-1 min-w-0" data-idx="${idx}" value="${this._escapeHtml(doc.name)}" style="font-weight: bold;">${badgeHtml}</div>`;
 
       const okCellInner = forPdfExport
-        ? `<span class="pdf-cell-text" style="font-weight: bold; color: #111111;">${isOk ? '✓' : '✗'}</span>`
+        ? `<span class="docreg-ok-badge ${isOk ? 'is-ok' : 'is-pending'}">${isOk ? '✓' : '✗'}</span>`
         : `<button type="button" class="btn-ok-toggle ${isOk ? 'is-ok' : 'is-pending'}" data-idx="${idx}" title="Click to toggle Submitted (✓ / ✗)">${isOk ? '✓' : '✗'}</button>`;
 
       const dateCellHtml = !showDateCol ? '' : (forPdfExport
@@ -4017,7 +3993,7 @@ export class DocumentRegisterUI {
     `;
   }
 
-  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false, explicitSelectedId = null, copyBadgeLabel = null) {
+  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false, explicitSelectedId = null, copyBadgeLabel = null, copyBadgeKey = 'student') {
     const els = { ...DEFAULT_CANVAS_ELEMENTS, ...(settings.canvasTemplate?.elements || {}) };
     const visible = settings.visibleReceiptFields || {};
     const labels = settings.labels || {};
@@ -4061,17 +4037,16 @@ export class DocumentRegisterUI {
           ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : '');
     parts.push(wrapEl('headerSubtitles', subLinesHtml));
 
-    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column) + Optional Copy Label Below
-    const resolvedCopyLabel = copyBadgeLabel !== null
-      ? copyBadgeLabel
-      : (this.engine.getActiveReceiptCopies(settings)[0]?.label || '');
+    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column) + Bold Colored Copy Badge Below
+    const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
+    const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
     parts.push(wrapEl('badge', `
-      <div class="flex flex-col items-center gap-0.5">
+      <div class="flex flex-col items-center gap-1.5">
         <div class="serial badge-shape-${badgeShape}">
           <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
           <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
         </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `));
 
@@ -4119,10 +4094,13 @@ export class DocumentRegisterUI {
     const tableStyleStr = `left: ${tableCfg.xMm}mm; top: ${tableCfg.yMm}mm; width: ${tableCfg.wMm}mm; font-size: ${tableCfg.fontSize || 11}px; color: ${tableCfg.color || '#111111'}; font-weight: ${tableCfg.bold ? 'bold' : 'normal'}; font-style: ${tableCfg.italic ? 'italic' : 'normal'}; text-align: ${tableCfg.align || 'left'};`;
     parts.push(`<div class="docreg-canvas-el ${tableSel}" data-el-id="docTable" style="${tableStyleStr}">${this._buildTableMarkup(docs, settings, forPdfExport)}</div>`);
 
-    // 8. Admission Date Row
+    // 8. Admission Date Row (Directly Typable DD/MM/YYYY on Live Sheet, Static Text in Print)
     if (dateBlock.enabled !== false) {
       const admDate = student.admissionDate || formatDisplayDate(getTodayDateString());
-      parts.push(wrapEl('dateRow', `<div>${this._escapeHtml(dateBlock.label || 'DATE OF ADMISSION :')} ${this._escapeHtml(admDate)}</div>`));
+      const admDateCtrl = forPdfExport
+        ? `<span>${this._escapeHtml(admDate)}</span>`
+        : `<input type="text" class="in-sheet-adm-date-input" value="${this._escapeHtml(admDate)}" placeholder="DD/MM/YYYY" title="Type Date of Admission directly (e.g. 01/12/2026)">`;
+      parts.push(wrapEl('dateRow', `<div>${this._escapeHtml(dateBlock.label || 'DATE OF ADMISSION :')} ${admDateCtrl}</div>`));
     }
 
     // 9. Independent Footer Signatures (Clerk, Candidate, Principal)
@@ -4206,7 +4184,7 @@ export class DocumentRegisterUI {
     });
   }
 
-  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false, copyBadgeLabel = null) {
+  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false, copyBadgeLabel = null, copyBadgeKey = 'student') {
     const badgeVal = this.engine.getBadgeDisplayValue(student);
     const badgeShape = settings.badgeShape || 'circle';
     const badgeLabel = settings.badgeLabel || 'NO.';
@@ -4222,17 +4200,16 @@ export class DocumentRegisterUI {
       ? `<img src="${settings.logoDataUrl}" class="logo" alt="Logo">`
       : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: 24mm; height: 24mm;">SEAL</div>`;
 
-    // Badge + Copy Label directly underneath
-    const resolvedCopyLabel = copyBadgeLabel !== null
-      ? copyBadgeLabel
-      : (this.engine.getActiveReceiptCopies(settings)[0]?.label || '');
+    // Badge + Vibrant Copy Badge cleanly below NO. Box
+    const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
+    const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
     const serialBadgeHtml = `
       <div class="docreg-badge-wrap">
         <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
           <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
           <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
         </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `;
 
@@ -4325,8 +4302,11 @@ export class DocumentRegisterUI {
     }
 
     const admDate = student.admissionDate || formatDisplayDate(getTodayDateString());
+    const admDateHtml = forPdfExport
+      ? `<span>${this._escapeHtml(admDate)}</span>`
+      : `<input type="text" class="in-sheet-adm-date-input" value="${this._escapeHtml(admDate)}" placeholder="DD/MM/YYYY" title="Type Date of Admission directly (e.g. 01/12/2026)">`;
     const dateRowHtml = dateBlock.enabled !== false
-      ? `<div class="date-row">${this._escapeHtml(dateBlock.label || 'DATE OF ADMISSION :')} ${this._escapeHtml(admDate)}</div>`
+      ? `<div class="date-row">${this._escapeHtml(dateBlock.label || 'DATE OF ADMISSION :')} ${admDateHtml}</div>`
       : '';
 
     return `
@@ -4349,6 +4329,15 @@ export class DocumentRegisterUI {
 
   _bindInSheetEvents(student, receipt) {
     if (!this.elA4Page || this.engine.settings.canvasTemplate?.unlocked) return;
+
+    this.elA4Page.querySelectorAll('.in-sheet-adm-date-input').forEach(input => {
+      input.addEventListener('change', () => {
+        const val = input.value.trim();
+        this.engine.updateStudent(student.id, { admissionDate: val });
+        this._renderFooterControls();
+        toast.success(`Admission date updated: ${val || 'Default Today'}`);
+      });
+    });
 
     this.elA4Page.querySelectorAll('.btn-ok-toggle').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -4908,17 +4897,17 @@ export class DocumentRegisterUI {
         if (isDual) {
           inner = `
             <div class="sheet-frame">
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true, copies[0]?.label || '')}</div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true, copies[0]?.label || '', copies[0]?.key || 'student')}</div>
               <div class="dual-split-divider"></div>
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true, copies[1]?.label || copies[0]?.label || '')}</div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true, copies[1]?.label || copies[0]?.label || '', copies[1]?.key || 'college')}</div>
             </div>
           `;
         } else if (isCanvasMode) {
-          inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true, null, copyItem.label);
+          inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true, null, copyItem.label, copyItem.key || 'student');
         } else {
           inner = `
             <div class="sheet-frame">
-              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label)}
+              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label, copyItem.key || 'student')}
             </div>
           `;
         }
