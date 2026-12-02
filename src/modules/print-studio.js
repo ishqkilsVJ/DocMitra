@@ -3,9 +3,128 @@
    1-Page Portrait Sequence, Multi-Preset Engine, Duplex & Smart Hybrid Printing
    ========================================================================== */
 
-import { DEFAULT_PRINT_PRESETS } from '../core/constants.js';
+import { DEFAULT_PRINT_PRESETS, DEFAULT_SPELLING_RULES } from '../core/constants.js';
 import { evaluateMatch } from '../libraries/document-matcher.js';
 import { showToast } from '../ui/ui-library.js';
+
+export const PRINT_STORAGE_KEYS = {
+  PRESETS: 'docmitra_print_presets',
+  ACTIVE_PRESET: 'docmitra_print_active_preset',
+  DOC_POOL: 'docmitra_print_doc_pool'
+};
+
+export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
+
+export const DEFAULT_PRINT_DOC_POOL = [
+  { id: 'photo', outputName: 'PHOTO', shortcut: 'PIC', keywords: ['photo', 'pic', 'pho', 'passport photo', 'photograph', 'student photo'] },
+  { id: 'signature', outputName: 'SIGNATURE', shortcut: 'SIG', keywords: ['signature', 'sign', 'student sign'] },
+  { id: 'aadhaar-card', outputName: 'AADHAAR CARD', shortcut: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adh'] },
+  { id: 'pan-card', outputName: 'PAN CARD', shortcut: 'PAN', keywords: ['pan card', 'pan'] },
+  { id: '10th-marksheet-passing', outputName: '10TH MARKSHEET AND PASSING', shortcut: '10MP', keywords: ['10th marksheet and passing', '10th combined', 'ssc combined', '10mp'] },
+  { id: '10th-marksheet', outputName: '10TH MARKSHEET', shortcut: '10M', keywords: ['10th marksheet', '10th marksheet certificate', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m'] },
+  { id: '10th-passing', outputName: '10TH PASSING CERTIFICATE', shortcut: '10P', keywords: ['10th passing certificate', '10th passing', 'ssc passing', '10 passing', '10p'] },
+  { id: '10th-lc', outputName: '10TH LC', shortcut: '10LC', keywords: ['10th lc', '10 lc', 'ssc lc', '10th leaving', '10th tc', '10lc'] },
+  { id: '11th-marksheet', outputName: '11TH MARKSHEET', shortcut: '11M', keywords: ['11th marksheet', '11th mark', '11m'] },
+  { id: '12th-marksheet-passing', outputName: '12TH MARKSHEET AND PASSING', shortcut: '12MP', keywords: ['12th marksheet and passing', '12th marksheet cum certificate', '12th combined', 'hsc combined', '12mp'] },
+  { id: '12th-marksheet', outputName: '12TH MARKSHEET', shortcut: '12M', keywords: ['12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12m'] },
+  { id: '12th-passing', outputName: '12TH PASSING CERTIFICATE', shortcut: '12P', keywords: ['12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12p'] },
+  { id: '12th-lc', outputName: '12TH LC', shortcut: '12LC', keywords: ['12th lc', '12th leaving certificate', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'tc', 'transfer certificate', '12lc'] },
+  { id: 'previous-year-marksheet', outputName: 'PREVIOUS YEAR MARKSHEET', shortcut: 'PYM', keywords: ['previous year marksheet', 'last exam marksheet', 'prev marksheet', 'pym'] },
+  { id: 'caste-certificate', outputName: 'CASTE CERTIFICATE', shortcut: 'CST', keywords: ['caste certificate', 'caste', 'cast certificate', 'cast', 'jati', 'cst'] },
+  { id: 'validity-certificate', outputName: 'VALIDITY CERTIFICATE', shortcut: 'VLD', keywords: ['validity certificate', 'caste validity certificate', 'caste validity', 'validity', 'cvc', 'vld', 'val', 'tribe validity'] },
+  { id: 'non-creamy-layer', outputName: 'NON CREAMY LAYER CERTIFICATE', shortcut: 'NCL', keywords: ['non creamy layer certificate', 'non creamy layer', 'non-creamy layer', 'non-creamy', 'ncl'] },
+  { id: 'income-certificate', outputName: 'INCOME CERTIFICATE', shortcut: 'INC', keywords: ['income certificate', 'tahsildar income', 'income', 'utpann', 'inc'] },
+  { id: 'domicile-nationality', outputName: 'DOMICILE AND NATIONALITY CERTIFICATE', shortcut: 'DM', keywords: ['domicile and nationality certificate', 'domicile and nationality', 'domicile nationality', 'nationality and domicile', 'nationality domicile', 'domnat', 'natdom', 'dn', 'dm'] },
+  { id: 'domicile-certificate', outputName: 'DOMICILE CERTIFICATE', shortcut: 'DOM', keywords: ['domicile certificate', 'maharashtra domicile', 'domicile', 'dom'] },
+  { id: 'nationality-certificate', outputName: 'NATIONALITY CERTIFICATE', shortcut: 'NAT', keywords: ['nationality certificate', 'nationality proof', 'nationality', 'nat'] },
+  { id: 'bank-passbook', outputName: 'BANK PASSBOOK', shortcut: 'BNK', keywords: ['bank passbook', 'passbook bank', 'passbook', 'bank account', 'npci', 'bnk'] },
+  { id: 'ration-card', outputName: 'RATION CARD', shortcut: 'RAT', keywords: ['ration card', 'rashan card', 'rat'] },
+  { id: 'cap-allotment', outputName: 'CAP ALLOTMENT LETTER', shortcut: 'CAP', keywords: ['cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'allotment', 'cap'] },
+  { id: 'cet-score-card', outputName: 'CET SCORE CARD', shortcut: 'CETSC', keywords: ['cet score card', 'cet scorecard', 'score card', 'scorecard', 'cet result', 'neet score card', 'cetsc'] },
+  { id: 'cet-application-form', outputName: 'CET APPLICATION FORM', shortcut: 'CETAF', keywords: ['cet application form', 'cet application', 'cet admit card', 'application confirmation form', 'cetaf'] },
+  { id: 'status-retention', outputName: 'STATUS RETENTION FORM', shortcut: 'SRF', keywords: ['status retention form', 'status retention', 'retention form', 'srf'] },
+  { id: 'apaar-id', outputName: 'APAAR ID', shortcut: 'APR', keywords: ['apaar id', 'apaar', 'abc id', 'apr'] },
+  { id: 'attempt-certificate', outputName: 'ATTEMPT CERTIFICATE', shortcut: 'ATT', keywords: ['attempt certificate', 'attempt', 'att'] },
+  { id: 'medical-fitness', outputName: 'MEDICAL FITNESS CERTIFICATE', shortcut: 'MED', keywords: ['medical fitness certificate', 'medical fitness', 'fitness certificate', 'health certificate', 'med'] },
+  { id: 'bonafide-certificate', outputName: 'BONAFIDE CERTIFICATE', shortcut: 'BON', keywords: ['bonafide certificate', 'bonafide', 'bon'] },
+  { id: 'fee-receipt', outputName: 'FEE RECEIPT', shortcut: 'FEE', keywords: ['fee receipt', 'admission fee receipt', 'tuition fee', 'fee'] },
+  { id: 'attendance-certificate', outputName: 'ATTENDANCE CERTIFICATE', shortcut: 'ATM', keywords: ['attendance certificate', 'attendance', 'atm'] },
+  { id: 'hostel-certificate', outputName: 'HOSTEL CERTIFICATE', shortcut: 'HST', keywords: ['hostel certificate', 'rent agreement', 'hostel', 'hst'] },
+  { id: 'gap-certificate', outputName: 'GAP CERTIFICATE', shortcut: 'GAP', keywords: ['gap certificate', 'educational gap', 'gap affidavit', 'gap'] },
+  { id: 'self-declaration', outputName: 'SELF DECLARATION', shortcut: 'SDC', keywords: ['self declaration', 'svayam ghoshana', 'sdc'] },
+  { id: 'parent-declaration', outputName: 'PARENT DECLARATION', shortcut: 'PDC', keywords: ['parent declaration', 'father declaration', 'pdc'] },
+  { id: 'death-certificate', outputName: 'DEATH CERTIFICATE', shortcut: 'DTH', keywords: ['death certificate', 'father death certificate', 'dth'] },
+  { id: 'ews-certificate', outputName: 'EWS CERTIFICATE', shortcut: 'EWS', keywords: ['ews certificate', 'ews', 'economically weaker'] },
+  { id: 'migration-certificate', outputName: 'MIGRATION CERTIFICATE', shortcut: 'MIG', keywords: ['migration certificate', 'migration', 'mig'] },
+  { id: 'birth-certificate', outputName: 'BIRTH CERTIFICATE', shortcut: 'BRT', keywords: ['birth certificate', 'dob proof', 'brt'] },
+  { id: 'disability-certificate', outputName: 'DISABILITY CERTIFICATE', shortcut: 'DIS', keywords: ['disability certificate', 'pwd certificate', 'udid', 'dis'] },
+  { id: 'character-certificate', outputName: 'CHARACTER CERTIFICATE', shortcut: 'CHR', keywords: ['character certificate', 'conduct certificate', 'chr'] },
+  { id: 'gazette-certificate', outputName: 'GAZETTE CERTIFICATE', shortcut: 'GAZ', keywords: ['gazette certificate', 'name change gazette', 'marriage certificate', 'gaz'] },
+  { id: 'minority-certificate', outputName: 'MINORITY CERTIFICATE', shortcut: 'MIN', keywords: ['minority certificate', 'minority declaration', 'min'] }
+];
+
+export const BUILTIN_PRINT_PRESETS_EXTENDED = {
+  "MAHA DBT FORM": [
+    "AADHAAR CARD",
+    "PHOTO",
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH PASSING CERTIFICATE",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "VALIDITY CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "DOMICILE CERTIFICATE",
+    "NATIONALITY CERTIFICATE",
+    "BANK PASSBOOK"
+  ],
+  "MH CET FORM": [
+    "PHOTO",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH PASSING CERTIFICATE",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "VALIDITY CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "CAP ALLOTMENT LETTER",
+    "CET SCORE CARD",
+    "CET APPLICATION FORM"
+  ],
+  "DEOMOGRA NURSING": [
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "10TH PASSING CERTIFICATE",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "VALIDITY CERTIFICATE",
+    "DOMICILE AND NATIONALITY CERTIFICATE",
+    "INCOME CERTIFICATE",
+    "ATTEMPT CERTIFICATE",
+    "MEDICAL FITNESS CERTIFICATE",
+    "APAAR ID",
+    "CAP ALLOTMENT LETTER",
+    "CET APPLICATION FORM"
+  ],
+  "SWAYAM FORM": [
+    "PHOTO",
+    "AADHAAR CARD",
+    "10TH MARKSHEET",
+    "12TH MARKSHEET",
+    "12TH LC",
+    "CASTE CERTIFICATE",
+    "DOMICILE CERTIFICATE",
+    "SELF DECLARATION",
+    "PARENT DECLARATION",
+    "BANK PASSBOOK",
+    "BONAFIDE CERTIFICATE"
+  ]
+};
 
 // Print Studio State
 let printDocs = [];
@@ -910,4 +1029,527 @@ export function initPrintStudio() {
   if (triggerMainBtn) triggerMainBtn.addEventListener('click', triggerPrint);
 
   renderPrintDocs();
+}
+
+/* ==========================================================================
+   V2 Print Studio Engine: Presets, Document Pool & Smart Preset Matching
+   ========================================================================== */
+
+const DOC_SYNONYM_MAP = {
+  'PASSBOOK BANK': 'BANK PASSBOOK',
+  'BANK PASSBOOK': 'BANK PASSBOOK',
+  'CASTE VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
+  'CASTE VALIDITY': 'VALIDITY CERTIFICATE',
+  'VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
+  'DOMICILE & NATIONALITY': 'DOMICILE AND NATIONALITY CERTIFICATE',
+  'DOMICILE AND NATIONALITY': 'DOMICILE AND NATIONALITY CERTIFICATE',
+  'NATIONALITY AND DOMICILE CERTIFICATE': 'DOMICILE AND NATIONALITY CERTIFICATE',
+  'DOMICILE AND NATIONALITY CERTIFICATE': 'DOMICILE AND NATIONALITY CERTIFICATE',
+  '10TH MARKSHEET CERTIFICATE': '10TH MARKSHEET',
+  '10TH MARKSHEET': '10TH MARKSHEET',
+  '12TH MARKSHEET CUM CERTIFICATE': '12TH MARKSHEET',
+  '12TH MARKSHEET': '12TH MARKSHEET',
+  '12TH LEAVING CERTIFICATE': '12TH LC',
+  'LEAVING CERTIFICATE': '12TH LC',
+  '12TH LC': '12TH LC',
+  '10TH PASSING': '10TH PASSING CERTIFICATE',
+  '12TH PASSING': '12TH PASSING CERTIFICATE',
+  'AADHAR CARD': 'AADHAAR CARD',
+  'PASSPORT PHOTO': 'PHOTO',
+  'PASSPORT PHOTO (5 COPIES)': 'PHOTO'
+};
+
+export function isPrintableFile(filename = '') {
+  const lower = String(filename || '').trim().toLowerCase();
+  return PRINTABLE_EXTENSIONS.some(ext => lower.endsWith(ext));
+}
+
+export function normalizeFilenameForMatch(filename = '') {
+  let clean = String(filename || '')
+    .replace(/^.*[\\/]/, '')
+    .replace(/\.[^/.]+$/, '')
+    .replace(/\(\s*p\.\d+\s*\)/gi, ' ')
+    .replace(/[_\-.,()/\\[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  if (!clean) return '';
+  const words = clean.split(' ').map(w => DEFAULT_SPELLING_RULES[w] || w);
+  return words.join(' ').trim();
+}
+
+export function canonicalizeDocKey(docName = '') {
+  const upper = String(docName || '')
+    .toUpperCase()
+    .replace(/&/g, ' AND ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return DOC_SYNONYM_MAP[upper] || upper;
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function violatesStandardGuard(normalizedText, candidateOutputName) {
+  const target = canonicalizeDocKey(candidateOutputName);
+  const textHas10 = /\b(10th|10|ssc|dahavi)\b/i.test(normalizedText);
+  const textHas11 = /\b(11th|11)\b/i.test(normalizedText);
+  const textHas12 = /\b(12th|12|hsc|baravi)\b/i.test(normalizedText);
+
+  if (/\b10TH\b/.test(target) && (textHas11 || textHas12) && !textHas10) return true;
+  if (/\b11TH\b/.test(target) && (textHas10 || textHas12) && !textHas11) return true;
+  if (/\b12TH\b/.test(target) && (textHas10 || textHas11) && !textHas12) return true;
+  return false;
+}
+
+export function isPresetRuleMatch(presetDocName, candidateDocName) {
+  const canonRule = canonicalizeDocKey(presetDocName);
+  const canonCand = canonicalizeDocKey(candidateDocName);
+  if (!canonRule || !canonCand) return false;
+  if (canonRule === canonCand) return true;
+
+  // Handle composite/alias links cleanly (e.g. 10TH MARKSHEET AND PASSING)
+  const stripCert = (s) => s.replace(/\s+CERTIFICATE$/i, '').trim();
+  if (stripCert(canonRule) === stripCert(canonCand)) return true;
+
+  // Never allow 10th to match 12th
+  const r10 = /\b10TH\b/.test(canonRule);
+  const r12 = /\b12TH\b/.test(canonRule);
+  const c10 = /\b10TH\b/.test(canonCand);
+  const c12 = /\b12TH\b/.test(canonCand);
+  if (r10 !== c10 || r12 !== c12) return false;
+
+  return false;
+}
+
+export class PrintStudioEngine {
+  constructor() {
+    this.presets = {};
+    this.activePreset = 'MAHA DBT FORM';
+    this.docPool = [];
+  }
+
+  init() {
+    this.loadDocPool();
+    this.loadPresets();
+    return this;
+  }
+
+  loadDocPool() {
+    let loaded = null;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.DOC_POOL);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) loaded = parsed;
+        }
+      } catch (e) {
+        console.warn('[PrintStudio] Failed loading doc pool:', e);
+      }
+    }
+
+    const basePool = loaded ? [...loaded] : JSON.parse(JSON.stringify(DEFAULT_PRINT_DOC_POOL));
+    // Read-only merge of user custom shortcuts from Bulk Renamer if configured
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const renamerShortcutsRaw = localStorage.getItem('docmitra_custom_shortcuts');
+        if (renamerShortcutsRaw) {
+          const parsedSc = JSON.parse(renamerShortcutsRaw);
+          if (Array.isArray(parsedSc)) {
+            const seen = new Set(basePool.map(d => canonicalizeDocKey(d.outputName)));
+            parsedSc.forEach(item => {
+              const outName = String(item?.outputName || item?.displayName || '').toUpperCase().trim();
+              if (!outName || seen.has(canonicalizeDocKey(outName))) return;
+              const kws = Array.from(new Set([
+                ...(item.primaryShortcut ? [String(item.primaryShortcut).toLowerCase()] : []),
+                ...(Array.isArray(item.alternateShortcuts) ? item.alternateShortcuts.map(s => String(s).toLowerCase()) : []),
+                ...(Array.isArray(item.alternateKeywords) ? item.alternateKeywords.map(s => String(s).toLowerCase()) : []),
+                outName.toLowerCase()
+              ])).filter(Boolean);
+              basePool.push({
+                id: item.id || `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                outputName: outName,
+                shortcut: String(item.primaryShortcut || '').toUpperCase().trim(),
+                keywords: kws
+              });
+              seen.add(canonicalizeDocKey(outName));
+            });
+          }
+        }
+      } catch {
+        // Ignore cross-tool read errors safely
+      }
+    }
+
+    this.docPool = basePool;
+    this.saveDocPool();
+    return this.docPool;
+  }
+
+  saveDocPool() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.DOC_POOL, JSON.stringify(this.docPool));
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving doc pool:', e);
+    }
+  }
+
+  loadPresets() {
+    const defaults = JSON.parse(JSON.stringify(BUILTIN_PRINT_PRESETS_EXTENDED));
+    let merged = { ...DEFAULT_PRINT_PRESETS, ...defaults };
+
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(PRINT_STORAGE_KEYS.PRESETS);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+            merged = parsed;
+          }
+        } else {
+          // First-time seed: also read user's Bulk Renamer / Doc Register presets (read-only)
+          this._mergeExternalPresetsInto(merged);
+        }
+
+        const savedActive = localStorage.getItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET);
+        if (savedActive && merged[savedActive]) {
+          this.activePreset = savedActive;
+        } else {
+          this.activePreset = Object.keys(merged)[0] || 'MAHA DBT FORM';
+        }
+      } catch (e) {
+        console.warn('[PrintStudio] Failed reading presets:', e);
+      }
+    }
+
+    this.presets = merged;
+    if (!this.presets[this.activePreset]) {
+      this.activePreset = Object.keys(this.presets)[0] || 'MAHA DBT FORM';
+    }
+    this.savePresets();
+    return this.presets;
+  }
+
+  _mergeExternalPresetsInto(targetMap) {
+    if (typeof localStorage === 'undefined') return 0;
+    let addedCount = 0;
+
+    // 1. Read Bulk Renamer Checklists / Presets
+    for (const key of ['checklists', 'docmitra_rename_presets']) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') continue;
+        for (const [pName, items] of Object.entries(parsed)) {
+          if (!Array.isArray(items) || items.length === 0) continue;
+          const cleanName = String(pName).toUpperCase().trim();
+          const normalizedDocs = items
+            .map(entry => Array.isArray(entry) ? String(entry[0] || '') : String(entry?.name || entry || ''))
+            .map(s => s.toUpperCase().trim())
+            .filter(Boolean);
+          if (normalizedDocs.length > 0 && !targetMap[cleanName]) {
+            targetMap[cleanName] = Array.from(new Set(normalizedDocs));
+            addedCount++;
+          }
+        }
+      } catch {
+        // Safe ignore
+      }
+    }
+
+    // 2. Read Document Register Presets
+    try {
+      const rawDocReg = localStorage.getItem('docmitra_docreg_presets');
+      if (rawDocReg) {
+        const parsed = JSON.parse(rawDocReg);
+        if (parsed && typeof parsed === 'object') {
+          for (const [pName, items] of Object.entries(parsed)) {
+            if (!Array.isArray(items) || items.length === 0) continue;
+            const cleanName = String(pName).toUpperCase().trim();
+            const normalizedDocs = items.map(s => String(s || '').toUpperCase().trim()).filter(Boolean);
+            if (normalizedDocs.length > 0 && !targetMap[cleanName]) {
+              targetMap[cleanName] = Array.from(new Set(normalizedDocs));
+              addedCount++;
+            }
+          }
+        }
+      }
+    } catch {
+      // Safe ignore
+    }
+
+    return addedCount;
+  }
+
+  syncExternalPresets() {
+    const before = Object.keys(this.presets).length;
+    this._mergeExternalPresetsInto(this.presets);
+    this.savePresets();
+    return Object.keys(this.presets).length - before;
+  }
+
+  savePresets() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.PRESETS, JSON.stringify(this.presets));
+      localStorage.setItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving presets:', e);
+    }
+  }
+
+  getPresetNames() {
+    return Object.keys(this.presets);
+  }
+
+  getPresetDocs(presetName = this.activePreset) {
+    return [...(this.presets[presetName] || [])];
+  }
+
+  setActivePreset(presetName) {
+    if (!this.presets[presetName]) return false;
+    this.activePreset = presetName;
+    this.savePresets();
+    return true;
+  }
+
+  createPreset(name, docs = []) {
+    const clean = String(name || '').toUpperCase().trim();
+    if (!clean || this.presets[clean]) return false;
+    this.presets[clean] = Array.from(new Set(docs.map(d => String(d).toUpperCase().trim()).filter(Boolean)));
+    this.activePreset = clean;
+    this.savePresets();
+    return clean;
+  }
+
+  duplicatePreset(sourceName, newName) {
+    const srcDocs = this.presets[sourceName];
+    if (!srcDocs) return false;
+    let target = String(newName || `${sourceName} COPY`).toUpperCase().trim();
+    if (!target) return false;
+    let suffix = 2;
+    while (this.presets[target]) {
+      target = `${String(newName || `${sourceName} COPY`).toUpperCase().trim()} ${suffix}`;
+      suffix++;
+    }
+    this.presets[target] = [...srcDocs];
+    this.activePreset = target;
+    this.savePresets();
+    return target;
+  }
+
+  renamePreset(oldName, newName) {
+    const cleanNew = String(newName || '').toUpperCase().trim();
+    if (!this.presets[oldName] || !cleanNew || (cleanNew !== oldName && this.presets[cleanNew])) return false;
+    if (cleanNew === oldName) return true;
+    const next = {};
+    for (const [k, v] of Object.entries(this.presets)) {
+      next[k === oldName ? cleanNew : k] = v;
+    }
+    this.presets = next;
+    if (this.activePreset === oldName) this.activePreset = cleanNew;
+    this.savePresets();
+    return true;
+  }
+
+  deletePreset(name) {
+    const keys = Object.keys(this.presets);
+    if (keys.length <= 1 || !this.presets[name]) return false;
+    delete this.presets[name];
+    if (this.activePreset === name) {
+      this.activePreset = Object.keys(this.presets)[0];
+    }
+    this.savePresets();
+    return true;
+  }
+
+  addDocToPreset(presetName, docName) {
+    if (!this.presets[presetName]) return false;
+    const cleanDoc = String(docName || '').toUpperCase().trim();
+    if (!cleanDoc) return false;
+    if (this.presets[presetName].some(d => d.toUpperCase() === cleanDoc)) return false;
+    this.presets[presetName].push(cleanDoc);
+    if (!this.docPool.some(d => d.outputName.toUpperCase() === cleanDoc)) {
+      this.addDocumentType({ outputName: cleanDoc, keywords: [cleanDoc.toLowerCase()] });
+    }
+    this.savePresets();
+    return true;
+  }
+
+  removeDocFromPreset(presetName, idx) {
+    const list = this.presets[presetName];
+    if (!list || idx < 0 || idx >= list.length) return false;
+    list.splice(idx, 1);
+    this.savePresets();
+    return true;
+  }
+
+  reorderPresetDocs(presetName, fromIdx, toIdx) {
+    const list = this.presets[presetName];
+    if (!list || fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return false;
+    if (fromIdx === toIdx) return true;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    this.savePresets();
+    return true;
+  }
+
+  addDocumentType({ outputName, shortcut = '', keywords = [] }) {
+    const cleanName = String(outputName || '').toUpperCase().trim();
+    if (!cleanName) return null;
+    const existing = this.docPool.find(d => d.outputName.toUpperCase() === cleanName);
+    if (existing) return existing;
+
+    const cleanShortcut = String(shortcut || '').toUpperCase().trim();
+    const kwList = Array.from(new Set([
+      ...(cleanShortcut ? [cleanShortcut.toLowerCase()] : []),
+      cleanName.toLowerCase(),
+      ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
+    ]));
+    const entry = {
+      id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      outputName: cleanName,
+      shortcut: cleanShortcut,
+      keywords: kwList
+    };
+    this.docPool.push(entry);
+    this.saveDocPool();
+    return entry;
+  }
+
+  updateDocumentType(docId, { outputName, shortcut = '', keywords = [] }) {
+    const idx = this.docPool.findIndex(d => d.id === docId);
+    if (idx === -1) return false;
+    const oldName = this.docPool[idx].outputName;
+    const cleanName = String(outputName || oldName).toUpperCase().trim();
+    const cleanShortcut = String(shortcut || '').toUpperCase().trim();
+    const kwList = Array.from(new Set([
+      ...(cleanShortcut ? [cleanShortcut.toLowerCase()] : []),
+      cleanName.toLowerCase(),
+      ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
+    ]));
+    this.docPool[idx] = {
+      ...this.docPool[idx],
+      outputName: cleanName,
+      shortcut: cleanShortcut,
+      keywords: kwList
+    };
+    if (oldName !== cleanName) {
+      for (const presetList of Object.values(this.presets)) {
+        for (let i = 0; i < presetList.length; i++) {
+          if (presetList[i].toUpperCase() === oldName.toUpperCase()) {
+            presetList[i] = cleanName;
+          }
+        }
+      }
+      this.savePresets();
+    }
+    this.saveDocPool();
+    return true;
+  }
+
+  deleteDocumentType(docId) {
+    const idx = this.docPool.findIndex(d => d.id === docId);
+    if (idx === -1) return false;
+    this.docPool.splice(idx, 1);
+    this.saveDocPool();
+    return true;
+  }
+
+  resolveDocumentMatch(filename = '') {
+    const normalized = normalizeFilenameForMatch(filename);
+    if (!normalized) return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
+
+    // Build flattened sorted candidates: exact shortcuts & longest multi-word keywords first
+    const candidates = [];
+    for (const item of this.docPool) {
+      if (item.shortcut) {
+        candidates.push({ item, kw: item.shortcut.toLowerCase(), isShortcut: true, len: item.shortcut.length + 100 });
+      }
+      (item.keywords || []).forEach(kw => {
+        const cleanKw = String(kw || '').trim().toLowerCase();
+        if (cleanKw) candidates.push({ item, kw: cleanKw, isShortcut: false, len: cleanKw.length });
+      });
+      candidates.push({ item, kw: item.outputName.toLowerCase(), isShortcut: false, len: item.outputName.length });
+    }
+    candidates.sort((a, b) => b.len - a.len);
+
+    for (const cand of candidates) {
+      if (violatesStandardGuard(normalized, cand.item.outputName)) continue;
+      const re = new RegExp(`(?:^|\\b)${escapeRegex(cand.kw)}(?:$|\\b)`, 'i');
+      if (re.test(normalized)) {
+        const remainder = normalized.replace(re, ' ').replace(/\s+/g, ' ').trim();
+        return {
+          matchedDocType: cand.item.outputName,
+          confidence: cand.isShortcut ? 100 : 95,
+          matchedKeyword: cand.kw,
+          studentName: remainder ? remainder.toUpperCase() : ''
+        };
+      }
+    }
+
+    // Fallback to document-matcher.js regex dictionary
+    const evalRes = evaluateMatch(filename);
+    if (evalRes && evalRes.docType) {
+      return {
+        matchedDocType: evalRes.docType.toUpperCase(),
+        confidence: evalRes.confidence || 85,
+        matchedKeyword: evalRes.matchedKeyword || '',
+        studentName: extractStudentName(filename).toUpperCase()
+      };
+    }
+
+    return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
+  }
+
+  filterAndSequenceFiles(rawFiles = [], presetName = this.activePreset) {
+    const rules = this.presets[presetName] || [];
+    const printable = (rawFiles || []).filter(f => isPrintableFile(f?.name || f?.path || ''));
+    const matchedEntries = [];
+    const skippedFiles = [];
+    const matchedPresetIndices = new Set();
+
+    for (const file of printable) {
+      const res = this.resolveDocumentMatch(file.name);
+      if (!res.matchedDocType) {
+        skippedFiles.push({ file, reason: 'Unrecognized document type' });
+        continue;
+      }
+
+      const ruleIdx = rules.findIndex(ruleName => isPresetRuleMatch(ruleName, res.matchedDocType));
+      if (ruleIdx === -1) {
+        skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: `Not in "${presetName}" preset` });
+        continue;
+      }
+
+      matchedPresetIndices.add(ruleIdx);
+      matchedEntries.push({
+        file,
+        ruleIdx,
+        presetLabel: rules[ruleIdx],
+        matchedDocType: res.matchedDocType,
+        confidence: res.confidence,
+        studentName: res.studentName
+      });
+    }
+
+    matchedEntries.sort((a, b) => {
+      if (a.ruleIdx !== b.ruleIdx) return a.ruleIdx - b.ruleIdx;
+      return String(a.file.name || '').localeCompare(String(b.file.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+    });
+
+    return {
+      presetName,
+      totalScanned: printable.length,
+      presetDocsCount: rules.length,
+      matchedPresetDocsCount: matchedPresetIndices.size,
+      matchedEntries,
+      skippedFiles
+    };
+  }
 }
