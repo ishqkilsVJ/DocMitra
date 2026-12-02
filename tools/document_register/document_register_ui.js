@@ -346,14 +346,17 @@ export class DocumentRegisterUI {
     this.elStudioInputTableHeaderBg = document.getElementById('studioInputTableHeaderBg');
     this.elStudioInputTableHeaderText = document.getElementById('studioInputTableHeaderText');
     this.elStudioSliderRowHeight = document.getElementById('studioSliderRowHeight');
+    this.elStudioInputRowHeightMm = document.getElementById('studioInputRowHeightMm');
     this.elStudioLabelRowHeight = document.getElementById('studioLabelRowHeight');
     this.elStudioSliderTableFont = document.getElementById('studioSliderTableFont');
+    this.elStudioInputTableFontPx = document.getElementById('studioInputTableFontPx');
     this.elStudioLabelTableFont = document.getElementById('studioLabelTableFont');
     this.elStudioSelectBorderStyle = document.getElementById('studioSelectBorderStyle');
     this.elStudioSelectTableStyle = document.getElementById('studioSelectTableStyle');
     this.elStudioSelectFontFamily = document.getElementById('studioSelectFontFamily');
     this.elStudioSelectPhotoPosition = document.getElementById('studioSelectPhotoPosition');
     this.elStudioSelectFieldsLayout = document.getElementById('studioSelectFieldsLayout');
+    this.elStudioLeftSettingsPane = document.getElementById('docregStudioLeftSettingsPane');
     this.elStudioSelectedElBadge = document.getElementById('studioSelectedElBadge');
     this.elStudioFieldStyleTargetTabs = document.getElementById('studioFieldStyleTargetTabs');
     this.elStudioBtnTargetLabelStyle = document.getElementById('studioBtnTargetLabelStyle');
@@ -373,6 +376,10 @@ export class DocumentRegisterUI {
     this.elStudioFieldsChecklist = document.getElementById('docregStudioFieldsChecklist');
     this.elStudioClerkNameInput = document.getElementById('studioClerkNameInput');
     this.elStudioClerkSubInput = document.getElementById('studioClerkSubInput');
+    this.elBtnStudioZoomOut = document.getElementById('docregBtnStudioZoomOut');
+    this.elStudioZoomLabel = document.getElementById('docregStudioZoomLabel');
+    this.elBtnStudioZoomIn = document.getElementById('docregBtnStudioZoomIn');
+    this.elBtnStudioZoomFit = document.getElementById('docregBtnStudioZoomFit');
     this.elStudioCanvasStage = document.getElementById('docregStudioCanvasStage');
     this.elStudioCanvasWrapper = document.getElementById('docregStudioCanvasWrapper');
     this.elStudioA4Page = document.getElementById('docregStudioA4Page');
@@ -504,7 +511,7 @@ export class DocumentRegisterUI {
       }
     }, { passive: false });
 
-    // Ctrl + Mouse Wheel smooth zoom on Visual A4 Layout Studio Canvas
+    // Ctrl + Mouse Wheel smooth zoom & Preview Toolbar on Visual A4 Layout Studio
     this.elStudioCanvasStage?.addEventListener('wheel', (e) => {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
@@ -512,6 +519,21 @@ export class DocumentRegisterUI {
         this._setStudioZoom((this.studioZoom || 0.72) + delta);
       }
     }, { passive: false });
+
+    this.elBtnStudioZoomOut?.addEventListener('click', () => this._setStudioZoom((this.studioZoom || 0.72) - 0.08));
+    this.elBtnStudioZoomIn?.addEventListener('click', () => this._setStudioZoom((this.studioZoom || 0.72) + 0.08));
+    this.elBtnStudioZoomFit?.addEventListener('click', () => this._fitStudioCanvasZoom());
+
+    // Exclusive Auto-Collapse Accordions in 2-Column Left Settings Panel (Minimize/Maximize)
+    this.elStudioLeftSettingsPane?.querySelectorAll('.docreg-studio-acc-header').forEach(hdr => {
+      hdr.addEventListener('click', () => {
+        const item = hdr.closest('.docreg-studio-acc-item');
+        const sec = item?.dataset.studioSec;
+        if (!sec) return;
+        const alreadyOpen = item.classList.contains('is-open');
+        this._setStudioActiveAccordion(alreadyOpen ? null : sec);
+      });
+    });
 
     window.addEventListener('resize', () => {
       if (this.isFitZoomMode) this._applyAutoResponsiveZoom();
@@ -1180,7 +1202,7 @@ export class DocumentRegisterUI {
     });
     this.elBtnStudioFit1Page?.addEventListener('click', () => {
       this._handleFit1Page();
-      this._renderLayoutStudioCanvas();
+      this._renderLayoutStudioModal();
     });
     this.elBtnStudioSaveCustomTpl?.addEventListener('click', () => {
       const name = (this.elStudioCustomTplName?.value || '').trim();
@@ -1210,20 +1232,31 @@ export class DocumentRegisterUI {
     this.elStudioInputTableHeaderText?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', tableHeaderColor: e.target.value }));
     this.elStudioSelectBorderStyle?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', borderStyle: e.target.value }));
     this.elStudioSelectFontFamily?.addEventListener('change', (e) => updateThemeField({ id: 'custom-studio', fontFamily: e.target.value }));
-    this.elStudioSliderRowHeight?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value);
+    const applyRowHeight = (rawVal) => {
+      const val = Math.max(4.5, Math.min(14.0, parseFloat(rawVal) || 9.0));
       if (this.elStudioLabelRowHeight) this.elStudioLabelRowHeight.textContent = `${val.toFixed(1)}mm`;
+      if (this.elStudioSliderRowHeight) this.elStudioSliderRowHeight.value = val;
+      if (this.elStudioInputRowHeightMm) this.elStudioInputRowHeightMm.value = val.toFixed(1);
       this.engine.saveSettings({ rowHeight: val });
       this._renderLayoutStudioCanvas();
       this._applyTableStyleToSheet();
-    });
-    this.elStudioSliderTableFont?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value);
+      this._renderLiveReceiptPreview();
+    };
+    this.elStudioSliderRowHeight?.addEventListener('input', (e) => applyRowHeight(e.target.value));
+    this.elStudioInputRowHeightMm?.addEventListener('input', (e) => applyRowHeight(e.target.value));
+
+    const applyTableFont = (rawVal) => {
+      const val = Math.max(8.0, Math.min(16.0, parseFloat(rawVal) || 12.5));
       if (this.elStudioLabelTableFont) this.elStudioLabelTableFont.textContent = `${val}px`;
+      if (this.elStudioSliderTableFont) this.elStudioSliderTableFont.value = val;
+      if (this.elStudioInputTableFontPx) this.elStudioInputTableFontPx.value = val;
       this.engine.saveSettings({ tableFontSize: val });
       this._renderLayoutStudioCanvas();
       this._applyTableStyleToSheet();
-    });
+      this._renderLiveReceiptPreview();
+    };
+    this.elStudioSliderTableFont?.addEventListener('input', (e) => applyTableFont(e.target.value));
+    this.elStudioInputTableFontPx?.addEventListener('input', (e) => applyTableFont(e.target.value));
     this.elStudioSelectTableStyle?.addEventListener('change', (e) => {
       this.engine.saveSettings({ tableStyle: e.target.value });
       this._renderLayoutStudioCanvas();
@@ -1293,26 +1326,31 @@ export class DocumentRegisterUI {
       if (!this.studioSelectedElId) return;
       applyStylePatchToSelected({ fontSize: parseFloat(e.target.value) || 11 });
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElWidthMm?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
       this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) });
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElColor?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
       applyStylePatchToSelected({ color: e.target.value });
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElPosX?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
       this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) });
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElPosY?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
       this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) });
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnBold?.addEventListener('click', () => {
       if (!this.studioSelectedElId) return;
@@ -1320,6 +1358,7 @@ export class DocumentRegisterUI {
       applyStylePatchToSelected({ bold: !cur.bold });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnItalic?.addEventListener('click', () => {
       if (!this.studioSelectedElId) return;
@@ -1327,6 +1366,7 @@ export class DocumentRegisterUI {
       applyStylePatchToSelected({ italic: !cur.italic });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnUnderline?.addEventListener('click', () => {
       if (!this.studioSelectedElId) return;
@@ -1334,6 +1374,7 @@ export class DocumentRegisterUI {
       applyStylePatchToSelected({ underline: !cur.underline });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
     });
     this.studioAlignBtns.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1341,6 +1382,7 @@ export class DocumentRegisterUI {
         this.engine.updateCanvasElement(this.studioSelectedElId, { align: btn.dataset.align });
         this._renderStudioInspectorState();
         this._renderLayoutStudioCanvas();
+        this._renderLiveReceiptPreview();
       });
     });
 
@@ -3594,8 +3636,19 @@ export class DocumentRegisterUI {
         }
       });
     }
+    this._setStudioActiveAccordion('themes');
     this.elLayoutStudioModal.classList.remove('hidden');
     this._renderLayoutStudioModal();
+  }
+
+  _setStudioActiveAccordion(secName) {
+    if (!this.elStudioLeftSettingsPane) return;
+    this.elStudioLeftSettingsPane.querySelectorAll('.docreg-studio-acc-item').forEach(item => {
+      const match = Boolean(secName && item.dataset.studioSec === secName);
+      item.classList.toggle('is-open', match);
+      const badge = item.querySelector('.docreg-studio-acc-state');
+      if (badge) badge.textContent = match ? '−' : '+';
+    });
   }
 
   _closeLayoutStudioModal(lockTemplate = false) {
@@ -3637,8 +3690,10 @@ export class DocumentRegisterUI {
     if (this.elStudioInputTableHeaderBg) this.elStudioInputTableHeaderBg.value = theme.tableHeaderBg || '#e2e8f0';
     if (this.elStudioInputTableHeaderText) this.elStudioInputTableHeaderText.value = theme.tableHeaderColor || '#0f172a';
     if (this.elStudioSliderRowHeight) this.elStudioSliderRowHeight.value = s.rowHeight || 9.0;
+    if (this.elStudioInputRowHeightMm) this.elStudioInputRowHeightMm.value = (s.rowHeight || 9.0).toFixed(1);
     if (this.elStudioLabelRowHeight) this.elStudioLabelRowHeight.textContent = `${(s.rowHeight || 9.0).toFixed(1)}mm`;
     if (this.elStudioSliderTableFont) this.elStudioSliderTableFont.value = s.tableFontSize || 12.5;
+    if (this.elStudioInputTableFontPx) this.elStudioInputTableFontPx.value = s.tableFontSize || 12.5;
     if (this.elStudioLabelTableFont) this.elStudioLabelTableFont.textContent = `${s.tableFontSize || 12.5}px`;
     if (this.elStudioSelectBorderStyle) this.elStudioSelectBorderStyle.value = theme.borderStyle || 'double';
     if (this.elStudioSelectTableStyle) this.elStudioSelectTableStyle.value = s.tableStyle || 'academic';
@@ -3787,13 +3842,13 @@ export class DocumentRegisterUI {
       if (isField) {
         if (this.elStudioBtnTargetLabelStyle) {
           this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === 'label'
-            ? 'py-1 rounded-md text-[10px] font-extrabold bg-blue-600 text-white cursor-pointer transition-colors'
-            : 'py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors';
+            ? 'h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors'
+            : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
         }
         if (this.elStudioBtnTargetValueStyle) {
           this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === 'value'
-            ? 'py-1 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors'
-            : 'py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors';
+            ? 'h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors'
+            : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
         }
       }
     }
@@ -3818,24 +3873,24 @@ export class DocumentRegisterUI {
     if (this.elStudioElPosY) this.elStudioElPosY.value = Math.round((elCfg.yMm || 37) * 2) / 2;
     if (this.elStudioElBtnBold) {
       this.elStudioElBtnBold.className = st.bold
-        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 font-extrabold cursor-pointer'
-        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold cursor-pointer';
+        ? 'docreg-studio-btn bg-primary text-white border-primary font-extrabold'
+        : 'docreg-studio-btn bg-surface text-on-surface font-extrabold';
     }
     if (this.elStudioElBtnItalic) {
       this.elStudioElBtnItalic.className = st.italic
-        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 italic font-serif cursor-pointer'
-        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif cursor-pointer';
+        ? 'docreg-studio-btn bg-primary text-white border-primary italic font-serif'
+        : 'docreg-studio-btn bg-surface text-on-surface italic font-serif';
     }
     if (this.elStudioElBtnUnderline) {
       this.elStudioElBtnUnderline.className = st.underline
-        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 underline font-bold cursor-pointer'
-        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 underline font-bold cursor-pointer';
+        ? 'docreg-studio-btn bg-primary text-white border-primary underline font-bold'
+        : 'docreg-studio-btn bg-surface text-on-surface underline font-bold';
     }
     this.studioAlignBtns.forEach(b => {
       const active = (elCfg.align || 'left') === b.dataset.align;
       b.className = active
-        ? 'studio-el-align-btn flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 text-[10px] font-bold cursor-pointer'
-        : 'studio-el-align-btn flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold cursor-pointer';
+        ? 'studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary'
+        : 'studio-el-align-btn docreg-studio-btn bg-surface text-on-surface';
     });
   }
 
@@ -3846,6 +3901,9 @@ export class DocumentRegisterUI {
     this.elStudioA4Page.style.transformOrigin = 'top center';
     const collapseBottom = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
     this.elStudioA4Page.style.marginBottom = `${collapseBottom}px`;
+    if (this.elStudioZoomLabel) {
+      this.elStudioZoomLabel.textContent = `${Math.round(this.studioZoom * 100)}%`;
+    }
   }
 
   _fitStudioCanvasZoom() {
@@ -3888,6 +3946,7 @@ export class DocumentRegisterUI {
         }
         this.elStudioA4Page.querySelectorAll('.docreg-canvas-el').forEach(n => n.classList.remove('is-selected'));
         el.classList.add('is-selected');
+        this._setStudioActiveAccordion('inspector');
         this._renderStudioInspectorState();
 
         const startX = e.clientX;
@@ -3915,6 +3974,7 @@ export class DocumentRegisterUI {
           if (currentXMm !== origLeftMm || currentYMm !== origTopMm) {
             this.engine.updateCanvasElement(elId, { xMm: currentXMm, yMm: currentYMm });
             this._renderStudioInspectorState();
+            this._renderLiveReceiptPreview();
           }
         };
 

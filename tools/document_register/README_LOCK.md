@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **STRICT PRODUCTION FREEZE ACTIVE (`CP-096`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-096` (Blank Document Register Screen Fix: Repaired broken HTML nesting inside `app/index.html` views so `#view-document-register` mounts cleanly inside `#view-container` with `view-pane h-full`, and restored `.document-register-scope` class scoping across `tools/document_register/document_register.html` & `app/index.html`)  
+> **Sealed Milestone:** `CP-098` (Visual A4 Layout Studio 2-Column Redesign: 45% Left Settings Panel + 55% Right Live A4 Preview, Exclusive Auto-Collapse Minimize/Maximize Accordions, Uniform 36px Editable Form Controls, Click-to-Inspect Auto-Open, Zoom Bar, and Instant Live Auto-Sync to Main Receipt)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
 
 ---
