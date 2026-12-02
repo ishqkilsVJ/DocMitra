@@ -184,10 +184,10 @@ export const DEFAULT_CANVAS_ELEMENTS = {
   field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
   field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
   docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 244, wMm: 85, fontSize: 11, bold: true, italic: false, color: "#111111", align: "left" },
-  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
-  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
-  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 264, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" }
+  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
+  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
+  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
+  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 274, wMm: 85, fontSize: 11, bold: true, italic: false, color: "#111111", align: "left" }
 };
 
 // 14 Crisp White-Paper Designer A4 Themes (Rich colored Headers, Tables, Borders & Typography — zero pink/grey sheet wash)
@@ -536,6 +536,22 @@ export const DEFAULT_SETTINGS = {
     batch: "BATCH YEAR"
   },
   customColumns: [], // Array of { id, key, label }
+  deletedBuiltInFields: [], // Built-in column/field keys removed from both Student List & Receipt Fields (restorable)
+  fieldColumnLabels: {}, // 1-to-1 custom display names for built-in Student List columns (synced with labels)
+  studentFieldsArrangement: {
+    linesCount: 2, // 1 | 2 | 3 lines on Receipt metadata band
+    order: ["name", "rollNo", "category", "course", "admissionNo", "dob", "aadhaarNo", "year"],
+    lines: {
+      name: 1,
+      rollNo: 1,
+      category: 1,
+      course: 2,
+      admissionNo: 2,
+      dob: 2,
+      aadhaarNo: 2,
+      year: 2
+    }
+  },
   visibleReceiptFields: {
     name: true,
     course: true,
@@ -845,6 +861,18 @@ export class DocumentRegisterEngine {
           visibleReceiptFields: { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) },
           dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
           customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [],
+          deletedBuiltInFields: Array.isArray(parsed.deletedBuiltInFields) ? parsed.deletedBuiltInFields : [],
+          fieldColumnLabels: { ...(parsed.fieldColumnLabels || {}) },
+          studentFieldsArrangement: {
+            linesCount: parsed.studentFieldsArrangement?.linesCount || DEFAULT_SETTINGS.studentFieldsArrangement.linesCount,
+            order: Array.isArray(parsed.studentFieldsArrangement?.order)
+              ? parsed.studentFieldsArrangement.order
+              : [...DEFAULT_SETTINGS.studentFieldsArrangement.order],
+            lines: {
+              ...DEFAULT_SETTINGS.studentFieldsArrangement.lines,
+              ...(parsed.studentFieldsArrangement?.lines || {})
+            }
+          },
           savedTemplatePresets: parsed.savedTemplatePresets || {},
           badgeValueSource: parsed.badgeValueSource || DEFAULT_SETTINGS.badgeValueSource,
           sheetTheme: { ...DEFAULT_SETTINGS.sheetTheme, ...(parsed.sheetTheme || {}) },
@@ -868,6 +896,15 @@ export class DocumentRegisterEngine {
           if (!sig.title) sig.title = sig.label || DEFAULT_SETTINGS.signatures[role].title;
           if (!sig.label) sig.label = sig.title;
         });
+
+        // Auto-migrate legacy footer coordinates so Admission Date stays strictly below Clerk Signature
+        const canvasEls = this.settings.canvasTemplate?.elements;
+        if (canvasEls?.dateRow && canvasEls?.sigClerk && Number(canvasEls.dateRow.yMm) < Number(canvasEls.sigClerk.yMm)) {
+          canvasEls.sigClerk.yMm = 248;
+          if (canvasEls.sigStudent) canvasEls.sigStudent.yMm = 248;
+          if (canvasEls.sigPrincipal) canvasEls.sigPrincipal.yMm = 248;
+          canvasEls.dateRow.yMm = 274;
+        }
 
         if (Array.isArray(this.settings.enabledFields)) {
           const hasYear = this.settings.enabledFields.some(f => f.key === 'year');
@@ -931,15 +968,36 @@ export class DocumentRegisterEngine {
     const cleanLabel = String(label || '').trim();
     if (!cleanLabel) return null;
 
-    const slug = cleanLabel
+    // 1. Check if user is re-adding a previously deleted built-in column (restore 2-way cleanly)
+    const builtInMatch = (DEFAULT_SETTINGS.enabledFields || []).find(
+      f => f.label.toLowerCase() === cleanLabel.toLowerCase() ||
+           f.key.toLowerCase() === cleanLabel.toLowerCase() ||
+           (this.settings.labels?.[f.key] || '').toLowerCase() === cleanLabel.toLowerCase()
+    );
+    if (builtInMatch && (this.settings.deletedBuiltInFields || []).includes(builtInMatch.key)) {
+      this.restoreBuiltInField(builtInMatch.key);
+      return { id: builtInMatch.key, key: builtInMatch.key, label: cleanLabel, restoredBuiltIn: true };
+    }
+
+    const baseSlug = cleanLabel
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '');
-    const key = `custom_${slug || 'field'}`;
+      .replace(/^_+|_+$/g, '') || 'field';
 
     const cols = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [];
-    const existing = cols.find(c => c.key === key || c.label.toLowerCase() === cleanLabel.toLowerCase());
-    if (existing) return existing;
+    const existing = cols.find(c => c.label.toLowerCase() === cleanLabel.toLowerCase());
+    if (existing) {
+      // Ensure it is visible on receipt & arranged if user tried adding it again
+      const nextVisible = { ...(this.settings.visibleReceiptFields || {}), [existing.key]: true };
+      this.saveSettings({ visibleReceiptFields: nextVisible });
+      return existing;
+    }
+
+    let key = `custom_${baseSlug}`;
+    let suffix = 2;
+    while (cols.some(c => c.key === key)) {
+      key = `custom_${baseSlug}_${suffix++}`;
+    }
 
     const col = {
       id: generateUUID(),
@@ -969,22 +1027,28 @@ export class DocumentRegisterEngine {
       canvasEls.docTable = { ...canvasEls.docTable, yMm: targetY + 8 };
     }
 
-    const visibleFields = { ...(this.settings.visibleReceiptFields || {}) };
-    if (visibleFields[key] === undefined) {
-      visibleFields[key] = true; // Auto-available & visible when added so clerk sees immediate sync
-    }
-
+    const visibleFields = { ...(this.settings.visibleReceiptFields || {}), [key]: true };
     const nextLabels = { ...(this.settings.labels || {}), [key]: cleanLabel.toUpperCase() };
     const nextEnabledFields = Array.isArray(this.settings.enabledFields) ? [...this.settings.enabledFields] : [];
     if (!nextEnabledFields.some(f => f.key === key)) {
       nextEnabledFields.push({ key, label: cleanLabel, enabled: true, required: false, isCustom: true });
     }
 
+    const arr = this.settings.studentFieldsArrangement || DEFAULT_SETTINGS.studentFieldsArrangement;
+    const nextOrder = Array.isArray(arr.order) ? [...arr.order] : [];
+    if (!nextOrder.includes(key)) nextOrder.push(key);
+    const nextLineMap = { ...(arr.lines || {}), [key]: arr.linesCount || 2 };
+
     this.saveSettings({
       customColumns: cols,
       labels: nextLabels,
       enabledFields: nextEnabledFields,
       visibleReceiptFields: visibleFields,
+      studentFieldsArrangement: {
+        ...arr,
+        order: nextOrder,
+        lines: nextLineMap
+      },
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
         elements: canvasEls
@@ -1056,11 +1120,17 @@ export class DocumentRegisterEngine {
     const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
     delete canvasEls[`field_${target.key}`];
 
+    const arr = this.settings.studentFieldsArrangement || DEFAULT_SETTINGS.studentFieldsArrangement;
+    const nextOrder = (arr.order || []).filter(k => k !== target.key);
+    const nextLineMap = { ...(arr.lines || {}) };
+    delete nextLineMap[target.key];
+
     this.saveSettings({
       customColumns: nextCols,
       labels: nextLabels,
       enabledFields: nextEnabledFields,
       visibleReceiptFields: nextVisible,
+      studentFieldsArrangement: { ...arr, order: nextOrder, lines: nextLineMap },
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
         elements: canvasEls
@@ -1074,6 +1144,147 @@ export class DocumentRegisterEngine {
     });
     this.saveStudents();
     return true;
+  }
+
+  /**
+   * 2-Way Sync Rename: Updates BOTH Receipt Label AND Student List Column Name cleanly
+   */
+  renameReceiptField(fieldKey, newLabel) {
+    const clean = String(newLabel || '').trim();
+    if (!clean || !fieldKey) return false;
+
+    if (fieldKey.startsWith('custom_')) {
+      return this.updateCustomColumnLabel(fieldKey, clean);
+    }
+
+    const nextLabels = { ...(this.settings.labels || {}), [fieldKey]: clean.toUpperCase() };
+    if (fieldKey === 'name') nextLabels.studentName = clean.toUpperCase();
+
+    const nextColLabels = { ...(this.settings.fieldColumnLabels || {}), [fieldKey]: clean };
+    const nextEnabled = (this.settings.enabledFields || []).map(f => f.key === fieldKey ? { ...f, label: clean } : f);
+    const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
+    if (canvasEls[`field_${fieldKey}`]) {
+      canvasEls[`field_${fieldKey}`] = { ...canvasEls[`field_${fieldKey}`], label: `{${clean}}` };
+    }
+
+    this.saveSettings({
+      labels: nextLabels,
+      fieldColumnLabels: nextColLabels,
+      enabledFields: nextEnabled,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        elements: canvasEls
+      }
+    });
+    return true;
+  }
+
+  /**
+   * 2-Way Sync Delete: Removes Custom column permanently OR deletes Built-in field from BOTH Student List & Receipt Fields
+   */
+  deleteReceiptField(fieldKey) {
+    if (!fieldKey) return false;
+    if (fieldKey.startsWith('custom_')) {
+      return this.deleteCustomColumn(fieldKey);
+    }
+
+    const deleted = Array.isArray(this.settings.deletedBuiltInFields) ? [...this.settings.deletedBuiltInFields] : [];
+    if (!deleted.includes(fieldKey)) deleted.push(fieldKey);
+
+    const nextVisible = { ...(this.settings.visibleReceiptFields || {}), [fieldKey]: false };
+    const nextEnabled = (this.settings.enabledFields || []).map(f => f.key === fieldKey ? { ...f, enabled: false } : f);
+
+    const patch = {
+      deletedBuiltInFields: deleted,
+      visibleReceiptFields: nextVisible,
+      enabledFields: nextEnabled
+    };
+    if (fieldKey === 'photo') {
+      patch.showPhoto = false;
+      patch.photoPosition = 'none';
+    }
+    this.saveSettings(patch);
+    return true;
+  }
+
+  restoreBuiltInField(fieldKey) {
+    if (!fieldKey) return false;
+    const deleted = (this.settings.deletedBuiltInFields || []).filter(k => k !== fieldKey);
+    const nextVisible = { ...(this.settings.visibleReceiptFields || {}), [fieldKey]: true };
+    const nextEnabled = (this.settings.enabledFields || []).map(f => f.key === fieldKey ? { ...f, enabled: true } : f);
+    const patch = {
+      deletedBuiltInFields: deleted,
+      visibleReceiptFields: nextVisible,
+      enabledFields: nextEnabled
+    };
+    if (fieldKey === 'photo') {
+      patch.showPhoto = true;
+      patch.photoPosition = this.settings.photoPosition === 'none' ? 'right' : this.settings.photoPosition;
+    }
+    this.saveSettings(patch);
+    return true;
+  }
+
+  setFieldArrangement(arrangementPatch) {
+    const cur = this.settings.studentFieldsArrangement || DEFAULT_SETTINGS.studentFieldsArrangement;
+    const next = {
+      linesCount: arrangementPatch.linesCount ?? cur.linesCount ?? 2,
+      order: Array.isArray(arrangementPatch.order) ? arrangementPatch.order : [...(cur.order || [])],
+      lines: { ...(cur.lines || {}), ...(arrangementPatch.lines || {}) }
+    };
+    return this.saveSettings({ studentFieldsArrangement: next });
+  }
+
+  /**
+   * Independent Label Style vs Merged Value Style setter for Studio Inspector
+   */
+  updateCanvasFieldStyle(elementId, styleTarget, stylePatch) {
+    const canvas = this.settings.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
+    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" };
+    const key = styleTarget === 'value' ? 'valueStyle' : 'labelStyle';
+    const baseStyle = {
+      fontSize: currentEl.fontSize || 11,
+      color: currentEl.color || '#111111',
+      bold: Boolean(currentEl.bold),
+      italic: Boolean(currentEl.italic),
+      underline: styleTarget === 'value' ? (this.settings.showUnderline !== false) : false
+    };
+    const nextSub = { ...baseStyle, ...(currentEl[key] || {}), ...stylePatch };
+    return this.updateCanvasElement(elementId, { [key]: nextSub });
+  }
+
+  buildSmartPdfFileNames(students, mode = 'combined', activeYearFilter = 'all') {
+    const clean = (s) => String(s || 'Student').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Receipt';
+    const list = Array.isArray(students) ? students : [];
+    if (list.length === 0) return { mode: 'combined', files: [] };
+
+    if (mode === 'separate' && list.length > 1) {
+      return {
+        mode: 'separate',
+        files: list.map((st, idx) => ({
+          student: st,
+          fileName: `${String(idx + 1).padStart(2, '0')}_${clean(st.name)}.pdf`
+        }))
+      };
+    }
+
+    if (list.length === 1) {
+      return {
+        mode: 'single',
+        fileName: `${clean(list[0].name)}.pdf`,
+        files: [{ student: list[0], fileName: `${clean(list[0].name)}.pdf` }]
+      };
+    }
+
+    const filterLabel = (activeYearFilter && activeYearFilter !== 'all')
+      ? `${clean(activeYearFilter)}_Students`
+      : clean(this.activePreset || 'All_Students');
+    const batchName = `${filterLabel}_Receipts.pdf`;
+    return {
+      mode: 'combined',
+      fileName: batchName,
+      files: [{ students: list, fileName: batchName }]
+    };
   }
 
   toggleReceiptField(fieldKey, enabled) {
@@ -2204,15 +2415,18 @@ export class DocumentRegisterEngine {
   // --- DYNAMIC EXCEL (.XLSX MULTI-SHEET) & CSV ENGINE ---
 
   _getExcelColumnsSchema(includeStatusColumns = false) {
+    const deletedSet = new Set(this.settings.deletedBuiltInFields || []);
+    const colLabels = this.settings.fieldColumnLabels || {};
     const coreAlwaysInclude = new Set(['name', 'admissionNo', 'rollNo', 'year', 'category', 'course', 'dob', 'aadhaarNo', 'mobile']);
-    const builtInFields = (this.settings.enabledFields || []).filter(f => f.enabled || coreAlwaysInclude.has(f.key));
+    const builtInFields = (this.settings.enabledFields || [])
+      .filter(f => !deletedSet.has(f.key) && (f.enabled || coreAlwaysInclude.has(f.key)));
     const customColumns = this.settings.customColumns || [];
 
     const cols = [
       ...builtInFields.map(f => ({
         kind: 'builtin',
         key: f.key,
-        label: f.label,
+        label: colLabels[f.key] || f.label,
         width: f.key === 'name' ? 30 : (f.key === 'year' ? 24 : (f.key === 'aadhaarNo' || f.key === 'admissionNo' ? 20 : 18))
       })),
       ...customColumns.map(c => ({

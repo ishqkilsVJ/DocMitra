@@ -16400,16 +16400,16 @@ function Ws(e, t, n) {
 	return i;
 }
 // node_modules/write-excel-file/modules/xlsx/generateXlsxFileContents.js
-function Y(e) {
+function Gs(e) {
 	"@babel/helpers - typeof";
-	return Y = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Gs = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, Y(e);
+	}, Gs(e);
 }
-var Gs = ["data"];
-function Ks(e, t) {
+var Ks = ["data"];
+function qs(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -16419,49 +16419,49 @@ function Ks(e, t) {
 	}
 	return n;
 }
-function qs(e) {
+function Js(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? Ks(Object(n), !0).forEach(function(t) {
-			Js(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : Ks(Object(n)).forEach(function(t) {
+		t % 2 ? qs(Object(n), !0).forEach(function(t) {
+			Ys(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : qs(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function Js(e, t, n) {
-	return (t = Ys(t)) in e ? Object.defineProperty(e, t, {
+function Ys(e, t, n) {
+	return (t = Xs(t)) in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function Ys(e) {
-	var t = Xs(e, "string");
-	return Y(t) == "symbol" ? t : t + "";
+function Xs(e) {
+	var t = Zs(e, "string");
+	return Gs(t) == "symbol" ? t : t + "";
 }
-function Xs(e, t) {
-	if (Y(e) != "object" || !e) return e;
+function Zs(e, t) {
+	if (Gs(e) != "object" || !e) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (Y(r) != "object") return r;
+		if (Gs(r) != "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function Zs(e, t) {
+function Qs(e, t) {
 	if (e == null) return {};
-	var n, r, i = Qs(e, t);
+	var n, r, i = $s(e, t);
 	if (Object.getOwnPropertySymbols) {
 		var a = Object.getOwnPropertySymbols(e);
 		for (r = 0; r < a.length; r++) n = a[r], t.indexOf(n) === -1 && {}.propertyIsEnumerable.call(e, n) && (i[n] = e[n]);
 	}
 	return i;
 }
-function Qs(e, t) {
+function $s(e, t) {
 	if (e == null) return {};
 	var n = {};
 	for (var r in e) if ({}.hasOwnProperty.call(e, r)) {
@@ -16470,10 +16470,10 @@ function Qs(e, t) {
 	}
 	return n;
 }
-function $s(e, t) {
+function ec(e, t) {
 	var n = typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n) return (n = n.call(e)).next.bind(n);
-	if (Array.isArray(e) || (n = ec(e)) || t && e && typeof e.length == "number") {
+	if (Array.isArray(e) || (n = tc(e)) || t && e && typeof e.length == "number") {
 		n && (e = n);
 		var r = 0;
 		return function() {
@@ -16485,31 +16485,31 @@ function $s(e, t) {
 	}
 	throw TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function ec(e, t) {
+function tc(e, t) {
 	if (e) {
-		if (typeof e == "string") return tc(e, t);
+		if (typeof e == "string") return nc(e, t);
 		var n = {}.toString.call(e).slice(8, -1);
-		return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? tc(e, t) : void 0;
+		return n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set" ? Array.from(e) : n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n) ? nc(e, t) : void 0;
 	}
 }
-function tc(e, t) {
+function nc(e, t) {
 	(t == null || t > e.length) && (t = e.length);
 	for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
 	return r;
 }
-function nc(e, t, n) {
-	var r = cc(e, t, n), i = r.sheets, a = r.options, o = i.map(function(e) {
+function rc(e, t, n) {
+	var r = lc(e, t, n), i = r.sheets, a = r.options, o = i.map(function(e) {
 		return e.data;
 	}), s = i.map(function(e) {
 		return e.options;
 	});
-	s = lc(s), s = uc(s);
+	s = uc(s), s = dc(s);
 	var c = vs(a.features), l = {}, u = function(e) {
 		return l[e];
 	}, d = function(e) {
 		for (var t = 0, n = Object.keys(e); t < n.length; t++) {
 			var r = n[t];
-			oc(r), sc(r, e[r]), l[r] = e[r];
+			sc(r), cc(r, e[r]), l[r] = e[r];
 		}
 	}, f = js(o, s, a), p = f.sheets, m = f.getSharedStrings, h = f.getCellStyles;
 	l["[Content_Types].xml"] = Pi({
@@ -16537,7 +16537,7 @@ function nc(e, t, n) {
 		features: c,
 		sheetsOptions: s
 	});
-	for (var g = 0, _ = $s(p), v; !(v = _()).done;) {
+	for (var g = 0, _ = ec(p), v; !(v = _()).done;) {
 		var y = v.value, b = y.sheetId, x = y.sheetXmlParameters, S = s[g];
 		l[`xl/worksheets/sheet${b}.xml`] = Ua(x, c), l[`xl/worksheets/_rels/sheet${b}.xml.rels`] = Wa({
 			sheetIndex: g,
@@ -16556,31 +16556,31 @@ function nc(e, t, n) {
 			features: c
 		}), g++;
 	}
-	return d(Ws(c, s, { read: u })), l["xl/styles.xml"] = go(h(), s, c), l["xl/sharedStrings.xml"] = Ya(m()), rc(l, p), l;
+	return d(Ws(c, s, { read: u })), l["xl/styles.xml"] = go(h(), s, c), l["xl/sharedStrings.xml"] = Ya(m()), ic(l, p), l;
 }
-function rc(e, t) {
-	for (var n = $s(t), r; !(r = n()).done;) {
+function ic(e, t) {
+	for (var n = ec(t), r; !(r = n()).done;) {
 		var i = r.value.sheetId;
 		if (e[`xl/drawings/drawing${i}.xml`] === "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"></xdr:wsDr>") {
-			if (delete e[`xl/drawings/drawing${i}.xml`], delete e[`xl/drawings/_rels/drawing${i}.xml.rels`], !ac(e, `xl/worksheets/sheet${i}.xml`, Ha(wi))) throw Error(ic);
-			ac(e, `xl/worksheets/_rels/sheet${i}.xml.rels`, Ga(i)), ac(e, "[Content_Types].xml", Fi(i));
+			if (delete e[`xl/drawings/drawing${i}.xml`], delete e[`xl/drawings/_rels/drawing${i}.xml.rels`], !oc(e, `xl/worksheets/sheet${i}.xml`, Ha(wi))) throw Error(ac);
+			oc(e, `xl/worksheets/_rels/sheet${i}.xml.rels`, Ga(i)), oc(e, "[Content_Types].xml", Fi(i));
 		}
 	}
 }
-var ic = "Couldn't remove unused drawings";
-function ac(e, t, n) {
+var ac = "Couldn't remove unused drawings";
+function oc(e, t, n) {
 	if (!e[t]) throw Error(`File not found: ${t}`);
 	if (e[t].indexOf(n) < 0) throw Error(`Substring "${n}" not found in "${t}"`);
 	var r = e[t], i = r.replace(n, "");
 	return e[t] = i, r !== i;
 }
-function oc(e) {
+function sc(e) {
 	if (e[0] === "/") throw Error("File path must not start with a slash (/)");
 }
-function sc(e, t) {
+function cc(e, t) {
 	if (!t) throw Error(`File \`content\` not specified: ${e}`);
 }
-function cc(e, t, n) {
+function lc(e, t, n) {
 	if (Array.isArray(e)) {
 		if (e.length === 0 || Array.isArray(e[0])) {
 			if (ws(e), Array.isArray(e[0]) && e.length > 0 && Array.isArray(e[0][0])) throw Error("In order to write multiple sheets, pass an array of sheet objects");
@@ -16594,9 +16594,9 @@ function cc(e, t, n) {
 		}
 		if (ga(e[0])) {
 			if (ga(t) && Array.isArray(t.schema)) throw Error("`schema` parameter was removed, use `columns` parameter instead");
-			return ga(t) && Array.isArray(t.columns) ? cc(Ps(e, t.columns), t, n) : {
+			return ga(t) && Array.isArray(t.columns) ? lc(Ps(e, t.columns), t, n) : {
 				sheets: e.map(function(e) {
-					var t = e.data, n = Zs(e, Gs);
+					var t = e.data, n = Qs(e, Ks);
 					if (!t) throw Error("`data` property is required for each sheet");
 					return ws(t), {
 						data: t,
@@ -16610,49 +16610,49 @@ function cc(e, t, n) {
 	}
 	throw Error("Invalid first argument: must be an array");
 }
-function lc(e) {
+function uc(e) {
 	return e.map(function(e, t) {
-		return qs(qs({}, e), {}, { sheet: e.sheet || `Sheet${t + 1}` });
+		return Js(Js({}, e), {}, { sheet: e.sheet || `Sheet${t + 1}` });
 	});
 }
-function uc(e) {
+function dc(e) {
 	var t = 0;
 	return e.map(function(e) {
-		return qs(qs({}, e), {}, { conditionalFormatting: e.conditionalFormatting && e.conditionalFormatting.map(function(e) {
-			return qs(qs({}, e), {}, { _globalIndex: t++ });
+		return Js(Js({}, e), {}, { conditionalFormatting: e.conditionalFormatting && e.conditionalFormatting.map(function(e) {
+			return Js(Js({}, e), {}, { _globalIndex: t++ });
 		}) });
 	});
 }
 // node_modules/write-excel-file/modules/export/writeXlsxFileUniversal.js
-function dc(e, t, n) {
+function fc(e, t, n) {
 	return { toBlob: function() {
-		return mc(e, t, n, Nn);
+		return hc(e, t, n, Nn);
 	} };
 }
-function fc(e, t, n, r, i, a) {
-	return ii(nc(e, t, n), r).then(function(e) {
+function pc(e, t, n, r, i, a) {
+	return ii(rc(e, t, n), r).then(function(e) {
 		var t = i(e);
 		return a ? t.then(function(e) {
-			return pc(e);
-		}) : pc(t);
+			return mc(e);
+		}) : mc(t);
 	});
 }
-function pc(e) {
+function mc(e) {
 	return new Blob([e], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
-function mc(e, t, n, r) {
-	return fc(e, t, n, r, ni, !0);
+function hc(e, t, n, r) {
+	return pc(e, t, n, r, ni, !0);
 }
 // node_modules/read-excel-file/modules/saxen/parser.js
-function hc(e) {
+function gc(e) {
 	"@babel/helpers - typeof";
-	return hc = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return gc = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, hc(e);
+	}, gc(e);
 }
-function gc(e) {
+function _c(e) {
 	var t = String.fromCharCode, n = Object.prototype.hasOwnProperty, r = /&#(\d+);|&#x([0-9a-f]+);|&(\w+);/gi, i = {
 		amp: "&",
 		apos: "'",
@@ -16748,7 +16748,7 @@ function gc(e) {
 			}
 			return this;
 		}, this.ns = function(e) {
-			if (e === void 0 && (e = {}), hc(e) !== "object") throw c("required args <nsMap={}>");
+			if (e === void 0 && (e = {}), gc(e) !== "object") throw c("required args <nsMap={}>");
 			var t = {}, n;
 			for (n in e) t[n] = e[n];
 			return O = !0, P = t, this;
@@ -16918,10 +16918,10 @@ function gc(e) {
 	return new _(e);
 }
 // node_modules/read-excel-file/modules/xml/parseXmlStream.saxen.js
-function _c(e, t, n, r) {
+function vc(e, t, n, r) {
 	var i = !1, a = function() {
 		if (i) throw Error("Errored");
-	}, o, s = new gc();
+	}, o, s = new _c();
 	return {
 		promise: new Promise(function(a, c) {
 			o = a, s.on("error", function(e) {
@@ -16931,11 +16931,11 @@ function _c(e, t, n, r) {
 			}), s.on("openTag", function(n, r, i, a, o) {
 				if (t) {
 					var s = r();
-					for (var c in s) s[vc(c, !0)] = i(s[c]);
-					t(vc(n), s, e);
+					for (var c in s) s[yc(c, !0)] = i(s[c]);
+					t(yc(n), s, e);
 				}
 			}), s.on("closeTag", function(t) {
-				n && n(vc(t), e);
+				n && n(yc(t), e);
 			});
 		}),
 		write: function(e) {
@@ -16946,7 +16946,7 @@ function _c(e, t, n, r) {
 		}
 	};
 }
-function vc(e, t) {
+function yc(e, t) {
 	for (var n = 0; n < e.length;) {
 		if (e[n] === ":" && !(t && n === 5 && e.slice(0, 5) === "xmlns")) return e.slice(n + 1);
 		n++;
@@ -16954,97 +16954,97 @@ function vc(e, t) {
 	return e;
 }
 // node_modules/read-excel-file/modules/xlsx/InvalidSpreadsheetError.js
-function yc(e) {
+function bc(e) {
 	"@babel/helpers - typeof";
-	return yc = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return bc = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, yc(e);
+	}, bc(e);
 }
-function bc(e, t) {
+function xc(e, t) {
 	for (var n = 0; n < t.length; n++) {
 		var r = t[n];
-		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Sc(r.key), r);
+		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Cc(r.key), r);
 	}
 }
-function xc(e, t, n) {
-	return t && bc(e.prototype, t), n && bc(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
+function Sc(e, t, n) {
+	return t && xc(e.prototype, t), n && xc(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
 }
-function Sc(e) {
-	var t = Cc(e, "string");
-	return yc(t) === "symbol" ? t : String(t);
+function Cc(e) {
+	var t = wc(e, "string");
+	return bc(t) === "symbol" ? t : String(t);
 }
-function Cc(e, t) {
-	if (yc(e) !== "object" || e === null) return e;
+function wc(e, t) {
+	if (bc(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (yc(r) !== "object") return r;
+		if (bc(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function wc(e, t) {
+function Tc(e, t) {
 	if (!(e instanceof t)) throw TypeError("Cannot call a class as a function");
 }
-function Tc(e, t) {
+function Ec(e, t) {
 	if (typeof t != "function" && t !== null) throw TypeError("Super expression must either be null or a function");
 	e.prototype = Object.create(t && t.prototype, { constructor: {
 		value: e,
 		writable: !0,
 		configurable: !0
-	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && Mc(e, t);
+	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && Nc(e, t);
 }
-function Ec(e) {
-	var t = X();
+function Dc(e) {
+	var t = Y();
 	return function() {
-		var n = Nc(e), r;
+		var n = Pc(e), r;
 		if (t) {
-			var i = Nc(this).constructor;
+			var i = Pc(this).constructor;
 			r = Reflect.construct(n, arguments, i);
 		} else r = n.apply(this, arguments);
-		return Dc(this, r);
+		return Oc(this, r);
 	};
 }
-function Dc(e, t) {
-	if (t && (yc(t) === "object" || typeof t == "function")) return t;
+function Oc(e, t) {
+	if (t && (bc(t) === "object" || typeof t == "function")) return t;
 	if (t !== void 0) throw TypeError("Derived constructors may only return object or undefined");
-	return Oc(e);
+	return kc(e);
 }
-function Oc(e) {
+function kc(e) {
 	if (e === void 0) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 	return e;
 }
-function kc(e) {
+function Ac(e) {
 	var t = typeof Map == "function" ? /* @__PURE__ */ new Map() : void 0;
-	return kc = function(e) {
-		if (e === null || !jc(e)) return e;
+	return Ac = function(e) {
+		if (e === null || !Mc(e)) return e;
 		if (typeof e != "function") throw TypeError("Super expression must either be null or a function");
 		if (t !== void 0) {
 			if (t.has(e)) return t.get(e);
 			t.set(e, n);
 		}
 		function n() {
-			return Ac(e, arguments, Nc(this).constructor);
+			return jc(e, arguments, Pc(this).constructor);
 		}
 		return n.prototype = Object.create(e.prototype, { constructor: {
 			value: n,
 			enumerable: !1,
 			writable: !0,
 			configurable: !0
-		} }), Mc(n, e);
-	}, kc(e);
+		} }), Nc(n, e);
+	}, Ac(e);
 }
-function Ac(e, t, n) {
-	return Ac = X() ? Reflect.construct.bind() : function(e, t, n) {
+function jc(e, t, n) {
+	return jc = Y() ? Reflect.construct.bind() : function(e, t, n) {
 		var r = [null];
 		r.push.apply(r, t);
 		var i = new (Function.bind.apply(e, r))();
-		return n && Mc(i, n.prototype), i;
-	}, Ac.apply(null, arguments);
+		return n && Nc(i, n.prototype), i;
+	}, jc.apply(null, arguments);
 }
-function X() {
+function Y() {
 	if (typeof Reflect > "u" || !Reflect.construct || Reflect.construct.sham) return !1;
 	if (typeof Proxy == "function") return !0;
 	try {
@@ -17053,35 +17053,35 @@ function X() {
 		return !1;
 	}
 }
-function jc(e) {
+function Mc(e) {
 	return Function.toString.call(e).indexOf("[native code]") !== -1;
 }
-function Mc(e, t) {
-	return Mc = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
+function Nc(e, t) {
+	return Nc = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
 		return e.__proto__ = t, e;
-	}, Mc(e, t);
+	}, Nc(e, t);
 }
-function Nc(e) {
-	return Nc = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
+function Pc(e) {
+	return Pc = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
 		return e.__proto__ || Object.getPrototypeOf(e);
-	}, Nc(e);
+	}, Pc(e);
 }
-var Pc = /*#__PURE__*/ function(e) {
-	Tc(n, e);
-	var t = Ec(n);
+var Fc = /*#__PURE__*/ function(e) {
+	Ec(n, e);
+	var t = Dc(n);
 	function n(e) {
 		var r;
-		return wc(this, n), r = t.call(this, e), r.name = "InvalidSpreadsheetError", r;
+		return Tc(this, n), r = t.call(this, e), r.name = "InvalidSpreadsheetError", r;
 	}
-	return xc(n);
-}(/*#__PURE__*/ kc(Error));
+	return Sc(n);
+}(/*#__PURE__*/ Ac(Error));
 // node_modules/read-excel-file/modules/xml/parseXml.js
-function Z(e, t, n, r, i, a) {
-	var o = _c(t, n, r, i);
+function X(e, t, n, r, i, a) {
+	var o = vc(t, n, r, i);
 	return a ? s(o, e, a) : (o.write(e), o.end()), o.promise.then(function(e) {
 		return e;
 	}, function(e) {
-		var t = new Pc(e.message);
+		var t = new Fc(e.message);
 		throw t.stack = e.stack, t.cause = e, t;
 	});
 	function s(e, t, n, r) {
@@ -17101,97 +17101,97 @@ function Z(e, t, n, r, i, a) {
 	}
 }
 // node_modules/read-excel-file/modules/zip/UnzipError.js
-function Q(e) {
+function Z(e) {
 	"@babel/helpers - typeof";
-	return Q = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Z = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, Q(e);
+	}, Z(e);
 }
-function Fc(e, t) {
+function Ic(e, t) {
 	for (var n = 0; n < t.length; n++) {
 		var r = t[n];
-		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Lc(r.key), r);
+		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Rc(r.key), r);
 	}
 }
-function Ic(e, t, n) {
-	return t && Fc(e.prototype, t), n && Fc(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
+function Lc(e, t, n) {
+	return t && Ic(e.prototype, t), n && Ic(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
 }
-function Lc(e) {
-	var t = Rc(e, "string");
-	return Q(t) === "symbol" ? t : String(t);
+function Rc(e) {
+	var t = zc(e, "string");
+	return Z(t) === "symbol" ? t : String(t);
 }
-function Rc(e, t) {
-	if (Q(e) !== "object" || e === null) return e;
+function zc(e, t) {
+	if (Z(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (Q(r) !== "object") return r;
+		if (Z(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function zc(e, t) {
+function Bc(e, t) {
 	if (!(e instanceof t)) throw TypeError("Cannot call a class as a function");
 }
-function Bc(e, t) {
+function Vc(e, t) {
 	if (typeof t != "function" && t !== null) throw TypeError("Super expression must either be null or a function");
 	e.prototype = Object.create(t && t.prototype, { constructor: {
 		value: e,
 		writable: !0,
 		configurable: !0
-	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && Jc(e, t);
+	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && Yc(e, t);
 }
-function Vc(e) {
-	var t = Kc();
+function Hc(e) {
+	var t = qc();
 	return function() {
-		var n = Yc(e), r;
+		var n = Xc(e), r;
 		if (t) {
-			var i = Yc(this).constructor;
+			var i = Xc(this).constructor;
 			r = Reflect.construct(n, arguments, i);
 		} else r = n.apply(this, arguments);
-		return Hc(this, r);
+		return Uc(this, r);
 	};
 }
-function Hc(e, t) {
-	if (t && (Q(t) === "object" || typeof t == "function")) return t;
+function Uc(e, t) {
+	if (t && (Z(t) === "object" || typeof t == "function")) return t;
 	if (t !== void 0) throw TypeError("Derived constructors may only return object or undefined");
-	return Uc(e);
+	return Wc(e);
 }
-function Uc(e) {
+function Wc(e) {
 	if (e === void 0) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 	return e;
 }
-function Wc(e) {
+function Gc(e) {
 	var t = typeof Map == "function" ? /* @__PURE__ */ new Map() : void 0;
-	return Wc = function(e) {
-		if (e === null || !qc(e)) return e;
+	return Gc = function(e) {
+		if (e === null || !Jc(e)) return e;
 		if (typeof e != "function") throw TypeError("Super expression must either be null or a function");
 		if (t !== void 0) {
 			if (t.has(e)) return t.get(e);
 			t.set(e, n);
 		}
 		function n() {
-			return Gc(e, arguments, Yc(this).constructor);
+			return Kc(e, arguments, Xc(this).constructor);
 		}
 		return n.prototype = Object.create(e.prototype, { constructor: {
 			value: n,
 			enumerable: !1,
 			writable: !0,
 			configurable: !0
-		} }), Jc(n, e);
-	}, Wc(e);
+		} }), Yc(n, e);
+	}, Gc(e);
 }
-function Gc(e, t, n) {
-	return Gc = Kc() ? Reflect.construct.bind() : function(e, t, n) {
+function Kc(e, t, n) {
+	return Kc = qc() ? Reflect.construct.bind() : function(e, t, n) {
 		var r = [null];
 		r.push.apply(r, t);
 		var i = new (Function.bind.apply(e, r))();
-		return n && Jc(i, n.prototype), i;
-	}, Gc.apply(null, arguments);
+		return n && Yc(i, n.prototype), i;
+	}, Kc.apply(null, arguments);
 }
-function Kc() {
+function qc() {
 	if (typeof Reflect > "u" || !Reflect.construct || Reflect.construct.sham) return !1;
 	if (typeof Proxy == "function") return !0;
 	try {
@@ -17200,147 +17200,147 @@ function Kc() {
 		return !1;
 	}
 }
-function qc(e) {
+function Jc(e) {
 	return Function.toString.call(e).indexOf("[native code]") !== -1;
 }
-function Jc(e, t) {
-	return Jc = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
+function Yc(e, t) {
+	return Yc = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
 		return e.__proto__ = t, e;
-	}, Jc(e, t);
+	}, Yc(e, t);
 }
-function Yc(e) {
-	return Yc = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
+function Xc(e) {
+	return Xc = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
 		return e.__proto__ || Object.getPrototypeOf(e);
-	}, Yc(e);
+	}, Xc(e);
 }
-var Xc = /*#__PURE__*/ function(e) {
-	Bc(n, e);
-	var t = Vc(n);
+var Zc = /*#__PURE__*/ function(e) {
+	Vc(n, e);
+	var t = Hc(n);
 	function n() {
-		return zc(this, n), t.apply(this, arguments);
+		return Bc(this, n), t.apply(this, arguments);
 	}
-	return Ic(n);
-}(/*#__PURE__*/ Wc(Error));
-function Zc(e) {
-	var t = new Xc(e.message);
-	return e.stack && (t.stack = e.stack), Error.captureStackTrace && Error.captureStackTrace(t, Zc), t.cause = e, t;
+	return Lc(n);
+}(/*#__PURE__*/ Gc(Error));
+function Qc(e) {
+	var t = new Zc(e.message);
+	return e.stack && (t.stack = e.stack), Error.captureStackTrace && Error.captureStackTrace(t, Qc), t.cause = e, t;
 }
 // node_modules/read-excel-file/modules/zip/unzipFromUint8Array.js
-function Qc(e, t) {
-	return $c(e, t, el, !0);
+function $c(e, t) {
+	return el(e, t, tl, !0);
 }
-function $c(e) {
+function el(e) {
 	var t = (arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}).filter, n = arguments.length > 2 ? arguments[2] : void 0;
 	return arguments.length > 3 && arguments[3], n(e, { filter: function(e) {
 		return !t || t({ path: e.name });
 	} }).then(function(e) {
 		return e;
 	}, function(e) {
-		throw tl(e) ? Zc(e) : e;
+		throw nl(e) ? Qc(e) : e;
 	});
 }
-function el(e) {
+function tl(e) {
 	return new Promise(function(t, n) {
 		ti(e, function(e, r) {
 			e ? n(e) : t(r);
 		});
 	});
 }
-function tl(e) {
+function nl(e) {
 	return typeof e.code == "number";
 }
 // node_modules/read-excel-file/modules/xlsx/file/InvalidInputError.js
-function nl(e) {
+function rl(e) {
 	"@babel/helpers - typeof";
-	return nl = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return rl = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, nl(e);
+	}, rl(e);
 }
-function rl(e, t) {
+function il(e, t) {
 	for (var n = 0; n < t.length; n++) {
 		var r = t[n];
-		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, al(r.key), r);
+		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, ol(r.key), r);
 	}
 }
-function il(e, t, n) {
-	return t && rl(e.prototype, t), n && rl(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
+function al(e, t, n) {
+	return t && il(e.prototype, t), n && il(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
 }
-function al(e) {
-	var t = ol(e, "string");
-	return nl(t) === "symbol" ? t : String(t);
+function ol(e) {
+	var t = sl(e, "string");
+	return rl(t) === "symbol" ? t : String(t);
 }
-function ol(e, t) {
-	if (nl(e) !== "object" || e === null) return e;
+function sl(e, t) {
+	if (rl(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (nl(r) !== "object") return r;
+		if (rl(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function sl(e, t) {
+function cl(e, t) {
 	if (!(e instanceof t)) throw TypeError("Cannot call a class as a function");
 }
-function cl(e, t) {
+function ll(e, t) {
 	if (typeof t != "function" && t !== null) throw TypeError("Super expression must either be null or a function");
 	e.prototype = Object.create(t && t.prototype, { constructor: {
 		value: e,
 		writable: !0,
 		configurable: !0
-	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && gl(e, t);
+	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && _l(e, t);
 }
-function ll(e) {
-	var t = ml();
+function ul(e) {
+	var t = hl();
 	return function() {
-		var n = _l(e), r;
+		var n = vl(e), r;
 		if (t) {
-			var i = _l(this).constructor;
+			var i = vl(this).constructor;
 			r = Reflect.construct(n, arguments, i);
 		} else r = n.apply(this, arguments);
-		return ul(this, r);
+		return dl(this, r);
 	};
 }
-function ul(e, t) {
-	if (t && (nl(t) === "object" || typeof t == "function")) return t;
+function dl(e, t) {
+	if (t && (rl(t) === "object" || typeof t == "function")) return t;
 	if (t !== void 0) throw TypeError("Derived constructors may only return object or undefined");
-	return dl(e);
+	return fl(e);
 }
-function dl(e) {
+function fl(e) {
 	if (e === void 0) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 	return e;
 }
-function fl(e) {
+function pl(e) {
 	var t = typeof Map == "function" ? /* @__PURE__ */ new Map() : void 0;
-	return fl = function(e) {
-		if (e === null || !hl(e)) return e;
+	return pl = function(e) {
+		if (e === null || !gl(e)) return e;
 		if (typeof e != "function") throw TypeError("Super expression must either be null or a function");
 		if (t !== void 0) {
 			if (t.has(e)) return t.get(e);
 			t.set(e, n);
 		}
 		function n() {
-			return pl(e, arguments, _l(this).constructor);
+			return ml(e, arguments, vl(this).constructor);
 		}
 		return n.prototype = Object.create(e.prototype, { constructor: {
 			value: n,
 			enumerable: !1,
 			writable: !0,
 			configurable: !0
-		} }), gl(n, e);
-	}, fl(e);
+		} }), _l(n, e);
+	}, pl(e);
 }
-function pl(e, t, n) {
-	return pl = ml() ? Reflect.construct.bind() : function(e, t, n) {
+function ml(e, t, n) {
+	return ml = hl() ? Reflect.construct.bind() : function(e, t, n) {
 		var r = [null];
 		r.push.apply(r, t);
 		var i = new (Function.bind.apply(e, r))();
-		return n && gl(i, n.prototype), i;
-	}, pl.apply(null, arguments);
+		return n && _l(i, n.prototype), i;
+	}, ml.apply(null, arguments);
 }
-function ml() {
+function hl() {
 	if (typeof Reflect > "u" || !Reflect.construct || Reflect.construct.sham) return !1;
 	if (typeof Proxy == "function") return !0;
 	try {
@@ -17349,68 +17349,68 @@ function ml() {
 		return !1;
 	}
 }
-function hl(e) {
+function gl(e) {
 	return Function.toString.call(e).indexOf("[native code]") !== -1;
 }
-function gl(e, t) {
-	return gl = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
+function _l(e, t) {
+	return _l = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
 		return e.__proto__ = t, e;
-	}, gl(e, t);
+	}, _l(e, t);
 }
-function _l(e) {
-	return _l = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
+function vl(e) {
+	return vl = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
 		return e.__proto__ || Object.getPrototypeOf(e);
-	}, _l(e);
+	}, vl(e);
 }
-var vl = {
+var yl = {
 	XLS_FILE_NOT_SUPPORTED: "You passed a legacy `.xls` file. Only `.xlsx` files are supported",
 	FILE_NOT_SUPPORTED: "Doesn't look like an `.xlsx` file",
 	INVALID_ZIP: "Couldn't unzip `.xlsx` file contents",
 	NO_DATA: "No data"
-}, yl = /*#__PURE__*/ function(e) {
-	cl(n, e);
-	var t = ll(n);
+}, bl = /*#__PURE__*/ function(e) {
+	ll(n, e);
+	var t = ul(n);
 	function n(e, r) {
 		var i;
-		return sl(this, n), i = t.call(this, vl[e] || e), i.code = e, i.name = "InvalidInputError", i.cause = r, i;
+		return cl(this, n), i = t.call(this, yl[e] || e), i.code = e, i.name = "InvalidInputError", i.cause = r, i;
 	}
-	return il(n);
-}(/*#__PURE__*/ fl(Error));
+	return al(n);
+}(/*#__PURE__*/ pl(Error));
 // node_modules/read-excel-file/modules/export/filterZipArchiveEntry.js
-function bl(e) {
+function xl(e) {
 	var t = e.path;
 	return t.endsWith(".xml") || t.endsWith(".xml.rels");
 }
 // node_modules/read-excel-file/modules/xlsx/file/createFileTypeDetector.js
-var xl = [80, 75], Sl = [
+var Sl = [80, 75], Cl = [
 	208,
 	207,
 	17,
 	224
-], Cl = [xl, Sl];
-Cl.indexOf(xl);
-var wl = Cl.indexOf(Sl);
-function Tl() {
-	var e, t = El(Cl), n = 0;
+], wl = [Sl, Cl];
+wl.indexOf(Sl);
+var Tl = wl.indexOf(Cl);
+function El() {
+	var e, t = Dl(wl), n = 0;
 	return function(r) {
 		if (isNaN(e)) {
 			var i;
 			t = t.filter(function(e) {
-				if (r === Cl[e][n]) return Cl[e].length === n + 1 && (i = e), !0;
+				if (r === wl[e][n]) return wl[e].length === n + 1 && (i = e), !0;
 			}), t.length === 1 ? e = i : t.length === 0 && (e = -1);
 		}
 		return n++, e;
 	};
 }
-function El(e) {
+function Dl(e) {
 	for (var t = [], n = 0; n < e.length;) t.push(n), n++;
 	return t;
 }
 // node_modules/read-excel-file/modules/xlsx/file/validateLeadingBytes.js
-function Dl(e, t) {
+function Ol(e, t) {
 	var n = typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n) return (n = n.call(e)).next.bind(n);
-	if (Array.isArray(e) || (n = Ol(e)) || t && e && typeof e.length == "number") {
+	if (Array.isArray(e) || (n = kl(e)) || t && e && typeof e.length == "number") {
 		n && (e = n);
 		var r = 0;
 		return function() {
@@ -17422,71 +17422,71 @@ function Dl(e, t) {
 	}
 	throw TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function Ol(e, t) {
+function kl(e, t) {
 	if (e) {
-		if (typeof e == "string") return kl(e, t);
+		if (typeof e == "string") return Al(e, t);
 		var n = Object.prototype.toString.call(e).slice(8, -1);
 		if (n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set") return Array.from(e);
-		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return kl(e, t);
+		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return Al(e, t);
 	}
 }
-function kl(e, t) {
+function Al(e, t) {
 	(t == null || t > e.length) && (t = e.length);
 	for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
 	return r;
 }
-function Al(e) {
-	for (var t = Tl(), n = Dl(e), r; !(r = n()).done;) {
+function jl(e) {
+	for (var t = El(), n = Ol(e), r; !(r = n()).done;) {
 		var i = r.value;
-		if (jl(i, t)) return;
+		if (Ml(i, t)) return;
 	}
-	Ml(e.length);
+	Nl(e.length);
 }
-function jl(e, t) {
+function Ml(e, t) {
 	var n = t(e);
 	if (n !== void 0) {
-		if (n === wl) throw new yl("XLS_FILE_NOT_SUPPORTED");
-		if (n < 0) throw new yl("FILE_NOT_SUPPORTED");
+		if (n === Tl) throw new bl("XLS_FILE_NOT_SUPPORTED");
+		if (n < 0) throw new bl("FILE_NOT_SUPPORTED");
 		return !0;
 	}
 }
-function Ml(e) {
-	throw new yl(e === 0 ? "NO_DATA" : "FILE_NOT_SUPPORTED");
+function Nl(e) {
+	throw new bl(e === 0 ? "NO_DATA" : "FILE_NOT_SUPPORTED");
 }
 // node_modules/read-excel-file/modules/utility/convertArrayBufferOrArrayBufferViewToUint8Array.js
-function Nl(e) {
+function Pl(e) {
 	return ArrayBuffer.isView(e) ? new Uint8Array(e.buffer, e.byteOffset, e.byteLength) : new Uint8Array(e);
 }
 // node_modules/read-excel-file/modules/utility/checkpoint.js
-var Pl;
-function Fl(e) {
+var Fl;
+function Il(e) {
 	var t = Date.now();
-	(typeof global < "u" ? global.READ_EXCEL_FILE_CHECKPOINTS : typeof window < "u" && window.READ_EXCEL_FILE_CHECKPOINTS) && (Pl && console.log("  -", t - Pl, "ms"), console.log("*", e)), Pl = t;
+	(typeof global < "u" ? global.READ_EXCEL_FILE_CHECKPOINTS : typeof window < "u" && window.READ_EXCEL_FILE_CHECKPOINTS) && (Fl && console.log("  -", t - Fl, "ms"), console.log("*", e)), Fl = t;
 }
-function Il() {
-	Pl = void 0;
+function Ll() {
+	Fl = void 0;
 }
 // node_modules/read-excel-file/modules/export/unpackXlsxFileUniversal.js
-function Ll(e) {
-	return Il(), Fl("unpack files"), Rl(e).then(function(e) {
-		return Al(e), Qc(e, { filter: bl }).then(function(e) {
+function Rl(e) {
+	return Ll(), Il("unpack files"), zl(e).then(function(e) {
+		return jl(e), $c(e, { filter: xl }).then(function(e) {
 			return e;
 		}, function(e) {
-			throw e instanceof Xc ? new yl("INVALID_ZIP", e.cause) : e;
+			throw e instanceof Zc ? new bl("INVALID_ZIP", e.cause) : e;
 		});
 	});
 }
-function Rl(e) {
-	return e instanceof Blob ? e.arrayBuffer().then(Nl) : e instanceof ArrayBuffer || ArrayBuffer.isView(e) ? Promise.resolve(Nl(e)) : Promise.reject(new yl("INPUT_TYPE_NOT_SUPPORTED"));
+function zl(e) {
+	return e instanceof Blob ? e.arrayBuffer().then(Pl) : e instanceof ArrayBuffer || ArrayBuffer.isView(e) ? Promise.resolve(Pl(e)) : Promise.reject(new bl("INPUT_TYPE_NOT_SUPPORTED"));
 }
 // node_modules/read-excel-file/modules/xlsx/unescapeXlsxString.js
-function zl(e) {
+function Bl(e) {
 	return e.indexOf("_x") < 0 ? e : e.replace(/_x([0-9A-Fa-f]{4})_/g, function(e, t) {
 		return String.fromCharCode(parseInt(t, 16));
 	});
 }
 // node_modules/read-excel-file/modules/xlsx/parseSpreadsheetInfo.js
-function Bl(e, t) {
+function Vl(e, t) {
 	var n = r();
 	return t(e, n, a, null, null).then(function() {
 		return i(n);
@@ -17506,13 +17506,13 @@ function Bl(e, t) {
 	function a(e, t, n) {
 		e === "workbookPr" ? n.workbookPr ||= { epoch1904: t.date1904 === "1" } : e === "sheet" && t.name && n.sheets.push({
 			id: Number(t.sheetId),
-			name: zl(t.name),
+			name: Bl(t.name),
 			relationId: t.id
 		});
 	}
 }
 // node_modules/read-excel-file/modules/xlsx/parseFilePaths.js
-function Vl(e, t) {
+function Hl(e, t) {
 	var n = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/", r = "http://purl.oclc.org/ooxml/officeDocument/relationships/", i = a();
 	return t(e, i, s, null, null).then(function() {
 		return o(i);
@@ -17549,16 +17549,16 @@ function Vl(e, t) {
 	}
 }
 // node_modules/read-excel-file/modules/xlsx/parseStyles.js
-function Hl(e) {
+function Ul(e) {
 	"@babel/helpers - typeof";
-	return Hl = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Ul = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, Hl(e);
+	}, Ul(e);
 }
-var Ul = ["xfId"];
-function Wl(e, t) {
+var Wl = ["xfId"];
+function Gl(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -17568,54 +17568,54 @@ function Wl(e, t) {
 	}
 	return n;
 }
-function Gl(e) {
+function Kl(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? Wl(Object(n), !0).forEach(function(t) {
-			Kl(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : Wl(Object(n)).forEach(function(t) {
+		t % 2 ? Gl(Object(n), !0).forEach(function(t) {
+			ql(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : Gl(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function Kl(e, t, n) {
-	return t = ql(t), t in e ? Object.defineProperty(e, t, {
+function ql(e, t, n) {
+	return t = Jl(t), t in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function ql(e) {
-	var t = Jl(e, "string");
-	return Hl(t) === "symbol" ? t : String(t);
+function Jl(e) {
+	var t = Yl(e, "string");
+	return Ul(t) === "symbol" ? t : String(t);
 }
-function Jl(e, t) {
-	if (Hl(e) !== "object" || e === null) return e;
+function Yl(e, t) {
+	if (Ul(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (Hl(r) !== "object") return r;
+		if (Ul(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function Yl(e, t) {
+function Xl(e, t) {
 	if (e == null) return {};
-	var n = Xl(e, t), r, i;
+	var n = Zl(e, t), r, i;
 	if (Object.getOwnPropertySymbols) {
 		var a = Object.getOwnPropertySymbols(e);
 		for (i = 0; i < a.length; i++) r = a[i], t.indexOf(r) >= 0 || Object.prototype.propertyIsEnumerable.call(e, r) && (n[r] = e[r]);
 	}
 	return n;
 }
-function Xl(e, t) {
+function Zl(e, t) {
 	if (e == null) return {};
 	for (var n = {}, r = Object.keys(e), i, a = 0; a < r.length; a++) i = r[a], t.indexOf(i) >= 0 || (n[i] = e[i]);
 	return n;
 }
-function Zl(e, t) {
+function Ql(e, t) {
 	var n = r();
 	return t(e, n, a, o, null).then(function() {
 		return i(n);
@@ -17632,8 +17632,8 @@ function Zl(e, t) {
 	function i(e) {
 		return e.styles.map(function(t) {
 			if (t.xfId) {
-				var n = t.xfId, r = Yl(t, Ul);
-				return Gl(Gl({}, e.baseStyles[n]), r);
+				var n = t.xfId, r = Xl(t, Wl);
+				return Kl(Kl({}, e.baseStyles[n]), r);
 			}
 			return t;
 		});
@@ -17641,7 +17641,7 @@ function Zl(e, t) {
 	function a(e, t, n) {
 		if (e === "numFmt") {
 			var r = Number(t.numFmtId), i = { id: r };
-			r >= 100 && (i.template = zl(t.formatCode)), n.numberFormats[r] = i;
+			r >= 100 && (i.template = Bl(t.formatCode)), n.numberFormats[r] = i;
 		} else if (e === "cellStyleXfs") n.cellStyleXfs = !0;
 		else if (e === "cellXfs") n.cellXfs = !0;
 		else if (e === "xf") {
@@ -17665,7 +17665,7 @@ function Zl(e, t) {
 	}
 }
 // node_modules/read-excel-file/modules/xlsx/parseSharedStrings.js
-function Ql(e, t) {
+function $l(e, t) {
 	var n = r();
 	return t(e, n, a, o, s).then(function() {
 		return i(n);
@@ -17683,7 +17683,7 @@ function Ql(e, t) {
 		e === "si" ? n.si = c() : n.si && l(e, t, n.si);
 	}
 	function o(e, t) {
-		e === "si" ? (t.strings.push(zl(t.si.string)), t.si = void 0) : t.si && u(e, t.si);
+		e === "si" ? (t.strings.push(Bl(t.si.string)), t.si = void 0) : t.si && u(e, t.si);
 	}
 	function s(e, t) {
 		t.si && d(e, t.si);
@@ -17707,36 +17707,36 @@ function Ql(e, t) {
 	}
 }
 // node_modules/read-excel-file/modules/xlsx/parseExcelTimestamp.js
-function $l(e, t) {
+function eu(e, t) {
 	var n = 17, r = 1, i = 1, a = 864e5, o = 365;
 	t && (e += 4 * o + r + i);
 	var s = r + i + 70 * o + n;
 	return Math.floor((e - s) * a);
 }
 // node_modules/read-excel-file/modules/xlsx/isDateFormat.js
-var eu = /;@$/, tu = /[^a-z0#\?%]+/;
-function nu(e, t, n) {
+var tu = /;@$/, nu = /[^a-z0#\?%]+/;
+function ru(e, t, n) {
 	var r = n[e];
-	return r === void 0 ? n[e] = ru(t) : r;
+	return r === void 0 ? n[e] = iu(t) : r;
 }
-function ru(e) {
-	return e = e.toLowerCase(), e = e.replace(eu, ""), e = e.replace(/\\./g, " "), e.split(";").some(t);
+function iu(e) {
+	return e = e.toLowerCase(), e = e.replace(tu, ""), e = e.replace(/\\./g, " "), e.split(";").some(t);
 	function t(e) {
 		e = e.replace(/"[^"]*"/g, " "), e = e.replace(/(\[?[smhd]{1,2}\]?)[\.\,]00?0?/g, "$1"), e = e.replace(/\[([smhd]{1,2})\]/g, "$1"), e = e.replace(/\[[^\]]*\]/g, "");
-		var t = e.split(tu).filter(function(e) {
+		var t = e.split(nu).filter(function(e) {
 			return e;
 		});
 		return t.length !== 0 && t.every(function(e) {
-			return iu.indexOf(e) >= 0;
+			return au.indexOf(e) >= 0;
 		});
 	}
 }
-var iu = /* @__PURE__ */ "s.ss.m.mm.h.hh.am.pm.a.p.d.dd.ddd.dddd.aaa.aaaa.aaaaa.m.mm.mmm.mmmm.mmmmm.y.yy.yyyy.e.ee.eeee".split(".");
+var au = /* @__PURE__ */ "s.ss.m.mm.h.hh.am.pm.a.p.d.dd.ddd.dddd.aaa.aaaa.aaaaa.m.mm.mmm.mmmm.mmmmm.y.yy.yyyy.e.ee.eeee".split(".");
 // node_modules/read-excel-file/modules/xlsx/isDateFormatStyle.js
-function au(e, t, n, r) {
-	return e.numberFormat ? !!(lu.indexOf(e.numberFormat.id) >= 0 || t && e.numberFormat.template === t || n && e.numberFormat.template && nu(e.numberFormat.id, e.numberFormat.template, r)) : !1;
+function ou(e, t, n, r) {
+	return e.numberFormat ? !!(uu.indexOf(e.numberFormat.id) >= 0 || t && e.numberFormat.template === t || n && e.numberFormat.template && ru(e.numberFormat.id, e.numberFormat.template, r)) : !1;
 }
-var ou = [
+var su = [
 	14,
 	15,
 	16,
@@ -17749,26 +17749,6 @@ var ou = [
 	45,
 	46,
 	47
-], su = [
-	27,
-	28,
-	29,
-	30,
-	31,
-	32,
-	33,
-	34,
-	35,
-	36,
-	50,
-	51,
-	52,
-	53,
-	54,
-	55,
-	56,
-	57,
-	58
 ], cu = [
 	27,
 	28,
@@ -17789,8 +17769,28 @@ var ou = [
 	56,
 	57,
 	58
-], lu = ou.concat(su).concat(cu.filter(function(e) {
-	return su.indexOf(e) < 0;
+], lu = [
+	27,
+	28,
+	29,
+	30,
+	31,
+	32,
+	33,
+	34,
+	35,
+	36,
+	50,
+	51,
+	52,
+	53,
+	54,
+	55,
+	56,
+	57,
+	58
+], uu = su.concat(cu).concat(lu.filter(function(e) {
+	return cu.indexOf(e) < 0;
 })).concat([
 	71,
 	72,
@@ -17804,31 +17804,31 @@ var ou = [
 	80,
 	81
 ].filter(function(e) {
-	return su.indexOf(e) < 0;
-}).filter(function(e) {
 	return cu.indexOf(e) < 0;
+}).filter(function(e) {
+	return lu.indexOf(e) < 0;
 }));
 // node_modules/read-excel-file/modules/xlsx/parseCell.js
-function uu(e, t) {
-	return hu(e) || mu(e, t) || fu(e, t) || du();
+function du(e, t) {
+	return gu(e) || hu(e, t) || pu(e, t) || fu();
 }
-function du() {
+function fu() {
 	throw TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function fu(e, t) {
+function pu(e, t) {
 	if (e) {
-		if (typeof e == "string") return pu(e, t);
+		if (typeof e == "string") return mu(e, t);
 		var n = Object.prototype.toString.call(e).slice(8, -1);
 		if (n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set") return Array.from(e);
-		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return pu(e, t);
+		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return mu(e, t);
 	}
 }
-function pu(e, t) {
+function mu(e, t) {
 	(t == null || t > e.length) && (t = e.length);
 	for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
 	return r;
 }
-function mu(e, t) {
+function hu(e, t) {
 	var n = e == null ? null : typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n != null) {
 		var r, i, a, o, s = [], c = !0, l = !1;
@@ -17849,14 +17849,14 @@ function mu(e, t) {
 		return s;
 	}
 }
-function hu(e) {
+function gu(e) {
 	if (Array.isArray(e)) return e;
 }
-var gu = [null, null];
-function _u(e, t, n, r, i) {
-	var a = uu(i, 7), o = a[0], s = a[1], c = a[2], l = a[3], u = a[4], d = a[5], f = a[6];
+var _u = [null, null];
+function vu(e, t, n, r, i) {
+	var a = du(i, 7), o = a[0], s = a[1], c = a[2], l = a[3], u = a[4], d = a[5], f = a[6];
 	switch (e || "n") {
-		case "str": return n === void 0 ? "VALUE_MISSING" : n ? ["s", n] : gu;
+		case "str": return n === void 0 ? "VALUE_MISSING" : n ? ["s", n] : _u;
 		case "inlineStr": return r === void 0 ? "VALUE_MISSING" : ["s", r];
 		case "s":
 			if (!n) return "VALUE_MISSING";
@@ -17865,17 +17865,17 @@ function _u(e, t, n, r, i) {
 		case "b": return n ? n === "1" ? ["b", !0] : n === "0" ? ["b", !1] : "VALUE_INVALID" : "VALUE_MISSING";
 		case "e": return n ? ["e", n] : "VALUE_MISSING";
 		case "d":
-			if (!n) return gu;
+			if (!n) return _u;
 			var m = new Date(n);
 			return isNaN(m.valueOf()) ? "VALUE_INVALID" : ["d", m.getTime()];
 		case "n":
-			if (!n) return gu;
+			if (!n) return _u;
 			if (t) {
 				var h = Number(t);
 				if (isNaN(h) || s[h] === void 0) return "FORMAT_INVALID";
-				if (au(s[h], u, d, l)) {
+				if (ou(s[h], u, d, l)) {
 					var g = Number(n);
-					return isNaN(g) ? "VALUE_INVALID" : ["d", $l(g, c)];
+					return isNaN(g) ? "VALUE_INVALID" : ["d", eu(g, c)];
 				}
 			}
 			if (f) return ["n", n];
@@ -17885,28 +17885,28 @@ function _u(e, t, n, r, i) {
 	}
 }
 // node_modules/read-excel-file/modules/xlsx/parseCellAddress.js
-function vu(e) {
+function yu(e) {
 	for (var t = 0, n = 0; n < e.length;) {
 		var r = e.charCodeAt(n);
 		if (r >= 48 && r <= 57) {
 			var i = Number(e.slice(n));
-			return isNaN(i) && yu(e), [i, t];
+			return isNaN(i) && bu(e), [i, t];
 		}
 		t *= 26, t += e.charCodeAt(n) - 64, n++;
 	}
-	yu(e);
+	bu(e);
 }
-function yu(e) {
+function bu(e) {
 	throw Error(`<c r="${e}">`);
 }
 // node_modules/read-excel-file/modules/xlsx/parseSheet.js
-function bu(e, t) {
-	return Cu(e) || Su(e, t) || Tu(e, t) || xu();
+function xu(e, t) {
+	return wu(e) || Cu(e, t) || Eu(e, t) || Su();
 }
-function xu() {
+function Su() {
 	throw TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function Su(e, t) {
+function Cu(e, t) {
 	var n = e == null ? null : typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n != null) {
 		var r, i, a, o, s = [], c = !0, l = !1;
@@ -17927,13 +17927,13 @@ function Su(e, t) {
 		return s;
 	}
 }
-function Cu(e) {
+function wu(e) {
 	if (Array.isArray(e)) return e;
 }
-function wu(e, t) {
+function Tu(e, t) {
 	var n = typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n) return (n = n.call(e)).next.bind(n);
-	if (Array.isArray(e) || (n = Tu(e)) || t && e && typeof e.length == "number") {
+	if (Array.isArray(e) || (n = Eu(e)) || t && e && typeof e.length == "number") {
 		n && (e = n);
 		var r = 0;
 		return function() {
@@ -17945,21 +17945,21 @@ function wu(e, t) {
 	}
 	throw TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function Tu(e, t) {
+function Eu(e, t) {
 	if (e) {
-		if (typeof e == "string") return Eu(e, t);
+		if (typeof e == "string") return Du(e, t);
 		var n = Object.prototype.toString.call(e).slice(8, -1);
 		if (n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set") return Array.from(e);
-		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return Eu(e, t);
+		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return Du(e, t);
 	}
 }
-function Eu(e, t) {
+function Du(e, t) {
 	(t == null || t > e.length) && (t = e.length);
 	for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
 	return r;
 }
-var Du = null;
-function Ou(e, t, n) {
+var Ou = null;
+function ku(e, t, n) {
 	var r = n.sharedStrings, i = n.styles, a = n.epoch1904, o = n.dateFormatDetectionCache, s = n.options, c = [
 		r,
 		i,
@@ -17972,7 +17972,7 @@ function Ou(e, t, n) {
 	return t(e, d, y, b, x, v).then(function() {
 		var e = d.sheetData, t = e.rowCount, n = e.columnCount, r = e.dataRowCount, i = e.dataColumnCount;
 		if (r < t && (l = l.slice(0, r)), i < n) for (var a = 0; a < l.length;) l[a].length > i && (l[a] = l[a].slice(0, i)), a++;
-		for (var o = wu(l), s; !(s = o()).done;) for (var c = s.value; c.length < i;) c.push(Du);
+		for (var o = Tu(l), s; !(s = o()).done;) for (var c = s.value; c.length < i;) c.push(Ou);
 		return l;
 	});
 	function f() {
@@ -17995,7 +17995,7 @@ function Ou(e, t, n) {
 	}
 	function _(e) {
 		var t = e.row, n = e.column, r = e.error;
-		throw new Pc(`<c/> at row ${t}, col ${n}: ${r}`);
+		throw new Fc(`<c/> at row ${t}, col ${n}: ${r}`);
 	}
 	function v(e) {
 		if (d.sheetData) {
@@ -18017,7 +18017,7 @@ function Ou(e, t, n) {
 		t.sheetData && E(e, t.sheetData);
 	}
 	function S(e) {
-		var t = e.split(":").map(vu);
+		var t = e.split(":").map(yu);
 		return t.length === 1 && (t = [t[0], t[0]]), t;
 	}
 	function C() {
@@ -18042,16 +18042,16 @@ function Ou(e, t, n) {
 		if (e === "row") {
 			if (t.rowNumber) {
 				var n = t.rowIndexShift + t.rows.length;
-				if (t.rowNumber <= n) throw new Pc(`Out-of-place <row/> number ${t.rowNumber} follows <row/> number ${n}`);
+				if (t.rowNumber <= n) throw new Fc(`Out-of-place <row/> number ${t.rowNumber} follows <row/> number ${n}`);
 				for (; t.rowNumber > t.rowIndexShift + t.rows.length + 1;) t.rows.push([]);
 			}
 			t.rows.push(t.row), t.row.length > 0 && (t.dataRowCount = t.rowNumber), t.rowNumber > t.rowCount && (t.rowCount = t.rowNumber), t.row = void 0, t.rowNumber = void 0;
 		} else if (e === "c") {
 			var r = D(t.c);
-			if (r.row < t.cursor[0] || r.row === t.cursor[0] && r.column <= t.cursor[1]) throw new Pc(`Out-of-place <c/> at row ${r.row} col ${r.column} follows <c/> at row ${t.cursor[0]} col ${t.cursor[1]}`);
+			if (r.row < t.cursor[0] || r.row === t.cursor[0] && r.column <= t.cursor[1]) throw new Fc(`Out-of-place <c/> at row ${r.row} col ${r.column} follows <c/> at row ${t.cursor[0]} col ${t.cursor[1]}`);
 			if (t.cursor[0] = r.row, t.cursor[1] = r.column, t.rowNumber ||= r.row, r.error) F && _(r), t.errors.push(r);
-			else if (r.value !== Du) {
-				for (; r.column > t.row.length + 1;) t.row.push(Du);
+			else if (r.value !== Ou) {
+				for (; r.column > t.row.length + 1;) t.row.push(Ou);
 				t.row.push(r.value), r.column > t.dataColumnCount && (t.dataColumnCount = r.column);
 			}
 			r.column > t.columnCount && (t.columnCount = r.column), t.c = void 0;
@@ -18061,7 +18061,7 @@ function Ou(e, t, n) {
 		t.c && P(e, t.c);
 	}
 	function D(e) {
-		var t = e.attributes, n = e.inlineString, r = e.vText, i = bu(vu(t.r), 2), a = i[0], o = i[1], l = O(t.t, t.s, r, n, c, s.trim !== !1);
+		var t = e.attributes, n = e.inlineString, r = e.vText, i = xu(yu(t.r), 2), a = i[0], o = i[1], l = O(t.t, t.s, r, n, c, s.trim !== !1);
 		return typeof l == "string" ? {
 			row: a,
 			column: o,
@@ -18074,17 +18074,17 @@ function Ou(e, t, n) {
 	}
 	function O(e, t, n, r, i, a) {
 		var o = k(e, t, n, r, i);
-		return Array.isArray(o) && o[0] === "s" && (a && (o[1] = o[1].trim()), o[1] === "") ? gu : o;
+		return Array.isArray(o) && o[0] === "s" && (a && (o[1] = o[1].trim()), o[1] === "") ? _u : o;
 	}
 	function k(e, t, n, r, i) {
-		var a = _u(e, t, n, r, i);
+		var a = vu(e, t, n, r, i);
 		if (a === "VALUE_MISSING") switch (e || "n") {
 			case "str":
 			case "inlineStr":
 			case "s":
-			case "b": return gu;
+			case "b": return _u;
 		}
-		return e === "e" ? gu : a;
+		return e === "e" ? _u : a;
 	}
 	function A(e, t) {
 		return t === "n" ? s.parseNumber ? s.parseNumber(e) : e : t === "d" ? new Date(e) : e;
@@ -18105,7 +18105,7 @@ function Ou(e, t, n) {
 		e === "v" ? n.v = !0 : e === "is" ? (n.is = !0, n.inlineString = "") : e === "t" ? n.t = !0 : e === "r" ? n.r = !0 : e === "rPh" && (n.rPh = !0);
 	}
 	function N(e, t) {
-		e === "v" ? (t.v = !1, t.vText ||= "", t.attributes.t === "str" && (t.vText = zl(t.vText))) : e === "is" ? (t.is = !1, t.inlineString = zl(t.inlineString)) : e === "t" ? t.t = !1 : e === "r" ? t.r = !1 : e === "rPh" && (t.rPh = !1);
+		e === "v" ? (t.v = !1, t.vText ||= "", t.attributes.t === "str" && (t.vText = Bl(t.vText))) : e === "is" ? (t.is = !1, t.inlineString = Bl(t.inlineString)) : e === "t" ? t.t = !1 : e === "r" ? t.r = !1 : e === "rPh" && (t.rPh = !1);
 	}
 	function P(e, t) {
 		t.v ? t.vText = e : t.is && (t.rPh || t.t && (t.r ? t.inlineString += e : t.inlineString = e));
@@ -18113,121 +18113,121 @@ function Ou(e, t, n) {
 	var F;
 }
 // node_modules/read-excel-file/modules/utility/convertValuesFromUint8ArraysToStrings.js
-function ku(e) {
-	Fl("convert files to strings");
+function Au(e) {
+	Il("convert files to strings");
 	for (var t = {}, n = 0, r = Object.keys(e); n < r.length; n++) {
 		var i = r[n];
-		t[i] = Au(e[i]);
+		t[i] = ju(e[i]);
 	}
 	return t;
 }
-function Au(e) {
+function ju(e) {
 	return typeof TextDecoder < "u" ? new TextDecoder().decode(e) : Kr(e);
 }
 // node_modules/read-excel-file/modules/utility/isPromise.js
-function ju(e) {
+function Mu(e) {
 	"@babel/helpers - typeof";
-	return ju = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Mu = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, ju(e);
+	}, Mu(e);
 }
-function Mu(e) {
-	return ju(e) === "object" && typeof e.then == "function";
+function Nu(e) {
+	return Mu(e) === "object" && typeof e.then == "function";
 }
 // node_modules/read-excel-file/modules/xlsx/SheetNotFoundError.js
-function Nu(e) {
+function Pu(e) {
 	"@babel/helpers - typeof";
-	return Nu = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Pu = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, Nu(e);
+	}, Pu(e);
 }
-function Pu(e, t) {
+function Fu(e, t) {
 	for (var n = 0; n < t.length; n++) {
 		var r = t[n];
-		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Iu(r.key), r);
+		r.enumerable = r.enumerable || !1, r.configurable = !0, "value" in r && (r.writable = !0), Object.defineProperty(e, Lu(r.key), r);
 	}
 }
-function Fu(e, t, n) {
-	return t && Pu(e.prototype, t), n && Pu(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
+function Iu(e, t, n) {
+	return t && Fu(e.prototype, t), n && Fu(e, n), Object.defineProperty(e, "prototype", { writable: !1 }), e;
 }
-function Iu(e) {
-	var t = Lu(e, "string");
-	return Nu(t) === "symbol" ? t : String(t);
+function Lu(e) {
+	var t = Ru(e, "string");
+	return Pu(t) === "symbol" ? t : String(t);
 }
-function Lu(e, t) {
-	if (Nu(e) !== "object" || e === null) return e;
+function Ru(e, t) {
+	if (Pu(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (Nu(r) !== "object") return r;
+		if (Pu(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function Ru(e, t) {
+function zu(e, t) {
 	if (!(e instanceof t)) throw TypeError("Cannot call a class as a function");
 }
-function zu(e, t) {
+function Bu(e, t) {
 	if (typeof t != "function" && t !== null) throw TypeError("Super expression must either be null or a function");
 	e.prototype = Object.create(t && t.prototype, { constructor: {
 		value: e,
 		writable: !0,
 		configurable: !0
-	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && qu(e, t);
+	} }), Object.defineProperty(e, "prototype", { writable: !1 }), t && Ju(e, t);
 }
-function Bu(e) {
-	var t = Gu();
+function Vu(e) {
+	var t = Ku();
 	return function() {
-		var n = Ju(e), r;
+		var n = Yu(e), r;
 		if (t) {
-			var i = Ju(this).constructor;
+			var i = Yu(this).constructor;
 			r = Reflect.construct(n, arguments, i);
 		} else r = n.apply(this, arguments);
-		return Vu(this, r);
+		return Hu(this, r);
 	};
 }
-function Vu(e, t) {
-	if (t && (Nu(t) === "object" || typeof t == "function")) return t;
+function Hu(e, t) {
+	if (t && (Pu(t) === "object" || typeof t == "function")) return t;
 	if (t !== void 0) throw TypeError("Derived constructors may only return object or undefined");
-	return Hu(e);
+	return Uu(e);
 }
-function Hu(e) {
+function Uu(e) {
 	if (e === void 0) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 	return e;
 }
-function Uu(e) {
+function Wu(e) {
 	var t = typeof Map == "function" ? /* @__PURE__ */ new Map() : void 0;
-	return Uu = function(e) {
-		if (e === null || !Ku(e)) return e;
+	return Wu = function(e) {
+		if (e === null || !qu(e)) return e;
 		if (typeof e != "function") throw TypeError("Super expression must either be null or a function");
 		if (t !== void 0) {
 			if (t.has(e)) return t.get(e);
 			t.set(e, n);
 		}
 		function n() {
-			return Wu(e, arguments, Ju(this).constructor);
+			return Gu(e, arguments, Yu(this).constructor);
 		}
 		return n.prototype = Object.create(e.prototype, { constructor: {
 			value: n,
 			enumerable: !1,
 			writable: !0,
 			configurable: !0
-		} }), qu(n, e);
-	}, Uu(e);
+		} }), Ju(n, e);
+	}, Wu(e);
 }
-function Wu(e, t, n) {
-	return Wu = Gu() ? Reflect.construct.bind() : function(e, t, n) {
+function Gu(e, t, n) {
+	return Gu = Ku() ? Reflect.construct.bind() : function(e, t, n) {
 		var r = [null];
 		r.push.apply(r, t);
 		var i = new (Function.bind.apply(e, r))();
-		return n && qu(i, n.prototype), i;
-	}, Wu.apply(null, arguments);
+		return n && Ju(i, n.prototype), i;
+	}, Gu.apply(null, arguments);
 }
-function Gu() {
+function Ku() {
 	if (typeof Reflect > "u" || !Reflect.construct || Reflect.construct.sham) return !1;
 	if (typeof Proxy == "function") return !0;
 	try {
@@ -18236,41 +18236,41 @@ function Gu() {
 		return !1;
 	}
 }
-function Ku(e) {
+function qu(e) {
 	return Function.toString.call(e).indexOf("[native code]") !== -1;
 }
-function qu(e, t) {
-	return qu = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
+function Ju(e, t) {
+	return Ju = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(e, t) {
 		return e.__proto__ = t, e;
-	}, qu(e, t);
+	}, Ju(e, t);
 }
-function Ju(e) {
-	return Ju = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
+function Yu(e) {
+	return Yu = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(e) {
 		return e.__proto__ || Object.getPrototypeOf(e);
-	}, Ju(e);
+	}, Yu(e);
 }
-var Yu = /*#__PURE__*/ function(e) {
-	zu(n, e);
-	var t = Bu(n);
+var Xu = /*#__PURE__*/ function(e) {
+	Bu(n, e);
+	var t = Vu(n);
 	function n(e, r) {
 		var i;
-		return Ru(this, n), i = t.call(this, `Sheet not found: ${typeof e == "number" ? e + ". Sheet count: " + r.length : e + ". Available sheets: " + r.join(", ")}`), i.name = "SheetNotFoundError", i.sheet = e, i.sheets = r, i;
+		return zu(this, n), i = t.call(this, `Sheet not found: ${typeof e == "number" ? e + ". Sheet count: " + r.length : e + ". Available sheets: " + r.join(", ")}`), i.name = "SheetNotFoundError", i.sheet = e, i.sheets = r, i;
 	}
-	return Fu(n);
-}(/*#__PURE__*/ Uu(Error));
+	return Iu(n);
+}(/*#__PURE__*/ Wu(Error));
 // node_modules/read-excel-file/modules/xlsx/parseSpreadsheetContents.js
-function Xu(e) {
+function Zu(e) {
 	"@babel/helpers - typeof";
-	return Xu = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
+	return Zu = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(e) {
 		return typeof e;
 	} : function(e) {
 		return e && typeof Symbol == "function" && e.constructor === Symbol && e !== Symbol.prototype ? "symbol" : typeof e;
-	}, Xu(e);
+	}, Zu(e);
 }
-function Zu(e, t) {
+function Qu(e, t) {
 	var n = typeof Symbol < "u" && e[Symbol.iterator] || e["@@iterator"];
 	if (n) return (n = n.call(e)).next.bind(n);
-	if (Array.isArray(e) || (n = Qu(e)) || t && e && typeof e.length == "number") {
+	if (Array.isArray(e) || (n = $u(e)) || t && e && typeof e.length == "number") {
 		n && (e = n);
 		var r = 0;
 		return function() {
@@ -18282,20 +18282,20 @@ function Zu(e, t) {
 	}
 	throw TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
-function Qu(e, t) {
+function $u(e, t) {
 	if (e) {
-		if (typeof e == "string") return $u(e, t);
+		if (typeof e == "string") return ed(e, t);
 		var n = Object.prototype.toString.call(e).slice(8, -1);
 		if (n === "Object" && e.constructor && (n = e.constructor.name), n === "Map" || n === "Set") return Array.from(e);
-		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return $u(e, t);
+		if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return ed(e, t);
 	}
 }
-function $u(e, t) {
+function ed(e, t) {
 	(t == null || t > e.length) && (t = e.length);
 	for (var n = 0, r = Array(t); n < t; n++) r[n] = e[n];
 	return r;
 }
-function ed(e, t) {
+function td(e, t) {
 	var n = Object.keys(e);
 	if (Object.getOwnPropertySymbols) {
 		var r = Object.getOwnPropertySymbols(e);
@@ -18305,59 +18305,59 @@ function ed(e, t) {
 	}
 	return n;
 }
-function td(e) {
+function nd(e) {
 	for (var t = 1; t < arguments.length; t++) {
 		var n = arguments[t] == null ? {} : arguments[t];
-		t % 2 ? ed(Object(n), !0).forEach(function(t) {
-			nd(e, t, n[t]);
-		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : ed(Object(n)).forEach(function(t) {
+		t % 2 ? td(Object(n), !0).forEach(function(t) {
+			rd(e, t, n[t]);
+		}) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(n)) : td(Object(n)).forEach(function(t) {
 			Object.defineProperty(e, t, Object.getOwnPropertyDescriptor(n, t));
 		});
 	}
 	return e;
 }
-function nd(e, t, n) {
-	return t = rd(t), t in e ? Object.defineProperty(e, t, {
+function rd(e, t, n) {
+	return t = id(t), t in e ? Object.defineProperty(e, t, {
 		value: n,
 		enumerable: !0,
 		configurable: !0,
 		writable: !0
 	}) : e[t] = n, e;
 }
-function rd(e) {
-	var t = id(e, "string");
-	return Xu(t) === "symbol" ? t : String(t);
+function id(e) {
+	var t = ad(e, "string");
+	return Zu(t) === "symbol" ? t : String(t);
 }
-function id(e, t) {
-	if (Xu(e) !== "object" || e === null) return e;
+function ad(e, t) {
+	if (Zu(e) !== "object" || e === null) return e;
 	var n = e[Symbol.toPrimitive];
 	if (n !== void 0) {
 		var r = n.call(e, t || "default");
-		if (Xu(r) !== "object") return r;
+		if (Zu(r) !== "object") return r;
 		throw TypeError("@@toPrimitive must return a primitive value.");
 	}
 	return (t === "string" ? String : Number)(e);
 }
-function ad(e, t) {
-	var n = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {}, r = ku(t);
-	return Fl("parse spreadsheet info and file paths"), fd(ld(), r, e).then(function(t) {
+function od(e, t) {
+	var n = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {}, r = Au(t);
+	return Il("parse spreadsheet info and file paths"), pd(ud(), r, e).then(function(t) {
 		var i = t.spreadsheetInfo, a = t.filePaths;
-		return Fl("parse \"shared strings\" and \"styles\""), fd(ud(a), r, e).then(function(t) {
+		return Il("parse \"shared strings\" and \"styles\""), pd(dd(a), r, e).then(function(t) {
 			var o = t.sharedStrings, s = t.styles, c = n.sheets ? n.sheets.map(function(e) {
-				return sd(e, i.sheets);
+				return cd(e, i.sheets);
 			}) : i.sheets.map(function(e) {
 				return e.relationId;
 			});
-			return Fl(`parse sheet${c.length === 1 ? "" : "s"} data`), fd(dd(a, c, {
+			return Il(`parse sheet${c.length === 1 ? "" : "s"} data`), pd(fd(a, c, {
 				sharedStrings: o,
 				styles: s,
 				epoch1904: i.epoch1904,
 				dateFormatDetectionCache: [],
 				options: n
 			}), r, e).then(function(e) {
-				return Fl("end"), c.map(function(t) {
+				return Il("end"), c.map(function(t) {
 					return {
-						sheet: cd(t, i.sheets),
+						sheet: ld(t, i.sheets),
 						data: e[t]
 					};
 				});
@@ -18365,72 +18365,72 @@ function ad(e, t) {
 		});
 	});
 }
-function od(e, t, n, r) {
-	return r && r.parseNumber || (r = td(td({}, r), {}, { parseNumber: null })), ad(t, n, r);
+function sd(e, t, n, r) {
+	return r && r.parseNumber || (r = nd(nd({}, r), {}, { parseNumber: null })), od(t, n, r);
 }
-function sd(e, t) {
-	if (typeof e == "string") for (var n = Zu(t), r; !(r = n()).done;) {
+function cd(e, t) {
+	if (typeof e == "string") for (var n = Qu(t), r; !(r = n()).done;) {
 		var i = r.value;
 		if (i.name === e) return i.relationId;
 	}
 	else if (e <= t.length) return t[e - 1].relationId;
-	throw new Yu(e, t.map(function(e) {
+	throw new Xu(e, t.map(function(e) {
 		return e.name;
 	}));
 }
-function cd(e, t) {
-	for (var n = Zu(t), r; !(r = n()).done;) {
+function ld(e, t) {
+	for (var n = Qu(t), r; !(r = n()).done;) {
 		var i = r.value;
 		if (i.relationId === e) return i.name;
 	}
 	throw Error(`Sheet relation ID not found: ${e}`);
 }
-function ld() {
+function ud() {
 	return {
 		"xl/_rels/workbook.xml.rels": {
 			name: "filePaths",
-			parse: Vl
+			parse: Hl
 		},
 		"xl/workbook.xml": {
 			name: "spreadsheetInfo",
-			parse: Bl
+			parse: Vl
 		}
 	};
 }
-function ud(e) {
+function dd(e) {
 	var t = {};
-	return nd(t, e.sharedStrings || "xl/sharedStrings.xml", {
+	return rd(t, e.sharedStrings || "xl/sharedStrings.xml", {
 		name: "sharedStrings",
-		parse: Ql,
+		parse: $l,
 		fallback: Promise.resolve([])
-	}), nd(t, e.styles || "xl/styles.xml", {
+	}), rd(t, e.styles || "xl/styles.xml", {
 		name: "styles",
-		parse: Zl,
+		parse: Ql,
 		fallback: {}
 	}), t;
 }
-function dd(e, t, n) {
+function fd(e, t, n) {
 	return Object.keys(e.sheets).filter(function(e) {
 		return t.includes(e);
 	}).reduce(function(t, r) {
-		return td(td({}, t), {}, nd({}, e.sheets[r], {
+		return nd(nd({}, t), {}, rd({}, e.sheets[r], {
 			name: r,
 			parse: function(e, t) {
-				return Ou(e, t, n);
+				return ku(e, t, n);
 			}
 		}));
 	}, {});
 }
-function fd(e, t, n) {
+function pd(e, t, n) {
 	for (var r = {}, i = function() {
 		var i = o[a], s = e[i];
 		r[s.name] = t[i] === void 0 ? s.fallback === void 0 ? function() {
-			throw new Pc(`"${i}" file not found inside the \`.xlsx\` file`);
+			throw new Fc(`"${i}" file not found inside the \`.xlsx\` file`);
 		}() : s.fallback : s.parse(t[i], n);
 	}, a = 0, o = Object.keys(e); a < o.length; a++) i();
 	for (var s = [], c = function() {
 		var e = u[l];
-		Mu(r[e]) && s.push(r[e].then(function(t) {
+		Nu(r[e]) && s.push(r[e].then(function(t) {
 			r[e] = t;
 		}));
 	}, l = 0, u = Object.keys(r); l < u.length; l++) c();
@@ -18439,14 +18439,14 @@ function fd(e, t, n) {
 	}) : r;
 }
 // node_modules/read-excel-file/modules/export/readXlsxFileUniversal.js
-var pd = void 0;
-function md(e, t) {
-	return Ll(e).then(function(e) {
-		return od(pd, Z, e, t);
+var md = void 0;
+function hd(e, t) {
+	return Rl(e).then(function(e) {
+		return sd(md, X, e, t);
 	});
 }
 // tools/document_register/document_register_logic.js
-var hd = {
+var Q = {
 	STUDENTS: "docmitra_docreg_students",
 	SETTINGS: "docmitra_docreg_settings",
 	PRESETS: "docmitra_docreg_presets",
@@ -18839,23 +18839,11 @@ var hd = {
 		color: "#111111",
 		align: "left"
 	},
-	dateRow: {
-		id: "dateRow",
-		label: "Admission Date Row",
-		xMm: 14,
-		yMm: 244,
-		wMm: 85,
-		fontSize: 11,
-		bold: !0,
-		italic: !1,
-		color: "#111111",
-		align: "left"
-	},
 	sigClerk: {
 		id: "sigClerk",
 		label: "Clerk Signature",
 		xMm: 14,
-		yMm: 264,
+		yMm: 248,
 		wMm: 52,
 		fontSize: 11,
 		bold: !0,
@@ -18867,7 +18855,7 @@ var hd = {
 		id: "sigStudent",
 		label: "Candidate Signature",
 		xMm: 79,
-		yMm: 264,
+		yMm: 248,
 		wMm: 52,
 		fontSize: 11,
 		bold: !0,
@@ -18879,13 +18867,25 @@ var hd = {
 		id: "sigPrincipal",
 		label: "Principal Signature",
 		xMm: 144,
-		yMm: 264,
+		yMm: 248,
 		wMm: 52,
 		fontSize: 11,
 		bold: !0,
 		italic: !1,
 		color: "#111111",
 		align: "center"
+	},
+	dateRow: {
+		id: "dateRow",
+		label: "Admission Date Row",
+		xMm: 14,
+		yMm: 274,
+		wMm: 85,
+		fontSize: 11,
+		bold: !0,
+		italic: !1,
+		color: "#111111",
+		align: "left"
 	}
 }, vd = [
 	{
@@ -19229,6 +19229,31 @@ var hd = {
 		batch: "BATCH YEAR"
 	},
 	customColumns: [],
+	deletedBuiltInFields: [],
+	fieldColumnLabels: {},
+	studentFieldsArrangement: {
+		linesCount: 2,
+		order: [
+			"name",
+			"rollNo",
+			"category",
+			"course",
+			"admissionNo",
+			"dob",
+			"aadhaarNo",
+			"year"
+		],
+		lines: {
+			name: 1,
+			rollNo: 1,
+			category: 1,
+			course: 2,
+			admissionNo: 2,
+			dob: 2,
+			aadhaarNo: 2,
+			year: 2
+		}
+	},
 	visibleReceiptFields: {
 		name: !0,
 		course: !0,
@@ -19539,18 +19564,18 @@ var Td = class {
 	}
 	init() {
 		this.loadSettings(), this.loadPresets(), this.loadStudents(), this.loadRecords(), this.loadRecycleBin();
-		let e = localStorage.getItem(hd.SCHOOL_NO);
+		let e = localStorage.getItem(Q.SCHOOL_NO);
 		e && (this.schoolNo = e);
-		let t = localStorage.getItem(hd.ACADEMIC_YEAR);
+		let t = localStorage.getItem(Q.ACADEMIC_YEAR);
 		t && (this.academicYear = t);
-		let n = localStorage.getItem(hd.ACTIVE_STUDENT_ID);
+		let n = localStorage.getItem(Q.ACTIVE_STUDENT_ID);
 		n && this.students.some((e) => e.id === n) ? this.activeStudentId = n : this.students.length > 0 && (this.activeStudentId = this.students[0].id);
-		let r = localStorage.getItem(hd.ACTIVE_PRESET);
+		let r = localStorage.getItem(Q.ACTIVE_PRESET);
 		r && this.presets[r] ? this.activePreset = r : this.settings.defaultPresetName && this.presets[this.settings.defaultPresetName] && (this.activePreset = this.settings.defaultPresetName);
 	}
 	loadSettings() {
 		try {
-			let e = localStorage.getItem(hd.SETTINGS);
+			let e = localStorage.getItem(Q.SETTINGS);
 			if (e) {
 				let t = JSON.parse(e);
 				this.settings = {
@@ -19570,6 +19595,16 @@ var Td = class {
 						...t.dateBlock || {}
 					},
 					customColumns: Array.isArray(t.customColumns) ? t.customColumns : [],
+					deletedBuiltInFields: Array.isArray(t.deletedBuiltInFields) ? t.deletedBuiltInFields : [],
+					fieldColumnLabels: { ...t.fieldColumnLabels || {} },
+					studentFieldsArrangement: {
+						linesCount: t.studentFieldsArrangement?.linesCount || $.studentFieldsArrangement.linesCount,
+						order: Array.isArray(t.studentFieldsArrangement?.order) ? t.studentFieldsArrangement.order : [...$.studentFieldsArrangement.order],
+						lines: {
+							...$.studentFieldsArrangement.lines,
+							...t.studentFieldsArrangement?.lines || {}
+						}
+					},
 					savedTemplatePresets: t.savedTemplatePresets || {},
 					badgeValueSource: t.badgeValueSource || $.badgeValueSource,
 					sheetTheme: {
@@ -19605,7 +19640,9 @@ var Td = class {
 				].forEach((e) => {
 					let t = this.settings.signatures[e];
 					t.title ||= t.label || $.signatures[e].title, t.label ||= t.title;
-				}), Array.isArray(this.settings.enabledFields) && (this.settings.enabledFields.some((e) => e.key === "year") || this.settings.enabledFields.splice(3, 0, {
+				});
+				let n = this.settings.canvasTemplate?.elements;
+				n?.dateRow && n?.sigClerk && Number(n.dateRow.yMm) < Number(n.sigClerk.yMm) && (n.sigClerk.yMm = 248, n.sigStudent && (n.sigStudent.yMm = 248), n.sigPrincipal && (n.sigPrincipal.yMm = 248), n.dateRow.yMm = 274), Array.isArray(this.settings.enabledFields) && (this.settings.enabledFields.some((e) => e.key === "year") || this.settings.enabledFields.splice(3, 0, {
 					key: "year",
 					label: "Academic Year (1st/2nd/3rd)",
 					enabled: !0,
@@ -19622,67 +19659,95 @@ var Td = class {
 			...e
 		}, this.settings.headerLines && this.settings.headerLines[0] && (this.settings.headerLines[0].text = this.settings.collegeName);
 		try {
-			localStorage.setItem(hd.SETTINGS, JSON.stringify(this.settings));
+			localStorage.setItem(Q.SETTINGS, JSON.stringify(this.settings));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save settings:", e);
 		}
 		return this.settings;
 	}
 	setSchoolNo(e) {
-		this.schoolNo = String(e || "45").trim(), localStorage.setItem(hd.SCHOOL_NO, this.schoolNo);
+		this.schoolNo = String(e || "45").trim(), localStorage.setItem(Q.SCHOOL_NO, this.schoolNo);
 	}
 	setAcademicYear(e) {
-		this.academicYear = String(e || "2026-27").trim(), localStorage.setItem(hd.ACADEMIC_YEAR, this.academicYear);
+		this.academicYear = String(e || "2026-27").trim(), localStorage.setItem(Q.ACADEMIC_YEAR, this.academicYear);
 	}
 	addCustomColumn(e) {
 		let t = String(e || "").trim();
 		if (!t) return null;
-		let n = `custom_${t.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "field"}`, r = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [], i = r.find((e) => e.key === n || e.label.toLowerCase() === t.toLowerCase());
-		if (i) return i;
-		let a = {
+		let n = ($.enabledFields || []).find((e) => e.label.toLowerCase() === t.toLowerCase() || e.key.toLowerCase() === t.toLowerCase() || (this.settings.labels?.[e.key] || "").toLowerCase() === t.toLowerCase());
+		if (n && (this.settings.deletedBuiltInFields || []).includes(n.key)) return this.restoreBuiltInField(n.key), {
+			id: n.key,
+			key: n.key,
+			label: t,
+			restoredBuiltIn: !0
+		};
+		let r = t.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "field", i = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [], a = i.find((e) => e.label.toLowerCase() === t.toLowerCase());
+		if (a) {
+			let e = {
+				...this.settings.visibleReceiptFields || {},
+				[a.key]: !0
+			};
+			return this.saveSettings({ visibleReceiptFields: e }), a;
+		}
+		let o = `custom_${r}`, s = 2;
+		for (; i.some((e) => e.key === o);) o = `custom_${r}_${s++}`;
+		let c = {
 			id: xd(),
-			key: n,
+			key: o,
 			label: t
 		};
-		r.push(a);
-		let o = r.length - 1 + 1, s = 64 + Math.floor(o / 2) * 7, c = { ...this.settings.canvasTemplate?.elements || {} };
-		c[`field_${n}`] = {
-			id: `field_${n}`,
+		i.push(c);
+		let l = i.length - 1 + 1, u = 64 + Math.floor(l / 2) * 7, d = { ...this.settings.canvasTemplate?.elements || {} };
+		d[`field_${o}`] = {
+			id: `field_${o}`,
 			label: `{${t}}`,
-			xMm: o % 2 == 0 ? 12 : 96,
-			yMm: s,
+			xMm: l % 2 == 0 ? 12 : 96,
+			yMm: u,
 			wMm: 78,
 			fontSize: 11,
 			bold: !1,
 			italic: !1,
 			color: "#111111",
 			align: "left"
-		}, c.docTable && (c.docTable.yMm || 70) < s + 7 && (c.docTable = {
-			...c.docTable,
-			yMm: s + 8
+		}, d.docTable && (d.docTable.yMm || 70) < u + 7 && (d.docTable = {
+			...d.docTable,
+			yMm: u + 8
 		});
-		let l = { ...this.settings.visibleReceiptFields || {} };
-		l[n] === void 0 && (l[n] = !0);
-		let u = {
+		let f = {
+			...this.settings.visibleReceiptFields || {},
+			[o]: !0
+		}, p = {
 			...this.settings.labels || {},
-			[n]: t.toUpperCase()
-		}, d = Array.isArray(this.settings.enabledFields) ? [...this.settings.enabledFields] : [];
-		return d.some((e) => e.key === n) || d.push({
-			key: n,
+			[o]: t.toUpperCase()
+		}, m = Array.isArray(this.settings.enabledFields) ? [...this.settings.enabledFields] : [];
+		m.some((e) => e.key === o) || m.push({
+			key: o,
 			label: t,
 			enabled: !0,
 			required: !1,
 			isCustom: !0
-		}), this.saveSettings({
-			customColumns: r,
-			labels: u,
-			enabledFields: d,
-			visibleReceiptFields: l,
+		});
+		let h = this.settings.studentFieldsArrangement || $.studentFieldsArrangement, g = Array.isArray(h.order) ? [...h.order] : [];
+		g.includes(o) || g.push(o);
+		let _ = {
+			...h.lines || {},
+			[o]: h.linesCount || 2
+		};
+		return this.saveSettings({
+			customColumns: i,
+			labels: p,
+			enabledFields: m,
+			visibleReceiptFields: f,
+			studentFieldsArrangement: {
+				...h,
+				order: g,
+				lines: _
+			},
 			canvasTemplate: {
 				...this.settings.canvasTemplate || $.canvasTemplate,
-				elements: c
+				elements: d
 			}
-		}), a;
+		}), c;
 	}
 	updateCustomColumnLabel(e, t) {
 		let n = String(t || "").trim();
@@ -19726,11 +19791,18 @@ var Td = class {
 		let a = { ...this.settings.labels || {} };
 		delete a[n.key];
 		let o = (this.settings.enabledFields || []).filter((e) => e.key !== n.key), s = { ...this.settings.canvasTemplate?.elements || {} };
-		return delete s[`field_${n.key}`], this.saveSettings({
+		delete s[`field_${n.key}`];
+		let c = this.settings.studentFieldsArrangement || $.studentFieldsArrangement, l = (c.order || []).filter((e) => e !== n.key), u = { ...c.lines || {} };
+		return delete u[n.key], this.saveSettings({
 			customColumns: r,
 			labels: a,
 			enabledFields: o,
 			visibleReceiptFields: i,
+			studentFieldsArrangement: {
+				...c,
+				order: l,
+				lines: u
+			},
 			canvasTemplate: {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				elements: s
@@ -19738,6 +19810,132 @@ var Td = class {
 		}), this.students.forEach((e) => {
 			e.customFields && n.key in e.customFields && delete e.customFields[n.key];
 		}), this.saveStudents(), !0;
+	}
+	renameReceiptField(e, t) {
+		let n = String(t || "").trim();
+		if (!n || !e) return !1;
+		if (e.startsWith("custom_")) return this.updateCustomColumnLabel(e, n);
+		let r = {
+			...this.settings.labels || {},
+			[e]: n.toUpperCase()
+		};
+		e === "name" && (r.studentName = n.toUpperCase());
+		let i = {
+			...this.settings.fieldColumnLabels || {},
+			[e]: n
+		}, a = (this.settings.enabledFields || []).map((t) => t.key === e ? {
+			...t,
+			label: n
+		} : t), o = { ...this.settings.canvasTemplate?.elements || {} };
+		return o[`field_${e}`] && (o[`field_${e}`] = {
+			...o[`field_${e}`],
+			label: `{${n}}`
+		}), this.saveSettings({
+			labels: r,
+			fieldColumnLabels: i,
+			enabledFields: a,
+			canvasTemplate: {
+				...this.settings.canvasTemplate || $.canvasTemplate,
+				elements: o
+			}
+		}), !0;
+	}
+	deleteReceiptField(e) {
+		if (!e) return !1;
+		if (e.startsWith("custom_")) return this.deleteCustomColumn(e);
+		let t = Array.isArray(this.settings.deletedBuiltInFields) ? [...this.settings.deletedBuiltInFields] : [];
+		t.includes(e) || t.push(e);
+		let n = {
+			deletedBuiltInFields: t,
+			visibleReceiptFields: {
+				...this.settings.visibleReceiptFields || {},
+				[e]: !1
+			},
+			enabledFields: (this.settings.enabledFields || []).map((t) => t.key === e ? {
+				...t,
+				enabled: !1
+			} : t)
+		};
+		return e === "photo" && (n.showPhoto = !1, n.photoPosition = "none"), this.saveSettings(n), !0;
+	}
+	restoreBuiltInField(e) {
+		if (!e) return !1;
+		let t = {
+			deletedBuiltInFields: (this.settings.deletedBuiltInFields || []).filter((t) => t !== e),
+			visibleReceiptFields: {
+				...this.settings.visibleReceiptFields || {},
+				[e]: !0
+			},
+			enabledFields: (this.settings.enabledFields || []).map((t) => t.key === e ? {
+				...t,
+				enabled: !0
+			} : t)
+		};
+		return e === "photo" && (t.showPhoto = !0, t.photoPosition = this.settings.photoPosition === "none" ? "right" : this.settings.photoPosition), this.saveSettings(t), !0;
+	}
+	setFieldArrangement(e) {
+		let t = this.settings.studentFieldsArrangement || $.studentFieldsArrangement, n = {
+			linesCount: e.linesCount ?? t.linesCount ?? 2,
+			order: Array.isArray(e.order) ? e.order : [...t.order || []],
+			lines: {
+				...t.lines || {},
+				...e.lines || {}
+			}
+		};
+		return this.saveSettings({ studentFieldsArrangement: n });
+	}
+	updateCanvasFieldStyle(e, t, n) {
+		let r = (this.settings.canvasTemplate || JSON.parse(JSON.stringify($.canvasTemplate))).elements?.[e] || {
+			id: e,
+			xMm: 12,
+			yMm: 40,
+			wMm: 80,
+			fontSize: 11,
+			bold: !1,
+			italic: !1,
+			color: "#111111",
+			align: "left"
+		}, i = t === "value" ? "valueStyle" : "labelStyle", a = {
+			fontSize: r.fontSize || 11,
+			color: r.color || "#111111",
+			bold: !!r.bold,
+			italic: !!r.italic,
+			underline: t === "value" && this.settings.showUnderline !== !1,
+			...r[i] || {},
+			...n
+		};
+		return this.updateCanvasElement(e, { [i]: a });
+	}
+	buildSmartPdfFileNames(e, t = "combined", n = "all") {
+		let r = (e) => String(e || "Student").trim().replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "Receipt", i = Array.isArray(e) ? e : [];
+		if (i.length === 0) return {
+			mode: "combined",
+			files: []
+		};
+		if (t === "separate" && i.length > 1) return {
+			mode: "separate",
+			files: i.map((e, t) => ({
+				student: e,
+				fileName: `${String(t + 1).padStart(2, "0")}_${r(e.name)}.pdf`
+			}))
+		};
+		if (i.length === 1) return {
+			mode: "single",
+			fileName: `${r(i[0].name)}.pdf`,
+			files: [{
+				student: i[0],
+				fileName: `${r(i[0].name)}.pdf`
+			}]
+		};
+		let a = `${n && n !== "all" ? `${r(n)}_Students` : r(this.activePreset || "All_Students")}_Receipts.pdf`;
+		return {
+			mode: "combined",
+			fileName: a,
+			files: [{
+				students: i,
+				fileName: a
+			}]
+		};
 	}
 	toggleReceiptField(e, t) {
 		let n = { visibleReceiptFields: {
@@ -19908,7 +20106,7 @@ var Td = class {
 	}
 	loadPresets() {
 		try {
-			let e = localStorage.getItem(hd.PRESETS);
+			let e = localStorage.getItem(Q.PRESETS);
 			this.presets = e ? {
 				...gd,
 				...JSON.parse(e)
@@ -19919,7 +20117,7 @@ var Td = class {
 	}
 	savePresets() {
 		try {
-			localStorage.setItem(hd.PRESETS, JSON.stringify(this.presets));
+			localStorage.setItem(Q.PRESETS, JSON.stringify(this.presets));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save presets:", e);
 		}
@@ -19929,7 +20127,7 @@ var Td = class {
 	}
 	setActivePreset(e) {
 		let t = String(e || "").trim();
-		return !t || !this.presets[t] ? !1 : (this.activePreset = t, localStorage.setItem(hd.ACTIVE_PRESET, t), !0);
+		return !t || !this.presets[t] ? !1 : (this.activePreset = t, localStorage.setItem(Q.ACTIVE_PRESET, t), !0);
 	}
 	getDefaultPresetName() {
 		let e = this.settings.defaultPresetName;
@@ -19981,7 +20179,7 @@ var Td = class {
 		return i.splice(n, 0, a), this.savePresets(), this._syncUnsavedRecordsForPreset(r), !0;
 	}
 	deletePreset(e) {
-		return this.presets[e] ? (delete this.presets[e], this.savePresets(), this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING", localStorage.setItem(hd.ACTIVE_PRESET, this.activePreset)), this.settings.defaultPresetName === e && this.saveSettings({ defaultPresetName: this.activePreset }), !0) : !1;
+		return this.presets[e] ? (delete this.presets[e], this.savePresets(), this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING", localStorage.setItem(Q.ACTIVE_PRESET, this.activePreset)), this.settings.defaultPresetName === e && this.saveSettings({ defaultPresetName: this.activePreset }), !0) : !1;
 	}
 	importRenameToolPresets() {
 		let e = 0;
@@ -20000,7 +20198,7 @@ var Td = class {
 	}
 	loadStudents() {
 		try {
-			let e = localStorage.getItem(hd.STUDENTS);
+			let e = localStorage.getItem(Q.STUDENTS);
 			if (e) {
 				let t = JSON.parse(e);
 				if (Array.isArray(t) && t.length > 0) {
@@ -20031,7 +20229,7 @@ var Td = class {
 	}
 	saveStudents() {
 		try {
-			localStorage.setItem(hd.STUDENTS, JSON.stringify(this.students));
+			localStorage.setItem(Q.STUDENTS, JSON.stringify(this.students));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save students:", e);
 		}
@@ -20076,7 +20274,7 @@ var Td = class {
 	}
 	loadRecycleBin() {
 		try {
-			let e = localStorage.getItem(hd.RECYCLE_BIN);
+			let e = localStorage.getItem(Q.RECYCLE_BIN);
 			this.recycleBin = e && JSON.parse(e) || [];
 		} catch (e) {
 			console.warn("[DocRegister] Failed to load recycle bin:", e), this.recycleBin = [];
@@ -20084,7 +20282,7 @@ var Td = class {
 	}
 	saveRecycleBin() {
 		try {
-			localStorage.setItem(hd.RECYCLE_BIN, JSON.stringify(this.recycleBin));
+			localStorage.setItem(Q.RECYCLE_BIN, JSON.stringify(this.recycleBin));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save recycle bin:", e);
 		}
@@ -20109,7 +20307,7 @@ var Td = class {
 			deletedAt: (/* @__PURE__ */ new Date()).toISOString(),
 			studentData: JSON.parse(JSON.stringify(t)),
 			relatedRecords: n
-		}), this.students = this.students.filter((t) => t.id !== e), this.saveStudents(), this.saveRecords(), this.saveRecycleBin(), this.activeStudentId === e && (this.activeStudentId = this.students[0]?.id || null, this.activeStudentId ? localStorage.setItem(hd.ACTIVE_STUDENT_ID, this.activeStudentId) : localStorage.removeItem(hd.ACTIVE_STUDENT_ID)), !0;
+		}), this.students = this.students.filter((t) => t.id !== e), this.saveStudents(), this.saveRecords(), this.saveRecycleBin(), this.activeStudentId === e && (this.activeStudentId = this.students[0]?.id || null, this.activeStudentId ? localStorage.setItem(Q.ACTIVE_STUDENT_ID, this.activeStudentId) : localStorage.removeItem(Q.ACTIVE_STUDENT_ID)), !0;
 	}
 	moveReceiptToRecycleBin(e, t = this.activePreset) {
 		if (!e) return null;
@@ -20146,7 +20344,7 @@ var Td = class {
 		let n = this.recycleBin[t];
 		if (n.type === "student" && n.studentData) this.students.some((e) => e.id === n.studentData.id) || this.students.push(n.studentData), n.relatedRecords && Object.entries(n.relatedRecords).forEach(([e, t]) => {
 			this.records[e] = t;
-		}), this.activeStudentId = n.studentData.id, localStorage.setItem(hd.ACTIVE_STUDENT_ID, this.activeStudentId), this.saveStudents(), this.saveRecords();
+		}), this.activeStudentId = n.studentData.id, localStorage.setItem(Q.ACTIVE_STUDENT_ID, this.activeStudentId), this.saveStudents(), this.saveRecords();
 		else if (n.type === "receipt" && n.receiptData) {
 			let e = n.recordKey || `${n.studentId}_${n.presetName}`;
 			this.records[e] = n.receiptData, this.saveRecords();
@@ -20167,7 +20365,7 @@ var Td = class {
 		return this.activeStudentId && this.students.find((e) => e.id === this.activeStudentId) || null;
 	}
 	setActiveStudent(e) {
-		return this.students.some((t) => t.id === e) ? (this.activeStudentId = e, localStorage.setItem(hd.ACTIVE_STUDENT_ID, e), !0) : !1;
+		return this.students.some((t) => t.id === e) ? (this.activeStudentId = e, localStorage.setItem(Q.ACTIVE_STUDENT_ID, e), !0) : !1;
 	}
 	parseQuickPasteNames(e, t = "OPEN", n = "GNM Nursing", r = "1st Year") {
 		if (!e) return 0;
@@ -20190,7 +20388,7 @@ var Td = class {
 	}
 	loadRecords() {
 		try {
-			let e = localStorage.getItem(hd.RECORDS);
+			let e = localStorage.getItem(Q.RECORDS);
 			if (e) {
 				let t = JSON.parse(e), n = {}, r = !1;
 				Object.entries(t || {}).forEach(([e, t]) => {
@@ -20203,7 +20401,7 @@ var Td = class {
 	}
 	saveRecords() {
 		try {
-			localStorage.setItem(hd.RECORDS, JSON.stringify(this.records));
+			localStorage.setItem(Q.RECORDS, JSON.stringify(this.records));
 		} catch (e) {
 			console.error("[DocRegister] Failed to save records:", e);
 		}
@@ -20404,7 +20602,7 @@ var Td = class {
 			}), t.presets && (this.presets = {
 				...gd,
 				...t.presets
-			}), t.students && (this.students = t.students), t.records && (this.records = t.records), Array.isArray(t.recycleBin) && (this.recycleBin = t.recycleBin), t.schoolNo && (this.schoolNo = t.schoolNo), t.academicYear && (this.academicYear = t.academicYear), t.activePreset && (this.activePreset = t.activePreset), this.saveSettings(this.settings), this.savePresets(), this.saveStudents(), this.saveRecords(), this.saveRecycleBin(), localStorage.setItem(hd.SCHOOL_NO, this.schoolNo), localStorage.setItem(hd.ACADEMIC_YEAR, this.academicYear), localStorage.setItem(hd.ACTIVE_PRESET, this.activePreset), this.students.length > 0 && (this.activeStudentId = this.students[0].id, localStorage.setItem(hd.ACTIVE_STUDENT_ID, this.activeStudentId)), {
+			}), t.students && (this.students = t.students), t.records && (this.records = t.records), Array.isArray(t.recycleBin) && (this.recycleBin = t.recycleBin), t.schoolNo && (this.schoolNo = t.schoolNo), t.academicYear && (this.academicYear = t.academicYear), t.activePreset && (this.activePreset = t.activePreset), this.saveSettings(this.settings), this.savePresets(), this.saveStudents(), this.saveRecords(), this.saveRecycleBin(), localStorage.setItem(Q.SCHOOL_NO, this.schoolNo), localStorage.setItem(Q.ACADEMIC_YEAR, this.academicYear), localStorage.setItem(Q.ACTIVE_PRESET, this.activePreset), this.students.length > 0 && (this.activeStudentId = this.students[0].id, localStorage.setItem(Q.ACTIVE_STUDENT_ID, this.activeStudentId)), {
 				success: !0,
 				studentCount: this.students.length,
 				presetCount: Object.keys(this.presets).length
@@ -20417,7 +20615,7 @@ var Td = class {
 		}
 	}
 	_getExcelColumnsSchema(e = !1) {
-		let t = /* @__PURE__ */ new Set([
+		let t = new Set(this.settings.deletedBuiltInFields || []), n = this.settings.fieldColumnLabels || {}, r = /* @__PURE__ */ new Set([
 			"name",
 			"admissionNo",
 			"rollNo",
@@ -20427,18 +20625,18 @@ var Td = class {
 			"dob",
 			"aadhaarNo",
 			"mobile"
-		]), n = (this.settings.enabledFields || []).filter((e) => e.enabled || t.has(e.key)), r = this.settings.customColumns || [], i = [...n.map((e) => ({
+		]), i = (this.settings.enabledFields || []).filter((e) => !t.has(e.key) && (e.enabled || r.has(e.key))), a = this.settings.customColumns || [], o = [...i.map((e) => ({
 			kind: "builtin",
 			key: e.key,
-			label: e.label,
+			label: n[e.key] || e.label,
 			width: e.key === "name" ? 30 : e.key === "year" ? 24 : e.key === "aadhaarNo" || e.key === "admissionNo" ? 20 : 18
-		})), ...r.map((e) => ({
+		})), ...a.map((e) => ({
 			kind: "custom",
 			key: e.key,
 			label: e.label,
 			width: Math.max(18, Math.min(32, String(e.label || "").length + 6))
 		}))];
-		return e && i.push({
+		return e && o.push({
 			kind: "status",
 			key: "_receiptStatus",
 			label: "Receipt Status",
@@ -20448,7 +20646,7 @@ var Td = class {
 			key: "_docsSubmitted",
 			label: "Documents Submitted",
 			width: 20
-		}), i;
+		}), o;
 	}
 	_sanitizeSheetTitle(e, t = /* @__PURE__ */ new Set()) {
 		let n = String(e || "Sheet").replace(/[\[\]:*?\/\\]/g, " ").replace(/\s+/g, " ").trim();
@@ -20475,7 +20673,7 @@ var Td = class {
 		}));
 	}
 	async _workbookToBytes(e) {
-		let t = await dc(e).toBlob(), n = await t.arrayBuffer();
+		let t = await fc(e).toBlob(), n = await t.arrayBuffer();
 		return {
 			blob: t,
 			bytes: new Uint8Array(n),
@@ -20612,7 +20810,7 @@ var Td = class {
 			students: [],
 			sheetNames: []
 		};
-		let t = await md(e), n = [], r = [];
+		let t = await hd(e), n = [], r = [];
 		for (let e of t) {
 			r.push(e.sheet);
 			let t = this._parseTabularRowsToStudents(e.data, e.sheet);
@@ -23564,7 +23762,7 @@ var Td = class {
 			],
 			values: /* @__PURE__ */ "ჵ.ჰ.ჯ.ჴ.ხ.ჭ.წ.ძ.ც.ჩ.შ.ყ.ღ.ქ.ფ.ჳ.ტ.ს.რ.ჟ.პ.ო.ჲ.ნ.მ.ლ.კ.ი.თ.ჱ.ზ.ვ.ე.დ.გ.ბ.ა".split(".")
 		}, Us = function(e, t, n, r, i, a) {
-			return e < t || e > n ? tc(e, i, a.length > 0) : r.integers.reduce(function(t, n, i) {
+			return e < t || e > n ? nc(e, i, a.length > 0) : r.integers.reduce(function(t, n, i) {
 				for (; e >= n;) e -= n, t += r.values[i];
 				return t;
 			}, "") + a;
@@ -23574,97 +23772,97 @@ var Td = class {
 				n || e--, i = r(e) + i, e /= t;
 			while (e * t >= t);
 			return i;
-		}, Y = function(e, t, n, r, i) {
+		}, Gs = function(e, t, n, r, i) {
 			var a = n - t + 1;
 			return (e < 0 ? "-" : "") + (Ws(Math.abs(e), a, r, function(e) {
 				return u(Math.floor(e % a) + t);
 			}) + i);
-		}, Gs = function(e, t, n) {
+		}, Ks = function(e, t, n) {
 			n === void 0 && (n = ". ");
 			var r = t.length;
 			return Ws(Math.abs(e), r, !1, function(e) {
 				return t[Math.floor(e % r)];
 			}) + n;
-		}, Ks = 1, qs = 2, Js = 4, Ys = 8, Xs = function(e, t, n, r, i, a) {
-			if (e < -9999 || e > 9999) return tc(e, 4, i.length > 0);
+		}, qs = 1, Js = 2, Ys = 4, Xs = 8, Zs = function(e, t, n, r, i, a) {
+			if (e < -9999 || e > 9999) return nc(e, 4, i.length > 0);
 			var o = Math.abs(e), s = i;
 			if (o === 0) return t[0] + s;
 			for (var c = 0; o > 0 && c <= 4; c++) {
 				var l = o % 10;
-				l === 0 && ha(a, Ks) && s !== "" ? s = t[l] + s : l > 1 || l === 1 && c === 0 || l === 1 && c === 1 && ha(a, qs) || l === 1 && c === 1 && ha(a, Js) && e > 100 || l === 1 && c > 1 && ha(a, Ys) ? s = t[l] + (c > 0 ? n[c - 1] : "") + s : l === 1 && c > 0 && (s = n[c - 1] + s), o = Math.floor(o / 10);
+				l === 0 && ha(a, qs) && s !== "" ? s = t[l] + s : l > 1 || l === 1 && c === 0 || l === 1 && c === 1 && ha(a, Js) || l === 1 && c === 1 && ha(a, Ys) && e > 100 || l === 1 && c > 1 && ha(a, Xs) ? s = t[l] + (c > 0 ? n[c - 1] : "") + s : l === 1 && c > 0 && (s = n[c - 1] + s), o = Math.floor(o / 10);
 			}
 			return (e < 0 ? r : "") + s;
-		}, Zs = "十百千萬", Qs = "拾佰仟萬", $s = "マイナス", ec = "마이너스", tc = function(e, t, n) {
+		}, Qs = "十百千萬", $s = "拾佰仟萬", ec = "マイナス", tc = "마이너스", nc = function(e, t, n) {
 			var r = n ? ". " : "", i = n ? "、" : "", a = n ? ", " : "", o = n ? " " : "";
 			switch (t) {
 				case 0: return "•" + o;
 				case 1: return "◦" + o;
 				case 2: return "◾" + o;
 				case 5:
-					var s = Y(e, 48, 57, !0, r);
+					var s = Gs(e, 48, 57, !0, r);
 					return s.length < 4 ? "0" + s : s;
-				case 4: return Gs(e, "〇一二三四五六七八九", i);
+				case 4: return Ks(e, "〇一二三四五六七八九", i);
 				case 6: return Us(e, 1, 3999, zs, 3, r).toLowerCase();
 				case 7: return Us(e, 1, 3999, zs, 3, r);
-				case 8: return Y(e, 945, 969, !1, r);
-				case 9: return Y(e, 97, 122, !1, r);
-				case 10: return Y(e, 65, 90, !1, r);
-				case 11: return Y(e, 1632, 1641, !0, r);
+				case 8: return Gs(e, 945, 969, !1, r);
+				case 9: return Gs(e, 97, 122, !1, r);
+				case 10: return Gs(e, 65, 90, !1, r);
+				case 11: return Gs(e, 1632, 1641, !0, r);
 				case 12:
 				case 49: return Us(e, 1, 9999, Bs, 3, r);
 				case 35: return Us(e, 1, 9999, Bs, 3, r).toLowerCase();
-				case 13: return Y(e, 2534, 2543, !0, r);
+				case 13: return Gs(e, 2534, 2543, !0, r);
 				case 14:
-				case 30: return Y(e, 6112, 6121, !0, r);
-				case 15: return Gs(e, "子丑寅卯辰巳午未申酉戌亥", i);
-				case 16: return Gs(e, "甲乙丙丁戊己庚辛壬癸", i);
+				case 30: return Gs(e, 6112, 6121, !0, r);
+				case 15: return Ks(e, "子丑寅卯辰巳午未申酉戌亥", i);
+				case 16: return Ks(e, "甲乙丙丁戊己庚辛壬癸", i);
 				case 17:
-				case 48: return Xs(e, "零一二三四五六七八九", Zs, "負", i, qs | Js | Ys);
-				case 47: return Xs(e, "零壹貳參肆伍陸柒捌玖", Qs, "負", i, Ks | qs | Js | Ys);
-				case 42: return Xs(e, "零一二三四五六七八九", Zs, "负", i, qs | Js | Ys);
-				case 41: return Xs(e, "零壹贰叁肆伍陆柒捌玖", Qs, "负", i, Ks | qs | Js | Ys);
-				case 26: return Xs(e, "〇一二三四五六七八九", "十百千万", $s, i, 0);
-				case 25: return Xs(e, "零壱弐参四伍六七八九", "拾百千万", $s, i, Ks | qs | Js);
-				case 31: return Xs(e, "영일이삼사오육칠팔구", "십백천만", ec, a, Ks | qs | Js);
-				case 33: return Xs(e, "零一二三四五六七八九", "十百千萬", ec, a, 0);
-				case 32: return Xs(e, "零壹貳參四五六七八九", "拾百千", ec, a, Ks | qs | Js);
-				case 18: return Y(e, 2406, 2415, !0, r);
+				case 48: return Zs(e, "零一二三四五六七八九", Qs, "負", i, Js | Ys | Xs);
+				case 47: return Zs(e, "零壹貳參肆伍陸柒捌玖", $s, "負", i, qs | Js | Ys | Xs);
+				case 42: return Zs(e, "零一二三四五六七八九", Qs, "负", i, Js | Ys | Xs);
+				case 41: return Zs(e, "零壹贰叁肆伍陆柒捌玖", $s, "负", i, qs | Js | Ys | Xs);
+				case 26: return Zs(e, "〇一二三四五六七八九", "十百千万", ec, i, 0);
+				case 25: return Zs(e, "零壱弐参四伍六七八九", "拾百千万", ec, i, qs | Js | Ys);
+				case 31: return Zs(e, "영일이삼사오육칠팔구", "십백천만", tc, a, qs | Js | Ys);
+				case 33: return Zs(e, "零一二三四五六七八九", "十百千萬", tc, a, 0);
+				case 32: return Zs(e, "零壹貳參四五六七八九", "拾百千", tc, a, qs | Js | Ys);
+				case 18: return Gs(e, 2406, 2415, !0, r);
 				case 20: return Us(e, 1, 19999, Hs, 3, r);
-				case 21: return Y(e, 2790, 2799, !0, r);
-				case 22: return Y(e, 2662, 2671, !0, r);
+				case 21: return Gs(e, 2790, 2799, !0, r);
+				case 22: return Gs(e, 2662, 2671, !0, r);
 				case 22: return Us(e, 1, 10999, Vs, 3, r);
-				case 23: return Gs(e, "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん");
-				case 24: return Gs(e, "いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけふこえてあさきゆめみしゑひもせす");
-				case 27: return Y(e, 3302, 3311, !0, r);
-				case 28: return Gs(e, "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヰヱヲン", i);
-				case 29: return Gs(e, "イロハニホヘトチリヌルヲワカヨタレソツネナラムウヰノオクヤマケフコエテアサキユメミシヱヒモセス", i);
-				case 34: return Y(e, 3792, 3801, !0, r);
-				case 37: return Y(e, 6160, 6169, !0, r);
-				case 38: return Y(e, 4160, 4169, !0, r);
-				case 39: return Y(e, 2918, 2927, !0, r);
-				case 40: return Y(e, 1776, 1785, !0, r);
-				case 43: return Y(e, 3046, 3055, !0, r);
-				case 44: return Y(e, 3174, 3183, !0, r);
-				case 45: return Y(e, 3664, 3673, !0, r);
-				case 46: return Y(e, 3872, 3881, !0, r);
-				default: return Y(e, 48, 57, !0, r);
+				case 23: return Ks(e, "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをん");
+				case 24: return Ks(e, "いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけふこえてあさきゆめみしゑひもせす");
+				case 27: return Gs(e, 3302, 3311, !0, r);
+				case 28: return Ks(e, "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヰヱヲン", i);
+				case 29: return Ks(e, "イロハニホヘトチリヌルヲワカヨタレソツネナラムウヰノオクヤマケフコエテアサキユメミシヱヒモセス", i);
+				case 34: return Gs(e, 3792, 3801, !0, r);
+				case 37: return Gs(e, 6160, 6169, !0, r);
+				case 38: return Gs(e, 4160, 4169, !0, r);
+				case 39: return Gs(e, 2918, 2927, !0, r);
+				case 40: return Gs(e, 1776, 1785, !0, r);
+				case 43: return Gs(e, 3046, 3055, !0, r);
+				case 44: return Gs(e, 3174, 3183, !0, r);
+				case 45: return Gs(e, 3664, 3673, !0, r);
+				case 46: return Gs(e, 3872, 3881, !0, r);
+				default: return Gs(e, 48, 57, !0, r);
 			}
-		}, nc = "data-html2canvas-ignore", rc = function() {
+		}, rc = "data-html2canvas-ignore", ic = function() {
 			function e(e, t, n) {
 				if (this.context = e, this.options = n, this.scrolledElements = [], this.referenceElement = t, this.counters = new Rs(), this.quoteDepth = 0, !t.ownerDocument) throw Error("Cloned element does not have an owner document");
 				this.documentElement = this.cloneNode(t.ownerDocument.documentElement, !1);
 			}
 			return e.prototype.toIFrame = function(e, t) {
-				var n = this, a = ac(e, t);
+				var n = this, a = oc(e, t);
 				if (!a.contentWindow) return Promise.reject("Unable to find iframe window");
-				var o = e.defaultView.pageXOffset, s = e.defaultView.pageYOffset, c = a.contentWindow, l = c.document, u = cc(a).then(function() {
+				var o = e.defaultView.pageXOffset, s = e.defaultView.pageYOffset, c = a.contentWindow, l = c.document, u = lc(a).then(function() {
 					return r(n, void 0, void 0, function() {
 						var e, n;
 						return i(this, function(r) {
 							switch (r.label) {
-								case 0: return this.scrolledElements.forEach(pc), c && (c.scrollTo(t.left, t.top), /(iPad|iPhone|iPod)/g.test(navigator.userAgent) && (c.scrollY !== t.top || c.scrollX !== t.left) && (this.context.logger.warn("Unable to restore scroll position for cloned document"), this.context.windowBounds = this.context.windowBounds.add(c.scrollX - t.left, c.scrollY - t.top, 0, 0))), e = this.options.onclone, n = this.clonedReferenceElement, n === void 0 ? [2, Promise.reject("Error finding the " + this.referenceElement.nodeName + " in the cloned document")] : l.fonts && l.fonts.ready ? [4, l.fonts.ready] : [3, 2];
+								case 0: return this.scrolledElements.forEach(mc), c && (c.scrollTo(t.left, t.top), /(iPad|iPhone|iPod)/g.test(navigator.userAgent) && (c.scrollY !== t.top || c.scrollX !== t.left) && (this.context.logger.warn("Unable to restore scroll position for cloned document"), this.context.windowBounds = this.context.windowBounds.add(c.scrollX - t.left, c.scrollY - t.top, 0, 0))), e = this.options.onclone, n = this.clonedReferenceElement, n === void 0 ? [2, Promise.reject("Error finding the " + this.referenceElement.nodeName + " in the cloned document")] : l.fonts && l.fonts.ready ? [4, l.fonts.ready] : [3, 2];
 								case 1: r.sent(), r.label = 2;
-								case 2: return /(AppleWebKit)/g.test(navigator.userAgent) ? [4, sc(l)] : [3, 4];
+								case 2: return /(AppleWebKit)/g.test(navigator.userAgent) ? [4, cc(l)] : [3, 4];
 								case 3: r.sent(), r.label = 4;
 								case 4: return typeof e == "function" ? [2, Promise.resolve().then(function() {
 									return e(l, n);
@@ -23675,7 +23873,7 @@ var Td = class {
 						});
 					});
 				});
-				return l.open(), l.write(dc(document.doctype) + "<html></html>"), fc(this.referenceElement.ownerDocument, o, s), l.replaceChild(l.adoptNode(this.documentElement), l.documentElement), l.close(), u;
+				return l.open(), l.write(fc(document.doctype) + "<html></html>"), pc(this.referenceElement.ownerDocument, o, s), l.replaceChild(l.adoptNode(this.documentElement), l.documentElement), l.close(), u;
 			}, e.prototype.createElementClone = function(e) {
 				if (ja(e, 2), Os(e)) return this.createCanvasClone(e);
 				if (ks(e)) return this.createVideoClone(e);
@@ -23684,7 +23882,7 @@ var Td = class {
 				return As(t) && (As(e) && e.currentSrc && e.currentSrc !== e.src && (t.src = e.currentSrc, t.srcset = ""), t.loading === "lazy" && (t.loading = "eager")), Ls(t) ? this.createCustomElementClone(t) : t;
 			}, e.prototype.createCustomElementClone = function(e) {
 				var t = document.createElement("html2canvascustomelement");
-				return uc(e.style, t), t;
+				return dc(e.style, t), t;
 			}, e.prototype.createStyleClone = function(e) {
 				try {
 					var t = e.sheet;
@@ -23735,7 +23933,7 @@ var Td = class {
 				var r = e.ownerDocument.createElement("canvas");
 				return r.width = e.offsetWidth, r.height = e.offsetHeight, r;
 			}, e.prototype.appendChildNode = function(e, t, n) {
-				ys(t) && (Ns(t) || t.hasAttribute(nc) || typeof this.options.ignoreElements == "function" && this.options.ignoreElements(t)) || this.options.copyStyles && ys(t) && Ms(t) || e.appendChild(this.cloneNode(t, n));
+				ys(t) && (Ns(t) || t.hasAttribute(rc) || typeof this.options.ignoreElements == "function" && this.options.ignoreElements(t)) || this.options.copyStyles && ys(t) && Ms(t) || e.appendChild(this.cloneNode(t, n));
 			}, e.prototype.cloneChildNodes = function(e, t, n) {
 				for (var r = this, i = e.shadowRoot ? e.shadowRoot.firstChild : e.firstChild; i; i = i.nextSibling) if (ys(i) && Is(i) && typeof i.assignedNodes == "function") {
 					var a = i.assignedNodes();
@@ -23751,11 +23949,11 @@ var Td = class {
 					var r = this.createElementClone(e);
 					r.style.transitionProperty = "none";
 					var i = n.getComputedStyle(e), a = n.getComputedStyle(e, ":before"), o = n.getComputedStyle(e, ":after");
-					this.referenceElement === e && bs(r) && (this.clonedReferenceElement = r), Ds(r) && yc(r);
-					var s = this.counters.parse(new Oa(this.context, i)), c = this.resolvePseudoContent(e, r, a, ic.BEFORE);
+					this.referenceElement === e && bs(r) && (this.clonedReferenceElement = r), Ds(r) && bc(r);
+					var s = this.counters.parse(new Oa(this.context, i)), c = this.resolvePseudoContent(e, r, a, ac.BEFORE);
 					Ls(e) && (t = !0), ks(e) || this.cloneChildNodes(e, r, t), c && r.insertBefore(c, r.firstChild);
-					var l = this.resolvePseudoContent(e, r, o, ic.AFTER);
-					return l && r.appendChild(l), this.counters.pop(s), (i && (this.options.copyStyles || xs(e)) && !js(e) || t) && uc(i, r), (e.scrollTop !== 0 || e.scrollLeft !== 0) && this.scrolledElements.push([
+					var l = this.resolvePseudoContent(e, r, o, ac.AFTER);
+					return l && r.appendChild(l), this.counters.pop(s), (i && (this.options.copyStyles || xs(e)) && !js(e) || t) && dc(i, r), (e.scrollTop !== 0 || e.scrollLeft !== 0) && this.scrolledElements.push([
 						r,
 						e.scrollLeft,
 						e.scrollTop
@@ -23769,7 +23967,7 @@ var Td = class {
 					if (o && a && a !== "none" && a !== "-moz-alt-content" && n.display !== "none") {
 						this.counters.parse(new Oa(this.context, n));
 						var s = new Da(this.context, n), c = o.createElement("html2canvaspseudoelement");
-						uc(n, c), s.content.forEach(function(t) {
+						dc(n, c), s.content.forEach(function(t) {
 							if (t.type === 0) c.appendChild(o.createTextNode(t.value));
 							else if (t.type === 22) {
 								var n = o.createElement("img");
@@ -23782,13 +23980,13 @@ var Td = class {
 									var a = t.values.filter(Jn), l = a[0], u = a[1];
 									if (l && W(l)) {
 										var d = i.counters.getCounterValue(l.value), f = u && W(u) ? Pi.parse(i.context, u.value) : 3;
-										c.appendChild(o.createTextNode(tc(d, f, !1)));
+										c.appendChild(o.createTextNode(nc(d, f, !1)));
 									}
 								} else if (t.name === "counters") {
 									var p = t.values.filter(Jn), l = p[0], m = p[1], u = p[2];
 									if (l && W(l)) {
 										var h = i.counters.getCounterValues(l.value), g = u && W(u) ? Pi.parse(i.context, u.value) : 3, _ = m && m.type === 0 ? m.value : "", v = h.map(function(e) {
-											return tc(e, g, !1);
+											return nc(e, g, !1);
 										}).join(_);
 										c.appendChild(o.createTextNode(v));
 									}
@@ -23802,28 +24000,28 @@ var Td = class {
 									break;
 								default: c.appendChild(o.createTextNode(t.value));
 							}
-						}), c.className = gc + " " + _c;
-						var l = r === ic.BEFORE ? " " + gc : " " + _c;
+						}), c.className = _c + " " + vc;
+						var l = r === ac.BEFORE ? " " + _c : " " + vc;
 						return xs(t) ? t.className.baseValue += l : t.className += l, c;
 					}
 				}
 			}, e.destroy = function(e) {
 				return e.parentNode ? (e.parentNode.removeChild(e), !0) : !1;
 			}, e;
-		}(), ic;
+		}(), ac;
 		(function(e) {
 			e[e.BEFORE = 0] = "BEFORE", e[e.AFTER = 1] = "AFTER";
-		})(ic ||= {});
-		var ac = function(e, t) {
+		})(ac ||= {});
+		var oc = function(e, t) {
 			var n = e.createElement("iframe");
-			return n.className = "html2canvas-container", n.style.visibility = "hidden", n.style.position = "fixed", n.style.left = "-10000px", n.style.top = "0px", n.style.border = "0", n.width = t.width.toString(), n.height = t.height.toString(), n.scrolling = "no", n.setAttribute(nc, "true"), e.body.appendChild(n), n;
-		}, oc = function(e) {
+			return n.className = "html2canvas-container", n.style.visibility = "hidden", n.style.position = "fixed", n.style.left = "-10000px", n.style.top = "0px", n.style.border = "0", n.width = t.width.toString(), n.height = t.height.toString(), n.scrolling = "no", n.setAttribute(rc, "true"), e.body.appendChild(n), n;
+		}, sc = function(e) {
 			return new Promise(function(t) {
 				e.complete ? t() : e.src ? (e.onload = t, e.onerror = t) : t();
 			});
-		}, sc = function(e) {
-			return Promise.all([].slice.call(e.images, 0).map(oc));
 		}, cc = function(e) {
+			return Promise.all([].slice.call(e.images, 0).map(sc));
+		}, lc = function(e) {
 			return new Promise(function(t, n) {
 				var r = e.contentWindow;
 				if (!r) return n("No window assigned for iframe");
@@ -23835,33 +24033,33 @@ var Td = class {
 					}, 50);
 				};
 			});
-		}, lc = [
+		}, uc = [
 			"all",
 			"d",
 			"content"
-		], uc = function(e, t) {
+		], dc = function(e, t) {
 			for (var n = e.length - 1; n >= 0; n--) {
 				var r = e.item(n);
-				lc.indexOf(r) === -1 && t.style.setProperty(r, e.getPropertyValue(r));
+				uc.indexOf(r) === -1 && t.style.setProperty(r, e.getPropertyValue(r));
 			}
 			return t;
-		}, dc = function(e) {
+		}, fc = function(e) {
 			var t = "";
 			return e && (t += "<!DOCTYPE ", e.name && (t += e.name), e.internalSubset && (t += e.internalSubset), e.publicId && (t += "\"" + e.publicId + "\""), e.systemId && (t += "\"" + e.systemId + "\""), t += ">"), t;
-		}, fc = function(e, t, n) {
+		}, pc = function(e, t, n) {
 			e && e.defaultView && (t !== e.defaultView.pageXOffset || n !== e.defaultView.pageYOffset) && e.defaultView.scrollTo(t, n);
-		}, pc = function(e) {
+		}, mc = function(e) {
 			var t = e[0], n = e[1], r = e[2];
 			t.scrollLeft = n, t.scrollTop = r;
-		}, mc = ":before", hc = ":after", gc = "___html2canvas___pseudoelement_before", _c = "___html2canvas___pseudoelement_after", vc = "{\n    content: \"\" !important;\n    display: none !important;\n}", yc = function(e) {
-			bc(e, "." + gc + mc + vc + "\n         ." + _c + hc + vc);
-		}, bc = function(e, t) {
+		}, hc = ":before", gc = ":after", _c = "___html2canvas___pseudoelement_before", vc = "___html2canvas___pseudoelement_after", yc = "{\n    content: \"\" !important;\n    display: none !important;\n}", bc = function(e) {
+			xc(e, "." + _c + hc + yc + "\n         ." + vc + gc + yc);
+		}, xc = function(e, t) {
 			var n = e.ownerDocument;
 			if (n) {
 				var r = n.createElement("style");
 				r.textContent = t, e.appendChild(r);
 			}
-		}, xc = function() {
+		}, Sc = function() {
 			function e() {}
 			return e.getOrigin = function(t) {
 				var n = e._link;
@@ -23871,13 +24069,13 @@ var Td = class {
 			}, e.setContext = function(t) {
 				e._link = t.document.createElement("a"), e._origin = e.getOrigin(t.location.href);
 			}, e._origin = "about:blank", e;
-		}(), Sc = function() {
+		}(), Cc = function() {
 			function e(e, t) {
 				this.context = e, this._options = t, this._cache = {};
 			}
 			return e.prototype.addImage = function(e) {
 				var t = Promise.resolve();
-				return this.has(e) || (kc(e) || Ec(e)) && (this._cache[e] = this.loadImage(e)).catch(function() {}), t;
+				return this.has(e) || (Ac(e) || Dc(e)) && (this._cache[e] = this.loadImage(e)).catch(function() {}), t;
 			}, e.prototype.match = function(e) {
 				return this._cache[e];
 			}, e.prototype.loadImage = function(e) {
@@ -23885,13 +24083,13 @@ var Td = class {
 					var t, n, r, a, o = this;
 					return i(this, function(i) {
 						switch (i.label) {
-							case 0: return t = xc.isSameOrigin(e), n = !Dc(e) && this._options.useCORS === !0 && Fo.SUPPORT_CORS_IMAGES && !t, r = !Dc(e) && !t && !kc(e) && typeof this._options.proxy == "string" && Fo.SUPPORT_CORS_XHR && !n, !t && this._options.allowTaint === !1 && !Dc(e) && !kc(e) && !r && !n ? [2] : (a = e, r ? [4, this.proxy(a)] : [3, 2]);
+							case 0: return t = Sc.isSameOrigin(e), n = !Oc(e) && this._options.useCORS === !0 && Fo.SUPPORT_CORS_IMAGES && !t, r = !Oc(e) && !t && !Ac(e) && typeof this._options.proxy == "string" && Fo.SUPPORT_CORS_XHR && !n, !t && this._options.allowTaint === !1 && !Oc(e) && !Ac(e) && !r && !n ? [2] : (a = e, r ? [4, this.proxy(a)] : [3, 2]);
 							case 1: a = i.sent(), i.label = 2;
 							case 2: return this.context.logger.debug("Added image " + e.substring(0, 256)), [4, new Promise(function(e, t) {
 								var r = new Image();
 								r.onload = function() {
 									return e(r);
-								}, r.onerror = t, (Oc(a) || n) && (r.crossOrigin = "anonymous"), r.src = a, r.complete === !0 && setTimeout(function() {
+								}, r.onerror = t, (kc(a) || n) && (r.crossOrigin = "anonymous"), r.src = a, r.complete === !0 && setTimeout(function() {
 									return e(r);
 								}, 500), o._options.imageTimeout > 0 && setTimeout(function() {
 									return t("Timed out (" + o._options.imageTimeout + "ms) loading image");
@@ -23934,109 +24132,109 @@ var Td = class {
 					s.send();
 				});
 			}, e;
-		}(), Cc = /^data:image\/svg\+xml/i, wc = /^data:image\/.*;base64,/i, Tc = /^data:image\/.*/i, Ec = function(e) {
-			return Fo.SUPPORT_SVG_DRAWING || !Ac(e);
-		}, Dc = function(e) {
-			return Tc.test(e);
+		}(), wc = /^data:image\/svg\+xml/i, Tc = /^data:image\/.*;base64,/i, Ec = /^data:image\/.*/i, Dc = function(e) {
+			return Fo.SUPPORT_SVG_DRAWING || !jc(e);
 		}, Oc = function(e) {
-			return wc.test(e);
+			return Ec.test(e);
 		}, kc = function(e) {
-			return e.substr(0, 4) === "blob";
+			return Tc.test(e);
 		}, Ac = function(e) {
-			return e.substr(-3).toLowerCase() === "svg" || Cc.test(e);
-		}, X = function() {
+			return e.substr(0, 4) === "blob";
+		}, jc = function(e) {
+			return e.substr(-3).toLowerCase() === "svg" || wc.test(e);
+		}, Y = function() {
 			function e(e, t) {
 				this.type = 0, this.x = e, this.y = t;
 			}
 			return e.prototype.add = function(t, n) {
 				return new e(this.x + t, this.y + n);
 			}, e;
-		}(), jc = function(e, t, n) {
-			return new X(e.x + (t.x - e.x) * n, e.y + (t.y - e.y) * n);
-		}, Mc = function() {
+		}(), Mc = function(e, t, n) {
+			return new Y(e.x + (t.x - e.x) * n, e.y + (t.y - e.y) * n);
+		}, Nc = function() {
 			function e(e, t, n, r) {
 				this.type = 1, this.start = e, this.startControl = t, this.endControl = n, this.end = r;
 			}
 			return e.prototype.subdivide = function(t, n) {
-				var r = jc(this.start, this.startControl, t), i = jc(this.startControl, this.endControl, t), a = jc(this.endControl, this.end, t), o = jc(r, i, t), s = jc(i, a, t), c = jc(o, s, t);
+				var r = Mc(this.start, this.startControl, t), i = Mc(this.startControl, this.endControl, t), a = Mc(this.endControl, this.end, t), o = Mc(r, i, t), s = Mc(i, a, t), c = Mc(o, s, t);
 				return n ? new e(this.start, r, o, c) : new e(c, s, a, this.end);
 			}, e.prototype.add = function(t, n) {
 				return new e(this.start.add(t, n), this.startControl.add(t, n), this.endControl.add(t, n), this.end.add(t, n));
 			}, e.prototype.reverse = function() {
 				return new e(this.end, this.endControl, this.startControl, this.start);
 			}, e;
-		}(), Nc = function(e) {
+		}(), Pc = function(e) {
 			return e.type === 1;
-		}, Pc = function() {
+		}, Fc = function() {
 			function e(e) {
 				var t = e.styles, n = e.bounds, r = tr(t.borderTopLeftRadius, n.width, n.height), i = r[0], a = r[1], o = tr(t.borderTopRightRadius, n.width, n.height), s = o[0], c = o[1], l = tr(t.borderBottomRightRadius, n.width, n.height), u = l[0], d = l[1], f = tr(t.borderBottomLeftRadius, n.width, n.height), p = f[0], m = f[1], h = [];
 				h.push((i + s) / n.width), h.push((p + u) / n.width), h.push((a + m) / n.height), h.push((c + d) / n.height);
 				var g = Math.max.apply(Math, h);
 				g > 1 && (i /= g, a /= g, s /= g, c /= g, u /= g, d /= g, p /= g, m /= g);
 				var _ = n.width - s, v = n.height - d, y = n.width - u, b = n.height - m, x = t.borderTopWidth, S = t.borderRightWidth, C = t.borderBottomWidth, w = t.borderLeftWidth, T = q(t.paddingTop, e.bounds.width), E = q(t.paddingRight, e.bounds.width), D = q(t.paddingBottom, e.bounds.width), O = q(t.paddingLeft, e.bounds.width);
-				this.topLeftBorderDoubleOuterBox = i > 0 || a > 0 ? Q(n.left + w / 3, n.top + x / 3, i - w / 3, a - x / 3, Z.TOP_LEFT) : new X(n.left + w / 3, n.top + x / 3), this.topRightBorderDoubleOuterBox = i > 0 || a > 0 ? Q(n.left + _, n.top + x / 3, s - S / 3, c - x / 3, Z.TOP_RIGHT) : new X(n.left + n.width - S / 3, n.top + x / 3), this.bottomRightBorderDoubleOuterBox = u > 0 || d > 0 ? Q(n.left + y, n.top + v, u - S / 3, d - C / 3, Z.BOTTOM_RIGHT) : new X(n.left + n.width - S / 3, n.top + n.height - C / 3), this.bottomLeftBorderDoubleOuterBox = p > 0 || m > 0 ? Q(n.left + w / 3, n.top + b, p - w / 3, m - C / 3, Z.BOTTOM_LEFT) : new X(n.left + w / 3, n.top + n.height - C / 3), this.topLeftBorderDoubleInnerBox = i > 0 || a > 0 ? Q(n.left + w * 2 / 3, n.top + x * 2 / 3, i - w * 2 / 3, a - x * 2 / 3, Z.TOP_LEFT) : new X(n.left + w * 2 / 3, n.top + x * 2 / 3), this.topRightBorderDoubleInnerBox = i > 0 || a > 0 ? Q(n.left + _, n.top + x * 2 / 3, s - S * 2 / 3, c - x * 2 / 3, Z.TOP_RIGHT) : new X(n.left + n.width - S * 2 / 3, n.top + x * 2 / 3), this.bottomRightBorderDoubleInnerBox = u > 0 || d > 0 ? Q(n.left + y, n.top + v, u - S * 2 / 3, d - C * 2 / 3, Z.BOTTOM_RIGHT) : new X(n.left + n.width - S * 2 / 3, n.top + n.height - C * 2 / 3), this.bottomLeftBorderDoubleInnerBox = p > 0 || m > 0 ? Q(n.left + w * 2 / 3, n.top + b, p - w * 2 / 3, m - C * 2 / 3, Z.BOTTOM_LEFT) : new X(n.left + w * 2 / 3, n.top + n.height - C * 2 / 3), this.topLeftBorderStroke = i > 0 || a > 0 ? Q(n.left + w / 2, n.top + x / 2, i - w / 2, a - x / 2, Z.TOP_LEFT) : new X(n.left + w / 2, n.top + x / 2), this.topRightBorderStroke = i > 0 || a > 0 ? Q(n.left + _, n.top + x / 2, s - S / 2, c - x / 2, Z.TOP_RIGHT) : new X(n.left + n.width - S / 2, n.top + x / 2), this.bottomRightBorderStroke = u > 0 || d > 0 ? Q(n.left + y, n.top + v, u - S / 2, d - C / 2, Z.BOTTOM_RIGHT) : new X(n.left + n.width - S / 2, n.top + n.height - C / 2), this.bottomLeftBorderStroke = p > 0 || m > 0 ? Q(n.left + w / 2, n.top + b, p - w / 2, m - C / 2, Z.BOTTOM_LEFT) : new X(n.left + w / 2, n.top + n.height - C / 2), this.topLeftBorderBox = i > 0 || a > 0 ? Q(n.left, n.top, i, a, Z.TOP_LEFT) : new X(n.left, n.top), this.topRightBorderBox = s > 0 || c > 0 ? Q(n.left + _, n.top, s, c, Z.TOP_RIGHT) : new X(n.left + n.width, n.top), this.bottomRightBorderBox = u > 0 || d > 0 ? Q(n.left + y, n.top + v, u, d, Z.BOTTOM_RIGHT) : new X(n.left + n.width, n.top + n.height), this.bottomLeftBorderBox = p > 0 || m > 0 ? Q(n.left, n.top + b, p, m, Z.BOTTOM_LEFT) : new X(n.left, n.top + n.height), this.topLeftPaddingBox = i > 0 || a > 0 ? Q(n.left + w, n.top + x, Math.max(0, i - w), Math.max(0, a - x), Z.TOP_LEFT) : new X(n.left + w, n.top + x), this.topRightPaddingBox = s > 0 || c > 0 ? Q(n.left + Math.min(_, n.width - S), n.top + x, _ > n.width + S ? 0 : Math.max(0, s - S), Math.max(0, c - x), Z.TOP_RIGHT) : new X(n.left + n.width - S, n.top + x), this.bottomRightPaddingBox = u > 0 || d > 0 ? Q(n.left + Math.min(y, n.width - w), n.top + Math.min(v, n.height - C), Math.max(0, u - S), Math.max(0, d - C), Z.BOTTOM_RIGHT) : new X(n.left + n.width - S, n.top + n.height - C), this.bottomLeftPaddingBox = p > 0 || m > 0 ? Q(n.left + w, n.top + Math.min(b, n.height - C), Math.max(0, p - w), Math.max(0, m - C), Z.BOTTOM_LEFT) : new X(n.left + w, n.top + n.height - C), this.topLeftContentBox = i > 0 || a > 0 ? Q(n.left + w + O, n.top + x + T, Math.max(0, i - (w + O)), Math.max(0, a - (x + T)), Z.TOP_LEFT) : new X(n.left + w + O, n.top + x + T), this.topRightContentBox = s > 0 || c > 0 ? Q(n.left + Math.min(_, n.width + w + O), n.top + x + T, _ > n.width + w + O ? 0 : s - w + O, c - (x + T), Z.TOP_RIGHT) : new X(n.left + n.width - (S + E), n.top + x + T), this.bottomRightContentBox = u > 0 || d > 0 ? Q(n.left + Math.min(y, n.width - (w + O)), n.top + Math.min(v, n.height + x + T), Math.max(0, u - (S + E)), d - (C + D), Z.BOTTOM_RIGHT) : new X(n.left + n.width - (S + E), n.top + n.height - (C + D)), this.bottomLeftContentBox = p > 0 || m > 0 ? Q(n.left + w + O, n.top + b, Math.max(0, p - (w + O)), m - (C + D), Z.BOTTOM_LEFT) : new X(n.left + w + O, n.top + n.height - (C + D));
+				this.topLeftBorderDoubleOuterBox = i > 0 || a > 0 ? Z(n.left + w / 3, n.top + x / 3, i - w / 3, a - x / 3, X.TOP_LEFT) : new Y(n.left + w / 3, n.top + x / 3), this.topRightBorderDoubleOuterBox = i > 0 || a > 0 ? Z(n.left + _, n.top + x / 3, s - S / 3, c - x / 3, X.TOP_RIGHT) : new Y(n.left + n.width - S / 3, n.top + x / 3), this.bottomRightBorderDoubleOuterBox = u > 0 || d > 0 ? Z(n.left + y, n.top + v, u - S / 3, d - C / 3, X.BOTTOM_RIGHT) : new Y(n.left + n.width - S / 3, n.top + n.height - C / 3), this.bottomLeftBorderDoubleOuterBox = p > 0 || m > 0 ? Z(n.left + w / 3, n.top + b, p - w / 3, m - C / 3, X.BOTTOM_LEFT) : new Y(n.left + w / 3, n.top + n.height - C / 3), this.topLeftBorderDoubleInnerBox = i > 0 || a > 0 ? Z(n.left + w * 2 / 3, n.top + x * 2 / 3, i - w * 2 / 3, a - x * 2 / 3, X.TOP_LEFT) : new Y(n.left + w * 2 / 3, n.top + x * 2 / 3), this.topRightBorderDoubleInnerBox = i > 0 || a > 0 ? Z(n.left + _, n.top + x * 2 / 3, s - S * 2 / 3, c - x * 2 / 3, X.TOP_RIGHT) : new Y(n.left + n.width - S * 2 / 3, n.top + x * 2 / 3), this.bottomRightBorderDoubleInnerBox = u > 0 || d > 0 ? Z(n.left + y, n.top + v, u - S * 2 / 3, d - C * 2 / 3, X.BOTTOM_RIGHT) : new Y(n.left + n.width - S * 2 / 3, n.top + n.height - C * 2 / 3), this.bottomLeftBorderDoubleInnerBox = p > 0 || m > 0 ? Z(n.left + w * 2 / 3, n.top + b, p - w * 2 / 3, m - C * 2 / 3, X.BOTTOM_LEFT) : new Y(n.left + w * 2 / 3, n.top + n.height - C * 2 / 3), this.topLeftBorderStroke = i > 0 || a > 0 ? Z(n.left + w / 2, n.top + x / 2, i - w / 2, a - x / 2, X.TOP_LEFT) : new Y(n.left + w / 2, n.top + x / 2), this.topRightBorderStroke = i > 0 || a > 0 ? Z(n.left + _, n.top + x / 2, s - S / 2, c - x / 2, X.TOP_RIGHT) : new Y(n.left + n.width - S / 2, n.top + x / 2), this.bottomRightBorderStroke = u > 0 || d > 0 ? Z(n.left + y, n.top + v, u - S / 2, d - C / 2, X.BOTTOM_RIGHT) : new Y(n.left + n.width - S / 2, n.top + n.height - C / 2), this.bottomLeftBorderStroke = p > 0 || m > 0 ? Z(n.left + w / 2, n.top + b, p - w / 2, m - C / 2, X.BOTTOM_LEFT) : new Y(n.left + w / 2, n.top + n.height - C / 2), this.topLeftBorderBox = i > 0 || a > 0 ? Z(n.left, n.top, i, a, X.TOP_LEFT) : new Y(n.left, n.top), this.topRightBorderBox = s > 0 || c > 0 ? Z(n.left + _, n.top, s, c, X.TOP_RIGHT) : new Y(n.left + n.width, n.top), this.bottomRightBorderBox = u > 0 || d > 0 ? Z(n.left + y, n.top + v, u, d, X.BOTTOM_RIGHT) : new Y(n.left + n.width, n.top + n.height), this.bottomLeftBorderBox = p > 0 || m > 0 ? Z(n.left, n.top + b, p, m, X.BOTTOM_LEFT) : new Y(n.left, n.top + n.height), this.topLeftPaddingBox = i > 0 || a > 0 ? Z(n.left + w, n.top + x, Math.max(0, i - w), Math.max(0, a - x), X.TOP_LEFT) : new Y(n.left + w, n.top + x), this.topRightPaddingBox = s > 0 || c > 0 ? Z(n.left + Math.min(_, n.width - S), n.top + x, _ > n.width + S ? 0 : Math.max(0, s - S), Math.max(0, c - x), X.TOP_RIGHT) : new Y(n.left + n.width - S, n.top + x), this.bottomRightPaddingBox = u > 0 || d > 0 ? Z(n.left + Math.min(y, n.width - w), n.top + Math.min(v, n.height - C), Math.max(0, u - S), Math.max(0, d - C), X.BOTTOM_RIGHT) : new Y(n.left + n.width - S, n.top + n.height - C), this.bottomLeftPaddingBox = p > 0 || m > 0 ? Z(n.left + w, n.top + Math.min(b, n.height - C), Math.max(0, p - w), Math.max(0, m - C), X.BOTTOM_LEFT) : new Y(n.left + w, n.top + n.height - C), this.topLeftContentBox = i > 0 || a > 0 ? Z(n.left + w + O, n.top + x + T, Math.max(0, i - (w + O)), Math.max(0, a - (x + T)), X.TOP_LEFT) : new Y(n.left + w + O, n.top + x + T), this.topRightContentBox = s > 0 || c > 0 ? Z(n.left + Math.min(_, n.width + w + O), n.top + x + T, _ > n.width + w + O ? 0 : s - w + O, c - (x + T), X.TOP_RIGHT) : new Y(n.left + n.width - (S + E), n.top + x + T), this.bottomRightContentBox = u > 0 || d > 0 ? Z(n.left + Math.min(y, n.width - (w + O)), n.top + Math.min(v, n.height + x + T), Math.max(0, u - (S + E)), d - (C + D), X.BOTTOM_RIGHT) : new Y(n.left + n.width - (S + E), n.top + n.height - (C + D)), this.bottomLeftContentBox = p > 0 || m > 0 ? Z(n.left + w + O, n.top + b, Math.max(0, p - (w + O)), m - (C + D), X.BOTTOM_LEFT) : new Y(n.left + w + O, n.top + n.height - (C + D));
 			}
 			return e;
-		}(), Z;
+		}(), X;
 		(function(e) {
 			e[e.TOP_LEFT = 0] = "TOP_LEFT", e[e.TOP_RIGHT = 1] = "TOP_RIGHT", e[e.BOTTOM_RIGHT = 2] = "BOTTOM_RIGHT", e[e.BOTTOM_LEFT = 3] = "BOTTOM_LEFT";
-		})(Z ||= {});
-		var Q = function(e, t, n, r, i) {
+		})(X ||= {});
+		var Z = function(e, t, n, r, i) {
 			var a = 4 * ((Math.sqrt(2) - 1) / 3), o = n * a, s = r * a, c = e + n, l = t + r;
 			switch (i) {
-				case Z.TOP_LEFT: return new Mc(new X(e, l), new X(e, l - s), new X(c - o, t), new X(c, t));
-				case Z.TOP_RIGHT: return new Mc(new X(e, t), new X(e + o, t), new X(c, l - s), new X(c, l));
-				case Z.BOTTOM_RIGHT: return new Mc(new X(c, t), new X(c, t + s), new X(e + o, l), new X(e, l));
-				case Z.BOTTOM_LEFT:
-				default: return new Mc(new X(c, l), new X(c - o, l), new X(e, t + s), new X(e, t));
+				case X.TOP_LEFT: return new Nc(new Y(e, l), new Y(e, l - s), new Y(c - o, t), new Y(c, t));
+				case X.TOP_RIGHT: return new Nc(new Y(e, t), new Y(e + o, t), new Y(c, l - s), new Y(c, l));
+				case X.BOTTOM_RIGHT: return new Nc(new Y(c, t), new Y(c, t + s), new Y(e + o, l), new Y(e, l));
+				case X.BOTTOM_LEFT:
+				default: return new Nc(new Y(c, l), new Y(c - o, l), new Y(e, t + s), new Y(e, t));
 			}
-		}, Fc = function(e) {
+		}, Ic = function(e) {
 			return [
 				e.topLeftBorderBox,
 				e.topRightBorderBox,
 				e.bottomRightBorderBox,
 				e.bottomLeftBorderBox
 			];
-		}, Ic = function(e) {
+		}, Lc = function(e) {
 			return [
 				e.topLeftContentBox,
 				e.topRightContentBox,
 				e.bottomRightContentBox,
 				e.bottomLeftContentBox
 			];
-		}, Lc = function(e) {
+		}, Rc = function(e) {
 			return [
 				e.topLeftPaddingBox,
 				e.topRightPaddingBox,
 				e.bottomRightPaddingBox,
 				e.bottomLeftPaddingBox
 			];
-		}, Rc = function() {
+		}, zc = function() {
 			function e(e, t, n) {
 				this.offsetX = e, this.offsetY = t, this.matrix = n, this.type = 0, this.target = 6;
 			}
 			return e;
-		}(), zc = function() {
+		}(), Bc = function() {
 			function e(e, t) {
 				this.path = e, this.target = t, this.type = 1;
 			}
 			return e;
-		}(), Bc = function() {
+		}(), Vc = function() {
 			function e(e) {
 				this.opacity = e, this.type = 2, this.target = 6;
 			}
 			return e;
-		}(), Vc = function(e) {
+		}(), Hc = function(e) {
 			return e.type === 0;
-		}, Hc = function(e) {
-			return e.type === 1;
 		}, Uc = function(e) {
+			return e.type === 1;
+		}, Wc = function(e) {
 			return e.type === 2;
-		}, Wc = function(e, t) {
+		}, Gc = function(e, t) {
 			return e.length === t.length && e.some(function(e, n) {
 				return e === t[n];
 			});
-		}, Gc = function(e, t, n, r, i) {
+		}, Kc = function(e, t, n, r, i) {
 			return e.map(function(e, a) {
 				switch (a) {
 					case 0: return e.add(t, n);
@@ -24046,31 +24244,31 @@ var Td = class {
 				}
 				return e;
 			});
-		}, Kc = function() {
+		}, qc = function() {
 			function e(e) {
 				this.element = e, this.inlineLevel = [], this.nonInlineLevel = [], this.negativeZIndex = [], this.zeroOrAutoZIndexOrTransformedOrOpacity = [], this.positiveZIndex = [], this.nonPositionedFloats = [], this.nonPositionedInlineLevel = [];
 			}
 			return e;
-		}(), qc = function() {
+		}(), Jc = function() {
 			function e(e, t) {
-				if (this.container = e, this.parent = t, this.effects = [], this.curves = new Pc(this.container), this.container.styles.opacity < 1 && this.effects.push(new Bc(this.container.styles.opacity)), this.container.styles.transform !== null) {
+				if (this.container = e, this.parent = t, this.effects = [], this.curves = new Fc(this.container), this.container.styles.opacity < 1 && this.effects.push(new Vc(this.container.styles.opacity)), this.container.styles.transform !== null) {
 					var n = this.container.bounds.left + this.container.styles.transformOrigin[0].number, r = this.container.bounds.top + this.container.styles.transformOrigin[1].number, i = this.container.styles.transform;
-					this.effects.push(new Rc(n, r, i));
+					this.effects.push(new zc(n, r, i));
 				}
 				if (this.container.styles.overflowX !== 0) {
-					var a = Fc(this.curves), o = Lc(this.curves);
-					Wc(a, o) ? this.effects.push(new zc(a, 6)) : (this.effects.push(new zc(a, 2)), this.effects.push(new zc(o, 4)));
+					var a = Ic(this.curves), o = Rc(this.curves);
+					Gc(a, o) ? this.effects.push(new Bc(a, 6)) : (this.effects.push(new Bc(a, 2)), this.effects.push(new Bc(o, 4)));
 				}
 			}
 			return e.prototype.getEffects = function(e) {
 				for (var t = [2, 3].indexOf(this.container.styles.position) === -1, n = this.parent, r = this.effects.slice(0); n;) {
 					var i = n.effects.filter(function(e) {
-						return !Hc(e);
+						return !Uc(e);
 					});
 					if (t || n.container.styles.position !== 0 || !n.parent) {
 						if (r.unshift.apply(r, i), t = [2, 3].indexOf(n.container.styles.position) === -1, n.container.styles.overflowX !== 0) {
-							var a = Fc(n.curves), o = Lc(n.curves);
-							Wc(a, o) || r.unshift(new zc(o, 6));
+							var a = Ic(n.curves), o = Rc(n.curves);
+							Gc(a, o) || r.unshift(new Bc(o, 6));
 						}
 					} else r.unshift.apply(r, i);
 					n = n.parent;
@@ -24079,13 +24277,13 @@ var Td = class {
 					return ha(t.target, e);
 				});
 			}, e;
-		}(), Jc = function(e, t, n, r) {
+		}(), Yc = function(e, t, n, r) {
 			e.container.elements.forEach(function(i) {
-				var a = ha(i.flags, 4), o = ha(i.flags, 2), s = new qc(i, e);
+				var a = ha(i.flags, 4), o = ha(i.flags, 2), s = new Jc(i, e);
 				ha(i.styles.display, 2048) && r.push(s);
 				var c = ha(i.flags, 8) ? [] : r;
 				if (a || o) {
-					var l = a || i.styles.isPositioned() ? n : t, u = new Kc(s);
+					var l = a || i.styles.isPositioned() ? n : t, u = new qc(s);
 					if (i.styles.isPositioned() || i.styles.opacity < 1 || i.styles.isTransformed()) {
 						var d = i.styles.zIndex.order;
 						if (d < 0) {
@@ -24100,130 +24298,130 @@ var Td = class {
 							}), l.positiveZIndex.splice(p, 0, u);
 						} else l.zeroOrAutoZIndexOrTransformedOrOpacity.push(u);
 					} else i.styles.isFloating() ? l.nonPositionedFloats.push(u) : l.nonPositionedInlineLevel.push(u);
-					Jc(s, u, a ? u : n, c);
-				} else i.styles.isInlineLevel() ? t.inlineLevel.push(s) : t.nonInlineLevel.push(s), Jc(s, t, n, c);
-				ha(i.flags, 8) && Yc(i, c);
+					Yc(s, u, a ? u : n, c);
+				} else i.styles.isInlineLevel() ? t.inlineLevel.push(s) : t.nonInlineLevel.push(s), Yc(s, t, n, c);
+				ha(i.flags, 8) && Xc(i, c);
 			});
-		}, Yc = function(e, t) {
+		}, Xc = function(e, t) {
 			for (var n = e instanceof $o ? e.start : 1, r = e instanceof $o && e.reversed, i = 0; i < t.length; i++) {
 				var a = t[i];
-				a.container instanceof Qo && typeof a.container.value == "number" && a.container.value !== 0 && (n = a.container.value), a.listValue = tc(n, a.container.styles.listStyleType, !0), n += r ? -1 : 1;
+				a.container instanceof Qo && typeof a.container.value == "number" && a.container.value !== 0 && (n = a.container.value), a.listValue = nc(n, a.container.styles.listStyleType, !0), n += r ? -1 : 1;
 			}
-		}, Xc = function(e) {
-			var t = new qc(e, null), n = new Kc(t), r = [];
-			return Jc(t, n, n, r), Yc(t.container, r), n;
-		}, Zc = function(e, t) {
-			switch (t) {
-				case 0: return nl(e.topLeftBorderBox, e.topLeftPaddingBox, e.topRightBorderBox, e.topRightPaddingBox);
-				case 1: return nl(e.topRightBorderBox, e.topRightPaddingBox, e.bottomRightBorderBox, e.bottomRightPaddingBox);
-				case 2: return nl(e.bottomRightBorderBox, e.bottomRightPaddingBox, e.bottomLeftBorderBox, e.bottomLeftPaddingBox);
-				default: return nl(e.bottomLeftBorderBox, e.bottomLeftPaddingBox, e.topLeftBorderBox, e.topLeftPaddingBox);
-			}
+		}, Zc = function(e) {
+			var t = new Jc(e, null), n = new qc(t), r = [];
+			return Yc(t, n, n, r), Xc(t.container, r), n;
 		}, Qc = function(e, t) {
 			switch (t) {
-				case 0: return nl(e.topLeftBorderBox, e.topLeftBorderDoubleOuterBox, e.topRightBorderBox, e.topRightBorderDoubleOuterBox);
-				case 1: return nl(e.topRightBorderBox, e.topRightBorderDoubleOuterBox, e.bottomRightBorderBox, e.bottomRightBorderDoubleOuterBox);
-				case 2: return nl(e.bottomRightBorderBox, e.bottomRightBorderDoubleOuterBox, e.bottomLeftBorderBox, e.bottomLeftBorderDoubleOuterBox);
-				default: return nl(e.bottomLeftBorderBox, e.bottomLeftBorderDoubleOuterBox, e.topLeftBorderBox, e.topLeftBorderDoubleOuterBox);
+				case 0: return rl(e.topLeftBorderBox, e.topLeftPaddingBox, e.topRightBorderBox, e.topRightPaddingBox);
+				case 1: return rl(e.topRightBorderBox, e.topRightPaddingBox, e.bottomRightBorderBox, e.bottomRightPaddingBox);
+				case 2: return rl(e.bottomRightBorderBox, e.bottomRightPaddingBox, e.bottomLeftBorderBox, e.bottomLeftPaddingBox);
+				default: return rl(e.bottomLeftBorderBox, e.bottomLeftPaddingBox, e.topLeftBorderBox, e.topLeftPaddingBox);
 			}
 		}, $c = function(e, t) {
 			switch (t) {
-				case 0: return nl(e.topLeftBorderDoubleInnerBox, e.topLeftPaddingBox, e.topRightBorderDoubleInnerBox, e.topRightPaddingBox);
-				case 1: return nl(e.topRightBorderDoubleInnerBox, e.topRightPaddingBox, e.bottomRightBorderDoubleInnerBox, e.bottomRightPaddingBox);
-				case 2: return nl(e.bottomRightBorderDoubleInnerBox, e.bottomRightPaddingBox, e.bottomLeftBorderDoubleInnerBox, e.bottomLeftPaddingBox);
-				default: return nl(e.bottomLeftBorderDoubleInnerBox, e.bottomLeftPaddingBox, e.topLeftBorderDoubleInnerBox, e.topLeftPaddingBox);
+				case 0: return rl(e.topLeftBorderBox, e.topLeftBorderDoubleOuterBox, e.topRightBorderBox, e.topRightBorderDoubleOuterBox);
+				case 1: return rl(e.topRightBorderBox, e.topRightBorderDoubleOuterBox, e.bottomRightBorderBox, e.bottomRightBorderDoubleOuterBox);
+				case 2: return rl(e.bottomRightBorderBox, e.bottomRightBorderDoubleOuterBox, e.bottomLeftBorderBox, e.bottomLeftBorderDoubleOuterBox);
+				default: return rl(e.bottomLeftBorderBox, e.bottomLeftBorderDoubleOuterBox, e.topLeftBorderBox, e.topLeftBorderDoubleOuterBox);
 			}
 		}, el = function(e, t) {
 			switch (t) {
-				case 0: return tl(e.topLeftBorderStroke, e.topRightBorderStroke);
-				case 1: return tl(e.topRightBorderStroke, e.bottomRightBorderStroke);
-				case 2: return tl(e.bottomRightBorderStroke, e.bottomLeftBorderStroke);
-				default: return tl(e.bottomLeftBorderStroke, e.topLeftBorderStroke);
+				case 0: return rl(e.topLeftBorderDoubleInnerBox, e.topLeftPaddingBox, e.topRightBorderDoubleInnerBox, e.topRightPaddingBox);
+				case 1: return rl(e.topRightBorderDoubleInnerBox, e.topRightPaddingBox, e.bottomRightBorderDoubleInnerBox, e.bottomRightPaddingBox);
+				case 2: return rl(e.bottomRightBorderDoubleInnerBox, e.bottomRightPaddingBox, e.bottomLeftBorderDoubleInnerBox, e.bottomLeftPaddingBox);
+				default: return rl(e.bottomLeftBorderDoubleInnerBox, e.bottomLeftPaddingBox, e.topLeftBorderDoubleInnerBox, e.topLeftPaddingBox);
 			}
 		}, tl = function(e, t) {
+			switch (t) {
+				case 0: return nl(e.topLeftBorderStroke, e.topRightBorderStroke);
+				case 1: return nl(e.topRightBorderStroke, e.bottomRightBorderStroke);
+				case 2: return nl(e.bottomRightBorderStroke, e.bottomLeftBorderStroke);
+				default: return nl(e.bottomLeftBorderStroke, e.topLeftBorderStroke);
+			}
+		}, nl = function(e, t) {
 			var n = [];
-			return Nc(e) ? n.push(e.subdivide(.5, !1)) : n.push(e), Nc(t) ? n.push(t.subdivide(.5, !0)) : n.push(t), n;
-		}, nl = function(e, t, n, r) {
+			return Pc(e) ? n.push(e.subdivide(.5, !1)) : n.push(e), Pc(t) ? n.push(t.subdivide(.5, !0)) : n.push(t), n;
+		}, rl = function(e, t, n, r) {
 			var i = [];
-			return Nc(e) ? i.push(e.subdivide(.5, !1)) : i.push(e), Nc(n) ? i.push(n.subdivide(.5, !0)) : i.push(n), Nc(r) ? i.push(r.subdivide(.5, !0).reverse()) : i.push(r), Nc(t) ? i.push(t.subdivide(.5, !1).reverse()) : i.push(t), i;
-		}, rl = function(e) {
+			return Pc(e) ? i.push(e.subdivide(.5, !1)) : i.push(e), Pc(n) ? i.push(n.subdivide(.5, !0)) : i.push(n), Pc(r) ? i.push(r.subdivide(.5, !0).reverse()) : i.push(r), Pc(t) ? i.push(t.subdivide(.5, !1).reverse()) : i.push(t), i;
+		}, il = function(e) {
 			var t = e.bounds, n = e.styles;
 			return t.add(n.borderLeftWidth, n.borderTopWidth, -(n.borderRightWidth + n.borderLeftWidth), -(n.borderTopWidth + n.borderBottomWidth));
-		}, il = function(e) {
+		}, al = function(e) {
 			var t = e.styles, n = e.bounds, r = q(t.paddingLeft, n.width), i = q(t.paddingRight, n.width), a = q(t.paddingTop, n.width), o = q(t.paddingBottom, n.width);
 			return n.add(r + t.borderLeftWidth, a + t.borderTopWidth, -(t.borderRightWidth + t.borderLeftWidth + r + i), -(t.borderTopWidth + t.borderBottomWidth + a + o));
-		}, al = function(e, t) {
-			return e === 0 ? t.bounds : e === 2 ? il(t) : rl(t);
 		}, ol = function(e, t) {
-			return e === 0 ? t.bounds : e === 2 ? il(t) : rl(t);
-		}, sl = function(e, t, n) {
-			var r = al(dl(e.styles.backgroundOrigin, t), e), i = ol(dl(e.styles.backgroundClip, t), e), a = ul(dl(e.styles.backgroundSize, t), n, r), o = a[0], s = a[1], c = tr(dl(e.styles.backgroundPosition, t), r.width - o, r.height - s);
+			return e === 0 ? t.bounds : e === 2 ? al(t) : il(t);
+		}, sl = function(e, t) {
+			return e === 0 ? t.bounds : e === 2 ? al(t) : il(t);
+		}, cl = function(e, t, n) {
+			var r = ol(fl(e.styles.backgroundOrigin, t), e), i = sl(fl(e.styles.backgroundClip, t), e), a = dl(fl(e.styles.backgroundSize, t), n, r), o = a[0], s = a[1], c = tr(fl(e.styles.backgroundPosition, t), r.width - o, r.height - s);
 			return [
-				fl(dl(e.styles.backgroundRepeat, t), c, a, r, i),
+				pl(fl(e.styles.backgroundRepeat, t), c, a, r, i),
 				Math.round(r.left + c[0]),
 				Math.round(r.top + c[1]),
 				o,
 				s
 			];
-		}, cl = function(e) {
-			return W(e) && e.value === $r.AUTO;
 		}, ll = function(e) {
+			return W(e) && e.value === $r.AUTO;
+		}, ul = function(e) {
 			return typeof e == "number";
-		}, ul = function(e, t, n) {
+		}, dl = function(e, t, n) {
 			var r = t[0], i = t[1], a = t[2], o = e[0], s = e[1];
 			if (!o) return [0, 0];
 			if (K(o) && s && K(s)) return [q(o, n.width), q(s, n.height)];
-			var c = ll(a);
-			if (W(o) && (o.value === $r.CONTAIN || o.value === $r.COVER)) return ll(a) ? n.width / n.height < a == (o.value === $r.COVER) ? [n.height * a, n.height] : [n.width, n.width / a] : [n.width, n.height];
-			var l = ll(r), u = ll(i), d = l || u;
-			if (cl(o) && (!s || cl(s))) return l && u ? [r, i] : !c && !d ? [n.width, n.height] : d && c ? [l ? r : i * a, u ? i : r / a] : [l ? r : n.width, u ? i : n.height];
+			var c = ul(a);
+			if (W(o) && (o.value === $r.CONTAIN || o.value === $r.COVER)) return ul(a) ? n.width / n.height < a == (o.value === $r.COVER) ? [n.height * a, n.height] : [n.width, n.width / a] : [n.width, n.height];
+			var l = ul(r), u = ul(i), d = l || u;
+			if (ll(o) && (!s || ll(s))) return l && u ? [r, i] : !c && !d ? [n.width, n.height] : d && c ? [l ? r : i * a, u ? i : r / a] : [l ? r : n.width, u ? i : n.height];
 			if (c) {
 				var f = 0, p = 0;
-				return K(o) ? f = q(o, n.width) : K(s) && (p = q(s, n.height)), cl(o) ? f = p * a : (!s || cl(s)) && (p = f / a), [f, p];
+				return K(o) ? f = q(o, n.width) : K(s) && (p = q(s, n.height)), ll(o) ? f = p * a : (!s || ll(s)) && (p = f / a), [f, p];
 			}
 			var m = null, h = null;
-			if (K(o) ? m = q(o, n.width) : s && K(s) && (h = q(s, n.height)), m !== null && (!s || cl(s)) && (h = l && u ? m / r * i : n.height), h !== null && cl(o) && (m = l && u ? h / i * r : n.width), m !== null && h !== null) return [m, h];
+			if (K(o) ? m = q(o, n.width) : s && K(s) && (h = q(s, n.height)), m !== null && (!s || ll(s)) && (h = l && u ? m / r * i : n.height), h !== null && ll(o) && (m = l && u ? h / i * r : n.width), m !== null && h !== null) return [m, h];
 			throw Error("Unable to calculate background-size for element");
-		}, dl = function(e, t) {
+		}, fl = function(e, t) {
 			var n = e[t];
 			return n === void 0 ? e[0] : n;
-		}, fl = function(e, t, n, r, i) {
+		}, pl = function(e, t, n, r, i) {
 			var a = t[0], o = t[1], s = n[0], c = n[1];
 			switch (e) {
 				case 2: return [
-					new X(Math.round(r.left), Math.round(r.top + o)),
-					new X(Math.round(r.left + r.width), Math.round(r.top + o)),
-					new X(Math.round(r.left + r.width), Math.round(c + r.top + o)),
-					new X(Math.round(r.left), Math.round(c + r.top + o))
+					new Y(Math.round(r.left), Math.round(r.top + o)),
+					new Y(Math.round(r.left + r.width), Math.round(r.top + o)),
+					new Y(Math.round(r.left + r.width), Math.round(c + r.top + o)),
+					new Y(Math.round(r.left), Math.round(c + r.top + o))
 				];
 				case 3: return [
-					new X(Math.round(r.left + a), Math.round(r.top)),
-					new X(Math.round(r.left + a + s), Math.round(r.top)),
-					new X(Math.round(r.left + a + s), Math.round(r.height + r.top)),
-					new X(Math.round(r.left + a), Math.round(r.height + r.top))
+					new Y(Math.round(r.left + a), Math.round(r.top)),
+					new Y(Math.round(r.left + a + s), Math.round(r.top)),
+					new Y(Math.round(r.left + a + s), Math.round(r.height + r.top)),
+					new Y(Math.round(r.left + a), Math.round(r.height + r.top))
 				];
 				case 1: return [
-					new X(Math.round(r.left + a), Math.round(r.top + o)),
-					new X(Math.round(r.left + a + s), Math.round(r.top + o)),
-					new X(Math.round(r.left + a + s), Math.round(r.top + o + c)),
-					new X(Math.round(r.left + a), Math.round(r.top + o + c))
+					new Y(Math.round(r.left + a), Math.round(r.top + o)),
+					new Y(Math.round(r.left + a + s), Math.round(r.top + o)),
+					new Y(Math.round(r.left + a + s), Math.round(r.top + o + c)),
+					new Y(Math.round(r.left + a), Math.round(r.top + o + c))
 				];
 				default: return [
-					new X(Math.round(i.left), Math.round(i.top)),
-					new X(Math.round(i.left + i.width), Math.round(i.top)),
-					new X(Math.round(i.left + i.width), Math.round(i.height + i.top)),
-					new X(Math.round(i.left), Math.round(i.height + i.top))
+					new Y(Math.round(i.left), Math.round(i.top)),
+					new Y(Math.round(i.left + i.width), Math.round(i.top)),
+					new Y(Math.round(i.left + i.width), Math.round(i.height + i.top)),
+					new Y(Math.round(i.left), Math.round(i.height + i.top))
 				];
 			}
-		}, pl = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", ml = "Hidden Text", hl = function() {
+		}, ml = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", hl = "Hidden Text", gl = function() {
 			function e(e) {
 				this._data = {}, this._document = e;
 			}
 			return e.prototype.parseMetrics = function(e, t) {
 				var n = this._document.createElement("div"), r = this._document.createElement("img"), i = this._document.createElement("span"), a = this._document.body;
-				n.style.visibility = "hidden", n.style.fontFamily = e, n.style.fontSize = t, n.style.margin = "0", n.style.padding = "0", n.style.whiteSpace = "nowrap", a.appendChild(n), r.src = pl, r.width = 1, r.height = 1, r.style.margin = "0", r.style.padding = "0", r.style.verticalAlign = "baseline", i.style.fontFamily = e, i.style.fontSize = t, i.style.margin = "0", i.style.padding = "0", i.appendChild(this._document.createTextNode(ml)), n.appendChild(i), n.appendChild(r);
+				n.style.visibility = "hidden", n.style.fontFamily = e, n.style.fontSize = t, n.style.margin = "0", n.style.padding = "0", n.style.whiteSpace = "nowrap", a.appendChild(n), r.src = ml, r.width = 1, r.height = 1, r.style.margin = "0", r.style.padding = "0", r.style.verticalAlign = "baseline", i.style.fontFamily = e, i.style.fontSize = t, i.style.margin = "0", i.style.padding = "0", i.appendChild(this._document.createTextNode(hl)), n.appendChild(i), n.appendChild(r);
 				var o = r.offsetTop - i.offsetTop + 2;
-				n.removeChild(i), n.appendChild(this._document.createTextNode(ml)), n.style.lineHeight = "normal", r.style.verticalAlign = "super";
+				n.removeChild(i), n.appendChild(this._document.createTextNode(hl)), n.style.lineHeight = "normal", r.style.verticalAlign = "super";
 				var s = r.offsetTop - n.offsetTop + 2;
 				return a.removeChild(n), {
 					baseline: o,
@@ -24233,16 +24431,16 @@ var Td = class {
 				var n = e + " " + t;
 				return this._data[n] === void 0 && (this._data[n] = this.parseMetrics(e, t)), this._data[n];
 			}, e;
-		}(), gl = function() {
+		}(), _l = function() {
 			function e(e, t) {
 				this.context = e, this.options = t;
 			}
 			return e;
-		}(), _l = 1e4, vl = function(e) {
+		}(), vl = 1e4, yl = function(e) {
 			t(n, e);
 			function n(t, n) {
 				var r = e.call(this, t, n) || this;
-				return r._activeEffects = [], r.canvas = n.canvas ? n.canvas : document.createElement("canvas"), r.ctx = r.canvas.getContext("2d"), n.canvas || (r.canvas.width = Math.floor(n.width * n.scale), r.canvas.height = Math.floor(n.height * n.scale), r.canvas.style.width = n.width + "px", r.canvas.style.height = n.height + "px"), r.fontMetrics = new hl(document), r.ctx.scale(r.options.scale, r.options.scale), r.ctx.translate(-n.x, -n.y), r.ctx.textBaseline = "bottom", r._activeEffects = [], r.context.logger.debug("Canvas renderer initialized (" + n.width + "x" + n.height + ") with scale " + n.scale), r;
+				return r._activeEffects = [], r.canvas = n.canvas ? n.canvas : document.createElement("canvas"), r.ctx = r.canvas.getContext("2d"), n.canvas || (r.canvas.width = Math.floor(n.width * n.scale), r.canvas.height = Math.floor(n.height * n.scale), r.canvas.style.width = n.width + "px", r.canvas.style.height = n.height + "px"), r.fontMetrics = new gl(document), r.ctx.scale(r.options.scale, r.options.scale), r.ctx.translate(-n.x, -n.y), r.ctx.textBaseline = "bottom", r._activeEffects = [], r.context.logger.debug("Canvas renderer initialized (" + n.width + "x" + n.height + ") with scale " + n.scale), r;
 			}
 			return n.prototype.applyEffects = function(e) {
 				for (var t = this; this._activeEffects.length;) this.popEffect();
@@ -24250,7 +24448,7 @@ var Td = class {
 					return t.applyEffect(e);
 				});
 			}, n.prototype.applyEffect = function(e) {
-				this.ctx.save(), Uc(e) && (this.ctx.globalAlpha = e.opacity), Vc(e) && (this.ctx.translate(e.offsetX, e.offsetY), this.ctx.transform(e.matrix[0], e.matrix[1], e.matrix[2], e.matrix[3], e.matrix[4], e.matrix[5]), this.ctx.translate(-e.offsetX, -e.offsetY)), Hc(e) && (this.path(e.path), this.ctx.clip()), this._activeEffects.push(e);
+				this.ctx.save(), Wc(e) && (this.ctx.globalAlpha = e.opacity), Hc(e) && (this.ctx.translate(e.offsetX, e.offsetY), this.ctx.transform(e.matrix[0], e.matrix[1], e.matrix[2], e.matrix[3], e.matrix[4], e.matrix[5]), this.ctx.translate(-e.offsetX, -e.offsetY)), Uc(e) && (this.path(e.path), this.ctx.clip()), this._activeEffects.push(e);
 			}, n.prototype.popEffect = function() {
 				this._activeEffects.pop(), this.ctx.restore();
 			}, n.prototype.renderStack = function(e) {
@@ -24283,7 +24481,7 @@ var Td = class {
 			}, n.prototype.createFontStyle = function(e) {
 				var t = e.fontVariant.filter(function(e) {
 					return e === "normal" || e === "small-caps";
-				}).join(""), n = Cl(e.fontFamily).join(", "), r = Un(e.fontSize) ? "" + e.fontSize.number + e.fontSize.unit : e.fontSize.number + "px";
+				}).join(""), n = wl(e.fontFamily).join(", "), r = Un(e.fontSize) ? "" + e.fontSize.number + e.fontSize.unit : e.fontSize.number + "px";
 				return [
 					[
 						e.fontStyle,
@@ -24327,7 +24525,7 @@ var Td = class {
 				});
 			}, n.prototype.renderReplacedElement = function(e, t, n) {
 				if (n && e.intrinsicWidth > 0 && e.intrinsicHeight > 0) {
-					var r = il(e), i = Lc(t);
+					var r = al(e), i = Rc(t);
 					this.path(i), this.ctx.save(), this.ctx.clip(), this.ctx.drawImage(n, 0, 0, e.intrinsicWidth, e.intrinsicHeight, r.left, r.top, r.width, r.height), this.ctx.restore();
 				}
 			}, n.prototype.renderNodeContent = function(e) {
@@ -24372,25 +24570,25 @@ var Td = class {
 							case 13: f = i.sent(), t.width && t.height && this.ctx.drawImage(f, 0, 0, t.width, t.height, t.bounds.left, t.bounds.top, t.bounds.width, t.bounds.height), i.label = 14;
 							case 14:
 								if (t instanceof cs && (p = Math.min(t.bounds.width, t.bounds.height), t.type === is ? t.checked && (this.ctx.save(), this.path([
-									new X(t.bounds.left + p * .39363, t.bounds.top + p * .79),
-									new X(t.bounds.left + p * .16, t.bounds.top + p * .5549),
-									new X(t.bounds.left + p * .27347, t.bounds.top + p * .44071),
-									new X(t.bounds.left + p * .39694, t.bounds.top + p * .5649),
-									new X(t.bounds.left + p * .72983, t.bounds.top + p * .23),
-									new X(t.bounds.left + p * .84, t.bounds.top + p * .34085),
-									new X(t.bounds.left + p * .39363, t.bounds.top + p * .79)
-								]), this.ctx.fillStyle = fr(ss), this.ctx.fill(), this.ctx.restore()) : t.type === as && t.checked && (this.ctx.save(), this.ctx.beginPath(), this.ctx.arc(t.bounds.left + p / 2, t.bounds.top + p / 2, p / 4, 0, Math.PI * 2, !0), this.ctx.fillStyle = fr(ss), this.ctx.fill(), this.ctx.restore())), yl(t) && t.value.length) {
-									switch (m = this.createFontStyle(a), h = m[0], g = m[1], _ = this.fontMetrics.getMetrics(h, g).baseline, this.ctx.font = h, this.ctx.fillStyle = fr(a.color), this.ctx.textBaseline = "alphabetic", this.ctx.textAlign = xl(t.styles.textAlign), v = il(t), y = 0, t.styles.textAlign) {
+									new Y(t.bounds.left + p * .39363, t.bounds.top + p * .79),
+									new Y(t.bounds.left + p * .16, t.bounds.top + p * .5549),
+									new Y(t.bounds.left + p * .27347, t.bounds.top + p * .44071),
+									new Y(t.bounds.left + p * .39694, t.bounds.top + p * .5649),
+									new Y(t.bounds.left + p * .72983, t.bounds.top + p * .23),
+									new Y(t.bounds.left + p * .84, t.bounds.top + p * .34085),
+									new Y(t.bounds.left + p * .39363, t.bounds.top + p * .79)
+								]), this.ctx.fillStyle = fr(ss), this.ctx.fill(), this.ctx.restore()) : t.type === as && t.checked && (this.ctx.save(), this.ctx.beginPath(), this.ctx.arc(t.bounds.left + p / 2, t.bounds.top + p / 2, p / 4, 0, Math.PI * 2, !0), this.ctx.fillStyle = fr(ss), this.ctx.fill(), this.ctx.restore())), bl(t) && t.value.length) {
+									switch (m = this.createFontStyle(a), h = m[0], g = m[1], _ = this.fontMetrics.getMetrics(h, g).baseline, this.ctx.font = h, this.ctx.fillStyle = fr(a.color), this.ctx.textBaseline = "alphabetic", this.ctx.textAlign = Sl(t.styles.textAlign), v = al(t), y = 0, t.styles.textAlign) {
 										case 1:
 											y += v.width / 2;
 											break;
 										case 2: y += v.width;
 									}
 									b = v.add(y, 0, 0, -v.height / 2 + 1), this.ctx.save(), this.path([
-										new X(v.left, v.top),
-										new X(v.left + v.width, v.top),
-										new X(v.left + v.width, v.top + v.height),
-										new X(v.left, v.top + v.height)
+										new Y(v.left, v.top),
+										new Y(v.left + v.width, v.top),
+										new Y(v.left + v.width, v.top + v.height),
+										new Y(v.left, v.top + v.height)
 									]), this.ctx.clip(), this.renderTextWithLetterSpacing(new Io(t.value, b), a.letterSpacing, _), this.ctx.restore(), this.ctx.textBaseline = "alphabetic", this.ctx.textAlign = "left";
 								}
 								if (!ha(t.styles.display, 2048)) return [3, 20];
@@ -24457,8 +24655,8 @@ var Td = class {
 			}, n.prototype.formatPath = function(e) {
 				var t = this;
 				e.forEach(function(e, n) {
-					var r = Nc(e) ? e.start : e;
-					n === 0 ? t.ctx.moveTo(r.x, r.y) : t.ctx.lineTo(r.x, r.y), Nc(e) && t.ctx.bezierCurveTo(e.startControl.x, e.startControl.y, e.endControl.x, e.endControl.y, e.end.x, e.end.y);
+					var r = Pc(e) ? e.start : e;
+					n === 0 ? t.ctx.moveTo(r.x, r.y) : t.ctx.lineTo(r.x, r.y), Pc(e) && t.ctx.bezierCurveTo(e.startControl.x, e.startControl.y, e.endControl.x, e.endControl.y, e.end.x, e.end.y);
 				});
 			}, n.prototype.renderRepeat = function(e, t, n, r) {
 				this.path(e), this.ctx.fillStyle = t, this.ctx.translate(n, r), this.ctx.fill(), this.ctx.translate(-n, -r);
@@ -24486,18 +24684,18 @@ var Td = class {
 										]), [4, r.context.cache.match(o)];
 										case 2: return a = i.sent(), [3, 4];
 										case 3: return i.sent(), r.context.logger.error("Error loading background-image " + o), [3, 4];
-										case 4: return a && (s = sl(e, t, [
+										case 4: return a && (s = cl(e, t, [
 											a.width,
 											a.height,
 											a.width / a.height
 										]), c = s[0], l = s[1], u = s[2], d = s[3], f = s[4], p = r.ctx.createPattern(r.resizeImage(a, d, f), "repeat"), r.renderRepeat(c, p, l, u)), [3, 6];
-										case 5: Ur(n) ? (m = sl(e, t, [
+										case 5: Ur(n) ? (m = cl(e, t, [
 											null,
 											null,
 											null
 										]), c = m[0], l = m[1], u = m[2], d = m[3], f = m[4], h = Er(n.angle, d, f), g = h[0], _ = h[1], v = h[2], y = h[3], b = h[4], x = document.createElement("canvas"), x.width = d, x.height = f, S = x.getContext("2d"), C = S.createLinearGradient(_, y, v, b), wr(n.stops, g).forEach(function(e) {
 											return C.addColorStop(e.stop, fr(e.color));
-										}), S.fillStyle = C, S.fillRect(0, 0, d, f), d > 0 && f > 0 && (p = r.ctx.createPattern(x, "repeat"), r.renderRepeat(c, p, l, u))) : Wr(n) && (w = sl(e, t, [
+										}), S.fillStyle = C, S.fillRect(0, 0, d, f), d > 0 && f > 0 && (p = r.ctx.createPattern(x, "repeat"), r.renderRepeat(c, p, l, u))) : Wr(n) && (w = cl(e, t, [
 											null,
 											null,
 											null
@@ -24518,7 +24716,7 @@ var Td = class {
 			}, n.prototype.renderSolidBorder = function(e, t, n) {
 				return r(this, void 0, void 0, function() {
 					return i(this, function(r) {
-						return this.path(Zc(n, t)), this.ctx.fillStyle = fr(e), this.ctx.fill(), [2];
+						return this.path(Qc(n, t)), this.ctx.fillStyle = fr(e), this.ctx.fill(), [2];
 					});
 				});
 			}, n.prototype.renderDoubleBorder = function(e, t, n, a) {
@@ -24528,7 +24726,7 @@ var Td = class {
 						switch (i.label) {
 							case 0: return t < 3 ? [4, this.renderSolidBorder(e, n, a)] : [3, 2];
 							case 1: return i.sent(), [2];
-							case 2: return r = Qc(a, n), this.path(r), this.ctx.fillStyle = fr(e), this.ctx.fill(), o = $c(a, n), this.path(o), this.ctx.fill(), [2];
+							case 2: return r = $c(a, n), this.path(r), this.ctx.fillStyle = fr(e), this.ctx.fill(), o = el(a, n), this.path(o), this.ctx.fill(), [2];
 						}
 					});
 				});
@@ -24558,10 +24756,10 @@ var Td = class {
 									color: t.borderLeftColor,
 									width: t.borderLeftWidth
 								}
-							], a = bl(dl(t.backgroundClip, 0), e.curves), n || t.boxShadow.length ? (this.ctx.save(), this.path(a), this.ctx.clip(), dr(t.backgroundColor) || (this.ctx.fillStyle = fr(t.backgroundColor), this.ctx.fill()), [4, this.renderBackgroundImage(e.container)]) : [3, 2];
+							], a = xl(fl(t.backgroundClip, 0), e.curves), n || t.boxShadow.length ? (this.ctx.save(), this.path(a), this.ctx.clip(), dr(t.backgroundColor) || (this.ctx.fillStyle = fr(t.backgroundColor), this.ctx.fill()), [4, this.renderBackgroundImage(e.container)]) : [3, 2];
 							case 1: i.sent(), this.ctx.restore(), t.boxShadow.slice(0).reverse().forEach(function(t) {
 								u.ctx.save();
-								var n = Fc(e.curves), r = t.inset ? 0 : _l, i = Gc(n, -r + (t.inset ? 1 : -1) * t.spread.number, (t.inset ? 1 : -1) * t.spread.number, t.spread.number * (t.inset ? -2 : 2), t.spread.number * (t.inset ? -2 : 2));
+								var n = Ic(e.curves), r = t.inset ? 0 : vl, i = Kc(n, -r + (t.inset ? 1 : -1) * t.spread.number, (t.inset ? 1 : -1) * t.spread.number, t.spread.number * (t.inset ? -2 : 2), t.spread.number * (t.inset ? -2 : 2));
 								t.inset ? (u.path(n), u.ctx.clip(), u.mask(i)) : (u.mask(n), u.ctx.clip(), u.path(i)), u.ctx.shadowOffsetX = t.offsetX.number + r, u.ctx.shadowOffsetY = t.offsetY.number, u.ctx.shadowColor = fr(t.color), u.ctx.shadowBlur = t.blur.number, u.ctx.fillStyle = t.inset ? fr(t.color) : "rgba(0,0,0,1)", u.ctx.fill(), u.ctx.restore();
 							}), i.label = 2;
 							case 2: o = 0, s = 0, c = r, i.label = 3;
@@ -24583,7 +24781,7 @@ var Td = class {
 				return r(this, void 0, void 0, function() {
 					var r, s, c, l, u, d, f, p, m, h, g, _, v, y, b, x, b, x;
 					return i(this, function(i) {
-						return this.ctx.save(), r = el(a, n), s = Zc(a, n), o === 2 && (this.path(s), this.ctx.clip()), Nc(s[0]) ? (c = s[0].start.x, l = s[0].start.y) : (c = s[0].x, l = s[0].y), Nc(s[1]) ? (u = s[1].end.x, d = s[1].end.y) : (u = s[1].x, d = s[1].y), f = Math.abs(n === 0 || n === 2 ? c - u : l - d), this.ctx.beginPath(), o === 3 ? this.formatPath(r) : this.formatPath(s.slice(0, 2)), p = t < 3 ? t * 3 : t * 2, m = t < 3 ? t * 2 : t, o === 3 && (p = t, m = t), h = !0, f <= p * 2 ? h = !1 : f <= p * 2 + m ? (g = f / (2 * p + m), p *= g, m *= g) : (_ = Math.floor((f + m) / (p + m)), v = (f - _ * p) / (_ - 1), y = (f - (_ + 1) * p) / _, m = y <= 0 || Math.abs(m - v) < Math.abs(m - y) ? v : y), h && (o === 3 ? this.ctx.setLineDash([0, p + m]) : this.ctx.setLineDash([p, m])), o === 3 ? (this.ctx.lineCap = "round", this.ctx.lineWidth = t) : this.ctx.lineWidth = t * 2 + 1.1, this.ctx.strokeStyle = fr(e), this.ctx.stroke(), this.ctx.setLineDash([]), o === 2 && (Nc(s[0]) && (b = s[3], x = s[0], this.ctx.beginPath(), this.formatPath([new X(b.end.x, b.end.y), new X(x.start.x, x.start.y)]), this.ctx.stroke()), Nc(s[1]) && (b = s[1], x = s[2], this.ctx.beginPath(), this.formatPath([new X(b.end.x, b.end.y), new X(x.start.x, x.start.y)]), this.ctx.stroke())), this.ctx.restore(), [2];
+						return this.ctx.save(), r = tl(a, n), s = Qc(a, n), o === 2 && (this.path(s), this.ctx.clip()), Pc(s[0]) ? (c = s[0].start.x, l = s[0].start.y) : (c = s[0].x, l = s[0].y), Pc(s[1]) ? (u = s[1].end.x, d = s[1].end.y) : (u = s[1].x, d = s[1].y), f = Math.abs(n === 0 || n === 2 ? c - u : l - d), this.ctx.beginPath(), o === 3 ? this.formatPath(r) : this.formatPath(s.slice(0, 2)), p = t < 3 ? t * 3 : t * 2, m = t < 3 ? t * 2 : t, o === 3 && (p = t, m = t), h = !0, f <= p * 2 ? h = !1 : f <= p * 2 + m ? (g = f / (2 * p + m), p *= g, m *= g) : (_ = Math.floor((f + m) / (p + m)), v = (f - _ * p) / (_ - 1), y = (f - (_ + 1) * p) / _, m = y <= 0 || Math.abs(m - v) < Math.abs(m - y) ? v : y), h && (o === 3 ? this.ctx.setLineDash([0, p + m]) : this.ctx.setLineDash([p, m])), o === 3 ? (this.ctx.lineCap = "round", this.ctx.lineWidth = t) : this.ctx.lineWidth = t * 2 + 1.1, this.ctx.strokeStyle = fr(e), this.ctx.stroke(), this.ctx.setLineDash([]), o === 2 && (Pc(s[0]) && (b = s[3], x = s[0], this.ctx.beginPath(), this.formatPath([new Y(b.end.x, b.end.y), new Y(x.start.x, x.start.y)]), this.ctx.stroke()), Pc(s[1]) && (b = s[1], x = s[2], this.ctx.beginPath(), this.formatPath([new Y(b.end.x, b.end.y), new Y(x.start.x, x.start.y)]), this.ctx.stroke())), this.ctx.restore(), [2];
 					});
 				});
 			}, n.prototype.render = function(e) {
@@ -24591,31 +24789,31 @@ var Td = class {
 					var t;
 					return i(this, function(n) {
 						switch (n.label) {
-							case 0: return this.options.backgroundColor && (this.ctx.fillStyle = fr(this.options.backgroundColor), this.ctx.fillRect(this.options.x, this.options.y, this.options.width, this.options.height)), t = Xc(e), [4, this.renderStack(t)];
+							case 0: return this.options.backgroundColor && (this.ctx.fillStyle = fr(this.options.backgroundColor), this.ctx.fillRect(this.options.x, this.options.y, this.options.width, this.options.height)), t = Zc(e), [4, this.renderStack(t)];
 							case 1: return n.sent(), this.applyEffects([]), [2, this.canvas];
 						}
 					});
 				});
 			}, n;
-		}(gl), yl = function(e) {
+		}(_l), bl = function(e) {
 			return e instanceof us || e instanceof ls || e instanceof cs && e.type !== as && e.type !== is;
-		}, bl = function(e, t) {
+		}, xl = function(e, t) {
 			switch (e) {
-				case 0: return Fc(t);
-				case 2: return Ic(t);
-				default: return Lc(t);
+				case 0: return Ic(t);
+				case 2: return Lc(t);
+				default: return Rc(t);
 			}
-		}, xl = function(e) {
+		}, Sl = function(e) {
 			switch (e) {
 				case 1: return "center";
 				case 2: return "right";
 				default: return "left";
 			}
-		}, Sl = ["-apple-system", "system-ui"], Cl = function(e) {
+		}, Cl = ["-apple-system", "system-ui"], wl = function(e) {
 			return /iPhone OS 15_(0|1)/.test(window.navigator.userAgent) ? e.filter(function(e) {
-				return Sl.indexOf(e) === -1;
+				return Cl.indexOf(e) === -1;
 			}) : e;
-		}, wl = function(e) {
+		}, Tl = function(e) {
 			t(n, e);
 			function n(t, n) {
 				var r = e.call(this, t, n) || this;
@@ -24626,20 +24824,20 @@ var Td = class {
 					var t, n;
 					return i(this, function(r) {
 						switch (r.label) {
-							case 0: return t = No(this.options.width * this.options.scale, this.options.height * this.options.scale, this.options.scale, this.options.scale, e), [4, Tl(t)];
+							case 0: return t = No(this.options.width * this.options.scale, this.options.height * this.options.scale, this.options.scale, this.options.scale, e), [4, El(t)];
 							case 1: return n = r.sent(), this.options.backgroundColor && (this.ctx.fillStyle = fr(this.options.backgroundColor), this.ctx.fillRect(0, 0, this.options.width * this.options.scale, this.options.height * this.options.scale)), this.ctx.drawImage(n, -this.options.x * this.options.scale, -this.options.y * this.options.scale), [2, this.canvas];
 						}
 					});
 				});
 			}, n;
-		}(gl), Tl = function(e) {
+		}(_l), El = function(e) {
 			return new Promise(function(t, n) {
 				var r = new Image();
 				r.onload = function() {
 					t(r);
 				}, r.onerror = n, r.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(e));
 			});
-		}, El = function() {
+		}, Dl = function() {
 			function e(e) {
 				var t = e.id, n = e.enabled;
 				this.id = t, this.enabled = n, this.start = Date.now();
@@ -24659,19 +24857,19 @@ var Td = class {
 				var e = [...arguments];
 				this.enabled && (typeof window < "u" && window.console && typeof console.error == "function" ? console.error.apply(console, a([this.id, this.getTime() + "ms"], e)) : this.info.apply(this, e));
 			}, e.instances = {}, e;
-		}(), Dl = function() {
+		}(), Ol = function() {
 			function e(t, n) {
-				this.windowBounds = n, this.instanceName = "#" + e.instanceCount++, this.logger = new El({
+				this.windowBounds = n, this.instanceName = "#" + e.instanceCount++, this.logger = new Dl({
 					id: this.instanceName,
 					enabled: t.logging
-				}), this.cache = t.cache ?? new Sc(this, t);
+				}), this.cache = t.cache ?? new Cc(this, t);
 			}
 			return e.instanceCount = 1, e;
-		}(), Ol = function(e, t) {
-			return t === void 0 && (t = {}), kl(e, t);
+		}(), kl = function(e, t) {
+			return t === void 0 && (t = {}), Al(e, t);
 		};
-		typeof window < "u" && xc.setContext(window);
-		var kl = function(e, t) {
+		typeof window < "u" && Sc.setContext(window);
+		var Al = function(e, t) {
 			return r(void 0, void 0, void 0, function() {
 				var r, a, l, u, d, f, p, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, D;
 				return i(this, function(i) {
@@ -24693,14 +24891,14 @@ var Td = class {
 								windowHeight: t.windowHeight ?? a.innerHeight,
 								scrollX: t.scrollX ?? a.pageXOffset,
 								scrollY: t.scrollY ?? a.pageYOffset
-							}, f = new o(d.scrollX, d.scrollY, d.windowWidth, d.windowHeight), p = new Dl(u, f), m = t.foreignObjectRendering ?? !1, h = {
+							}, f = new o(d.scrollX, d.scrollY, d.windowWidth, d.windowHeight), p = new Ol(u, f), m = t.foreignObjectRendering ?? !1, h = {
 								allowTaint: t.allowTaint ?? !1,
 								onclone: t.onclone,
 								ignoreElements: t.ignoreElements,
 								inlineImages: m,
 								copyStyles: m
-							}, p.logger.debug("Starting document clone with size " + f.width + "x" + f.height + " scrolled to " + -f.left + "," + -f.top), g = new rc(p, e, h), _ = g.clonedReferenceElement, _ ? [4, g.toIFrame(r, f)] : [2, Promise.reject("Unable to find element in cloned iframe")];
-						case 1: return v = i.sent(), y = Ds(_) || Ts(_) ? c(_.ownerDocument) : s(p, _), b = y.width, x = y.height, S = y.left, C = y.top, w = Al(p, _, t.backgroundColor), T = {
+							}, p.logger.debug("Starting document clone with size " + f.width + "x" + f.height + " scrolled to " + -f.left + "," + -f.top), g = new ic(p, e, h), _ = g.clonedReferenceElement, _ ? [4, g.toIFrame(r, f)] : [2, Promise.reject("Unable to find element in cloned iframe")];
+						case 1: return v = i.sent(), y = Ds(_) || Ts(_) ? c(_.ownerDocument) : s(p, _), b = y.width, x = y.height, S = y.left, C = y.top, w = jl(p, _, t.backgroundColor), T = {
 							canvas: t.canvas,
 							backgroundColor: w,
 							scale: t.scale ?? a.devicePixelRatio ?? 1,
@@ -24708,29 +24906,29 @@ var Td = class {
 							y: (t.y ?? 0) + C,
 							width: t.width ?? Math.ceil(b),
 							height: t.height ?? Math.ceil(x)
-						}, m ? (p.logger.debug("Document cloned, using foreign object rendering"), D = new wl(p, T), [4, D.render(_)]) : [3, 3];
+						}, m ? (p.logger.debug("Document cloned, using foreign object rendering"), D = new Tl(p, T), [4, D.render(_)]) : [3, 3];
 						case 2: return E = i.sent(), [3, 5];
-						case 3: return p.logger.debug("Document cloned, element located at " + S + "," + C + " with size " + b + "x" + x + " using computed rendering"), p.logger.debug("Starting DOM parsing"), O = hs(p, _), w === O.styles.backgroundColor && (O.styles.backgroundColor = br.TRANSPARENT), p.logger.debug("Starting renderer for element at " + T.x + "," + T.y + " with size " + T.width + "x" + T.height), D = new vl(p, T), [4, D.render(O)];
+						case 3: return p.logger.debug("Document cloned, element located at " + S + "," + C + " with size " + b + "x" + x + " using computed rendering"), p.logger.debug("Starting DOM parsing"), O = hs(p, _), w === O.styles.backgroundColor && (O.styles.backgroundColor = br.TRANSPARENT), p.logger.debug("Starting renderer for element at " + T.x + "," + T.y + " with size " + T.width + "x" + T.height), D = new yl(p, T), [4, D.render(O)];
 						case 4: E = i.sent(), i.label = 5;
-						case 5: return (t.removeContainer ?? !0) && (rc.destroy(v) || p.logger.error("Cannot detach cloned iframe as it is not in the DOM anymore")), p.logger.debug("Finished rendering"), [2, E];
+						case 5: return (t.removeContainer ?? !0) && (ic.destroy(v) || p.logger.error("Cannot detach cloned iframe as it is not in the DOM anymore")), p.logger.debug("Finished rendering"), [2, E];
 					}
 				});
 			});
-		}, Al = function(e, t, n) {
+		}, jl = function(e, t, n) {
 			var r = t.ownerDocument, i = r.documentElement ? yr(e, getComputedStyle(r.documentElement).backgroundColor) : br.TRANSPARENT, a = r.body ? yr(e, getComputedStyle(r.body).backgroundColor) : br.TRANSPARENT, o = typeof n == "string" ? yr(e, n) : n === null ? br.TRANSPARENT : 4294967295;
 			return t === r.documentElement ? dr(i) ? dr(a) ? o : a : i : o;
 		};
-		return Ol;
+		return kl;
 	}));
 })))(), 1), Dd = 96 / 25.4, Od = class {
 	constructor() {
-		this.engine = new Td(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.editingStudentId = null, this.editingStudentTempPhoto = "", this.editingMasterDocIdx = null, this.activeDateEditIndex = null, this.selectedCanvasElementId = "field_name", this._isBatchPrinting = !1, this._isSystemPrinting = !1, this.masterEditPresetName = null, this.draggedDocIndex = -1, this.selectedStudentIds = /* @__PURE__ */ new Set(), this.unlockedStudentRows = /* @__PURE__ */ new Set(), this.deleteReceiptTargetStudentId = null, this.studioSelectedElId = "field_name", this.studioZoom = .68;
+		this.engine = new Td(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.editingStudentId = null, this.editingStudentTempPhoto = "", this.editingMasterDocIdx = null, this.activeDateEditIndex = null, this.selectedCanvasElementId = "field_name", this._isBatchPrinting = !1, this._isSystemPrinting = !1, this.masterEditPresetName = null, this.draggedDocIndex = -1, this.selectedStudentIds = /* @__PURE__ */ new Set(), this.unlockedStudentRows = /* @__PURE__ */ new Set(), this.deleteReceiptTargetStudentId = null, this.studioSelectedElId = "field_name", this.studioFieldStyleTarget = "label", this.studioZoom = .68, this.rosterSubView = "home", this.editingReceiptFieldKey = null, this.lastPdfCompletionInfo = null;
 	}
 	init() {
 		this.engine.init(), this.masterEditPresetName = this.engine.activePreset, this._bindElements(), this._bindEvents(), this._renderAll(), requestAnimationFrame(() => this._applyAutoResponsiveZoom()), console.info("[DocMitra] Document Register Master Workstation V4 initialized successfully.");
 	}
 	_bindElements() {
-		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elBtnPrevStudent = document.getElementById("docregBtnPrevStudent"), this.elNavPositionLabel = document.getElementById("docregNavPositionLabel"), this.elBtnNextStudent = document.getElementById("docregBtnNextStudent"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elCurrentPresetDefaultStar = document.getElementById("docregCurrentPresetDefaultStar"), this.elBtnOpenSavePresetModal = document.getElementById("docregBtnOpenSavePresetModal"), this.elBtnMenuSaveAsPreset = document.getElementById("docregBtnMenuSaveAsPreset"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elChkSelectAllVisible = document.getElementById("docregChkSelectAllVisible"), this.elSidebarSelectedCount = document.getElementById("docregSidebarSelectedCount"), this.elBtnSelectGenerated = document.getElementById("docregBtnSelectGenerated"), this.elBtnGeneratePending = document.getElementById("docregBtnGeneratePending"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnToggleUnlockLayout = document.getElementById("docregBtnToggleUnlockLayout"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elCanvasToolbar = document.getElementById("docregCanvasToolbar"), this.elSelectedElBadge = document.getElementById("docregSelectedElBadge"), this.elElFontSize = document.getElementById("docregElFontSize"), this.elElColor = document.getElementById("docregElColor"), this.elElBtnBold = document.getElementById("docregElBtnBold"), this.elElBtnItalic = document.getElementById("docregElBtnItalic"), this.elAlignBtns = document.querySelectorAll(".docreg-el-align-btn"), this.elElWidthMm = document.getElementById("docregElWidthMm"), this.elBtnCanvasFit1Page = document.getElementById("docregBtnCanvasFit1Page"), this.elBtnCanvasResetLayout = document.getElementById("docregBtnCanvasResetLayout"), this.elBtnCanvasSaveMaster = document.getElementById("docregBtnCanvasSaveMaster"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elPdfExportStage = document.getElementById("docregPdfExportStage"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elGeneratedStatusGroup = document.getElementById("docregGeneratedStatusGroup"), this.elGeneratedDateBadge = document.getElementById("docregGeneratedDateBadge"), this.elBtnDeleteActiveReceipt = document.getElementById("docregBtnDeleteActiveReceipt"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBtnBackupMenuToggle = document.getElementById("docregBtnBackupMenuToggle"), this.elBackupFloatingMenu = document.getElementById("docregBackupFloatingMenu"), this.elBtnExportBackupJson = document.getElementById("docregBtnExportBackupJson"), this.elBtnImportBackupJson = document.getElementById("docregBtnImportBackupJson"), this.elFileInputBackupJson = document.getElementById("docregFileInputBackupJson"), this.elBtnPrintSelected = document.getElementById("docregBtnPrintSelected"), this.elBtnPrintSelectedLabel = document.getElementById("docregBtnPrintSelectedLabel"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.elCustomColInput = document.getElementById("docregCustomColInput"), this.elBtnAddCustomCol = document.getElementById("docregBtnAddCustomCol"), this.elCustomColsPills = document.getElementById("docregCustomColsPills"), this.elBtnToggleRecycleBin = document.getElementById("docregBtnToggleRecycleBin"), this.elRecycleBinCountBadge = document.getElementById("docregRecycleBinCountBadge"), this.elRecycleBinDrawer = document.getElementById("docregRecycleBinDrawer"), this.elRecycleBinItemsList = document.getElementById("docregRecycleBinItemsList"), this.elBtnEmptyRecycleBin = document.getElementById("docregBtnEmptyRecycleBin"), this.elBtnCloseRecycleBinDrawer = document.getElementById("docregBtnCloseRecycleBinDrawer"), this.elSpreadsheetScrollContainer = document.getElementById("docregSpreadsheetScrollContainer"), this.elBtnRosterLockAll = document.getElementById("docregBtnRosterLockAll"), this.elBtnRosterScrollLeft = document.getElementById("docregBtnRosterScrollLeft"), this.elBtnRosterScrollRight = document.getElementById("docregBtnRosterScrollRight"), this.elSpreadsheetTableHead = document.getElementById("docregSpreadsheetTableHead"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadDefaultTemplate = document.getElementById("docregBtnDownloadDefaultTemplate"), this.elBtnExportYearWiseExcel = document.getElementById("docregBtnExportYearWiseExcel"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elEditStudentModal = document.getElementById("docregEditStudentModal"), this.elBtnCloseEditStudentModalTop = document.getElementById("docregBtnCloseEditStudentModalTop"), this.elBtnCancelEditStudent = document.getElementById("docregBtnCancelEditStudent"), this.elBtnSaveEditStudent = document.getElementById("docregBtnSaveEditStudent"), this.elBtnEditStudentDeleteReceipt = document.getElementById("docregBtnEditStudentDeleteReceipt"), this.elEditStudentPhotoPreview = document.getElementById("editStudentPhotoPreview"), this.elEditStudentInputName = document.getElementById("editStudentInputName"), this.elBtnEditStudentUploadPhoto = document.getElementById("docregBtnEditStudentUploadPhoto"), this.elBtnEditStudentClearPhoto = document.getElementById("docregBtnEditStudentClearPhoto"), this.elEditStudentInputYear = document.getElementById("editStudentInputYear"), this.elEditStudentInputCategory = document.getElementById("editStudentInputCategory"), this.elEditStudentInputAdmNo = document.getElementById("editStudentInputAdmNo"), this.elEditStudentInputRollNo = document.getElementById("editStudentInputRollNo"), this.elEditStudentInputCourse = document.getElementById("editStudentInputCourse"), this.elEditStudentInputAadhaar = document.getElementById("editStudentInputAadhaar"), this.elEditStudentInputDob = document.getElementById("editStudentInputDob"), this.elEditStudentInputMobile = document.getElementById("editStudentInputMobile"), this.elEditStudentCustomFieldsSection = document.getElementById("docregEditStudentCustomFieldsSection"), this.elEditStudentCustomFieldsContainer = document.getElementById("docregEditStudentCustomFieldsContainer"), this.elMasterPresetSelect = document.getElementById("docregMasterPresetSelect"), this.elBtnMasterSetDefaultPreset = document.getElementById("docregBtnMasterSetDefaultPreset"), this.elBtnMasterNewPreset = document.getElementById("docregBtnMasterNewPreset"), this.elBtnMasterSaveCurrentTable = document.getElementById("docregBtnMasterSaveCurrentTable"), this.elBtnMasterDeletePreset = document.getElementById("docregBtnMasterDeletePreset"), this.elMasterDocListScrollbox = document.getElementById("docregMasterDocListScrollbox"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elSavePresetModal = document.getElementById("docregSavePresetModal"), this.elSavePresetDocCount = document.getElementById("docregSavePresetDocCount"), this.elSavePresetNameInput = document.getElementById("docregSavePresetNameInput"), this.elChkSetAsDefaultTemplate = document.getElementById("docregChkSetAsDefaultTemplate"), this.elBtnCloseSavePresetTop = document.getElementById("docregBtnCloseSavePresetTop"), this.elBtnCancelSavePreset = document.getElementById("docregBtnCancelSavePreset"), this.elBtnConfirmSavePreset = document.getElementById("docregBtnConfirmSavePreset"), this.elDeleteReceiptModal = document.getElementById("docregDeleteReceiptModal"), this.elDeleteReceiptMeta = document.getElementById("docregDeleteReceiptMeta"), this.elBtnCloseDeleteReceiptTop = document.getElementById("docregBtnCloseDeleteReceiptTop"), this.elBtnCancelDeleteReceipt = document.getElementById("docregBtnCancelDeleteReceipt"), this.elBtnConfirmDeleteReceipt = document.getElementById("docregBtnConfirmDeleteReceipt"), this.elTab3HeaderLivePreview = document.getElementById("docregTab3HeaderLivePreview"), this.elTab3FooterLivePreview = document.getElementById("docregTab3FooterLivePreview"), this.elTab3NewFieldInput = document.getElementById("docregTab3NewFieldInput"), this.elBtnTab3AddCustomField = document.getElementById("docregBtnTab3AddCustomField"), this.elChkShowBatchLine = document.getElementById("chkShowBatchLine"), this.elMasterBatchYearInput = document.getElementById("docregMasterBatchYearInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBadgeValueSourceSelect = document.getElementById("docregBadgeValueSourceSelect"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.elReceiptFieldCheckboxes = document.getElementById("docregReceiptFieldCheckboxes"), this.chkFooterClerkEnabled = document.getElementById("chkFooterClerkEnabled"), this.inputFooterClerkTitle = document.getElementById("inputFooterClerkTitle"), this.inputFooterClerkName = document.getElementById("inputFooterClerkName"), this.inputFooterClerkSubtitle = document.getElementById("inputFooterClerkSubtitle"), this.chkFooterStudentEnabled = document.getElementById("chkFooterStudentEnabled"), this.inputFooterStudentTitle = document.getElementById("inputFooterStudentTitle"), this.chkFooterStudentAutoName = document.getElementById("chkFooterStudentAutoName"), this.inputFooterStudentSubtitle = document.getElementById("inputFooterStudentSubtitle"), this.chkFooterPrincipalEnabled = document.getElementById("chkFooterPrincipalEnabled"), this.inputFooterPrincipalTitle = document.getElementById("inputFooterPrincipalTitle"), this.inputFooterPrincipalSubtitle = document.getElementById("inputFooterPrincipalSubtitle"), this.chkFooterDateEnabled = document.getElementById("chkFooterDateEnabled"), this.inputFooterDateLabel = document.getElementById("inputFooterDateLabel"), this.elModalActiveTemplateBadge = document.getElementById("docregModalActiveTemplateBadge"), this.elBtnModalUnlockDesigner = document.getElementById("docregBtnModalUnlockDesigner"), this.elBtnModalSaveMasterTpl = document.getElementById("docregBtnModalSaveMasterTpl"), this.elBtnModalResetCanvas = document.getElementById("docregBtnModalResetCanvas"), this.elMasterTemplateSelect = document.getElementById("docregMasterTemplateSelect"), this.elDynamicElementLabelInputs = document.getElementById("docregDynamicElementLabelInputs"), this.elElementsSyncCountBadge = document.getElementById("docregElementsSyncCountBadge"), this.elLayoutStudioModal = document.getElementById("docregLayoutStudioModal"), this.elStudioActiveThemeBadge = document.getElementById("docregStudioActiveThemeBadge"), this.elStudioCustomTplName = document.getElementById("docregStudioCustomTplName"), this.elBtnStudioSaveCustomTpl = document.getElementById("docregBtnStudioSaveCustomTpl"), this.elBtnStudioFit1Page = document.getElementById("docregBtnStudioFit1Page"), this.elBtnStudioResetLayout = document.getElementById("docregBtnStudioResetLayout"), this.elBtnStudioLockAndApply = document.getElementById("docregBtnStudioLockAndApply"), this.elBtnCloseLayoutStudio = document.getElementById("docregBtnCloseLayoutStudio"), this.elStudioBuiltInThemesGrid = document.getElementById("docregStudioBuiltInThemesGrid"), this.elStudioCustomThemesList = document.getElementById("docregStudioCustomThemesList"), this.elStudioInputBorderColor = document.getElementById("studioInputBorderColor"), this.elStudioLabelBorderColor = document.getElementById("studioLabelBorderColor"), this.elStudioInputHeaderBg = document.getElementById("studioInputHeaderBg"), this.elBtnStudioClearHeaderBg = document.getElementById("docregBtnStudioClearHeaderBg"), this.elStudioInputTableHeaderBg = document.getElementById("studioInputTableHeaderBg"), this.elStudioInputTableHeaderText = document.getElementById("studioInputTableHeaderText"), this.elStudioSliderRowHeight = document.getElementById("studioSliderRowHeight"), this.elStudioLabelRowHeight = document.getElementById("studioLabelRowHeight"), this.elStudioSliderTableFont = document.getElementById("studioSliderTableFont"), this.elStudioLabelTableFont = document.getElementById("studioLabelTableFont"), this.elStudioSelectBorderStyle = document.getElementById("studioSelectBorderStyle"), this.elStudioSelectTableStyle = document.getElementById("studioSelectTableStyle"), this.elStudioSelectFontFamily = document.getElementById("studioSelectFontFamily"), this.elStudioSelectPhotoPosition = document.getElementById("studioSelectPhotoPosition"), this.elStudioSelectFieldsLayout = document.getElementById("studioSelectFieldsLayout"), this.elStudioSelectedElBadge = document.getElementById("studioSelectedElBadge"), this.elStudioElFontSize = document.getElementById("studioElFontSize"), this.elStudioElWidthMm = document.getElementById("studioElWidthMm"), this.elStudioElColor = document.getElementById("studioElColor"), this.elStudioElPosX = document.getElementById("studioElPosX"), this.elStudioElPosY = document.getElementById("studioElPosY"), this.elStudioElBtnBold = document.getElementById("studioElBtnBold"), this.elStudioElBtnItalic = document.getElementById("studioElBtnItalic"), this.studioAlignBtns = document.querySelectorAll(".studio-el-align-btn"), this.elStudioFieldsChecklist = document.getElementById("docregStudioFieldsChecklist"), this.elStudioClerkNameInput = document.getElementById("studioClerkNameInput"), this.elStudioClerkSubInput = document.getElementById("studioClerkSubInput"), this.elStudioCanvasStage = document.getElementById("docregStudioCanvasStage"), this.elStudioCanvasWrapper = document.getElementById("docregStudioCanvasWrapper"), this.elStudioA4Page = document.getElementById("docregStudioA4Page"), this.chkShowUnderline = document.getElementById("chkShowUnderline"), this.underlineRadios = document.querySelectorAll("input[name=\"underlineStyleRadio\"]"), this.elPhotoPositionSelect = document.getElementById("docregPhotoPositionSelect"), this.elBtnModalFit1Page = document.getElementById("docregBtnModalFit1Page"), this.modalTableStyleOptions = document.querySelectorAll(".table-style-option"), this.modalTableStyleRadios = document.querySelectorAll("input[name=\"modalTableStyleRadio\"]"), this.sliderRowHeightModal = document.getElementById("sliderRowHeightModal"), this.labelRowHeightModal = document.getElementById("labelRowHeightModal"), this.sliderFontSizeModal = document.getElementById("sliderFontSizeModal"), this.labelFontSizeModal = document.getElementById("labelFontSizeModal"), this.sliderSigGapModal = document.getElementById("sliderSigGapModal"), this.labelSigGapModal = document.getElementById("labelSigGapModal"), this.sliderSideMarginModal = document.getElementById("sliderSideMarginModal"), this.labelSideMarginModal = document.getElementById("labelSideMarginModal"), this.elHiddenDatePickerInput = document.getElementById("docregHiddenDatePickerInput");
+		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elBtnPrevStudent = document.getElementById("docregBtnPrevStudent"), this.elNavPositionLabel = document.getElementById("docregNavPositionLabel"), this.elBtnNextStudent = document.getElementById("docregBtnNextStudent"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elCurrentPresetDefaultStar = document.getElementById("docregCurrentPresetDefaultStar"), this.elBtnOpenSavePresetModal = document.getElementById("docregBtnOpenSavePresetModal"), this.elBtnMenuSaveAsPreset = document.getElementById("docregBtnMenuSaveAsPreset"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elChkSelectAllVisible = document.getElementById("docregChkSelectAllVisible"), this.elSidebarSelectedCount = document.getElementById("docregSidebarSelectedCount"), this.elBtnSelectGenerated = document.getElementById("docregBtnSelectGenerated"), this.elBtnGeneratePending = document.getElementById("docregBtnGeneratePending"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnToggleUnlockLayout = document.getElementById("docregBtnToggleUnlockLayout"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elCanvasToolbar = document.getElementById("docregCanvasToolbar"), this.elSelectedElBadge = document.getElementById("docregSelectedElBadge"), this.elElFontSize = document.getElementById("docregElFontSize"), this.elElColor = document.getElementById("docregElColor"), this.elElBtnBold = document.getElementById("docregElBtnBold"), this.elElBtnItalic = document.getElementById("docregElBtnItalic"), this.elAlignBtns = document.querySelectorAll(".docreg-el-align-btn"), this.elElWidthMm = document.getElementById("docregElWidthMm"), this.elBtnCanvasFit1Page = document.getElementById("docregBtnCanvasFit1Page"), this.elBtnCanvasResetLayout = document.getElementById("docregBtnCanvasResetLayout"), this.elBtnCanvasSaveMaster = document.getElementById("docregBtnCanvasSaveMaster"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elPdfExportStage = document.getElementById("docregPdfExportStage"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elGeneratedStatusGroup = document.getElementById("docregGeneratedStatusGroup"), this.elGeneratedDateBadge = document.getElementById("docregGeneratedDateBadge"), this.elBtnDeleteActiveReceipt = document.getElementById("docregBtnDeleteActiveReceipt"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBatchSelectedControls = document.getElementById("docregBatchSelectedControls"), this.elChkSeparateBatchPdfs = document.getElementById("docregChkSeparateBatchPdfs"), this.elBtnPrintSelected = document.getElementById("docregBtnPrintSelected"), this.elBtnPrintSelectedLabel = document.getElementById("docregBtnPrintSelectedLabel"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elPdfCompletionModal = document.getElementById("docregPdfCompletionModal"), this.elPdfCompletionTitle = document.getElementById("docregPdfCompletionTitle"), this.elPdfCompletionSubtitle = document.getElementById("docregPdfCompletionSubtitle"), this.elPdfCompletionFilesList = document.getElementById("docregPdfCompletionFilesList"), this.elPdfCompletionFolderPath = document.getElementById("docregPdfCompletionFolderPath"), this.elBtnCompletionOpenFolder = document.getElementById("docregBtnCompletionOpenFolder"), this.elBtnCompletionOpenFile = document.getElementById("docregBtnCompletionOpenFile"), this.elBtnCompletionDone = document.getElementById("docregBtnCompletionDone"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.elCustomColInput = document.getElementById("docregCustomColInput"), this.elBtnAddCustomCol = document.getElementById("docregBtnAddCustomCol"), this.elCustomColsPills = document.getElementById("docregCustomColsPills"), this.elBtnToggleRecycleBin = document.getElementById("docregBtnToggleRecycleBin"), this.elRecycleBinCountBadge = document.getElementById("docregRecycleBinCountBadge"), this.elRecycleBinDrawer = document.getElementById("docregRecycleBinDrawer"), this.elRecycleBinItemsList = document.getElementById("docregRecycleBinItemsList"), this.elBtnEmptyRecycleBin = document.getElementById("docregBtnEmptyRecycleBin"), this.elBtnCloseRecycleBinDrawer = document.getElementById("docregBtnCloseRecycleBinDrawer"), this.elSpreadsheetScrollContainer = document.getElementById("docregSpreadsheetScrollContainer"), this.elBtnRosterLockAll = document.getElementById("docregBtnRosterLockAll"), this.elBtnRosterScrollLeft = document.getElementById("docregBtnRosterScrollLeft"), this.elBtnRosterScrollRight = document.getElementById("docregBtnRosterScrollRight"), this.elSpreadsheetTableHead = document.getElementById("docregSpreadsheetTableHead"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elBtnRosterViewHome = document.getElementById("docregBtnRosterViewHome"), this.elRosterHomeView = document.getElementById("docregRosterHomeView"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadDefaultTemplate = document.getElementById("docregBtnDownloadDefaultTemplate"), this.elBtnExportYearWiseExcel = document.getElementById("docregBtnExportYearWiseExcel"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elEditStudentModal = document.getElementById("docregEditStudentModal"), this.elBtnCloseEditStudentModalTop = document.getElementById("docregBtnCloseEditStudentModalTop"), this.elBtnCancelEditStudent = document.getElementById("docregBtnCancelEditStudent"), this.elBtnSaveEditStudent = document.getElementById("docregBtnSaveEditStudent"), this.elBtnEditStudentDeleteReceipt = document.getElementById("docregBtnEditStudentDeleteReceipt"), this.elEditStudentPhotoPreview = document.getElementById("editStudentPhotoPreview"), this.elEditStudentInputName = document.getElementById("editStudentInputName"), this.elBtnEditStudentUploadPhoto = document.getElementById("docregBtnEditStudentUploadPhoto"), this.elBtnEditStudentClearPhoto = document.getElementById("docregBtnEditStudentClearPhoto"), this.elEditStudentInputYear = document.getElementById("editStudentInputYear"), this.elEditStudentInputCategory = document.getElementById("editStudentInputCategory"), this.elEditStudentInputAdmNo = document.getElementById("editStudentInputAdmNo"), this.elEditStudentInputRollNo = document.getElementById("editStudentInputRollNo"), this.elEditStudentInputCourse = document.getElementById("editStudentInputCourse"), this.elEditStudentInputAadhaar = document.getElementById("editStudentInputAadhaar"), this.elEditStudentInputDob = document.getElementById("editStudentInputDob"), this.elEditStudentInputMobile = document.getElementById("editStudentInputMobile"), this.elEditStudentCustomFieldsSection = document.getElementById("docregEditStudentCustomFieldsSection"), this.elEditStudentCustomFieldsContainer = document.getElementById("docregEditStudentCustomFieldsContainer"), this.elMasterPresetSelect = document.getElementById("docregMasterPresetSelect"), this.elBtnMasterSetDefaultPreset = document.getElementById("docregBtnMasterSetDefaultPreset"), this.elBtnMasterNewPreset = document.getElementById("docregBtnMasterNewPreset"), this.elBtnMasterSaveCurrentTable = document.getElementById("docregBtnMasterSaveCurrentTable"), this.elBtnMasterDeletePreset = document.getElementById("docregBtnMasterDeletePreset"), this.elMasterDocListScrollbox = document.getElementById("docregMasterDocListScrollbox"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elSavePresetModal = document.getElementById("docregSavePresetModal"), this.elSavePresetDocCount = document.getElementById("docregSavePresetDocCount"), this.elSavePresetNameInput = document.getElementById("docregSavePresetNameInput"), this.elChkSetAsDefaultTemplate = document.getElementById("docregChkSetAsDefaultTemplate"), this.elBtnCloseSavePresetTop = document.getElementById("docregBtnCloseSavePresetTop"), this.elBtnCancelSavePreset = document.getElementById("docregBtnCancelSavePreset"), this.elBtnConfirmSavePreset = document.getElementById("docregBtnConfirmSavePreset"), this.elDeleteReceiptModal = document.getElementById("docregDeleteReceiptModal"), this.elDeleteReceiptMeta = document.getElementById("docregDeleteReceiptMeta"), this.elBtnCloseDeleteReceiptTop = document.getElementById("docregBtnCloseDeleteReceiptTop"), this.elBtnCancelDeleteReceipt = document.getElementById("docregBtnCancelDeleteReceipt"), this.elBtnConfirmDeleteReceipt = document.getElementById("docregBtnConfirmDeleteReceipt"), this.elTab3HeaderLivePreview = document.getElementById("docregTab3HeaderLivePreview"), this.elTab3FooterLivePreview = document.getElementById("docregTab3FooterLivePreview"), this.elTab3NewFieldInput = document.getElementById("docregTab3NewFieldInput"), this.elBtnTab3AddCustomField = document.getElementById("docregBtnTab3AddCustomField"), this.elChkShowBatchLine = document.getElementById("chkShowBatchLine"), this.elMasterBatchYearInput = document.getElementById("docregMasterBatchYearInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBadgeValueSourceSelect = document.getElementById("docregBadgeValueSourceSelect"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.elTab3DeletedFieldsRestoreBar = document.getElementById("docregTab3DeletedFieldsRestoreBar"), this.elReceiptFieldCheckboxes = document.getElementById("docregReceiptFieldCheckboxes"), this.elTab3FieldsArrangerRows = document.getElementById("docregTab3FieldsArrangerRows"), this.elTab3FieldsLivePreview = document.getElementById("docregTab3FieldsLivePreview"), this.arrLinesBtns = document.querySelectorAll(".btn-tab3-arr-lines"), this.chkFooterClerkEnabled = document.getElementById("chkFooterClerkEnabled"), this.inputFooterClerkTitle = document.getElementById("inputFooterClerkTitle"), this.inputFooterClerkName = document.getElementById("inputFooterClerkName"), this.inputFooterClerkSubtitle = document.getElementById("inputFooterClerkSubtitle"), this.chkFooterStudentEnabled = document.getElementById("chkFooterStudentEnabled"), this.inputFooterStudentTitle = document.getElementById("inputFooterStudentTitle"), this.chkFooterStudentAutoName = document.getElementById("chkFooterStudentAutoName"), this.inputFooterStudentSubtitle = document.getElementById("inputFooterStudentSubtitle"), this.chkFooterPrincipalEnabled = document.getElementById("chkFooterPrincipalEnabled"), this.inputFooterPrincipalTitle = document.getElementById("inputFooterPrincipalTitle"), this.inputFooterPrincipalSubtitle = document.getElementById("inputFooterPrincipalSubtitle"), this.chkFooterDateEnabled = document.getElementById("chkFooterDateEnabled"), this.inputFooterDateLabel = document.getElementById("inputFooterDateLabel"), this.elModalActiveTemplateBadge = document.getElementById("docregModalActiveTemplateBadge"), this.elBtnModalUnlockDesigner = document.getElementById("docregBtnModalUnlockDesigner"), this.elBtnModalSaveMasterTpl = document.getElementById("docregBtnModalSaveMasterTpl"), this.elBtnModalResetCanvas = document.getElementById("docregBtnModalResetCanvas"), this.elMasterTemplateSelect = document.getElementById("docregMasterTemplateSelect"), this.elDynamicElementLabelInputs = document.getElementById("docregDynamicElementLabelInputs"), this.elElementsSyncCountBadge = document.getElementById("docregElementsSyncCountBadge"), this.elLayoutStudioModal = document.getElementById("docregLayoutStudioModal"), this.elStudioActiveThemeBadge = document.getElementById("docregStudioActiveThemeBadge"), this.elStudioCustomTplName = document.getElementById("docregStudioCustomTplName"), this.elBtnStudioSaveCustomTpl = document.getElementById("docregBtnStudioSaveCustomTpl"), this.elBtnStudioFit1Page = document.getElementById("docregBtnStudioFit1Page"), this.elBtnStudioResetLayout = document.getElementById("docregBtnStudioResetLayout"), this.elBtnStudioLockAndApply = document.getElementById("docregBtnStudioLockAndApply"), this.elBtnCloseLayoutStudio = document.getElementById("docregBtnCloseLayoutStudio"), this.elStudioBuiltInThemesGrid = document.getElementById("docregStudioBuiltInThemesGrid"), this.elStudioCustomThemesList = document.getElementById("docregStudioCustomThemesList"), this.elStudioInputBorderColor = document.getElementById("studioInputBorderColor"), this.elStudioLabelBorderColor = document.getElementById("studioLabelBorderColor"), this.elStudioInputHeaderBg = document.getElementById("studioInputHeaderBg"), this.elBtnStudioClearHeaderBg = document.getElementById("docregBtnStudioClearHeaderBg"), this.elStudioInputTableHeaderBg = document.getElementById("studioInputTableHeaderBg"), this.elStudioInputTableHeaderText = document.getElementById("studioInputTableHeaderText"), this.elStudioSliderRowHeight = document.getElementById("studioSliderRowHeight"), this.elStudioLabelRowHeight = document.getElementById("studioLabelRowHeight"), this.elStudioSliderTableFont = document.getElementById("studioSliderTableFont"), this.elStudioLabelTableFont = document.getElementById("studioLabelTableFont"), this.elStudioSelectBorderStyle = document.getElementById("studioSelectBorderStyle"), this.elStudioSelectTableStyle = document.getElementById("studioSelectTableStyle"), this.elStudioSelectFontFamily = document.getElementById("studioSelectFontFamily"), this.elStudioSelectPhotoPosition = document.getElementById("studioSelectPhotoPosition"), this.elStudioSelectFieldsLayout = document.getElementById("studioSelectFieldsLayout"), this.elStudioSelectedElBadge = document.getElementById("studioSelectedElBadge"), this.elStudioFieldStyleTargetTabs = document.getElementById("studioFieldStyleTargetTabs"), this.elStudioBtnTargetLabelStyle = document.getElementById("studioBtnTargetLabelStyle"), this.elStudioBtnTargetValueStyle = document.getElementById("studioBtnTargetValueStyle"), this.elStudioFieldRenameRow = document.getElementById("studioFieldRenameRow"), this.elStudioElRenameInput = document.getElementById("studioElRenameInput"), this.elStudioBtnDeleteField = document.getElementById("studioBtnDeleteField"), this.elStudioElFontSize = document.getElementById("studioElFontSize"), this.elStudioElWidthMm = document.getElementById("studioElWidthMm"), this.elStudioElColor = document.getElementById("studioElColor"), this.elStudioElPosX = document.getElementById("studioElPosX"), this.elStudioElPosY = document.getElementById("studioElPosY"), this.elStudioElBtnBold = document.getElementById("studioElBtnBold"), this.elStudioElBtnItalic = document.getElementById("studioElBtnItalic"), this.elStudioElBtnUnderline = document.getElementById("studioElBtnUnderline"), this.studioAlignBtns = document.querySelectorAll(".studio-el-align-btn"), this.elStudioFieldsChecklist = document.getElementById("docregStudioFieldsChecklist"), this.elStudioClerkNameInput = document.getElementById("studioClerkNameInput"), this.elStudioClerkSubInput = document.getElementById("studioClerkSubInput"), this.elStudioCanvasStage = document.getElementById("docregStudioCanvasStage"), this.elStudioCanvasWrapper = document.getElementById("docregStudioCanvasWrapper"), this.elStudioA4Page = document.getElementById("docregStudioA4Page"), this.chkShowUnderline = document.getElementById("chkShowUnderline"), this.underlineRadios = document.querySelectorAll("input[name=\"underlineStyleRadio\"]"), this.elPhotoPositionSelect = document.getElementById("docregPhotoPositionSelect"), this.elBtnModalFit1Page = document.getElementById("docregBtnModalFit1Page"), this.modalTableStyleOptions = document.querySelectorAll(".table-style-option"), this.modalTableStyleRadios = document.querySelectorAll("input[name=\"modalTableStyleRadio\"]"), this.sliderRowHeightModal = document.getElementById("sliderRowHeightModal"), this.labelRowHeightModal = document.getElementById("labelRowHeightModal"), this.sliderFontSizeModal = document.getElementById("sliderFontSizeModal"), this.labelFontSizeModal = document.getElementById("labelFontSizeModal"), this.sliderSigGapModal = document.getElementById("sliderSigGapModal"), this.labelSigGapModal = document.getElementById("labelSigGapModal"), this.sliderSideMarginModal = document.getElementById("sliderSideMarginModal"), this.labelSideMarginModal = document.getElementById("labelSideMarginModal"), this.elHiddenDatePickerInput = document.getElementById("docregHiddenDatePickerInput");
 	}
 	_bindEvents() {
 		this.elStudentDropdownSelect?.addEventListener("change", (e) => {
@@ -24748,7 +24946,7 @@ var Td = class {
 		}), this.elBtnPresetDropdown?.addEventListener("click", (e) => {
 			e.stopPropagation(), this.elPresetFloatingMenu?.classList.toggle("hidden");
 		}), document.addEventListener("click", (e) => {
-			!this.elPresetFloatingMenu?.contains(e.target) && !this.elBtnPresetDropdown?.contains(e.target) && this.elPresetFloatingMenu?.classList.add("hidden"), !this.elBackupFloatingMenu?.contains(e.target) && !this.elBtnBackupMenuToggle?.contains(e.target) && this.elBackupFloatingMenu?.classList.add("hidden");
+			!this.elPresetFloatingMenu?.contains(e.target) && !this.elBtnPresetDropdown?.contains(e.target) && this.elPresetFloatingMenu?.classList.add("hidden");
 		}), this.elBtnImportRenameToolPresets?.addEventListener("click", (e) => {
 			e.stopPropagation();
 			let t = this.engine.importRenameToolPresets();
@@ -24766,7 +24964,19 @@ var Td = class {
 			this.isFitZoomMode = !1, this._setZoom(this.currentZoom - .05);
 		}), this.elBtnZoomFit?.addEventListener("click", () => {
 			this.isFitZoomMode = !0, this._fitZoomToWindow();
-		}), window.addEventListener("resize", () => {
+		}), this.elPreviewViewport?.addEventListener("wheel", (e) => {
+			if (e.ctrlKey || e.metaKey) {
+				e.preventDefault(), this.isFitZoomMode = !1;
+				let t = e.deltaY < 0 ? .06 : -.06;
+				this._setZoom(this.currentZoom + t);
+			}
+		}, { passive: !1 }), this.elStudioCanvasStage?.addEventListener("wheel", (e) => {
+			if (e.ctrlKey || e.metaKey) {
+				e.preventDefault();
+				let t = e.deltaY < 0 ? .06 : -.06;
+				this._setStudioZoom((this.studioZoom || .72) + t);
+			}
+		}, { passive: !1 }), window.addEventListener("resize", () => {
 			this.isFitZoomMode && this._applyAutoResponsiveZoom();
 		}), typeof ResizeObserver < "u" && this.elPreviewViewport && (this._viewportObserver = new ResizeObserver(() => {
 			this.isFitZoomMode && this._applyAutoResponsiveZoom();
@@ -24830,20 +25040,18 @@ var Td = class {
 				category: "OPEN"
 			});
 			this.engine.setActiveStudent(e.id), this._renderAll(), this._openEditStudentModal(e.id);
-		}), this.elBtnToggleQuickPaste?.addEventListener("click", () => this.elQuickPasteDrawer?.classList.toggle("hidden")), this.elBtnCloseQuickPasteDrawer?.addEventListener("click", () => this.elQuickPasteDrawer?.classList.add("hidden")), this.elBtnProcessDrawerPaste?.addEventListener("click", () => {
+		}), this.elBtnRosterViewHome?.addEventListener("click", () => this._setRosterSubView("home")), this.elBtnToggleQuickPaste?.addEventListener("click", () => this._setRosterSubView("quickPaste")), this.elBtnCloseQuickPasteDrawer?.addEventListener("click", () => this._setRosterSubView("home")), this.elBtnProcessDrawerPaste?.addEventListener("click", () => {
 			let e = this.elQuickPasteDrawerTextarea?.value || "";
 			if (!e.trim()) {
 				f.warning("Please paste student names first");
 				return;
 			}
 			let t = this.engine.parseQuickPasteNames(e, "ST", "GNM Nursing");
-			this.elQuickPasteDrawerTextarea.value = "", this.elQuickPasteDrawer.classList.add("hidden"), this._renderAll(), f.success(`Added ${t} students to Student List!`);
-		}), this.elBtnReset10Dummies?.addEventListener("click", () => {
-			this.engine.resetStudentsToDefault(), this.unlockedStudentRows.clear(), this.engine.setActiveStudent(this.engine.students[0]?.id), this._renderAll(), f.success("Reset Student List to 10 default records!");
+			this.elQuickPasteDrawerTextarea.value = "", this._setRosterSubView("home"), this._renderAll(), f.success(`Added ${t} students to Student List!`);
 		}), this.elBtnToggleRecycleBin?.addEventListener("click", () => {
-			this.elRecycleBinDrawer?.classList.toggle("hidden"), this._renderRecycleBin();
+			this._setRosterSubView("recycleBin"), this._renderRecycleBin();
 		}), this.elBtnCloseRecycleBinDrawer?.addEventListener("click", () => {
-			this.elRecycleBinDrawer?.classList.add("hidden");
+			this._setRosterSubView("home");
 		}), this.elBtnEmptyRecycleBin?.addEventListener("click", () => {
 			this.engine.emptyRecycleBin(), this._renderRecycleBin(), f.info("Recycle Bin permanently emptied.");
 		}), this.elBtnRosterLockAll?.addEventListener("click", () => {
@@ -24966,10 +25174,15 @@ var Td = class {
 				return;
 			}
 			let t = this.engine.addCustomColumn(e);
-			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), this._renderAll(), f.success(`Added custom column & receipt field "${t.label}"!`);
+			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), this._renderAll(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
 		};
 		this.elBtnTab3AddCustomField?.addEventListener("click", e), this.elTab3NewFieldInput?.addEventListener("keydown", (t) => {
 			t.key === "Enter" && (t.preventDefault(), e());
+		}), this.arrLinesBtns?.forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = parseInt(e.dataset.lines, 10) || 2;
+				this._autoDistributeFieldsIntoLines(t), this._renderHeaderAndFooterTab(), this._renderLiveReceiptPreview(), f.info(`Arranged enabled fields across ${t} line${t > 1 ? "s" : ""}`);
+			});
 		});
 		let t = () => {
 			let e = this.engine.settings, t = {
@@ -25084,30 +25297,50 @@ var Td = class {
 			}), this._renderLayoutStudioFieldsChecklist(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioSelectFieldsLayout?.addEventListener("change", (e) => {
 			this.engine.saveSettings({ studentFieldsLayout: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+		});
+		let r = () => !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), i = (e) => {
+			this.studioSelectedElId && (r() ? this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, e) : this.engine.updateCanvasElement(this.studioSelectedElId, e));
+		};
+		this.elStudioBtnTargetLabelStyle?.addEventListener("click", () => {
+			this.studioFieldStyleTarget = "label", this._renderStudioInspectorState();
+		}), this.elStudioBtnTargetValueStyle?.addEventListener("click", () => {
+			this.studioFieldStyleTarget = "value", this._renderStudioInspectorState();
+		}), this.elStudioElRenameInput?.addEventListener("input", (e) => {
+			if (!r()) return;
+			let t = this.studioSelectedElId.replace(/^field_/, ""), n = e.target.value;
+			n.trim() && (this.engine.renameReceiptField(t, n.trim()), this._renderLayoutStudioCanvas(), this._renderSpreadsheetRoster(), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview());
+		}), this.elStudioBtnDeleteField?.addEventListener("click", () => {
+			if (!r()) return;
+			let e = this.studioSelectedElId.replace(/^field_/, "");
+			this.engine.deleteReceiptField(e) && (this.studioSelectedElId = "collegeName", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
 		}), this.elStudioElFontSize?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas());
+			this.studioSelectedElId && (i({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElWidthMm?.addEventListener("input", (e) => {
 			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElColor?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { color: e.target.value }), this._renderLayoutStudioCanvas());
+			this.studioSelectedElId && (i({ color: e.target.value }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElPosX?.addEventListener("input", (e) => {
 			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElPosY?.addEventListener("input", (e) => {
 			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElBtnBold?.addEventListener("click", () => {
 			if (!this.studioSelectedElId) return;
-			let e = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
-			this.engine.updateCanvasElement(this.studioSelectedElId, { bold: !e?.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			i({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
 		}), this.elStudioElBtnItalic?.addEventListener("click", () => {
 			if (!this.studioSelectedElId) return;
-			let e = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
-			this.engine.updateCanvasElement(this.studioSelectedElId, { italic: !e?.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			i({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+		}), this.elStudioElBtnUnderline?.addEventListener("click", () => {
+			if (!this.studioSelectedElId) return;
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			i({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
 		}), this.studioAlignBtns.forEach((e) => {
 			e.addEventListener("click", () => {
 				this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas());
 			});
 		});
-		let r = () => {
+		let a = () => {
 			let e = this.engine.settings, t = {
 				...e.signatures,
 				clerk: {
@@ -25118,7 +25351,7 @@ var Td = class {
 			};
 			this.engine.saveSettings({ signatures: t }), this._renderFooterControls(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioClerkNameInput?.addEventListener("input", r), this.elStudioClerkSubInput?.addEventListener("input", r), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
+		this.elStudioClerkNameInput?.addEventListener("input", a), this.elStudioClerkSubInput?.addEventListener("input", a), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
 			this.engine.resetCanvasLayout(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), f.info("Layout positions reset to default");
 		}), this.elMasterTemplateSelect?.addEventListener("change", (e) => {
 			let t = e.target.value;
@@ -25190,23 +25423,18 @@ var Td = class {
 			if (!e) return;
 			let t = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset);
 			this.engine.saveStudentReceipt(e.id, this.engine.activePreset, t.documents, !1, !0), this._updateFooterTelemetry(), this._renderLeftSidebar(), f.success("Draft saved locally!");
-		}), this.elBtnBackupMenuToggle?.addEventListener("click", (e) => {
-			e.stopPropagation(), this.elBackupFloatingMenu?.classList.toggle("hidden");
-		}), this.elBtnExportBackupJson?.addEventListener("click", async () => {
-			let e = this.engine.exportDatabaseToJson(), t = new TextEncoder().encode(e), n = `DocMitra_Document_Register_Backup_${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`;
-			this.elBackupFloatingMenu?.classList.add("hidden"), (await this._saveBinaryFileWithDialog(t, n, "json", "JSON Backup (*.json)", "application/json")).cancelled || f.success("Exported complete JSON database backup!");
-		}), this.elBtnImportBackupJson?.addEventListener("click", () => {
-			this.elFileInputBackupJson?.click(), this.elBackupFloatingMenu?.classList.add("hidden");
-		}), this.elFileInputBackupJson?.addEventListener("change", (e) => {
-			let t = e.target.files?.[0];
-			if (!t) return;
-			let n = new FileReader();
-			n.onload = (e) => {
-				let t = this.engine.importDatabaseFromJson(e.target.result);
-				t.success ? (this._renderAll(), f.success("Database backup restored successfully!")) : f.error(`Restore failed: ${t.error}`);
-			}, n.readAsText(t), e.target.value = "";
-		}), this.elBtnSaveAndPrint?.addEventListener("click", () => this._executeSaveAndPrint()), this.elBtnPrintSelected?.addEventListener("click", () => this._executeBatchPrintSelected()), window.addEventListener("keydown", (e) => {
+		}), this.elBtnSaveAndPrint?.addEventListener("click", () => this._executeSaveAndPrint()), this.elBtnPrintSelected?.addEventListener("click", () => this._executeBatchPrintSelected()), this.elBtnCompletionOpenFolder?.addEventListener("click", () => {
+			let e = this.lastPdfCompletionInfo?.folderPath, t = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+			e && typeof t == "function" ? t("open_in_explorer", { path: e }).catch(() => {}) : f.info(`Saved inside: ${e || "Downloads/DocMitra Receipts"}`);
+		}), this.elBtnCompletionOpenFile?.addEventListener("click", () => {
+			let e = this.lastPdfCompletionInfo?.primaryFilePath, t = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+			e && typeof t == "function" ? t("open_file_external", { path: e }).catch(() => {}) : this.lastPdfCompletionInfo?.blobUrl && window.open(this.lastPdfCompletionInfo.blobUrl, "_blank");
+		}), this.elBtnCompletionDone?.addEventListener("click", () => this._closePdfCompletionModal()), window.addEventListener("keydown", (e) => {
 			if (e.key === "Escape") {
+				if (this.elPdfCompletionModal && !this.elPdfCompletionModal.classList.contains("hidden")) {
+					e.preventDefault(), this._closePdfCompletionModal();
+					return;
+				}
 				if (this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains("hidden")) {
 					e.preventDefault(), this._closeLayoutStudioModal(!1);
 					return;
@@ -25298,14 +25526,17 @@ var Td = class {
 		let n = this.engine.getStudentReceiptStatus(t.id, this.engine.activePreset).presetName || this.engine.activePreset;
 		this.engine.moveReceiptToRecycleBin(t.id, n), this._closeDeleteReceiptModal(), this._renderAll(), f.info(`Moved receipt for ${t.name} to Recycle Bin. Checklist reset to empty.`);
 	}
+	_setRosterSubView(e = "home") {
+		this.rosterSubView = e, this.elRosterHomeView && this.elRosterHomeView.classList.toggle("hidden", e !== "home"), this.elQuickPasteDrawer && this.elQuickPasteDrawer.classList.toggle("hidden", e !== "quickPaste"), this.elRecycleBinDrawer && this.elRecycleBinDrawer.classList.toggle("hidden", e !== "recycleBin"), this.elBtnRosterViewHome && (this.elBtnRosterViewHome.className = e === "home" ? "px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs" : "px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"), this.elBtnToggleQuickPaste && (this.elBtnToggleQuickPaste.className = e === "quickPaste" ? "px-3.5 py-1.5 bg-blue-600 text-white border border-blue-600 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs" : "px-3 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"), this.elBtnToggleRecycleBin && (this.elBtnToggleRecycleBin.className = e === "recycleBin" ? "px-3 py-1.5 bg-rose-600 text-white border border-rose-600 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs" : "px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer");
+	}
 	_handleAddCustomColumn() {
 		let e = this.elCustomColInput?.value.trim();
 		if (!e) {
-			f.warning("Enter a custom column name (e.g. Blood Group)");
+			f.warning("Enter a custom column name (e.g. Blood Group)"), this.elCustomColInput?.focus();
 			return;
 		}
 		let t = this.engine.addCustomColumn(e);
-		this.elCustomColInput && (this.elCustomColInput.value = ""), this._renderAll(), f.success(`Added custom column "${t.label}" (synced with CSV & Mail-Merge)`);
+		this.elCustomColInput && (this.elCustomColInput.value = ""), this._renderAll(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to Student List & Receipt Fields!` : `Added column "${t?.label}" to BOTH Student List & Receipt Fields!`);
 	}
 	_handleAddMasterDoc() {
 		let e = this.elMasterNewDocInput?.value.trim();
@@ -25343,7 +25574,7 @@ var Td = class {
 		let t = this.engine.students || [], n = new Set(t.map((e) => e.id));
 		for (let e of Array.from(this.selectedStudentIds)) n.has(e) || this.selectedStudentIds.delete(e);
 		let r = e || this._getFilteredSidebarStudents(), i = r.filter((e) => this.selectedStudentIds.has(e.id)).length, a = this.selectedStudentIds.size;
-		this.elChkSelectAllVisible && (this.elChkSelectAllVisible.checked = r.length > 0 && i === r.length, this.elChkSelectAllVisible.indeterminate = i > 0 && i < r.length), this.elSidebarSelectedCount && (this.elSidebarSelectedCount.textContent = String(a), this.elSidebarSelectedCount.classList.toggle("hidden", a === 0)), this.elBtnPrintSelected && (this.elBtnPrintSelected.classList.toggle("hidden", a === 0), this.elBtnPrintSelectedLabel && (this.elBtnPrintSelectedLabel.textContent = `Download Selected PDF (${a})`));
+		this.elChkSelectAllVisible && (this.elChkSelectAllVisible.checked = r.length > 0 && i === r.length, this.elChkSelectAllVisible.indeterminate = i > 0 && i < r.length), this.elSidebarSelectedCount && (this.elSidebarSelectedCount.textContent = String(a), this.elSidebarSelectedCount.classList.toggle("hidden", a === 0)), this.elBatchSelectedControls && this.elBatchSelectedControls.classList.toggle("hidden", a === 0), this.elBtnPrintSelected && (this.elBtnPrintSelected.classList.toggle("hidden", a === 0), this.elBtnPrintSelectedLabel && (this.elBtnPrintSelectedLabel.textContent = `Download Selected PDF (${a})`));
 	}
 	_renderLeftSidebar() {
 		let e = this.engine.students || [], t = this.engine.getActiveStudent()?.id || null;
@@ -25433,13 +25664,19 @@ var Td = class {
 		if (!this.elCustomColsPills) return;
 		let e = this.engine.settings.customColumns || [];
 		e.length === 0 ? this.elCustomColsPills.innerHTML = "<span class=\"text-[10px] text-secondary italic\">No custom columns added yet. Add e.g. \"Mother Name\", \"Blood Group\", or \"Mobile No.\"</span>" : (this.elCustomColsPills.innerHTML = e.map((e) => `
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
+      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
         <span>${this._escapeHtml(e.label)}</span>
-        <button type="button" class="btn-delete-custom-col text-rose-600 hover:text-rose-800 font-bold cursor-pointer" data-id="${e.id}" title="Delete Custom Column">✕</button>
+        <button type="button" class="btn-rename-custom-col text-blue-600 hover:text-blue-900 font-bold cursor-pointer text-[11px]" data-key="${e.key}" data-label="${this._escapeHtml(e.label)}" title="Rename Custom Column">✎</button>
+        <button type="button" class="btn-delete-custom-col text-rose-600 hover:text-rose-800 font-bold cursor-pointer" data-id="${e.id}" title="Delete Custom Column from Student List & Receipt">✕</button>
       </span>
-    `).join(""), this.elCustomColsPills.querySelectorAll(".btn-delete-custom-col").forEach((e) => {
+    `).join(""), this.elCustomColsPills.querySelectorAll(".btn-rename-custom-col").forEach((e) => {
 			e.addEventListener("click", () => {
-				this.engine.deleteCustomColumn(e.dataset.id), this._renderAll(), f.info("Custom column deleted");
+				let t = window.prompt("Rename column (synced with Receipt Field Label):", e.dataset.label || "");
+				t && t.trim() && (this.engine.renameReceiptField(e.dataset.key, t.trim()), this._renderAll(), f.success(`Renamed column & field to "${t.trim()}"`));
+			});
+		}), this.elCustomColsPills.querySelectorAll(".btn-delete-custom-col").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.engine.deleteCustomColumn(e.dataset.id), this._renderAll(), f.info("Column removed from BOTH Student List & Receipt Fields");
 			});
 		}));
 	}
@@ -25481,46 +25718,96 @@ var Td = class {
 	}
 	_renderSpreadsheetRoster() {
 		if (!this.elSpreadsheetTableHead || !this.elSpreadsheetTableBody) return;
-		let e = this.engine.students || [], t = this.engine.settings.customColumns || [], n = this.engine.getActiveStudent();
-		this.elMasterRosterCountBadge && (this.elMasterRosterCountBadge.textContent = String(e.length)), this.elSpreadsheetTableHead.innerHTML = `
+		let e = this.engine.students || [], t = this.engine.settings.customColumns || [], n = this.engine.getActiveStudent(), r = new Set(this.engine.settings.deletedBuiltInFields || []), i = this.engine.settings.fieldColumnLabels || {};
+		this.elMasterRosterCountBadge && (this.elMasterRosterCountBadge.textContent = String(e.length));
+		let a = [
+			{
+				key: "photo",
+				title: "Photo",
+				thCls: "text-center w-12",
+				cell: (e) => e.photoDataUrl ? `<img src="${e.photoDataUrl}" class="w-8 h-8 rounded-lg object-cover border border-slate-300 shadow-2xs mx-auto">` : `<div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-[10px] font-bold flex items-center justify-center mx-auto">${this._escapeHtml(this._getInitials(e.name))}</div>`,
+				tdCls: "text-center"
+			},
+			{
+				key: "name",
+				title: i.name || "Student Full Name",
+				thCls: "min-w-[165px]",
+				cell: (e) => this._escapeHtml(e.name),
+				tdCls: "font-bold text-on-surface uppercase text-[11px] truncate max-w-[185px]"
+			},
+			{
+				key: "year",
+				title: i.year || "Year",
+				thCls: "w-[74px]",
+				cell: (e) => this._escapeHtml(e.year || "1st Year"),
+				tdCls: "text-[11px] font-semibold text-secondary whitespace-nowrap"
+			},
+			{
+				key: "admissionNo",
+				title: i.admissionNo || "Admission No",
+				thCls: "w-[115px]",
+				cell: (e) => this._escapeHtml(e.admissionNo || "—"),
+				tdCls: "font-mono-code text-[10.5px] text-on-surface whitespace-nowrap"
+			},
+			{
+				key: "rollNo",
+				title: i.rollNo || "Roll No",
+				thCls: "w-[62px]",
+				cell: (e) => this._escapeHtml(e.rollNo || "—"),
+				tdCls: "font-mono-code text-[11px] font-bold text-primary whitespace-nowrap"
+			},
+			{
+				key: "course",
+				title: i.course || "Course",
+				thCls: "w-[95px]",
+				cell: (e) => this._escapeHtml(e.course || "GNM Nursing"),
+				tdCls: "text-[11px] text-on-surface truncate max-w-[100px]"
+			},
+			{
+				key: "aadhaarNo",
+				title: i.aadhaarNo || "Aadhaar No",
+				thCls: "w-[115px]",
+				cell: (e) => this._escapeHtml(e.aadhaarNo || "—"),
+				tdCls: "font-mono-code text-[10.5px] text-secondary whitespace-nowrap"
+			},
+			{
+				key: "dob",
+				title: i.dob || "DOB",
+				thCls: "w-[86px]",
+				cell: (e) => this._escapeHtml(e.dob || "—"),
+				tdCls: "font-mono-code text-[10.5px] text-secondary whitespace-nowrap"
+			},
+			{
+				key: "category",
+				title: i.category || "Cat",
+				thCls: "w-[68px] text-center",
+				cell: (e) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-on-surface">${this._escapeHtml(e.category || "OPEN")}</span>`,
+				tdCls: "text-center"
+			}
+		].filter((e) => !r.has(e.key));
+		this.elSpreadsheetTableHead.innerHTML = `
       <tr>
         <th class="text-center w-9">Sr.</th>
-        <th class="text-center w-12">Photo</th>
-        <th class="min-w-[165px]">Student Full Name</th>
-        <th class="w-[74px]">Year</th>
-        <th class="w-[115px]">Admission No</th>
-        <th class="w-[62px]">Roll No</th>
-        <th class="w-[95px]">Course</th>
-        <th class="w-[115px]">Aadhaar No</th>
-        <th class="w-[86px]">DOB</th>
-        <th class="w-[68px] text-center">Cat</th>
+        ${a.map((e) => `<th class="${e.thCls}">${this._escapeHtml(e.title)}</th>`).join("")}
         ${t.map((e) => `<th class="min-w-[105px] text-primary">${this._escapeHtml(e.label)}</th>`).join("")}
         <th class="text-center w-[124px]">Actions</th>
       </tr>
     `, e.length === 0 ? this.elSpreadsheetTableBody.innerHTML = `
         <tr>
-          <td colspan="${11 + t.length}" class="py-8 text-center text-slate-400">
+          <td colspan="${2 + a.length + t.length}" class="py-8 text-center text-slate-400">
             No students found in Student List. Click <strong>+ Add Student</strong> or <strong>Import Excel / CSV</strong>.
           </td>
         </tr>
       ` : (this.elSpreadsheetTableBody.innerHTML = e.map((e, r) => {
-			let i = n && e.id === n.id, a = e.photoDataUrl ? `<img src="${e.photoDataUrl}" class="w-8 h-8 rounded-lg object-cover border border-slate-300 shadow-2xs mx-auto">` : `<div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-[10px] font-bold flex items-center justify-center mx-auto">${this._escapeHtml(this._getInitials(e.name))}</div>`, o = t.map((t) => {
+			let i = n && e.id === n.id, o = a.map((t) => `<td class="${t.tdCls}">${t.cell(e)}</td>`).join(""), s = t.map((t) => {
 				let n = e.customFields?.[t.key] || "—";
 				return `<td class="text-[11px] font-medium text-on-surface truncate max-w-[130px]" title="${this._escapeHtml(n)}">${this._escapeHtml(n)}</td>`;
 			}).join("");
 			return `
         <tr class="roster-grid-row ${r % 2 == 1 ? "bg-slate-50/70 dark:bg-slate-900/40" : "bg-surface"} ${i ? "ring-1 ring-inset ring-primary/40 bg-blue-50/60 dark:bg-blue-950/30" : "hover:bg-blue-50/30"} transition-colors" data-id="${e.id}">
           <td class="text-center font-mono-code text-secondary text-[11px]">${r + 1}</td>
-          <td class="text-center">${a}</td>
-          <td class="font-bold text-on-surface uppercase text-[11px] truncate max-w-[185px]" title="${this._escapeHtml(e.name)}">${this._escapeHtml(e.name)}</td>
-          <td class="text-[11px] font-semibold text-secondary whitespace-nowrap">${this._escapeHtml(e.year || "1st Year")}</td>
-          <td class="font-mono-code text-[10.5px] text-on-surface whitespace-nowrap">${this._escapeHtml(e.admissionNo || "—")}</td>
-          <td class="font-mono-code text-[11px] font-bold text-primary whitespace-nowrap">${this._escapeHtml(e.rollNo || "—")}</td>
-          <td class="text-[11px] text-on-surface truncate max-w-[100px]">${this._escapeHtml(e.course || "GNM Nursing")}</td>
-          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(e.aadhaarNo || "—")}</td>
-          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(e.dob || "—")}</td>
-          <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-on-surface">${this._escapeHtml(e.category || "OPEN")}</span></td>
           ${o}
+          ${s}
           <td class="text-center">
             <div class="flex items-center justify-center gap-1.5">
               <button type="button" class="btn-edit-roster-student px-2 py-1 text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md text-[10.5px] font-bold inline-flex items-center gap-0.5 cursor-pointer transition-colors" data-id="${e.id}" title="Edit Student Details">
@@ -25803,9 +26090,9 @@ var Td = class {
             ${n.principal?.subtitle ? `<div class="text-[9.5px] text-slate-500">(${this._escapeHtml(n.principal.subtitle)})</div>` : ""}
           </div>
         `), this.elTab3FooterLivePreview.innerHTML = `
-        <div class="space-y-4">
-          ${r.enabled === !1 ? "" : `<div class="text-[11px] font-bold">${this._escapeHtml(r.label || "DATE OF ADMISSION :")} ${this._escapeHtml(i)}</div>`}
+        <div class="space-y-3">
           <div class="flex flex-wrap items-end justify-between gap-4 pt-3">${a.join("") || "<span class=\"text-[11px] text-slate-400\">All signature blocks disabled</span>"}</div>
+          ${r.enabled === !1 ? "" : `<div class="text-[11px] font-bold pt-2 border-t border-slate-200/70">${this._escapeHtml(r.label || "DATE OF ADMISSION :")} ${this._escapeHtml(i)}</div>`}
         </div>
       `;
 		}
@@ -25846,59 +26133,59 @@ var Td = class {
 		});
 	}
 	_getAllReceiptFieldDefinitions() {
-		let e = [
+		let e = new Set(this.engine.settings.deletedBuiltInFields || []), t = this.engine.settings.fieldColumnLabels || {}, n = [
 			{
 				key: "name",
-				label: "Student Name",
+				label: t.name || "Student Name",
 				labelKey: "studentName",
 				fallback: "NAME OF STUDENT",
 				isCustom: !1
 			},
 			{
 				key: "course",
-				label: "Course",
+				label: t.course || "Course",
 				labelKey: "course",
 				fallback: "COURSE",
 				isCustom: !1
 			},
 			{
 				key: "aadhaarNo",
-				label: "Aadhaar Card No.",
+				label: t.aadhaarNo || "Aadhaar Card No.",
 				labelKey: "aadhaarNo",
 				fallback: "AADHAAR CARD NO.",
 				isCustom: !1
 			},
 			{
 				key: "rollNo",
-				label: "Roll No.",
+				label: t.rollNo || "Roll No.",
 				labelKey: "rollNo",
 				fallback: "ROLL NO.",
 				isCustom: !1
 			},
 			{
 				key: "admissionNo",
-				label: "Admission No.",
+				label: t.admissionNo || "Admission No.",
 				labelKey: "admissionNo",
 				fallback: "ADMISSION NO.",
 				isCustom: !1
 			},
 			{
 				key: "dob",
-				label: "Date of Birth",
+				label: t.dob || "Date of Birth",
 				labelKey: "dob",
 				fallback: "DATE OF BIRTH",
 				isCustom: !1
 			},
 			{
 				key: "category",
-				label: "Category",
+				label: t.category || "Category",
 				labelKey: "category",
 				fallback: "CATEGORY",
 				isCustom: !1
 			},
 			{
 				key: "year",
-				label: "Academic Year",
+				label: t.year || "Academic Year",
 				labelKey: "year",
 				fallback: "ACADEMIC YEAR",
 				isCustom: !1
@@ -25910,28 +26197,172 @@ var Td = class {
 				fallback: "",
 				isCustom: !1
 			}
-		], t = (this.engine.settings.customColumns || []).map((e) => ({
+		].filter((t) => !e.has(t.key)), r = (this.engine.settings.customColumns || []).map((e) => ({
 			key: e.key,
 			label: e.label,
 			labelKey: e.key,
 			fallback: e.label.toUpperCase(),
 			isCustom: !0
 		}));
-		return [...e, ...t];
+		return [...n, ...r];
+	}
+	_autoDistributeFieldsIntoLines(e = 2) {
+		let t = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), n = this.engine.settings.visibleReceiptFields || {}, r = this.engine.settings.studentFieldsArrangement || {
+			linesCount: 2,
+			order: [],
+			lines: {}
+		}, i = new Set(t.map((e) => e.key)), a = [...(r.order || []).filter((e) => i.has(e)), ...t.map((e) => e.key).filter((e) => !(r.order || []).includes(e))], o = a.filter((e) => !!n[e]), s = { ...r.lines || {} }, c = Math.max(1, Math.ceil(o.length / e));
+		o.forEach((t, n) => {
+			s[t] = Math.min(e, Math.floor(n / c) + 1);
+		}), this.engine.setFieldArrangement({
+			linesCount: e,
+			order: a,
+			lines: s
+		});
+	}
+	_renderSectionBFieldsArranger() {
+		let e = this.engine.settings, t = e.studentFieldsArrangement || {
+			linesCount: 2,
+			order: [],
+			lines: {}
+		}, n = Math.max(1, Math.min(3, Number(t.linesCount || 2))), r = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), i = new Map(r.map((e) => [e.key, e])), a = e.visibleReceiptFields || {}, o = e.labels || {}, s = this.engine.getActiveStudent() || this.engine.students[0];
+		this.arrLinesBtns?.forEach((e) => {
+			e.className = parseInt(e.dataset.lines, 10) === n ? "btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-primary bg-primary text-white cursor-pointer" : "btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-outline-variant/40 bg-surface text-secondary hover:bg-surface-container cursor-pointer";
+		});
+		let c = [...(t.order || []).filter((e) => i.has(e) && a[e]), ...r.map((e) => e.key).filter((e) => a[e] && !(t.order || []).includes(e))];
+		if (this.elTab3FieldsArrangerRows) {
+			if (c.length === 0) this.elTab3FieldsArrangerRows.innerHTML = "<div class=\"text-[10.5px] text-secondary italic py-1\">No student fields enabled yet. Tick fields above to arrange & preview.</div>";
+			else {
+				let e = [];
+				for (let r = 1; r <= n; r++) {
+					let a = c.filter((e) => Math.min(n, Number(t.lines?.[e] || 1)) === r);
+					e.push(`
+            <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono-code font-bold shrink-0">Line ${r}</span>
+              ${a.length === 0 ? "<span class=\"text-secondary italic px-1\">Empty line (assign chips with L1/L2/L3 buttons)</span>" : ""}
+              ${a.map((e) => {
+						let t = i.get(e);
+						return `
+                  <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-primary/40 shadow-2xs font-bold text-on-surface">
+                    <span>${this._escapeHtml(t.label)}</span>
+                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="-1" title="Move Left / Earlier">◀</button>
+                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="1" title="Move Right / Later">▶</button>
+                    ${n > 1 ? `<button type="button" class="btn-arr-cycle-line px-1 rounded bg-blue-50 text-blue-700 font-mono-code font-extrabold cursor-pointer" data-key="${e}" title="Move to next Line">L${r}↻</button>` : ""}
+                  </div>
+                `;
+					}).join("")}
+            </div>
+          `);
+				}
+				this.elTab3FieldsArrangerRows.innerHTML = e.join(""), this.elTab3FieldsArrangerRows.querySelectorAll(".btn-arr-move").forEach((e) => {
+					e.addEventListener("click", () => {
+						let n = e.dataset.key, o = parseInt(e.dataset.dir, 10), s = [...(t.order || []).filter((e) => i.has(e)), ...r.map((e) => e.key).filter((e) => !(t.order || []).includes(e))], c = s.filter((e) => a[e]), l = c.indexOf(n), u = l + o;
+						if (l === -1 || u < 0 || u >= c.length) return;
+						let d = c[u], f = s.indexOf(n), p = s.indexOf(d);
+						[s[f], s[p]] = [s[p], s[f]], this.engine.setFieldArrangement({ order: s }), this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview();
+					});
+				}), this.elTab3FieldsArrangerRows.querySelectorAll(".btn-arr-cycle-line").forEach((e) => {
+					e.addEventListener("click", () => {
+						let r = e.dataset.key, i = Math.min(n, Number(t.lines?.[r] || 1)) % n + 1;
+						this.engine.setFieldArrangement({ lines: { [r]: i } }), this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview();
+					});
+				});
+			}
+		}
+		if (this.elTab3FieldsLivePreview) {
+			if (c.length === 0) this.elTab3FieldsLivePreview.innerHTML = "<span class=\"text-slate-400 italic\">No enabled fields selected.</span>";
+			else {
+				let e = [];
+				for (let r = 1; r <= n; r++) {
+					let a = c.filter((e) => Math.min(n, Number(t.lines?.[e] || 1)) === r);
+					if (a.length === 0) continue;
+					let l = a.map((e) => {
+						let t = i.get(e), n = o[e] || (e === "name" ? o.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(s, e) || "Sample Value";
+						return `<span><strong>&bull; ${this._escapeHtml(n)} :-</strong> <span class="underline decoration-dotted font-semibold">${this._escapeHtml(r)}</span></span>`;
+					}).join("");
+					e.push(`<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">${l}</div>`);
+				}
+				this.elTab3FieldsLivePreview.innerHTML = e.join("") || "<span class=\"text-slate-400 italic\">Enable fields above to preview.</span>";
+			}
+		}
 	}
 	_renderReceiptFieldToggles() {
-		let e = this.engine.settings.visibleReceiptFields || {}, t = this.engine.settings.labels || {}, n = this._getAllReceiptFieldDefinitions();
-		this.elReceiptFieldCheckboxes && (this.elReceiptFieldCheckboxes.innerHTML = n.map((n) => {
+		let e = this.engine.settings.visibleReceiptFields || {}, t = this.engine.settings.labels || {}, n = new Set(this.engine.settings.deletedBuiltInFields || []), r = this._getAllReceiptFieldDefinitions();
+		if (this.elTab3DeletedFieldsRestoreBar) {
+			let e = [
+				{
+					key: "course",
+					label: "Course"
+				},
+				{
+					key: "aadhaarNo",
+					label: "Aadhaar Card No."
+				},
+				{
+					key: "rollNo",
+					label: "Roll No."
+				},
+				{
+					key: "admissionNo",
+					label: "Admission No."
+				},
+				{
+					key: "dob",
+					label: "Date of Birth"
+				},
+				{
+					key: "category",
+					label: "Category"
+				},
+				{
+					key: "year",
+					label: "Academic Year"
+				},
+				{
+					key: "photo",
+					label: "Student Photo"
+				},
+				{
+					key: "name",
+					label: "Student Name"
+				}
+			].filter((e) => n.has(e.key));
+			e.length > 0 ? (this.elTab3DeletedFieldsRestoreBar.classList.remove("hidden"), this.elTab3DeletedFieldsRestoreBar.innerHTML = `
+          <span class="font-bold text-amber-800 dark:text-amber-300">Deleted Fields:</span>
+          ${e.map((e) => `
+            <button type="button" class="btn-restore-builtin-field px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-amber-300 text-amber-900 dark:text-amber-200 font-bold hover:bg-amber-100 cursor-pointer" data-key="${e.key}">
+              + Restore ${this._escapeHtml(e.label)}
+            </button>
+          `).join("")}
+        `, this.elTab3DeletedFieldsRestoreBar.querySelectorAll(".btn-restore-builtin-field").forEach((e) => {
+				e.addEventListener("click", () => {
+					this.engine.restoreBuiltInField(e.dataset.key), this._renderAll(), f.success("Restored field to BOTH Student List & Receipt!");
+				});
+			})) : (this.elTab3DeletedFieldsRestoreBar.classList.add("hidden"), this.elTab3DeletedFieldsRestoreBar.innerHTML = "");
+		}
+		this.elReceiptFieldCheckboxes && (this.elReceiptFieldCheckboxes.innerHTML = r.map((n) => {
 			let r = e[n.key] !== !1 && e[n.key] !== void 0 && !!e[n.key], i = n.labelKey ? t[n.labelKey] || t[n.key] || n.fallback : "";
 			return `
           <div class="p-2 rounded-xl border ${r ? "border-primary/45 bg-primary/5" : "border-outline-variant/30 bg-surface-container-low"} space-y-1.5 transition-colors">
-            <label class="flex items-center justify-between gap-1.5 cursor-pointer">
-              <div class="flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-1.5">
+              <label class="flex items-center gap-1.5 min-w-0 cursor-pointer flex-1">
                 <input type="checkbox" class="chk-receipt-field-toggle rounded text-primary" data-field-key="${n.key}" ${r ? "checked" : ""}>
                 <span class="font-bold text-on-surface truncate text-[11px]">${this._escapeHtml(n.label)}</span>
+                ${n.isCustom ? "<span class=\"text-[9px] px-1 py-0.2 rounded bg-blue-100 text-blue-700 font-mono-code font-bold shrink-0\">Custom</span>" : ""}
+              </label>
+              <div class="flex items-center gap-0.5 shrink-0">
+                ${n.key === "photo" ? "" : `
+                  <button type="button" class="btn-edit-receipt-field p-1 rounded text-amber-700 hover:bg-amber-100 cursor-pointer" data-field-key="${n.key}" data-current-label="${this._escapeHtml(n.label)}" title="Rename Field & Student List Column (2-Way Sync)">
+                    <span class="material-symbols-outlined text-[14px]">edit</span>
+                  </button>
+                `}
+                ${n.key === "name" ? "" : `
+                  <button type="button" class="btn-delete-receipt-field p-1 rounded text-rose-600 hover:bg-rose-100 cursor-pointer" data-field-key="${n.key}" data-field-label="${this._escapeHtml(n.label)}" title="Delete from BOTH Receipt Fields & Student List">
+                    <span class="material-symbols-outlined text-[14px]">delete</span>
+                  </button>
+                `}
               </div>
-              ${n.isCustom ? "<span class=\"text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 font-mono-code font-bold shrink-0\">Custom</span>" : ""}
-            </label>
+            </div>
             ${n.labelKey ? `
               <input type="text" class="input-receipt-field-label w-full px-2 py-1 text-[10.5px] font-bold rounded bg-surface border border-outline-variant/40 focus:border-primary outline-none" data-field-key="${n.key}" data-label-key="${n.labelKey}" data-custom="${n.isCustom ? "1" : "0"}" value="${this._escapeHtml(i)}" placeholder="Display label on receipt...">
             ` : "<div class=\"text-[10px] text-secondary italic px-0.5\">Shows Student Passport Photo Box</div>"}
@@ -25940,6 +26371,16 @@ var Td = class {
 		}).join(""), this.elReceiptFieldCheckboxes.querySelectorAll(".chk-receipt-field-toggle").forEach((e) => {
 			e.addEventListener("change", () => {
 				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview();
+			});
+		}), this.elReceiptFieldCheckboxes.querySelectorAll(".btn-edit-receipt-field").forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = e.dataset.currentLabel || "", n = window.prompt("Rename field (syncs 2-way to Student List column & Receipt):", t);
+				n && n.trim() && (this.engine.renameReceiptField(e.dataset.fieldKey, n.trim()), this._renderAll(), f.success(`Renamed to "${n.trim()}" across Receipt & Student List!`));
+			});
+		}), this.elReceiptFieldCheckboxes.querySelectorAll(".btn-delete-receipt-field").forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = e.dataset.fieldKey, n = e.dataset.fieldLabel || t;
+				this.engine.deleteReceiptField(t), this._renderAll(), f.info(`Deleted "${n}" from BOTH Receipt Fields & Student List!`);
 			});
 		}), this.elReceiptFieldCheckboxes.querySelectorAll(".input-receipt-field-label").forEach((e) => {
 			e.addEventListener("input", (t) => {
@@ -25952,9 +26393,9 @@ var Td = class {
 					};
 					r === "studentName" && (e.name = a), this.engine.saveSettings({ labels: e });
 				}
-				this._renderLiveReceiptPreview();
+				this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview();
 			});
-		}));
+		})), this._renderSectionBFieldsArranger();
 	}
 	_renderFooterControls() {
 		let e = this.engine.settings.signatures || {}, t = this.engine.settings.dateBlock || {
@@ -26140,19 +26581,56 @@ var Td = class {
 			});
 		});
 	}
+	_getEffectiveInspectorStyle(e) {
+		let t = (this.engine.settings.canvasTemplate?.elements || _d)[e] || {
+			fontSize: 11,
+			color: "#111111",
+			bold: !1,
+			italic: !1
+		};
+		if (e && e.startsWith("field_")) {
+			let e = t[this.studioFieldStyleTarget === "value" ? "valueStyle" : "labelStyle"] || {};
+			return {
+				fontSize: e.fontSize ?? t.fontSize ?? 11,
+				color: e.color ?? t.color ?? "#111111",
+				bold: e.bold === void 0 ? !!t.bold : !!e.bold,
+				italic: e.italic === void 0 ? !!t.italic : !!e.italic,
+				underline: e.underline === void 0 ? this.studioFieldStyleTarget === "value" && this.engine.settings.showUnderline !== !1 : !!e.underline
+			};
+		}
+		return {
+			fontSize: t.fontSize || 11,
+			color: t.color || "#111111",
+			bold: !!t.bold,
+			italic: !!t.italic,
+			underline: !!t.underline
+		};
+	}
 	_renderStudioInspectorState() {
-		let e = (this.engine.settings.canvasTemplate?.elements || _d)[this.studioSelectedElId];
-		this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = e ? e.label || this.studioSelectedElId : "Click element"), e && (this.elStudioElFontSize && (this.elStudioElFontSize.value = e.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(e.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = e.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((e.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((e.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = e.bold ? "flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 font-extrabold cursor-pointer" : "flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold cursor-pointer"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = e.italic ? "flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 italic font-serif cursor-pointer" : "flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif cursor-pointer"), this.studioAlignBtns.forEach((t) => {
+		let e = (this.engine.settings.canvasTemplate?.elements || _d)[this.studioSelectedElId], t = !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), n = t ? this.studioSelectedElId.replace(/^field_/, "") : "";
+		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = e ? e.label || this.studioSelectedElId : "Click element"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.toggle("hidden", !t), t && (this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "py-1 rounded-md text-[10px] font-extrabold bg-blue-600 text-white cursor-pointer transition-colors" : "py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "py-1 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors"))), this.elStudioFieldRenameRow) {
+			if (this.elStudioFieldRenameRow.classList.toggle("hidden", !t), t && this.elStudioElRenameInput) {
+				let e = this.engine.settings.labels || {};
+				this.elStudioElRenameInput.value = e[n] || (n === "name" ? e.studentName || "NAME OF STUDENT" : n.toUpperCase());
+			}
+			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = n === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", n === "name"));
+		}
+		if (!e) return;
+		let r = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+		this.elStudioElFontSize && (this.elStudioElFontSize.value = r.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(e.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = r.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((e.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((e.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = r.bold ? "flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 font-extrabold cursor-pointer" : "flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold cursor-pointer"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = r.italic ? "flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 italic font-serif cursor-pointer" : "flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif cursor-pointer"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = r.underline ? "flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 underline font-bold cursor-pointer" : "flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 underline font-bold cursor-pointer"), this.studioAlignBtns.forEach((t) => {
 			t.className = (e.align || "left") === t.dataset.align ? "studio-el-align-btn flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 text-[10px] font-bold cursor-pointer" : "studio-el-align-btn flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold cursor-pointer";
-		}));
+		});
+	}
+	_setStudioZoom(e) {
+		if (!this.elStudioA4Page) return;
+		this.studioZoom = Math.max(.4, Math.min(1.5, e)), this.elStudioA4Page.style.transform = `scale(${this.studioZoom})`, this.elStudioA4Page.style.transformOrigin = "top center";
+		let t = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
+		this.elStudioA4Page.style.marginBottom = `${t}px`;
 	}
 	_fitStudioCanvasZoom() {
 		if (!this.elStudioCanvasStage || !this.elStudioA4Page) return;
 		let e = this.elStudioCanvasStage.clientWidth, t = this.elStudioCanvasStage.clientHeight;
-		if (e <= 0 || t <= 0) return;
-		this.studioZoom = Math.max(.45, Math.min(.92, Math.min((e - 48) / 794, (t - 44) / 1122))), this.elStudioA4Page.style.transform = `scale(${this.studioZoom})`, this.elStudioA4Page.style.transformOrigin = "top center";
-		let n = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
-		this.elStudioA4Page.style.marginBottom = `${n}px`;
+		e <= 0 || t <= 0 || this._setStudioZoom(Math.max(.45, Math.min(.92, Math.min((e - 48) / 794, (t - 44) / 1122))));
 	}
 	_renderLayoutStudioCanvas() {
 		if (!this.elStudioA4Page) return;
@@ -26166,7 +26644,7 @@ var Td = class {
 			e.addEventListener("pointerdown", (t) => {
 				t.preventDefault(), t.stopPropagation();
 				let n = e.dataset.elId;
-				this.studioSelectedElId = n, this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._renderStudioInspectorState();
+				this.studioSelectedElId = n, n && n.startsWith("field_") && (t.target.closest(".docreg-field-val") ? this.studioFieldStyleTarget = "value" : t.target.closest(".docreg-field-tag") && (this.studioFieldStyleTarget = "label")), this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._renderStudioInspectorState();
 				let r = t.clientX, i = t.clientY, a = parseFloat(e.style.left) || 12, o = parseFloat(e.style.top) || 12, s = a, c = o, l = (this.studioZoom || .7) * Dd, u = (t) => {
 					let n = (t.clientX - r) / l, u = (t.clientY - i) / l;
 					s = Math.round(Math.max(4, Math.min(198, a + n)) * 2) / 2, c = Math.round(Math.max(4, Math.min(285, o + u)) * 2) / 2, e.style.left = `${s}mm`, e.style.top = `${c}mm`, this.elStudioElPosX && (this.elStudioElPosX.value = s), this.elStudioElPosY && (this.elStudioElPosY.value = c);
@@ -26289,7 +26767,9 @@ var Td = class {
 		}, s = r.visibleReceiptFields || {}, c = r.labels || {}, l = r.signatures || {}, u = r.dateBlock || {
 			enabled: !0,
 			label: "DATE OF ADMISSION :"
-		}, d = r.showUnderline === !1 ? "" : `has-underline underline-${r.underlineStyle || "dotted"}`, f = this.engine.getBadgeDisplayValue(e), p = r.badgeShape || "circle", m = r.badgeLabel || "NO.", h = a === null ? this.selectedCanvasElementId : a, g = (e, t, n = "") => {
+		}, d = r.showUnderline !== !1;
+		d && `${r.underlineStyle || "dotted"}`;
+		let f = this.engine.getBadgeDisplayValue(e), p = r.badgeShape || "circle", m = r.badgeLabel || "NO.", h = a === null ? this.selectedCanvasElementId : a, g = (e, t, n = "") => {
 			let r = o[e] || {
 				xMm: 12,
 				yMm: 40,
@@ -26318,13 +26798,13 @@ var Td = class {
 		let C = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), w = 64;
 		C.forEach((t) => {
 			if (!s[t.key]) return;
-			let n = `field_${t.key}`, r = o[n];
-			r && typeof r.yMm == "number" && (w = Math.max(w, r.yMm + 7));
-			let a = c[t.key] || (t.key === "name" ? c.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), l = this._getStudentFieldDisplayValue(e, t.key);
+			let n = `field_${t.key}`, a = o[n] || {};
+			typeof a.yMm == "number" && (w = Math.max(w, a.yMm + 7));
+			let l = a.labelStyle || {}, u = a.valueStyle || {}, f = `font-size:${l.fontSize || a.fontSize || 11}px; color:${l.color || a.color || "#111111"}; font-weight:${l.bold ?? a.bold ? "bold" : "normal"}; font-style:${l.italic ?? a.italic ? "italic" : "normal"}; ${l.underline ? "text-decoration: underline;" : ""}`, p = (u.underline === void 0 ? d : u.underline) ? `has-underline underline-${r.underlineStyle || "dotted"}` : "", m = `min-width: 22mm; font-size:${u.fontSize || a.fontSize || 11}px; color:${u.color || a.color || "#111111"}; font-weight:${u.bold ?? a.bold ? "bold" : "normal"}; font-style:${u.italic ?? a.italic ? "italic" : "normal"};`, h = c[t.key] || (t.key === "name" ? c.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), v = this._getStudentFieldDisplayValue(e, t.key);
 			_.push(g(n, `
         <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
-          <span class="tag">&bull; ${this._escapeHtml(a)} :-</span>
-          <span class="student-val ${d}" style="min-width: 22mm;"><span style="position: relative; top: ${i ? "-2px" : "0"};">${l ? this._escapeHtml(l) : "&nbsp;"}</span></span>
+          <span class="tag docreg-field-tag" style="${f}">&bull; ${this._escapeHtml(h)} :-</span>
+          <span class="student-val docreg-field-val ${p}" style="${m}"><span style="position: relative; top: ${i ? "-2px" : "0"};">${v ? this._escapeHtml(v) : "&nbsp;"}</span></span>
         </div>
       `));
 		});
@@ -26406,18 +26886,32 @@ var Td = class {
 		g ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
 		let _ = u.photo !== !1 && r.photoPosition !== "none", v = "";
 		_ && (v = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span class=\"placeholder-text\" style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>");
-		let y = r.photoPosition === "left" ? "photo-left" : "", b = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo" && u[e.key]).map((t) => {
+		let y = r.photoPosition === "left" ? "photo-left" : "", b = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo" && u[e.key]), x = new Map(b.map((e) => [e.key, e])), S = r.studentFieldsArrangement || {
+			linesCount: 2,
+			order: [],
+			lines: {}
+		}, C = Math.max(1, Math.min(3, Number(S.linesCount || 2))), w = [...(S.order || []).filter((e) => x.has(e)), ...b.map((e) => e.key).filter((e) => !(S.order || []).includes(e))], T = (t) => {
 			let n = l[t.key] || (t.key === "name" ? l.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(e, t.key);
 			return `
-        <div class="inline-flex items-baseline gap-1 mr-4 mb-1.5">
+        <div class="inline-flex items-baseline gap-1 mr-4 mb-1">
           <span class="tag">&bull; ${this._escapeHtml(n)} :-</span>
           <span class="student-val ${p} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"};"><span style="position: relative; top: ${a ? "-2px" : "0"};">${r ? this._escapeHtml(r) : "&nbsp;"}</span></span>
         </div>
       `;
-		}).join(""), x = [];
+		}, E = "";
+		if (r.studentFieldsLayout === "2-col") E = w.map((e) => T(x.get(e))).join("");
+		else {
+			let e = [];
+			for (let t = 1; t <= C; t++) {
+				let n = w.filter((e) => Math.min(C, Number(S.lines?.[e] || 1)) === t);
+				n.length > 0 && e.push(`<div class="flex flex-wrap items-baseline">${n.map((e) => T(x.get(e))).join("")}</div>`);
+			}
+			E = e.join("");
+		}
+		let D = [];
 		if (d.clerk?.enabled !== !1) {
 			let e = d.clerk?.title || d.clerk?.label || "Dealing Clerk / Receiver", t = d.clerk?.clerkName || "", n = d.clerk?.subtitle || "";
-			x.push(`
+			D.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -26428,7 +26922,7 @@ var Td = class {
 		}
 		if (d.student?.enabled !== !1) {
 			let t = d.student?.title || d.student?.label || "Candidate's Signature", n = d.student?.autoSyncName === !1 ? d.student?.subtitle || "" : e.name || "";
-			x.push(`
+			D.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(t)}</div>
@@ -26438,7 +26932,7 @@ var Td = class {
 		}
 		if (d.principal?.enabled) {
 			let e = d.principal?.title || d.principal?.label || "Principal / Competent Authority", t = d.principal?.subtitle || "SEAL & SIGN";
-			x.push(`
+			D.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -26446,7 +26940,7 @@ var Td = class {
         </div>
       `);
 		}
-		let S = e.admissionDate || wd(Cd()), C = f.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(f.label || "DATE OF ADMISSION :")} ${this._escapeHtml(S)}</div>`;
+		let O = e.admissionDate || wd(Cd()), k = f.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(f.label || "DATE OF ADMISSION :")} ${this._escapeHtml(O)}</div>`;
 		return `
       <div class="header sheet-header-themed">
         ${m}
@@ -26454,13 +26948,13 @@ var Td = class {
         ${g}
       </div>
       <div class="student-info-band ${y}">
-        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${b}</div>
+        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${E}</div>
         ${_ ? `<div class="student-photo-slot">${v}</div>` : ""}
       </div>
       ${this._buildTableMarkup(n, r, a)}
       <div class="receipt-footer-anchor">
-        ${C}
-        ${x.length > 0 ? `<div class="bottom">${x.join("")}</div>` : ""}
+        ${D.length > 0 ? `<div class="bottom">${D.join("")}</div>` : ""}
+        ${k ? `<div class="mt-2">${k}</div>` : ""}
       </div>
     `;
 	}
@@ -26640,91 +27134,158 @@ var Td = class {
 			isBrowserDownload: !0
 		};
 	}
-	_buildSafePdfFileName(e) {
-		let t = (e) => String(e || "Student").trim().replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "Receipt";
-		if (e.length === 1) {
-			let n = e[0];
-			return `${t(n.name)}${n.rollNo ? `_${t(n.rollNo)}` : ""}_Receipt_A4.pdf`;
-		}
-		return `DocMitra_Receipts_A4_${e.length}Students_${this.engine.academicYear || "2026-27"}.pdf`;
+	_closePdfCompletionModal() {
+		this.elPdfCompletionModal?.classList.add("hidden");
 	}
-	async _generateAndSaveA4Pdf(e) {
+	_showPdfCompletionModal(e) {
+		if (this.lastPdfCompletionInfo = e, !this.elPdfCompletionModal) return;
+		let t = e.files?.length || 1;
+		this.elPdfCompletionTitle && (this.elPdfCompletionTitle.textContent = t > 1 ? `${t} Separate Receipt PDFs Saved!` : "A4 Receipt PDF Saved Successfully!"), this.elPdfCompletionSubtitle && (this.elPdfCompletionSubtitle.textContent = t > 1 ? `Saved ${t} numbered student PDFs directly to your Downloads folder.` : "Saved directly with zero manual prompts."), this.elPdfCompletionFilesList && (this.elPdfCompletionFilesList.innerHTML = (e.files || []).map((e) => `
+        <div class="flex items-center justify-between gap-2 text-on-surface">
+          <span class="truncate font-bold">📄 ${this._escapeHtml(e.fileName)}</span>
+          <span class="text-[10px] text-emerald-600 font-bold shrink-0">${e.pageCount || 1} pg</span>
+        </div>
+      `).join("")), this.elPdfCompletionFolderPath && (this.elPdfCompletionFolderPath.textContent = e.folderPath || "Downloads\\DocMitra Receipts"), this.elPdfCompletionModal.classList.remove("hidden");
+	}
+	async _savePdfDirectToDownloads(e, t) {
+		let n = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
+		if (typeof n == "function") {
+			let r = await n("resolve_docmitra_downloads_dir"), i = `${r.replace(/[\\/]+$/, "")}\\${t}`;
+			return await n("write_binary_file", {
+				path: i,
+				bytes: Array.from(e)
+			}), {
+				success: !0,
+				folderPath: r,
+				fullPath: i,
+				fileName: t
+			};
+		}
+		let r = new Blob([e], { type: "application/pdf" }), i = URL.createObjectURL(r), a = document.createElement("a");
+		return a.href = i, a.download = t, document.body.appendChild(a), a.click(), a.remove(), {
+			success: !0,
+			folderPath: "Downloads\\DocMitra Receipts",
+			fullPath: t,
+			fileName: t,
+			blobUrl: i
+		};
+	}
+	async _renderStudentA4ToCanvas(e, t, n, r, i) {
+		let a = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), o = "";
+		o = r ? `
+        <div class="sheet-frame">
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, a.documents, n, "COLLEGE OFFICE COPY", !0)}</div>
+          <div class="dual-split-divider"></div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(e, a, a.documents, n, "CANDIDATE ACKNOWLEDGEMENT COPY", !0)}</div>
+        </div>
+      ` : i ? this._buildCanvasReceiptHtml(e, a, a.documents, n, !0) : `
+        <div class="sheet-frame">
+          ${this._buildClassicReceiptHtml(e, a, a.documents, n, "LIST OF DOCUMENT (ORIGNAL)", !0)}
+        </div>
+      `;
+		let s = i ? "is-canvas-mode" : r ? "" : "is-single-flow";
+		t.innerHTML = `
+      <div class="sheet style-${n.tableStyle || "academic"} ${s} is-print-clean is-pdf-export">
+        ${o}
+      </div>
+    `, this._applyTableStyleToSheet(t);
+		let c = t.querySelector(".sheet");
+		if (this._applySheetThemeVariables(c, n), !r && !i && c) {
+			let e = a?.documents?.length || 18;
+			if (e > 18) {
+				let t = this.engine.calculate1PageFit(e);
+				c.style.setProperty("--row-height", `${Math.min(Number(n.rowHeight || 7), t.rowHeight)}mm`), c.style.setProperty("--table-font-size", `${Math.min(Number(n.tableFontSize || 11), t.tableFontSize)}px`), c.style.setProperty("--sig-gap", `${Math.min(Number(n.signatureGap || 45), t.signatureGap)}mm`);
+			}
+		}
+		let l = Array.from(c.querySelectorAll("img"));
+		await Promise.all(l.map((e) => typeof e.decode == "function" ? e.decode().catch(() => {}) : Promise.resolve()));
+		let u = "#ffffff";
+		return await (0, Ed.default)(c, {
+			scale: 3,
+			useCORS: !0,
+			backgroundColor: u,
+			logging: !1,
+			width: c.offsetWidth,
+			height: c.offsetHeight,
+			windowWidth: c.offsetWidth,
+			windowHeight: c.offsetHeight,
+			onclone: (e) => {
+				e.documentElement.style.background = u, e.body.style.background = u;
+			}
+		});
+	}
+	async _generateAndSaveA4Pdf(e, t = {}) {
 		if (!Array.isArray(e) || e.length === 0) return null;
-		let t = window.PDFLib?.PDFDocument;
-		if (!t) return f.error("PDF library not loaded yet. Please try again."), null;
+		let n = window.PDFLib?.PDFDocument;
+		if (!n) return f.error("PDF library not loaded yet. Please try again."), null;
 		this.engine.settings.canvasTemplate?.unlocked && this.engine.setCanvasUnlocked(!1);
-		let n = this.elPdfExportStage || (() => {
+		let r = this.elPdfExportStage || (() => {
 			let e = document.createElement("div");
 			return e.id = "docregPdfExportStage", document.querySelector(".document-register-scope")?.appendChild(e) || document.body.appendChild(e), this.elPdfExportStage = e, e;
-		})(), r = this.engine.settings, i = r.layoutMode === "dual", a = !!r.canvasTemplate?.useCustomLayout && !i;
+		})(), i = this.engine.settings, a = i.layoutMode === "dual", o = !!i.canvasTemplate?.useCustomLayout && !a, s = t.separateFiles && e.length > 1 ? "separate" : "combined", c = this.engine.buildSmartPdfFileNames(e, s, this.sidebarYearFilter);
 		try {
-			let o = await t.create(), s = 595.28, c = 841.89, l = null;
-			for (let t = 0; t < e.length; t++) {
-				let u = e[t];
-				e.length > 1 && f.info(`Generating A4 PDF page ${t + 1} of ${e.length}...`);
-				let d = this.engine.getOrCreateStudentReceipt(u.id, this.engine.activePreset), p = "";
-				p = i ? `
-            <div class="sheet-frame">
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(u, d, d.documents, r, "COLLEGE OFFICE COPY", !0)}</div>
-              <div class="dual-split-divider"></div>
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(u, d, d.documents, r, "CANDIDATE ACKNOWLEDGEMENT COPY", !0)}</div>
-            </div>
-          ` : a ? this._buildCanvasReceiptHtml(u, d, d.documents, r, !0) : `
-            <div class="sheet-frame">
-              ${this._buildClassicReceiptHtml(u, d, d.documents, r, "LIST OF DOCUMENT (ORIGNAL)", !0)}
-            </div>
-          `;
-				let m = a ? "is-canvas-mode" : i ? "" : "is-single-flow";
-				n.innerHTML = `
-          <div class="sheet style-${r.tableStyle || "academic"} ${m} is-print-clean is-pdf-export">
-            ${p}
-          </div>
-        `, this._applyTableStyleToSheet(n);
-				let h = n.querySelector(".sheet");
-				if (this._applySheetThemeVariables(h, r), !i && !a && h) {
-					let e = d?.documents?.length || 18;
-					if (e > 18) {
-						let t = this.engine.calculate1PageFit(e);
-						h.style.setProperty("--row-height", `${Math.min(Number(r.rowHeight || 7), t.rowHeight)}mm`), h.style.setProperty("--table-font-size", `${Math.min(Number(r.tableFontSize || 11), t.tableFontSize)}px`), h.style.setProperty("--sig-gap", `${Math.min(Number(r.signatureGap || 45), t.signatureGap)}mm`);
-					}
-				}
-				let g = Array.from(h.querySelectorAll("img"));
-				await Promise.all(g.map((e) => typeof e.decode == "function" ? e.decode().catch(() => {}) : Promise.resolve()));
-				let _ = "#ffffff", v = await (0, Ed.default)(h, {
-					scale: 3,
-					useCORS: !0,
-					backgroundColor: _,
-					logging: !1,
-					width: h.offsetWidth,
-					height: h.offsetHeight,
-					windowWidth: h.offsetWidth,
-					windowHeight: h.offsetHeight,
-					onclone: (e) => {
-						e.documentElement.style.background = _, e.body.style.background = _;
-					}
-				});
-				l = v;
-				let y = await new Promise((e) => v.toBlob(e, "image/png")), b = new Uint8Array(await y.arrayBuffer()), x = await o.embedPng(b);
-				o.addPage([s, c]).drawImage(x, {
+			let t = 595.28, s = 841.89, l = null, u = [], d = 0;
+			if (c.mode === "separate") for (let e = 0; e < c.files.length; e++) {
+				let p = c.files[e];
+				f.info(`Saving PDF ${e + 1} of ${c.files.length}: ${p.fileName}...`);
+				let m = await this._renderStudentA4ToCanvas(p.student, r, i, a, o);
+				l = m;
+				let h = await n.create(), g = await new Promise((e) => m.toBlob(e, "image/png")), _ = new Uint8Array(await g.arrayBuffer()), v = await h.embedPng(_);
+				h.addPage([t, s]).drawImage(v, {
 					x: 0,
 					y: 0,
-					width: s,
-					height: c
+					width: t,
+					height: s
+				});
+				let y = await h.save();
+				d += y.length;
+				let b = await this._savePdfDirectToDownloads(y, p.fileName);
+				u.push({
+					...b,
+					pageCount: 1
 				});
 			}
-			let u = await o.save(), d = this._buildSafePdfFileName(e);
+			else {
+				let p = await n.create();
+				for (let n = 0; n < e.length; n++) {
+					e.length > 1 && f.info(`Generating A4 PDF page ${n + 1} of ${e.length}...`);
+					let c = await this._renderStudentA4ToCanvas(e[n], r, i, a, o);
+					l = c;
+					let u = await new Promise((e) => c.toBlob(e, "image/png")), d = new Uint8Array(await u.arrayBuffer()), m = await p.embedPng(d);
+					p.addPage([t, s]).drawImage(m, {
+						x: 0,
+						y: 0,
+						width: t,
+						height: s
+					});
+				}
+				let m = await p.save();
+				d = m.length;
+				let h = await this._savePdfDirectToDownloads(m, c.fileName);
+				u.push({
+					...h,
+					pageCount: p.getPageCount()
+				});
+			}
+			let p = u[0] || {};
 			typeof window < "u" && (window.__DOCREG_LAST_PDF = {
-				fileName: d,
-				pageCount: o.getPageCount(),
-				byteLength: u.length,
+				fileName: p.fileName,
+				fileNames: u.map((e) => e.fileName),
+				pageCount: u.reduce((e, t) => e + (t.pageCount || 1), 0),
+				byteLength: d,
 				previewDataUrl: typeof l?.toDataURL == "function" ? l.toDataURL("image/png") : null
 			});
-			let p = await this._saveBinaryFileWithDialog(u, d, "pdf", "PDF Document (*.pdf)", "application/pdf", { openSavedFile: !0 });
-			return p.cancelled ? (f.info("PDF save cancelled."), p) : (f.success(`Saved & opened A4 PDF (${o.getPageCount()} page${o.getPageCount() > 1 ? "s" : ""}): ${d}`), p);
+			let m = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
+			return p.folderPath && typeof m == "function" && m("open_in_explorer", { path: p.folderPath }).catch(() => {}), this._showPdfCompletionModal({
+				folderPath: p.folderPath || "Downloads\\DocMitra Receipts",
+				primaryFilePath: p.fullPath,
+				blobUrl: p.blobUrl,
+				files: u
+			}), f.success(`Saved ${u.length > 1 ? u.length + " PDFs" : p.fileName} directly to Downloads!`), p;
 		} catch (e) {
 			return console.error("[DocRegister] Failed to generate A4 PDF:", e), f.error(`PDF generation failed: ${e.message}`), null;
 		} finally {
-			n.innerHTML = "";
+			r.innerHTML = "";
 		}
 	}
 	async _executeSaveAndPrint() {
@@ -26735,11 +27296,16 @@ var Td = class {
 		}
 		this.engine.settings.canvasTemplate?.unlocked && this.engine.setCanvasUnlocked(!1);
 		let t = this.engine.getOrCreateStudentReceipt(e.id, this.engine.activePreset), n = this.engine.saveStudentReceipt(e.id, this.engine.activePreset, t.documents, !0, !0);
-		this._renderAll(), f.info(`Saved revision #${n.revision} — Generating A4 PDF...`), await this._generateAndSaveA4Pdf([e]);
+		this._renderAll(), f.info(`Saved revision #${n.revision} — Exporting A4 PDF...`), await this._generateAndSaveA4Pdf([e]);
 	}
 	async _executeBatchPrintSelected(e = null) {
 		let t = Array.isArray(e) && e.length > 0 ? e : (this.engine.students || []).filter((e) => this.selectedStudentIds.has(e.id));
-		t.length === 0 ? f.warning("Select at least one student from the sidebar to download PDF") : (f.info(`Generating ${t.length}-page A4 PDF...`), await this._generateAndSaveA4Pdf(t));
+		if (t.length === 0) {
+			f.warning("Select at least one student from the sidebar to download PDF");
+			return;
+		}
+		let n = !!this.elChkSeparateBatchPdfs?.checked && t.length > 1;
+		f.info(n ? `Generating ${t.length} separate numbered PDFs...` : `Generating ${t.length}-page A4 PDF...`), await this._generateAndSaveA4Pdf(t, { separateFiles: n });
 	}
 	_escapeHtml(e) {
 		return e == null ? "" : String(e).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -26751,9 +27317,9 @@ function kd() {
 }
 // src/core/build-info.js
 var Ad = {
-	version: "1.4.8",
-	checkpoint: "CP-088",
-	checkpointNumber: 88,
+	version: "1.4.9",
+	checkpoint: "CP-089",
+	checkpointNumber: 89,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, jd = Ad.version, Md = Ad.checkpoint, Nd = Ad.repo, Pd = `https://api.github.com/repos/${Nd}/releases?per_page=1`;

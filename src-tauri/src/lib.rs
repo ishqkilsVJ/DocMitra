@@ -885,6 +885,21 @@ fn download_and_install_app_update(app: tauri::AppHandle, download_url: String) 
     }
 }
 
+#[tauri::command]
+fn resolve_docmitra_downloads_dir() -> Result<String, String> {
+    let base_dl = std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .map(|home| PathBuf::from(home).join("Downloads"))
+        .map_err(|_| "Could not resolve user Downloads folder".to_string())?;
+    let target = base_dl.join("DocMitra Receipts");
+    if !target.exists() {
+        fs::create_dir_all(&target)
+            .map_err(|e| format!("Failed to create DocMitra Receipts folder: {}", e))?;
+    }
+    strip_windows_file_locks(&target);
+    Ok(target.to_string_lossy().replace('/', "\\"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -902,6 +917,7 @@ pub fn run() {
       pick_native_folder,
       pick_native_save_file,
       pick_native_files,
+      resolve_docmitra_downloads_dir,
       list_native_directory,
       rename_native_file,
       rename_native_folder,

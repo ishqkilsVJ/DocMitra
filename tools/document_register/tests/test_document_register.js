@@ -494,7 +494,42 @@ async function runTests() {
   assert.strictEqual(presetEngine.deleteSavedMasterTemplate('College Annual Blue Edition'), true);
   console.log('  ✓ 14 Premium Layout Templates & unlimited custom Studio Presets verified.');
 
-  console.log('\n🎉 ALL 25 UNIT TESTS PASSED 100%! (Recycle Bin + Badge Source + Custom Columns Sync + 14 Studio Templates)\n');
+  // --- Test 26: V5.2 Footer Order, 2-Way Field Rename/Delete/Restore, Label vs Value Styling & Smart PDF Naming ---
+  console.log('\nTest 26: V5.2 2-Way Field CRUD, Date Below Clerk, Studio Split Style & Smart PDF Naming');
+  const { DEFAULT_CANVAS_ELEMENTS } = await import('../document_register_logic.js');
+  assert.ok(DEFAULT_CANVAS_ELEMENTS.dateRow.yMm > DEFAULT_CANVAS_ELEMENTS.sigClerk.yMm, 'Canvas dateRow must render strictly below Clerk signature');
+
+  const addedBlood = presetEngine.addCustomColumn('Blood Group');
+  assert.ok(addedBlood && addedBlood.key === 'custom_blood_group');
+  assert.strictEqual(presetEngine.renameReceiptField('rollNo', 'Enrollment No.'), true);
+  assert.strictEqual(presetEngine.settings.fieldColumnLabels.rollNo, 'Enrollment No.');
+  assert.strictEqual(presetEngine.settings.labels.rollNo, 'ENROLLMENT NO.');
+
+  assert.strictEqual(presetEngine.deleteReceiptField('category'), true);
+  assert.ok(presetEngine.settings.deletedBuiltInFields.includes('category'));
+  const schemaAfterDelete = presetEngine._getExcelColumnsSchema(false);
+  assert.strictEqual(schemaAfterDelete.some(c => c.key === 'category'), false, 'Deleted built-in field must disappear from Excel/Student List schema');
+  assert.strictEqual(presetEngine.restoreBuiltInField('category'), true);
+  assert.strictEqual(presetEngine.settings.deletedBuiltInFields.includes('category'), false);
+
+  presetEngine.updateCanvasFieldStyle('field_course', 'label', { color: '#1e40af', bold: true, fontSize: 13 });
+  presetEngine.updateCanvasFieldStyle('field_course', 'value', { color: '#047857', italic: true, underline: false });
+  const courseEl = presetEngine.settings.canvasTemplate.elements.field_course;
+  assert.strictEqual(courseEl.labelStyle.color, '#1e40af');
+  assert.strictEqual(courseEl.valueStyle.color, '#047857');
+  assert.strictEqual(courseEl.valueStyle.italic, true);
+  assert.strictEqual(courseEl.valueStyle.underline, false);
+
+  const s1 = { name: 'SNEHA SURESH DESHMUKH', rollNo: '102' };
+  const s2 = { name: 'VIJAY PUNVASI YADAV', rollNo: '103' };
+  assert.strictEqual(presetEngine.buildSmartPdfFileNames([s1], 'combined', 'all').fileName, 'SNEHA_SURESH_DESHMUKH.pdf');
+  assert.strictEqual(presetEngine.buildSmartPdfFileNames([s1, s2], 'combined', '1st Year').fileName, '1st_Year_Students_Receipts.pdf');
+  const sep = presetEngine.buildSmartPdfFileNames([s1, s2], 'separate', 'all');
+  assert.strictEqual(sep.files[0].fileName, '01_SNEHA_SURESH_DESHMUKH.pdf');
+  assert.strictEqual(sep.files[1].fileName, '02_VIJAY_PUNVASI_YADAV.pdf');
+  console.log('  ✓ V5.2 Footer Date order, 2-Way Field CRUD, Label/Value independent style & Smart PDF naming verified.');
+
+  console.log('\n🎉 ALL 26 UNIT TESTS PASSED 100%! (V5.2 Full Feature Verification)\n');
 }
 
 runTests().catch(err => {

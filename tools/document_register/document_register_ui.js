@@ -42,7 +42,11 @@ export class DocumentRegisterUI {
     this.unlockedStudentRows = new Set();
     this.deleteReceiptTargetStudentId = null;
     this.studioSelectedElId = 'field_name';
+    this.studioFieldStyleTarget = 'label'; // 'label' | 'value'
     this.studioZoom = 0.68;
+    this.rosterSubView = 'home'; // 'home' | 'quickPaste' | 'recycleBin'
+    this.editingReceiptFieldKey = null;
+    this.lastPdfCompletionInfo = null;
   }
 
   init() {
@@ -129,14 +133,21 @@ export class DocumentRegisterUI {
     this.elGeneratedDateBadge = document.getElementById('docregGeneratedDateBadge');
     this.elBtnDeleteActiveReceipt = document.getElementById('docregBtnDeleteActiveReceipt');
     this.elBtnSaveDraft = document.getElementById('docregBtnSaveDraft');
-    this.elBtnBackupMenuToggle = document.getElementById('docregBtnBackupMenuToggle');
-    this.elBackupFloatingMenu = document.getElementById('docregBackupFloatingMenu');
-    this.elBtnExportBackupJson = document.getElementById('docregBtnExportBackupJson');
-    this.elBtnImportBackupJson = document.getElementById('docregBtnImportBackupJson');
-    this.elFileInputBackupJson = document.getElementById('docregFileInputBackupJson');
+    this.elBatchSelectedControls = document.getElementById('docregBatchSelectedControls');
+    this.elChkSeparateBatchPdfs = document.getElementById('docregChkSeparateBatchPdfs');
     this.elBtnPrintSelected = document.getElementById('docregBtnPrintSelected');
     this.elBtnPrintSelectedLabel = document.getElementById('docregBtnPrintSelectedLabel');
     this.elBtnSaveAndPrint = document.getElementById('docregBtnSaveAndPrint');
+
+    // PDF Completion Summary Modal (Matches Compress PDF UX)
+    this.elPdfCompletionModal = document.getElementById('docregPdfCompletionModal');
+    this.elPdfCompletionTitle = document.getElementById('docregPdfCompletionTitle');
+    this.elPdfCompletionSubtitle = document.getElementById('docregPdfCompletionSubtitle');
+    this.elPdfCompletionFilesList = document.getElementById('docregPdfCompletionFilesList');
+    this.elPdfCompletionFolderPath = document.getElementById('docregPdfCompletionFolderPath');
+    this.elBtnCompletionOpenFolder = document.getElementById('docregBtnCompletionOpenFolder');
+    this.elBtnCompletionOpenFile = document.getElementById('docregBtnCompletionOpenFile');
+    this.elBtnCompletionDone = document.getElementById('docregBtnCompletionDone');
 
     // Master Settings Modal (4 Tabs)
     this.elMasterSettingsModal = document.getElementById('docregMasterSettingsModal');
@@ -163,6 +174,8 @@ export class DocumentRegisterUI {
     this.elMasterRosterCountBadge = document.getElementById('docregMasterRosterCountBadge');
     this.elBtnAddStudentRow = document.getElementById('docregBtnAddStudentRow');
     this.elBtnToggleQuickPaste = document.getElementById('docregBtnToggleQuickPaste');
+    this.elBtnRosterViewHome = document.getElementById('docregBtnRosterViewHome');
+    this.elRosterHomeView = document.getElementById('docregRosterHomeView');
     this.elQuickPasteDrawer = document.getElementById('docregQuickPasteDrawer');
     this.elBtnCloseQuickPasteDrawer = document.getElementById('docregBtnCloseQuickPasteDrawer');
     this.elQuickPasteDrawerTextarea = document.getElementById('docregQuickPasteDrawerTextarea');
@@ -237,7 +250,11 @@ export class DocumentRegisterUI {
     this.elBadgeValueSourceSelect = document.getElementById('docregBadgeValueSourceSelect');
     this.elBtnMasterAddHeaderLine = document.getElementById('docregBtnMasterAddHeaderLine');
     this.elMasterHeaderLinesList = document.getElementById('docregMasterHeaderLinesList');
+    this.elTab3DeletedFieldsRestoreBar = document.getElementById('docregTab3DeletedFieldsRestoreBar');
     this.elReceiptFieldCheckboxes = document.getElementById('docregReceiptFieldCheckboxes');
+    this.elTab3FieldsArrangerRows = document.getElementById('docregTab3FieldsArrangerRows');
+    this.elTab3FieldsLivePreview = document.getElementById('docregTab3FieldsLivePreview');
+    this.arrLinesBtns = document.querySelectorAll('.btn-tab3-arr-lines');
 
     // Tab 3 Section B: Footer Controls
     this.chkFooterClerkEnabled = document.getElementById('chkFooterClerkEnabled');
@@ -290,6 +307,12 @@ export class DocumentRegisterUI {
     this.elStudioSelectPhotoPosition = document.getElementById('studioSelectPhotoPosition');
     this.elStudioSelectFieldsLayout = document.getElementById('studioSelectFieldsLayout');
     this.elStudioSelectedElBadge = document.getElementById('studioSelectedElBadge');
+    this.elStudioFieldStyleTargetTabs = document.getElementById('studioFieldStyleTargetTabs');
+    this.elStudioBtnTargetLabelStyle = document.getElementById('studioBtnTargetLabelStyle');
+    this.elStudioBtnTargetValueStyle = document.getElementById('studioBtnTargetValueStyle');
+    this.elStudioFieldRenameRow = document.getElementById('studioFieldRenameRow');
+    this.elStudioElRenameInput = document.getElementById('studioElRenameInput');
+    this.elStudioBtnDeleteField = document.getElementById('studioBtnDeleteField');
     this.elStudioElFontSize = document.getElementById('studioElFontSize');
     this.elStudioElWidthMm = document.getElementById('studioElWidthMm');
     this.elStudioElColor = document.getElementById('studioElColor');
@@ -297,6 +320,7 @@ export class DocumentRegisterUI {
     this.elStudioElPosY = document.getElementById('studioElPosY');
     this.elStudioElBtnBold = document.getElementById('studioElBtnBold');
     this.elStudioElBtnItalic = document.getElementById('studioElBtnItalic');
+    this.elStudioElBtnUnderline = document.getElementById('studioElBtnUnderline');
     this.studioAlignBtns = document.querySelectorAll('.studio-el-align-btn');
     this.elStudioFieldsChecklist = document.getElementById('docregStudioFieldsChecklist');
     this.elStudioClerkNameInput = document.getElementById('studioClerkNameInput');
@@ -379,9 +403,6 @@ export class DocumentRegisterUI {
       if (!this.elPresetFloatingMenu?.contains(e.target) && !this.elBtnPresetDropdown?.contains(e.target)) {
         this.elPresetFloatingMenu?.classList.add('hidden');
       }
-      if (!this.elBackupFloatingMenu?.contains(e.target) && !this.elBtnBackupMenuToggle?.contains(e.target)) {
-        this.elBackupFloatingMenu?.classList.add('hidden');
-      }
     });
 
     this.elBtnImportRenameToolPresets?.addEventListener('click', (e) => {
@@ -424,6 +445,25 @@ export class DocumentRegisterUI {
       this.isFitZoomMode = true;
       this._fitZoomToWindow();
     });
+
+    // Ctrl + Mouse Wheel smooth zoom on Main A4 Live Preview
+    this.elPreviewViewport?.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        this.isFitZoomMode = false;
+        const delta = e.deltaY < 0 ? 0.06 : -0.06;
+        this._setZoom(this.currentZoom + delta);
+      }
+    }, { passive: false });
+
+    // Ctrl + Mouse Wheel smooth zoom on Visual A4 Layout Studio Canvas
+    this.elStudioCanvasStage?.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.06 : -0.06;
+        this._setStudioZoom((this.studioZoom || 0.72) + delta);
+      }
+    }, { passive: false });
 
     window.addEventListener('resize', () => {
       if (this.isFitZoomMode) this._applyAutoResponsiveZoom();
@@ -579,8 +619,10 @@ export class DocumentRegisterUI {
       this._openEditStudentModal(student.id);
     });
 
-    this.elBtnToggleQuickPaste?.addEventListener('click', () => this.elQuickPasteDrawer?.classList.toggle('hidden'));
-    this.elBtnCloseQuickPasteDrawer?.addEventListener('click', () => this.elQuickPasteDrawer?.classList.add('hidden'));
+    // Tab 1: Exclusive Sub-Views (Home | Quick Paste | Recycle Bin)
+    this.elBtnRosterViewHome?.addEventListener('click', () => this._setRosterSubView('home'));
+    this.elBtnToggleQuickPaste?.addEventListener('click', () => this._setRosterSubView('quickPaste'));
+    this.elBtnCloseQuickPasteDrawer?.addEventListener('click', () => this._setRosterSubView('home'));
 
     this.elBtnProcessDrawerPaste?.addEventListener('click', () => {
       const text = this.elQuickPasteDrawerTextarea?.value || '';
@@ -590,26 +632,18 @@ export class DocumentRegisterUI {
       }
       const count = this.engine.parseQuickPasteNames(text, 'ST', 'GNM Nursing');
       this.elQuickPasteDrawerTextarea.value = '';
-      this.elQuickPasteDrawer.classList.add('hidden');
+      this._setRosterSubView('home');
       this._renderAll();
       toast.success(`Added ${count} students to Student List!`);
     });
 
-    this.elBtnReset10Dummies?.addEventListener('click', () => {
-      this.engine.resetStudentsToDefault();
-      this.unlockedStudentRows.clear();
-      this.engine.setActiveStudent(this.engine.students[0]?.id);
-      this._renderAll();
-      toast.success('Reset Student List to 10 default records!');
-    });
-
     // Tab 1: Mini Recycle Bin + Row Lock/Unlock + Prominent Scroll Controls
     this.elBtnToggleRecycleBin?.addEventListener('click', () => {
-      this.elRecycleBinDrawer?.classList.toggle('hidden');
+      this._setRosterSubView('recycleBin');
       this._renderRecycleBin();
     });
     this.elBtnCloseRecycleBinDrawer?.addEventListener('click', () => {
-      this.elRecycleBinDrawer?.classList.add('hidden');
+      this._setRosterSubView('home');
     });
     this.elBtnEmptyRecycleBin?.addEventListener('click', () => {
       this.engine.emptyRecycleBin();
@@ -873,7 +907,9 @@ export class DocumentRegisterUI {
       const col = this.engine.addCustomColumn(label);
       if (this.elTab3NewFieldInput) this.elTab3NewFieldInput.value = '';
       this._renderAll();
-      toast.success(`Added custom column & receipt field "${col.label}"!`);
+      toast.success(col?.restoredBuiltIn
+        ? `Restored "${col.label}" to both Student List & Receipt Fields!`
+        : `Added "${col?.label}" to BOTH Student List & Receipt Fields!`);
     };
     this.elBtnTab3AddCustomField?.addEventListener('click', addCustomFromTab3);
     this.elTab3NewFieldInput?.addEventListener('keydown', (e) => {
@@ -881,6 +917,16 @@ export class DocumentRegisterUI {
         e.preventDefault();
         addCustomFromTab3();
       }
+    });
+
+    this.arrLinesBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const count = parseInt(btn.dataset.lines, 10) || 2;
+        this._autoDistributeFieldsIntoLines(count);
+        this._renderHeaderAndFooterTab();
+        this._renderLiveReceiptPreview();
+        toast.info(`Arranged enabled fields across ${count} line${count > 1 ? 's' : ''}`);
+      });
     });
 
     // Tab 3 Section B: Editable Footer Inputs
@@ -1023,10 +1069,51 @@ export class DocumentRegisterUI {
       this._renderLiveReceiptPreview();
     });
 
-    // Studio Element Inspector Live Controls
+    // Studio Element Inspector Live Controls (with independent Field Label vs Merged Value styling)
+    const isFieldEl = () => Boolean(this.studioSelectedElId && this.studioSelectedElId.startsWith('field_'));
+    const applyStylePatchToSelected = (patch) => {
+      if (!this.studioSelectedElId) return;
+      if (isFieldEl()) {
+        this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, patch);
+      } else {
+        this.engine.updateCanvasElement(this.studioSelectedElId, patch);
+      }
+    };
+
+    this.elStudioBtnTargetLabelStyle?.addEventListener('click', () => {
+      this.studioFieldStyleTarget = 'label';
+      this._renderStudioInspectorState();
+    });
+    this.elStudioBtnTargetValueStyle?.addEventListener('click', () => {
+      this.studioFieldStyleTarget = 'value';
+      this._renderStudioInspectorState();
+    });
+    this.elStudioElRenameInput?.addEventListener('input', (e) => {
+      if (!isFieldEl()) return;
+      const fieldKey = this.studioSelectedElId.replace(/^field_/, '');
+      const val = e.target.value;
+      if (val.trim()) {
+        this.engine.renameReceiptField(fieldKey, val.trim());
+        this._renderLayoutStudioCanvas();
+        this._renderSpreadsheetRoster();
+        this._renderReceiptFieldToggles();
+        this._renderLiveReceiptPreview();
+      }
+    });
+    this.elStudioBtnDeleteField?.addEventListener('click', () => {
+      if (!isFieldEl()) return;
+      const fieldKey = this.studioSelectedElId.replace(/^field_/, '');
+      if (this.engine.deleteReceiptField(fieldKey)) {
+        this.studioSelectedElId = 'collegeName';
+        this._renderLayoutStudioModal();
+        this._renderAll();
+        toast.info('Removed field from Receipt & Student List cleanly.');
+      }
+    });
+
     this.elStudioElFontSize?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
-      this.engine.updateCanvasElement(this.studioSelectedElId, { fontSize: parseFloat(e.target.value) || 11 });
+      applyStylePatchToSelected({ fontSize: parseFloat(e.target.value) || 11 });
       this._renderLayoutStudioCanvas();
     });
     this.elStudioElWidthMm?.addEventListener('input', (e) => {
@@ -1036,7 +1123,7 @@ export class DocumentRegisterUI {
     });
     this.elStudioElColor?.addEventListener('input', (e) => {
       if (!this.studioSelectedElId) return;
-      this.engine.updateCanvasElement(this.studioSelectedElId, { color: e.target.value });
+      applyStylePatchToSelected({ color: e.target.value });
       this._renderLayoutStudioCanvas();
     });
     this.elStudioElPosX?.addEventListener('input', (e) => {
@@ -1051,15 +1138,22 @@ export class DocumentRegisterUI {
     });
     this.elStudioElBtnBold?.addEventListener('click', () => {
       if (!this.studioSelectedElId) return;
-      const cur = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
-      this.engine.updateCanvasElement(this.studioSelectedElId, { bold: !cur?.bold });
+      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+      applyStylePatchToSelected({ bold: !cur.bold });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
     });
     this.elStudioElBtnItalic?.addEventListener('click', () => {
       if (!this.studioSelectedElId) return;
-      const cur = this.engine.settings.canvasTemplate?.elements?.[this.studioSelectedElId];
-      this.engine.updateCanvasElement(this.studioSelectedElId, { italic: !cur?.italic });
+      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+      applyStylePatchToSelected({ italic: !cur.italic });
+      this._renderStudioInspectorState();
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioElBtnUnderline?.addEventListener('click', () => {
+      if (!this.studioSelectedElId) return;
+      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+      applyStylePatchToSelected({ underline: !cur.underline });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
     });
@@ -1238,49 +1332,37 @@ export class DocumentRegisterUI {
       toast.success('Draft saved locally!');
     });
 
-    this.elBtnBackupMenuToggle?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.elBackupFloatingMenu?.classList.toggle('hidden');
-    });
-
-    this.elBtnExportBackupJson?.addEventListener('click', async () => {
-      const jsonStr = this.engine.exportDatabaseToJson();
-      const bytes = new TextEncoder().encode(jsonStr);
-      const fileName = `DocMitra_Document_Register_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      this.elBackupFloatingMenu?.classList.add('hidden');
-      const saveRes = await this._saveBinaryFileWithDialog(bytes, fileName, 'json', 'JSON Backup (*.json)', 'application/json');
-      if (!saveRes.cancelled) {
-        toast.success('Exported complete JSON database backup!');
-      }
-    });
-
-    this.elBtnImportBackupJson?.addEventListener('click', () => {
-      this.elFileInputBackupJson?.click();
-      this.elBackupFloatingMenu?.classList.add('hidden');
-    });
-
-    this.elFileInputBackupJson?.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const res = this.engine.importDatabaseFromJson(evt.target.result);
-        if (res.success) {
-          this._renderAll();
-          toast.success('Database backup restored successfully!');
-        } else {
-          toast.error(`Restore failed: ${res.error}`);
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
     this.elBtnPrintSelected?.addEventListener('click', () => this._executeBatchPrintSelected());
 
+    // PDF Completion Modal Controls (Matches Compress PDF UX)
+    this.elBtnCompletionOpenFolder?.addEventListener('click', () => {
+      const folder = this.lastPdfCompletionInfo?.folderPath;
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      if (folder && typeof invoke === 'function') {
+        invoke('open_in_explorer', { path: folder }).catch(() => {});
+      } else {
+        toast.info(`Saved inside: ${folder || 'Downloads/DocMitra Receipts'}`);
+      }
+    });
+    this.elBtnCompletionOpenFile?.addEventListener('click', () => {
+      const filePath = this.lastPdfCompletionInfo?.primaryFilePath;
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      if (filePath && typeof invoke === 'function') {
+        invoke('open_file_external', { path: filePath }).catch(() => {});
+      } else if (this.lastPdfCompletionInfo?.blobUrl) {
+        window.open(this.lastPdfCompletionInfo.blobUrl, '_blank');
+      }
+    });
+    this.elBtnCompletionDone?.addEventListener('click', () => this._closePdfCompletionModal());
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (this.elPdfCompletionModal && !this.elPdfCompletionModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closePdfCompletionModal();
+          return;
+        }
         if (this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains('hidden')) {
           e.preventDefault();
           this._closeLayoutStudioModal(false);
@@ -1445,16 +1527,42 @@ export class DocumentRegisterUI {
     toast.info(`Moved receipt for ${student.name} to Recycle Bin. Checklist reset to empty.`);
   }
 
+  _setRosterSubView(viewName = 'home') {
+    this.rosterSubView = viewName;
+    if (this.elRosterHomeView) this.elRosterHomeView.classList.toggle('hidden', viewName !== 'home');
+    if (this.elQuickPasteDrawer) this.elQuickPasteDrawer.classList.toggle('hidden', viewName !== 'quickPaste');
+    if (this.elRecycleBinDrawer) this.elRecycleBinDrawer.classList.toggle('hidden', viewName !== 'recycleBin');
+
+    if (this.elBtnRosterViewHome) {
+      this.elBtnRosterViewHome.className = viewName === 'home'
+        ? 'px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs'
+        : 'px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer';
+    }
+    if (this.elBtnToggleQuickPaste) {
+      this.elBtnToggleQuickPaste.className = viewName === 'quickPaste'
+        ? 'px-3.5 py-1.5 bg-blue-600 text-white border border-blue-600 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs'
+        : 'px-3 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer';
+    }
+    if (this.elBtnToggleRecycleBin) {
+      this.elBtnToggleRecycleBin.className = viewName === 'recycleBin'
+        ? 'px-3 py-1.5 bg-rose-600 text-white border border-rose-600 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs'
+        : 'px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer';
+    }
+  }
+
   _handleAddCustomColumn() {
     const label = this.elCustomColInput?.value.trim();
     if (!label) {
       toast.warning('Enter a custom column name (e.g. Blood Group)');
+      this.elCustomColInput?.focus();
       return;
     }
     const col = this.engine.addCustomColumn(label);
     if (this.elCustomColInput) this.elCustomColInput.value = '';
     this._renderAll();
-    toast.success(`Added custom column "${col.label}" (synced with CSV & Mail-Merge)`);
+    toast.success(col?.restoredBuiltIn
+      ? `Restored "${col.label}" to Student List & Receipt Fields!`
+      : `Added column "${col?.label}" to BOTH Student List & Receipt Fields!`);
   }
 
   _handleAddMasterDoc() {
@@ -1570,6 +1678,9 @@ export class DocumentRegisterUI {
       this.elSidebarSelectedCount.classList.toggle('hidden', totalSelectedCount === 0);
     }
 
+    if (this.elBatchSelectedControls) {
+      this.elBatchSelectedControls.classList.toggle('hidden', totalSelectedCount === 0);
+    }
     if (this.elBtnPrintSelected) {
       this.elBtnPrintSelected.classList.toggle('hidden', totalSelectedCount === 0);
       if (this.elBtnPrintSelectedLabel) {
@@ -1776,17 +1887,29 @@ export class DocumentRegisterUI {
     }
 
     this.elCustomColsPills.innerHTML = customCols.map(c => `
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
+      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
         <span>${this._escapeHtml(c.label)}</span>
-        <button type="button" class="btn-delete-custom-col text-rose-600 hover:text-rose-800 font-bold cursor-pointer" data-id="${c.id}" title="Delete Custom Column">✕</button>
+        <button type="button" class="btn-rename-custom-col text-blue-600 hover:text-blue-900 font-bold cursor-pointer text-[11px]" data-key="${c.key}" data-label="${this._escapeHtml(c.label)}" title="Rename Custom Column">✎</button>
+        <button type="button" class="btn-delete-custom-col text-rose-600 hover:text-rose-800 font-bold cursor-pointer" data-id="${c.id}" title="Delete Custom Column from Student List & Receipt">✕</button>
       </span>
     `).join('');
+
+    this.elCustomColsPills.querySelectorAll('.btn-rename-custom-col').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextName = window.prompt('Rename column (synced with Receipt Field Label):', btn.dataset.label || '');
+        if (nextName && nextName.trim()) {
+          this.engine.renameReceiptField(btn.dataset.key, nextName.trim());
+          this._renderAll();
+          toast.success(`Renamed column & field to "${nextName.trim()}"`);
+        }
+      });
+    });
 
     this.elCustomColsPills.querySelectorAll('.btn-delete-custom-col').forEach(btn => {
       btn.addEventListener('click', () => {
         this.engine.deleteCustomColumn(btn.dataset.id);
         this._renderAll();
-        toast.info('Custom column deleted');
+        toast.info('Column removed from BOTH Student List & Receipt Fields');
       });
     });
   }
@@ -1864,24 +1987,30 @@ export class DocumentRegisterUI {
     const students = this.engine.students || [];
     const customCols = this.engine.settings.customColumns || [];
     const activeStudent = this.engine.getActiveStudent();
+    const deletedSet = new Set(this.engine.settings.deletedBuiltInFields || []);
+    const colLabels = this.engine.settings.fieldColumnLabels || {};
 
     if (this.elMasterRosterCountBadge) {
       this.elMasterRosterCountBadge.textContent = String(students.length);
     }
 
-    // Crisp Single-Screen Student List Table Header (No Lock Clutter, Only Actions = Edit & Delete)
+    const builtInCols = [
+      { key: 'photo', title: 'Photo', thCls: 'text-center w-12', cell: (s) => s.photoDataUrl ? `<img src="${s.photoDataUrl}" class="w-8 h-8 rounded-lg object-cover border border-slate-300 shadow-2xs mx-auto">` : `<div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-[10px] font-bold flex items-center justify-center mx-auto">${this._escapeHtml(this._getInitials(s.name))}</div>`, tdCls: 'text-center' },
+      { key: 'name', title: colLabels.name || 'Student Full Name', thCls: 'min-w-[165px]', cell: (s) => this._escapeHtml(s.name), tdCls: 'font-bold text-on-surface uppercase text-[11px] truncate max-w-[185px]' },
+      { key: 'year', title: colLabels.year || 'Year', thCls: 'w-[74px]', cell: (s) => this._escapeHtml(s.year || '1st Year'), tdCls: 'text-[11px] font-semibold text-secondary whitespace-nowrap' },
+      { key: 'admissionNo', title: colLabels.admissionNo || 'Admission No', thCls: 'w-[115px]', cell: (s) => this._escapeHtml(s.admissionNo || '—'), tdCls: 'font-mono-code text-[10.5px] text-on-surface whitespace-nowrap' },
+      { key: 'rollNo', title: colLabels.rollNo || 'Roll No', thCls: 'w-[62px]', cell: (s) => this._escapeHtml(s.rollNo || '—'), tdCls: 'font-mono-code text-[11px] font-bold text-primary whitespace-nowrap' },
+      { key: 'course', title: colLabels.course || 'Course', thCls: 'w-[95px]', cell: (s) => this._escapeHtml(s.course || 'GNM Nursing'), tdCls: 'text-[11px] text-on-surface truncate max-w-[100px]' },
+      { key: 'aadhaarNo', title: colLabels.aadhaarNo || 'Aadhaar No', thCls: 'w-[115px]', cell: (s) => this._escapeHtml(s.aadhaarNo || '—'), tdCls: 'font-mono-code text-[10.5px] text-secondary whitespace-nowrap' },
+      { key: 'dob', title: colLabels.dob || 'DOB', thCls: 'w-[86px]', cell: (s) => this._escapeHtml(s.dob || '—'), tdCls: 'font-mono-code text-[10.5px] text-secondary whitespace-nowrap' },
+      { key: 'category', title: colLabels.category || 'Cat', thCls: 'w-[68px] text-center', cell: (s) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-on-surface">${this._escapeHtml(s.category || 'OPEN')}</span>`, tdCls: 'text-center' }
+    ].filter(c => !deletedSet.has(c.key));
+
+    // Crisp Single-Screen Student List Table Header (2-Way Synced Columns, Only Edit & Delete in Actions)
     this.elSpreadsheetTableHead.innerHTML = `
       <tr>
         <th class="text-center w-9">Sr.</th>
-        <th class="text-center w-12">Photo</th>
-        <th class="min-w-[165px]">Student Full Name</th>
-        <th class="w-[74px]">Year</th>
-        <th class="w-[115px]">Admission No</th>
-        <th class="w-[62px]">Roll No</th>
-        <th class="w-[95px]">Course</th>
-        <th class="w-[115px]">Aadhaar No</th>
-        <th class="w-[86px]">DOB</th>
-        <th class="w-[68px] text-center">Cat</th>
+        ${builtInCols.map(c => `<th class="${c.thCls}">${this._escapeHtml(c.title)}</th>`).join('')}
         ${customCols.map(c => `<th class="min-w-[105px] text-primary">${this._escapeHtml(c.label)}</th>`).join('')}
         <th class="text-center w-[124px]">Actions</th>
       </tr>
@@ -1890,7 +2019,7 @@ export class DocumentRegisterUI {
     if (students.length === 0) {
       this.elSpreadsheetTableBody.innerHTML = `
         <tr>
-          <td colspan="${11 + customCols.length}" class="py-8 text-center text-slate-400">
+          <td colspan="${2 + builtInCols.length + customCols.length}" class="py-8 text-center text-slate-400">
             No students found in Student List. Click <strong>+ Add Student</strong> or <strong>Import Excel / CSV</strong>.
           </td>
         </tr>
@@ -1900,10 +2029,7 @@ export class DocumentRegisterUI {
 
     this.elSpreadsheetTableBody.innerHTML = students.map((s, idx) => {
       const isActive = activeStudent && s.id === activeStudent.id;
-      const photoHtml = s.photoDataUrl
-        ? `<img src="${s.photoDataUrl}" class="w-8 h-8 rounded-lg object-cover border border-slate-300 shadow-2xs mx-auto">`
-        : `<div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400 text-[10px] font-bold flex items-center justify-center mx-auto">${this._escapeHtml(this._getInitials(s.name))}</div>`;
-
+      const builtInCellsHtml = builtInCols.map(c => `<td class="${c.tdCls}">${c.cell(s)}</td>`).join('');
       const customCellsHtml = customCols.map(c => {
         const val = s.customFields?.[c.key] || '—';
         return `<td class="text-[11px] font-medium text-on-surface truncate max-w-[130px]" title="${this._escapeHtml(val)}">${this._escapeHtml(val)}</td>`;
@@ -1912,15 +2038,7 @@ export class DocumentRegisterUI {
       return `
         <tr class="roster-grid-row ${idx % 2 === 1 ? 'bg-slate-50/70 dark:bg-slate-900/40' : 'bg-surface'} ${isActive ? 'ring-1 ring-inset ring-primary/40 bg-blue-50/60 dark:bg-blue-950/30' : 'hover:bg-blue-50/30'} transition-colors" data-id="${s.id}">
           <td class="text-center font-mono-code text-secondary text-[11px]">${idx + 1}</td>
-          <td class="text-center">${photoHtml}</td>
-          <td class="font-bold text-on-surface uppercase text-[11px] truncate max-w-[185px]" title="${this._escapeHtml(s.name)}">${this._escapeHtml(s.name)}</td>
-          <td class="text-[11px] font-semibold text-secondary whitespace-nowrap">${this._escapeHtml(s.year || '1st Year')}</td>
-          <td class="font-mono-code text-[10.5px] text-on-surface whitespace-nowrap">${this._escapeHtml(s.admissionNo || '—')}</td>
-          <td class="font-mono-code text-[11px] font-bold text-primary whitespace-nowrap">${this._escapeHtml(s.rollNo || '—')}</td>
-          <td class="text-[11px] text-on-surface truncate max-w-[100px]">${this._escapeHtml(s.course || 'GNM Nursing')}</td>
-          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(s.aadhaarNo || '—')}</td>
-          <td class="font-mono-code text-[10.5px] text-secondary whitespace-nowrap">${this._escapeHtml(s.dob || '—')}</td>
-          <td class="text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-on-surface">${this._escapeHtml(s.category || 'OPEN')}</span></td>
+          ${builtInCellsHtml}
           ${customCellsHtml}
           <td class="text-center">
             <div class="flex items-center justify-center gap-1.5">
@@ -2411,9 +2529,9 @@ export class DocumentRegisterUI {
         `);
       }
       this.elTab3FooterLivePreview.innerHTML = `
-        <div class="space-y-4">
-          ${db.enabled !== false ? `<div class="text-[11px] font-bold">${this._escapeHtml(db.label || 'DATE OF ADMISSION :')} ${this._escapeHtml(admDate)}</div>` : ''}
+        <div class="space-y-3">
           <div class="flex flex-wrap items-end justify-between gap-4 pt-3">${cols.join('') || '<span class="text-[11px] text-slate-400">All signature blocks disabled</span>'}</div>
+          ${db.enabled !== false ? `<div class="text-[11px] font-bold pt-2 border-t border-slate-200/70">${this._escapeHtml(db.label || 'DATE OF ADMISSION :')} ${this._escapeHtml(admDate)}</div>` : ''}
         </div>
       `;
     }
@@ -2489,17 +2607,20 @@ export class DocumentRegisterUI {
   }
 
   _getAllReceiptFieldDefinitions() {
+    const deletedSet = new Set(this.engine.settings.deletedBuiltInFields || []);
+    const colLabels = this.engine.settings.fieldColumnLabels || {};
     const builtIn = [
-      { key: 'name', label: 'Student Name', labelKey: 'studentName', fallback: 'NAME OF STUDENT', isCustom: false },
-      { key: 'course', label: 'Course', labelKey: 'course', fallback: 'COURSE', isCustom: false },
-      { key: 'aadhaarNo', label: 'Aadhaar Card No.', labelKey: 'aadhaarNo', fallback: 'AADHAAR CARD NO.', isCustom: false },
-      { key: 'rollNo', label: 'Roll No.', labelKey: 'rollNo', fallback: 'ROLL NO.', isCustom: false },
-      { key: 'admissionNo', label: 'Admission No.', labelKey: 'admissionNo', fallback: 'ADMISSION NO.', isCustom: false },
-      { key: 'dob', label: 'Date of Birth', labelKey: 'dob', fallback: 'DATE OF BIRTH', isCustom: false },
-      { key: 'category', label: 'Category', labelKey: 'category', fallback: 'CATEGORY', isCustom: false },
-      { key: 'year', label: 'Academic Year', labelKey: 'year', fallback: 'ACADEMIC YEAR', isCustom: false },
+      { key: 'name', label: colLabels.name || 'Student Name', labelKey: 'studentName', fallback: 'NAME OF STUDENT', isCustom: false },
+      { key: 'course', label: colLabels.course || 'Course', labelKey: 'course', fallback: 'COURSE', isCustom: false },
+      { key: 'aadhaarNo', label: colLabels.aadhaarNo || 'Aadhaar Card No.', labelKey: 'aadhaarNo', fallback: 'AADHAAR CARD NO.', isCustom: false },
+      { key: 'rollNo', label: colLabels.rollNo || 'Roll No.', labelKey: 'rollNo', fallback: 'ROLL NO.', isCustom: false },
+      { key: 'admissionNo', label: colLabels.admissionNo || 'Admission No.', labelKey: 'admissionNo', fallback: 'ADMISSION NO.', isCustom: false },
+      { key: 'dob', label: colLabels.dob || 'Date of Birth', labelKey: 'dob', fallback: 'DATE OF BIRTH', isCustom: false },
+      { key: 'category', label: colLabels.category || 'Category', labelKey: 'category', fallback: 'CATEGORY', isCustom: false },
+      { key: 'year', label: colLabels.year || 'Academic Year', labelKey: 'year', fallback: 'ACADEMIC YEAR', isCustom: false },
       { key: 'photo', label: 'Student Photo', labelKey: null, fallback: '', isCustom: false }
-    ];
+    ].filter(f => !deletedSet.has(f.key));
+
     const custom = (this.engine.settings.customColumns || []).map(c => ({
       key: c.key,
       label: c.label,
@@ -2510,10 +2631,171 @@ export class DocumentRegisterUI {
     return [...builtIn, ...custom];
   }
 
+  _autoDistributeFieldsIntoLines(linesCount = 2) {
+    const allFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo');
+    const visible = this.engine.settings.visibleReceiptFields || {};
+    const curArr = this.engine.settings.studentFieldsArrangement || { linesCount: 2, order: [], lines: {} };
+    const orderSet = new Set(allFields.map(f => f.key));
+    const ordered = [
+      ...(curArr.order || []).filter(k => orderSet.has(k)),
+      ...allFields.map(f => f.key).filter(k => !(curArr.order || []).includes(k))
+    ];
+    const enabledOrdered = ordered.filter(k => Boolean(visible[k]));
+    const nextLines = { ...(curArr.lines || {}) };
+    const perLine = Math.max(1, Math.ceil(enabledOrdered.length / linesCount));
+    enabledOrdered.forEach((k, idx) => {
+      nextLines[k] = Math.min(linesCount, Math.floor(idx / perLine) + 1);
+    });
+    this.engine.setFieldArrangement({ linesCount, order: ordered, lines: nextLines });
+  }
+
+  _renderSectionBFieldsArranger() {
+    const s = this.engine.settings;
+    const arr = s.studentFieldsArrangement || { linesCount: 2, order: [], lines: {} };
+    const linesCount = Math.max(1, Math.min(3, Number(arr.linesCount || 2)));
+    const allFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo');
+    const fieldMap = new Map(allFields.map(f => [f.key, f]));
+    const visible = s.visibleReceiptFields || {};
+    const labels = s.labels || {};
+    const student = this.engine.getActiveStudent() || this.engine.students[0];
+
+    this.arrLinesBtns?.forEach(btn => {
+      const active = parseInt(btn.dataset.lines, 10) === linesCount;
+      btn.className = active
+        ? 'btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-primary bg-primary text-white cursor-pointer'
+        : 'btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-outline-variant/40 bg-surface text-secondary hover:bg-surface-container cursor-pointer';
+    });
+
+    const orderedEnabled = [
+      ...(arr.order || []).filter(k => fieldMap.has(k) && visible[k]),
+      ...allFields.map(f => f.key).filter(k => visible[k] && !(arr.order || []).includes(k))
+    ];
+
+    if (this.elTab3FieldsArrangerRows) {
+      if (orderedEnabled.length === 0) {
+        this.elTab3FieldsArrangerRows.innerHTML = `<div class="text-[10.5px] text-secondary italic py-1">No student fields enabled yet. Tick fields above to arrange & preview.</div>`;
+      } else {
+        const rowsHtml = [];
+        for (let ln = 1; ln <= linesCount; ln++) {
+          const keysInLine = orderedEnabled.filter(k => Math.min(linesCount, Number(arr.lines?.[k] || 1)) === ln);
+          rowsHtml.push(`
+            <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono-code font-bold shrink-0">Line ${ln}</span>
+              ${keysInLine.length === 0 ? `<span class="text-secondary italic px-1">Empty line (assign chips with L1/L2/L3 buttons)</span>` : ''}
+              ${keysInLine.map(k => {
+                const def = fieldMap.get(k);
+                return `
+                  <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-primary/40 shadow-2xs font-bold text-on-surface">
+                    <span>${this._escapeHtml(def.label)}</span>
+                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${k}" data-dir="-1" title="Move Left / Earlier">◀</button>
+                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${k}" data-dir="1" title="Move Right / Later">▶</button>
+                    ${linesCount > 1 ? `<button type="button" class="btn-arr-cycle-line px-1 rounded bg-blue-50 text-blue-700 font-mono-code font-extrabold cursor-pointer" data-key="${k}" title="Move to next Line">L${ln}↻</button>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `);
+        }
+        this.elTab3FieldsArrangerRows.innerHTML = rowsHtml.join('');
+
+        this.elTab3FieldsArrangerRows.querySelectorAll('.btn-arr-move').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.key;
+            const dir = parseInt(btn.dataset.dir, 10);
+            const fullOrder = [
+              ...(arr.order || []).filter(k => fieldMap.has(k)),
+              ...allFields.map(f => f.key).filter(k => !(arr.order || []).includes(k))
+            ];
+            const enabledKeys = fullOrder.filter(k => visible[k]);
+            const curPos = enabledKeys.indexOf(key);
+            const swapPos = curPos + dir;
+            if (curPos === -1 || swapPos < 0 || swapPos >= enabledKeys.length) return;
+            const swapKey = enabledKeys[swapPos];
+            const idxA = fullOrder.indexOf(key);
+            const idxB = fullOrder.indexOf(swapKey);
+            [fullOrder[idxA], fullOrder[idxB]] = [fullOrder[idxB], fullOrder[idxA]];
+            this.engine.setFieldArrangement({ order: fullOrder });
+            this._renderSectionBFieldsArranger();
+            this._renderLiveReceiptPreview();
+          });
+        });
+
+        this.elTab3FieldsArrangerRows.querySelectorAll('.btn-arr-cycle-line').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.key;
+            const curLn = Math.min(linesCount, Number(arr.lines?.[key] || 1));
+            const nextLn = (curLn % linesCount) + 1;
+            this.engine.setFieldArrangement({ lines: { [key]: nextLn } });
+            this._renderSectionBFieldsArranger();
+            this._renderLiveReceiptPreview();
+          });
+        });
+      }
+    }
+
+    if (this.elTab3FieldsLivePreview) {
+      if (orderedEnabled.length === 0) {
+        this.elTab3FieldsLivePreview.innerHTML = `<span class="text-slate-400 italic">No enabled fields selected.</span>`;
+      } else {
+        const previewLines = [];
+        for (let ln = 1; ln <= linesCount; ln++) {
+          const keysInLine = orderedEnabled.filter(k => Math.min(linesCount, Number(arr.lines?.[k] || 1)) === ln);
+          if (keysInLine.length === 0) continue;
+          const chips = keysInLine.map(k => {
+            const def = fieldMap.get(k);
+            const lbl = labels[k] || (k === 'name' ? (labels.studentName || 'NAME OF STUDENT') : def.label.toUpperCase());
+            const val = this._getStudentFieldDisplayValue(student, k) || 'Sample Value';
+            return `<span><strong>&bull; ${this._escapeHtml(lbl)} :-</strong> <span class="underline decoration-dotted font-semibold">${this._escapeHtml(val)}</span></span>`;
+          }).join('');
+          previewLines.push(`<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">${chips}</div>`);
+        }
+        this.elTab3FieldsLivePreview.innerHTML = previewLines.join('') || `<span class="text-slate-400 italic">Enable fields above to preview.</span>`;
+      }
+    }
+  }
+
   _renderReceiptFieldToggles() {
     const visible = this.engine.settings.visibleReceiptFields || {};
     const labels = this.engine.settings.labels || {};
+    const deletedSet = new Set(this.engine.settings.deletedBuiltInFields || []);
     const allFields = this._getAllReceiptFieldDefinitions();
+
+    // Render Restore Pill Bar if user previously deleted any built-in column
+    if (this.elTab3DeletedFieldsRestoreBar) {
+      const deletedBuiltIns = [
+        { key: 'course', label: 'Course' },
+        { key: 'aadhaarNo', label: 'Aadhaar Card No.' },
+        { key: 'rollNo', label: 'Roll No.' },
+        { key: 'admissionNo', label: 'Admission No.' },
+        { key: 'dob', label: 'Date of Birth' },
+        { key: 'category', label: 'Category' },
+        { key: 'year', label: 'Academic Year' },
+        { key: 'photo', label: 'Student Photo' },
+        { key: 'name', label: 'Student Name' }
+      ].filter(b => deletedSet.has(b.key));
+
+      if (deletedBuiltIns.length > 0) {
+        this.elTab3DeletedFieldsRestoreBar.classList.remove('hidden');
+        this.elTab3DeletedFieldsRestoreBar.innerHTML = `
+          <span class="font-bold text-amber-800 dark:text-amber-300">Deleted Fields:</span>
+          ${deletedBuiltIns.map(b => `
+            <button type="button" class="btn-restore-builtin-field px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-amber-300 text-amber-900 dark:text-amber-200 font-bold hover:bg-amber-100 cursor-pointer" data-key="${b.key}">
+              + Restore ${this._escapeHtml(b.label)}
+            </button>
+          `).join('')}
+        `;
+        this.elTab3DeletedFieldsRestoreBar.querySelectorAll('.btn-restore-builtin-field').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.engine.restoreBuiltInField(btn.dataset.key);
+            this._renderAll();
+            toast.success('Restored field to BOTH Student List & Receipt!');
+          });
+        });
+      } else {
+        this.elTab3DeletedFieldsRestoreBar.classList.add('hidden');
+        this.elTab3DeletedFieldsRestoreBar.innerHTML = '';
+      }
+    }
 
     if (this.elReceiptFieldCheckboxes) {
       this.elReceiptFieldCheckboxes.innerHTML = allFields.map(f => {
@@ -2523,13 +2805,25 @@ export class DocumentRegisterUI {
           : '';
         return `
           <div class="p-2 rounded-xl border ${checked ? 'border-primary/45 bg-primary/5' : 'border-outline-variant/30 bg-surface-container-low'} space-y-1.5 transition-colors">
-            <label class="flex items-center justify-between gap-1.5 cursor-pointer">
-              <div class="flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-1.5">
+              <label class="flex items-center gap-1.5 min-w-0 cursor-pointer flex-1">
                 <input type="checkbox" class="chk-receipt-field-toggle rounded text-primary" data-field-key="${f.key}" ${checked ? 'checked' : ''}>
                 <span class="font-bold text-on-surface truncate text-[11px]">${this._escapeHtml(f.label)}</span>
+                ${f.isCustom ? `<span class="text-[9px] px-1 py-0.2 rounded bg-blue-100 text-blue-700 font-mono-code font-bold shrink-0">Custom</span>` : ''}
+              </label>
+              <div class="flex items-center gap-0.5 shrink-0">
+                ${f.key !== 'photo' ? `
+                  <button type="button" class="btn-edit-receipt-field p-1 rounded text-amber-700 hover:bg-amber-100 cursor-pointer" data-field-key="${f.key}" data-current-label="${this._escapeHtml(f.label)}" title="Rename Field & Student List Column (2-Way Sync)">
+                    <span class="material-symbols-outlined text-[14px]">edit</span>
+                  </button>
+                ` : ''}
+                ${f.key !== 'name' ? `
+                  <button type="button" class="btn-delete-receipt-field p-1 rounded text-rose-600 hover:bg-rose-100 cursor-pointer" data-field-key="${f.key}" data-field-label="${this._escapeHtml(f.label)}" title="Delete from BOTH Receipt Fields & Student List">
+                    <span class="material-symbols-outlined text-[14px]">delete</span>
+                  </button>
+                ` : ''}
               </div>
-              ${f.isCustom ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 font-mono-code font-bold shrink-0">Custom</span>` : ''}
-            </label>
+            </div>
             ${f.labelKey ? `
               <input type="text" class="input-receipt-field-label w-full px-2 py-1 text-[10.5px] font-bold rounded bg-surface border border-outline-variant/40 focus:border-primary outline-none" data-field-key="${f.key}" data-label-key="${f.labelKey}" data-custom="${f.isCustom ? '1' : '0'}" value="${this._escapeHtml(displayLabel)}" placeholder="Display label on receipt...">
             ` : '<div class="text-[10px] text-secondary italic px-0.5">Shows Student Passport Photo Box</div>'}
@@ -2542,6 +2836,28 @@ export class DocumentRegisterUI {
           this.engine.toggleReceiptField(chk.dataset.fieldKey, chk.checked);
           this._renderReceiptFieldToggles();
           this._renderLiveReceiptPreview();
+        });
+      });
+
+      this.elReceiptFieldCheckboxes.querySelectorAll('.btn-edit-receipt-field').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = btn.dataset.currentLabel || '';
+          const next = window.prompt('Rename field (syncs 2-way to Student List column & Receipt):', cur);
+          if (next && next.trim()) {
+            this.engine.renameReceiptField(btn.dataset.fieldKey, next.trim());
+            this._renderAll();
+            toast.success(`Renamed to "${next.trim()}" across Receipt & Student List!`);
+          }
+        });
+      });
+
+      this.elReceiptFieldCheckboxes.querySelectorAll('.btn-delete-receipt-field').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.fieldKey;
+          const lbl = btn.dataset.fieldLabel || key;
+          this.engine.deleteReceiptField(key);
+          this._renderAll();
+          toast.info(`Deleted "${lbl}" from BOTH Receipt Fields & Student List!`);
         });
       });
 
@@ -2560,10 +2876,13 @@ export class DocumentRegisterUI {
             if (labelKey === 'studentName') nextLabels.name = newVal;
             this.engine.saveSettings({ labels: nextLabels });
           }
+          this._renderSectionBFieldsArranger();
           this._renderLiveReceiptPreview();
         });
       });
     }
+
+    this._renderSectionBFieldsArranger();
   }
 
   _renderFooterControls() {
@@ -2859,27 +3178,88 @@ export class DocumentRegisterUI {
     });
   }
 
+  _getEffectiveInspectorStyle(elId) {
+    const els = this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS;
+    const elCfg = els[elId] || { fontSize: 11, color: '#111111', bold: false, italic: false };
+    if (elId && elId.startsWith('field_')) {
+      const subKey = this.studioFieldStyleTarget === 'value' ? 'valueStyle' : 'labelStyle';
+      const sub = elCfg[subKey] || {};
+      return {
+        fontSize: sub.fontSize ?? elCfg.fontSize ?? 11,
+        color: sub.color ?? elCfg.color ?? '#111111',
+        bold: sub.bold !== undefined ? Boolean(sub.bold) : Boolean(elCfg.bold),
+        italic: sub.italic !== undefined ? Boolean(sub.italic) : Boolean(elCfg.italic),
+        underline: sub.underline !== undefined
+          ? Boolean(sub.underline)
+          : (this.studioFieldStyleTarget === 'value' ? (this.engine.settings.showUnderline !== false) : false)
+      };
+    }
+    return {
+      fontSize: elCfg.fontSize || 11,
+      color: elCfg.color || '#111111',
+      bold: Boolean(elCfg.bold),
+      italic: Boolean(elCfg.italic),
+      underline: Boolean(elCfg.underline)
+    };
+  }
+
   _renderStudioInspectorState() {
     const els = this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS;
     const elCfg = els[this.studioSelectedElId];
+    const isField = Boolean(this.studioSelectedElId && this.studioSelectedElId.startsWith('field_'));
+    const fieldKey = isField ? this.studioSelectedElId.replace(/^field_/, '') : '';
+
     if (this.elStudioSelectedElBadge) {
       this.elStudioSelectedElBadge.textContent = elCfg ? (elCfg.label || this.studioSelectedElId) : 'Click element';
     }
+    if (this.elStudioFieldStyleTargetTabs) {
+      this.elStudioFieldStyleTargetTabs.classList.toggle('hidden', !isField);
+      if (isField) {
+        if (this.elStudioBtnTargetLabelStyle) {
+          this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === 'label'
+            ? 'py-1 rounded-md text-[10px] font-extrabold bg-blue-600 text-white cursor-pointer transition-colors'
+            : 'py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors';
+        }
+        if (this.elStudioBtnTargetValueStyle) {
+          this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === 'value'
+            ? 'py-1 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors'
+            : 'py-1 rounded-md text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition-colors';
+        }
+      }
+    }
+    if (this.elStudioFieldRenameRow) {
+      this.elStudioFieldRenameRow.classList.toggle('hidden', !isField);
+      if (isField && this.elStudioElRenameInput) {
+        const labels = this.engine.settings.labels || {};
+        this.elStudioElRenameInput.value = labels[fieldKey] || (fieldKey === 'name' ? (labels.studentName || 'NAME OF STUDENT') : fieldKey.toUpperCase());
+      }
+      if (this.elStudioBtnDeleteField) {
+        this.elStudioBtnDeleteField.disabled = fieldKey === 'name';
+        this.elStudioBtnDeleteField.classList.toggle('opacity-40', fieldKey === 'name');
+      }
+    }
+
     if (!elCfg) return;
-    if (this.elStudioElFontSize) this.elStudioElFontSize.value = elCfg.fontSize || 11;
+    const st = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+    if (this.elStudioElFontSize) this.elStudioElFontSize.value = st.fontSize || 11;
     if (this.elStudioElWidthMm) this.elStudioElWidthMm.value = Math.round(elCfg.wMm || 80);
-    if (this.elStudioElColor) this.elStudioElColor.value = elCfg.color || '#111111';
+    if (this.elStudioElColor) this.elStudioElColor.value = st.color || '#111111';
     if (this.elStudioElPosX) this.elStudioElPosX.value = Math.round((elCfg.xMm || 12) * 2) / 2;
     if (this.elStudioElPosY) this.elStudioElPosY.value = Math.round((elCfg.yMm || 37) * 2) / 2;
     if (this.elStudioElBtnBold) {
-      this.elStudioElBtnBold.className = elCfg.bold
+      this.elStudioElBtnBold.className = st.bold
         ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 font-extrabold cursor-pointer'
         : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-extrabold cursor-pointer';
     }
     if (this.elStudioElBtnItalic) {
-      this.elStudioElBtnItalic.className = elCfg.italic
+      this.elStudioElBtnItalic.className = st.italic
         ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 italic font-serif cursor-pointer'
         : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 italic font-serif cursor-pointer';
+    }
+    if (this.elStudioElBtnUnderline) {
+      this.elStudioElBtnUnderline.className = st.underline
+        ? 'flex-1 py-1 rounded bg-blue-600 text-white border border-blue-400 underline font-bold cursor-pointer'
+        : 'flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 underline font-bold cursor-pointer';
     }
     this.studioAlignBtns.forEach(b => {
       const active = (elCfg.align || 'left') === b.dataset.align;
@@ -2889,16 +3269,21 @@ export class DocumentRegisterUI {
     });
   }
 
+  _setStudioZoom(scale) {
+    if (!this.elStudioA4Page) return;
+    this.studioZoom = Math.max(0.4, Math.min(1.5, scale));
+    this.elStudioA4Page.style.transform = `scale(${this.studioZoom})`;
+    this.elStudioA4Page.style.transformOrigin = 'top center';
+    const collapseBottom = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
+    this.elStudioA4Page.style.marginBottom = `${collapseBottom}px`;
+  }
+
   _fitStudioCanvasZoom() {
     if (!this.elStudioCanvasStage || !this.elStudioA4Page) return;
     const sw = this.elStudioCanvasStage.clientWidth;
     const sh = this.elStudioCanvasStage.clientHeight;
     if (sw <= 0 || sh <= 0) return;
-    this.studioZoom = Math.max(0.45, Math.min(0.92, Math.min((sw - 48) / 794, (sh - 44) / 1122)));
-    this.elStudioA4Page.style.transform = `scale(${this.studioZoom})`;
-    this.elStudioA4Page.style.transformOrigin = 'top center';
-    const collapseBottom = this.studioZoom < 1 ? -Math.round(1122 * (1 - this.studioZoom)) : 0;
-    this.elStudioA4Page.style.marginBottom = `${collapseBottom}px`;
+    this._setStudioZoom(Math.max(0.45, Math.min(0.92, Math.min((sw - 48) / 794, (sh - 44) / 1122))));
   }
 
   _renderLayoutStudioCanvas() {
@@ -2927,6 +3312,10 @@ export class DocumentRegisterUI {
 
         const elId = el.dataset.elId;
         this.studioSelectedElId = elId;
+        if (elId && elId.startsWith('field_')) {
+          if (e.target.closest('.docreg-field-val')) this.studioFieldStyleTarget = 'value';
+          else if (e.target.closest('.docreg-field-tag')) this.studioFieldStyleTarget = 'label';
+        }
         this.elStudioA4Page.querySelectorAll('.docreg-canvas-el').forEach(n => n.classList.remove('is-selected'));
         el.classList.add('is-selected');
         this._renderStudioInspectorState();
@@ -3276,22 +3665,29 @@ export class DocumentRegisterUI {
       parts.push(wrapEl('photo', photoInner));
     }
 
-    // 6. Mail-Merge Student Fields (Built-in + Custom) & prevent docTable overlap
+    // 6. Mail-Merge Student Fields (Built-in + Custom) with Independent Label & Merged Value Styles
     const allFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo');
     let maxFieldBottomY = 64;
     allFields.forEach(f => {
       if (!visible[f.key]) return;
       const elId = `field_${f.key}`;
-      const fCfg = els[elId];
-      if (fCfg && typeof fCfg.yMm === 'number') {
+      const fCfg = els[elId] || {};
+      if (typeof fCfg.yMm === 'number') {
         maxFieldBottomY = Math.max(maxFieldBottomY, fCfg.yMm + 7);
       }
+      const lSt = fCfg.labelStyle || {};
+      const vSt = fCfg.valueStyle || {};
+      const lblStyleStr = `font-size:${lSt.fontSize || fCfg.fontSize || 11}px; color:${lSt.color || fCfg.color || '#111111'}; font-weight:${(lSt.bold ?? fCfg.bold) ? 'bold' : 'normal'}; font-style:${(lSt.italic ?? fCfg.italic) ? 'italic' : 'normal'}; ${lSt.underline ? 'text-decoration: underline;' : ''}`;
+      const valHasUnderline = vSt.underline !== undefined ? Boolean(vSt.underline) : showUnderline;
+      const valUnderlineCls = valHasUnderline ? `has-underline underline-${settings.underlineStyle || 'dotted'}` : '';
+      const valStyleStr = `min-width: 22mm; font-size:${vSt.fontSize || fCfg.fontSize || 11}px; color:${vSt.color || fCfg.color || '#111111'}; font-weight:${(vSt.bold ?? fCfg.bold) ? 'bold' : 'normal'}; font-style:${(vSt.italic ?? fCfg.italic) ? 'italic' : 'normal'};`;
+
       const labelText = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
       const valText = this._getStudentFieldDisplayValue(student, f.key);
       parts.push(wrapEl(elId, `
         <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
-          <span class="tag">&bull; ${this._escapeHtml(labelText)} :-</span>
-          <span class="student-val ${underlineClass}" style="min-width: 22mm;"><span style="position: relative; top: ${forPdfExport ? '-2px' : '0'};">${valText ? this._escapeHtml(valText) : '&nbsp;'}</span></span>
+          <span class="tag docreg-field-tag" style="${lblStyleStr}">&bull; ${this._escapeHtml(labelText)} :-</span>
+          <span class="student-val docreg-field-val ${valUnderlineCls}" style="${valStyleStr}"><span style="position: relative; top: ${forPdfExport ? '-2px' : '0'};">${valText ? this._escapeHtml(valText) : '&nbsp;'}</span></span>
         </div>
       `));
     });
@@ -3440,17 +3836,37 @@ export class DocumentRegisterUI {
     }
     const photoBandClass = settings.photoPosition === 'left' ? 'photo-left' : '';
 
-    const activeFields = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo' && visible[f.key]);
-    const fieldRowsHtml = activeFields.map(f => {
+    const allFieldDefs = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo' && visible[f.key]);
+    const fieldMap = new Map(allFieldDefs.map(f => [f.key, f]));
+    const arr = settings.studentFieldsArrangement || { linesCount: 2, order: [], lines: {} };
+    const linesCount = Math.max(1, Math.min(3, Number(arr.linesCount || 2)));
+    const orderedKeys = [
+      ...(arr.order || []).filter(k => fieldMap.has(k)),
+      ...allFieldDefs.map(f => f.key).filter(k => !(arr.order || []).includes(k))
+    ];
+    const renderClassicFieldChip = (f) => {
       const lbl = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
       const val = this._getStudentFieldDisplayValue(student, f.key);
       return `
-        <div class="inline-flex items-baseline gap-1 mr-4 mb-1.5">
+        <div class="inline-flex items-baseline gap-1 mr-4 mb-1">
           <span class="tag">&bull; ${this._escapeHtml(lbl)} :-</span>
           <span class="student-val ${underlineClass} ${f.key === 'name' ? 'font-bold uppercase' : 'font-semibold'}" style="min-width: ${f.key === 'name' ? '52mm' : '24mm'};"><span style="position: relative; top: ${forPdfExport ? '-2px' : '0'};">${val ? this._escapeHtml(val) : '&nbsp;'}</span></span>
         </div>
       `;
-    }).join('');
+    };
+    let fieldRowsHtml = '';
+    if (settings.studentFieldsLayout === '2-col') {
+      fieldRowsHtml = orderedKeys.map(k => renderClassicFieldChip(fieldMap.get(k))).join('');
+    } else {
+      const lineBlocks = [];
+      for (let ln = 1; ln <= linesCount; ln++) {
+        const keysInLine = orderedKeys.filter(k => Math.min(linesCount, Number(arr.lines?.[k] || 1)) === ln);
+        if (keysInLine.length > 0) {
+          lineBlocks.push(`<div class="flex flex-wrap items-baseline">${keysInLine.map(k => renderClassicFieldChip(fieldMap.get(k))).join('')}</div>`);
+        }
+      }
+      fieldRowsHtml = lineBlocks.join('');
+    }
 
     // Signatures Footer HTML
     const sigBlocks = [];
@@ -3507,8 +3923,8 @@ export class DocumentRegisterUI {
       </div>
       ${this._buildTableMarkup(docs, settings, forPdfExport)}
       <div class="receipt-footer-anchor">
-        ${dateRowHtml}
         ${sigBlocks.length > 0 ? `<div class="bottom">${sigBlocks.join('')}</div>` : ''}
+        ${dateRowHtml ? `<div class="mt-2">${dateRowHtml}</div>` : ''}
       </div>
     `;
   }
@@ -3825,18 +4241,128 @@ export class DocumentRegisterUI {
     return { success: true, cancelled: false, path: defaultFileName, isBrowserDownload: true };
   }
 
-  _buildSafePdfFileName(students) {
-    const clean = (s) => String(s || 'Student').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Receipt';
-    if (students.length === 1) {
-      const st = students[0];
-      const namePart = clean(st.name);
-      const rollPart = st.rollNo ? `_${clean(st.rollNo)}` : '';
-      return `${namePart}${rollPart}_Receipt_A4.pdf`;
-    }
-    return `DocMitra_Receipts_A4_${students.length}Students_${this.engine.academicYear || '2026-27'}.pdf`;
+  _closePdfCompletionModal() {
+    this.elPdfCompletionModal?.classList.add('hidden');
   }
 
-  async _generateAndSaveA4Pdf(students) {
+  _showPdfCompletionModal(summary) {
+    this.lastPdfCompletionInfo = summary;
+    if (!this.elPdfCompletionModal) return;
+
+    const count = summary.files?.length || 1;
+    if (this.elPdfCompletionTitle) {
+      this.elPdfCompletionTitle.textContent = count > 1
+        ? `${count} Separate Receipt PDFs Saved!`
+        : 'A4 Receipt PDF Saved Successfully!';
+    }
+    if (this.elPdfCompletionSubtitle) {
+      this.elPdfCompletionSubtitle.textContent = count > 1
+        ? `Saved ${count} numbered student PDFs directly to your Downloads folder.`
+        : `Saved directly with zero manual prompts.`;
+    }
+    if (this.elPdfCompletionFilesList) {
+      this.elPdfCompletionFilesList.innerHTML = (summary.files || []).map(f => `
+        <div class="flex items-center justify-between gap-2 text-on-surface">
+          <span class="truncate font-bold">📄 ${this._escapeHtml(f.fileName)}</span>
+          <span class="text-[10px] text-emerald-600 font-bold shrink-0">${f.pageCount || 1} pg</span>
+        </div>
+      `).join('');
+    }
+    if (this.elPdfCompletionFolderPath) {
+      this.elPdfCompletionFolderPath.textContent = summary.folderPath || 'Downloads\\DocMitra Receipts';
+    }
+    this.elPdfCompletionModal.classList.remove('hidden');
+  }
+
+  async _savePdfDirectToDownloads(bytesUint8, fileName) {
+    const invoke = typeof window !== 'undefined'
+      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+      : null;
+
+    if (typeof invoke === 'function') {
+      const dlDir = await invoke('resolve_docmitra_downloads_dir');
+      const fullPath = `${dlDir.replace(/[\\/]+$/, '')}\\${fileName}`;
+      await invoke('write_binary_file', {
+        path: fullPath,
+        bytes: Array.from(bytesUint8)
+      });
+      return { success: true, folderPath: dlDir, fullPath, fileName };
+    }
+
+    // Browser / Playwright fallback
+    const blob = new Blob([bytesUint8], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return { success: true, folderPath: 'Downloads\\DocMitra Receipts', fullPath: fileName, fileName, blobUrl: url };
+  }
+
+  async _renderStudentA4ToCanvas(student, stage, settings, isDual, isCanvasMode) {
+    const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
+    let inner = '';
+    if (isDual) {
+      inner = `
+        <div class="sheet-frame">
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true)}</div>
+          <div class="dual-split-divider"></div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true)}</div>
+        </div>
+      `;
+    } else if (isCanvasMode) {
+      inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true);
+    } else {
+      inner = `
+        <div class="sheet-frame">
+          ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true)}
+        </div>
+      `;
+    }
+
+    const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
+    stage.innerHTML = `
+      <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean is-pdf-export">
+        ${inner}
+      </div>
+    `;
+    this._applyTableStyleToSheet(stage);
+
+    const sheetEl = stage.querySelector('.sheet');
+    this._applySheetThemeVariables(sheetEl, settings);
+    if (!isDual && !isCanvasMode && sheetEl) {
+      const docLen = receipt?.documents?.length || 18;
+      if (docLen > 18) {
+        const fit = this.engine.calculate1PageFit(docLen);
+        sheetEl.style.setProperty('--row-height', `${Math.min(Number(settings.rowHeight || 7), fit.rowHeight)}mm`);
+        sheetEl.style.setProperty('--table-font-size', `${Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize)}px`);
+        sheetEl.style.setProperty('--sig-gap', `${Math.min(Number(settings.signatureGap || 45), fit.signatureGap)}mm`);
+      }
+    }
+
+    const imgs = Array.from(sheetEl.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+
+    const activeBg = '#ffffff';
+    return await html2canvas(sheetEl, {
+      scale: 3,
+      useCORS: true,
+      backgroundColor: activeBg,
+      logging: false,
+      width: sheetEl.offsetWidth,
+      height: sheetEl.offsetHeight,
+      windowWidth: sheetEl.offsetWidth,
+      windowHeight: sheetEl.offsetHeight,
+      onclone: (clonedDoc) => {
+        clonedDoc.documentElement.style.background = activeBg;
+        clonedDoc.body.style.background = activeBg;
+      }
+    });
+  }
+
+  async _generateAndSaveA4Pdf(students, options = {}) {
     if (!Array.isArray(students) || students.length === 0) return null;
     const PDFDocument = window.PDFLib?.PDFDocument;
     if (!PDFDocument) {
@@ -3859,120 +4385,80 @@ export class DocumentRegisterUI {
     const settings = this.engine.settings;
     const isDual = settings.layoutMode === 'dual';
     const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
+    const mode = options.separateFiles && students.length > 1 ? 'separate' : 'combined';
+    const namingPlan = this.engine.buildSmartPdfFileNames(students, mode, this.sidebarYearFilter);
 
     try {
-      const pdfDoc = await PDFDocument.create();
       const A4_WIDTH_PT = 595.28;
       const A4_HEIGHT_PT = 841.89;
       let lastRenderedCanvas = null;
+      const savedEntries = [];
+      let totalBytes = 0;
 
-      for (let i = 0; i < students.length; i++) {
-        const student = students[i];
-        if (students.length > 1) {
-          toast.info(`Generating A4 PDF page ${i + 1} of ${students.length}...`);
+      if (namingPlan.mode === 'separate') {
+        for (let i = 0; i < namingPlan.files.length; i++) {
+          const item = namingPlan.files[i];
+          toast.info(`Saving PDF ${i + 1} of ${namingPlan.files.length}: ${item.fileName}...`);
+          const canvas = await this._renderStudentA4ToCanvas(item.student, stage, settings, isDual, isCanvasMode);
+          lastRenderedCanvas = canvas;
+          const pdfDoc = await PDFDocument.create();
+          const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+          const pngImage = await pdfDoc.embedPng(pngBytes);
+          const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
+          page.drawImage(pngImage, { x: 0, y: 0, width: A4_WIDTH_PT, height: A4_HEIGHT_PT });
+          const pdfBytes = await pdfDoc.save();
+          totalBytes += pdfBytes.length;
+          const res = await this._savePdfDirectToDownloads(pdfBytes, item.fileName);
+          savedEntries.push({ ...res, pageCount: 1 });
         }
-
-        const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-        let inner = '';
-        if (isDual) {
-          inner = `
-            <div class="sheet-frame">
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true)}</div>
-              <div class="dual-split-divider"></div>
-              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true)}</div>
-            </div>
-          `;
-        } else if (isCanvasMode) {
-          inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true);
-        } else {
-          inner = `
-            <div class="sheet-frame">
-              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true)}
-            </div>
-          `;
-        }
-
-        const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
-        stage.innerHTML = `
-          <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean is-pdf-export">
-            ${inner}
-          </div>
-        `;
-        this._applyTableStyleToSheet(stage);
-
-        const sheetEl = stage.querySelector('.sheet');
-        this._applySheetThemeVariables(sheetEl, settings);
-        if (!isDual && !isCanvasMode && sheetEl) {
-          const docLen = receipt?.documents?.length || 18;
-          if (docLen > 18) {
-            const fit = this.engine.calculate1PageFit(docLen);
-            sheetEl.style.setProperty('--row-height', `${Math.min(Number(settings.rowHeight || 7), fit.rowHeight)}mm`);
-            sheetEl.style.setProperty('--table-font-size', `${Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize)}px`);
-            sheetEl.style.setProperty('--sig-gap', `${Math.min(Number(settings.signatureGap || 45), fit.signatureGap)}mm`);
+      } else {
+        const pdfDoc = await PDFDocument.create();
+        for (let i = 0; i < students.length; i++) {
+          if (students.length > 1) {
+            toast.info(`Generating A4 PDF page ${i + 1} of ${students.length}...`);
           }
+          const canvas = await this._renderStudentA4ToCanvas(students[i], stage, settings, isDual, isCanvasMode);
+          lastRenderedCanvas = canvas;
+          const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+          const pngImage = await pdfDoc.embedPng(pngBytes);
+          const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
+          page.drawImage(pngImage, { x: 0, y: 0, width: A4_WIDTH_PT, height: A4_HEIGHT_PT });
         }
-
-        // Wait briefly for embedded base64 photos/logos to decode cleanly
-        const imgs = Array.from(sheetEl.querySelectorAll('img'));
-        await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
-
-        const activeBg = '#ffffff';
-        const canvas = await html2canvas(sheetEl, {
-          scale: 3,
-          useCORS: true,
-          backgroundColor: activeBg,
-          logging: false,
-          width: sheetEl.offsetWidth,
-          height: sheetEl.offsetHeight,
-          windowWidth: sheetEl.offsetWidth,
-          windowHeight: sheetEl.offsetHeight,
-          onclone: (clonedDoc) => {
-            clonedDoc.documentElement.style.background = activeBg;
-            clonedDoc.body.style.background = activeBg;
-          }
-        });
-        lastRenderedCanvas = canvas;
-
-        const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-        const pngImage = await pdfDoc.embedPng(pngBytes);
-
-        const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
-        page.drawImage(pngImage, {
-          x: 0,
-          y: 0,
-          width: A4_WIDTH_PT,
-          height: A4_HEIGHT_PT
-        });
+        const pdfBytes = await pdfDoc.save();
+        totalBytes = pdfBytes.length;
+        const res = await this._savePdfDirectToDownloads(pdfBytes, namingPlan.fileName);
+        savedEntries.push({ ...res, pageCount: pdfDoc.getPageCount() });
       }
 
-      const pdfBytes = await pdfDoc.save();
-      const fileName = this._buildSafePdfFileName(students);
+      const firstEntry = savedEntries[0] || {};
       if (typeof window !== 'undefined') {
         window.__DOCREG_LAST_PDF = {
-          fileName,
-          pageCount: pdfDoc.getPageCount(),
-          byteLength: pdfBytes.length,
+          fileName: firstEntry.fileName,
+          fileNames: savedEntries.map(e => e.fileName),
+          pageCount: savedEntries.reduce((acc, e) => acc + (e.pageCount || 1), 0),
+          byteLength: totalBytes,
           previewDataUrl: typeof lastRenderedCanvas?.toDataURL === 'function' ? lastRenderedCanvas.toDataURL('image/png') : null
         };
       }
 
-      const saveRes = await this._saveBinaryFileWithDialog(
-        pdfBytes,
-        fileName,
-        'pdf',
-        'PDF Document (*.pdf)',
-        'application/pdf',
-        { openSavedFile: true }
-      );
-
-      if (saveRes.cancelled) {
-        toast.info('PDF save cancelled.');
-        return saveRes;
+      const invoke = typeof window !== 'undefined'
+        ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+        : null;
+      if (firstEntry.folderPath && typeof invoke === 'function') {
+        invoke('open_in_explorer', { path: firstEntry.folderPath }).catch(() => {});
       }
 
-      toast.success(`Saved & opened A4 PDF (${pdfDoc.getPageCount()} page${pdfDoc.getPageCount() > 1 ? 's' : ''}): ${fileName}`);
-      return saveRes;
+      this._showPdfCompletionModal({
+        folderPath: firstEntry.folderPath || 'Downloads\\DocMitra Receipts',
+        primaryFilePath: firstEntry.fullPath,
+        blobUrl: firstEntry.blobUrl,
+        files: savedEntries
+      });
+
+      toast.success(`Saved ${savedEntries.length > 1 ? savedEntries.length + ' PDFs' : firstEntry.fileName} directly to Downloads!`);
+      return firstEntry;
     } catch (err) {
       console.error('[DocRegister] Failed to generate A4 PDF:', err);
       toast.error(`PDF generation failed: ${err.message}`);
@@ -3994,7 +4480,7 @@ export class DocumentRegisterUI {
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
-    toast.info(`Saved revision #${saved.revision} — Generating A4 PDF...`);
+    toast.info(`Saved revision #${saved.revision} — Exporting A4 PDF...`);
     await this._generateAndSaveA4Pdf([student]);
   }
 
@@ -4008,8 +4494,9 @@ export class DocumentRegisterUI {
       return;
     }
 
-    toast.info(`Generating ${students.length}-page A4 PDF...`);
-    await this._generateAndSaveA4Pdf(students);
+    const separateFiles = Boolean(this.elChkSeparateBatchPdfs?.checked) && students.length > 1;
+    toast.info(separateFiles ? `Generating ${students.length} separate numbered PDFs...` : `Generating ${students.length}-page A4 PDF...`);
+    await this._generateAndSaveA4Pdf(students, { separateFiles });
   }
 
   _escapeHtml(str) {
