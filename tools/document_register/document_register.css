@@ -1261,6 +1261,28 @@ body > #view-document-register.view-pane {
   display: none;
 }
 
+.docreg-preview-sheet-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.docreg-preview-sheet-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
 /* ================================================= */
 /* STRICT @media print RULES (1:1 CHROME PRINT RATIO)*/
 /* ================================================= */
@@ -1271,8 +1293,11 @@ body > #view-document-register.view-pane {
     margin: 0;
   }
 
+  :root,
   html,
-  body {
+  body,
+  html body.docreg-is-batch-printing {
+    background: #ffffff !important;
     background-color: #ffffff !important;
     color: #000000 !important;
     height: auto !important;
@@ -1286,6 +1311,11 @@ body > #view-document-register.view-pane {
     print-color-adjust: exact !important;
   }
 
+  /* When #docregBatchPrintContainer is mounted directly on body, hide EVERYTHING else cleanly (ZERO dark strip or overflow clipping!) */
+  body.docreg-is-batch-printing > *:not(#docregBatchPrintContainer) {
+    display: none !important;
+  }
+
   /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
   #docmitraStartupSplash,
   #app-header,
@@ -1297,6 +1327,8 @@ body > #view-document-register.view-pane {
   #docregCanvasToolbar,
   #docregControlDock,
   #docregBottomBar,
+  #docregStageExtraCopies,
+  #docregPrintPreviewModal,
   #docregPdfExportStage,
   #docregPdfCompletionModal,
   #docregMasterSettingsModal,
@@ -1333,7 +1365,7 @@ body > #view-document-register.view-pane {
     height: auto !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: transparent !important;
+    background: #ffffff !important;
     overflow: visible !important;
   }
 

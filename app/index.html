@@ -139,10 +139,24 @@
   </script>
 
   <style>
-    html, body {
-      background-color: #0b1c30 !important;
-      margin: 0;
-      padding: 0;
+    @media screen {
+      html, body {
+        background-color: #0b1c30 !important;
+        margin: 0;
+        padding: 0;
+      }
+    }
+    @media print {
+      :root, html, body {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
     }
     #docmitraStartupSplash {
       position: fixed;
@@ -186,7 +200,7 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.1</span>
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.2</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
 
@@ -267,7 +281,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.1</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.2</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
@@ -3711,11 +3725,15 @@
         </div>
       </div>
 
-      <!-- Scrollable Preview Viewport with Screen-Fit Centering -->
-      <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex justify-center items-start">
-        <!-- Live A4 Page Render Frame -->
-        <div id="docregA4Page" class="sheet style-academic">
+      <!-- Scrollable Preview Viewport with Screen-Fit Centering (Stacks Copy 1 + Copy 2 vertically when both checked) -->
+      <div id="docregPreviewViewport" class="flex-1 overflow-auto p-4 flex flex-col items-center gap-4">
+        <!-- Live A4 Page Render Frame (Copy 1 - Interactive) -->
+        <div id="docregA4Page" class="sheet style-academic shrink-0">
           <!-- Dynamic Live Receipt Markup Rendered by document_register_ui.js -->
+        </div>
+        <!-- Extra Copy Live Stack (Renders Copy 2 e.g. College Copy live below Copy 1 when both checkboxes ticked) -->
+        <div id="docregStageExtraCopies" class="hidden flex-col items-center gap-4 shrink-0">
+          <!-- Dynamic Extra Copy Preview Sheets Rendered by document_register_ui.js -->
         </div>
       </div>
 
@@ -5060,8 +5078,57 @@
   <!-- Hidden Date Picker Helper Input -->
   <input id="docregHiddenDatePickerInput" type="date" class="hidden">
 
-  <!-- Native 1:1 Multi-Page Print Preview Stage (Active strictly during @media print) -->
-  <div id="docregBatchPrintContainer" aria-hidden="true"></div>
+  <!-- Full-Screen In-App 1:1 Print Preview Modal (Safe Back / Close + Multi-Copy Inspection) -->
+  <div id="docregPrintPreviewModal"
+    class="hidden fixed inset-0 z-[9999] bg-slate-900/95 flex flex-col overflow-hidden no-print select-none">
+    <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3 text-white shrink-0 shadow-lg">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="docregBtnPreviewBack" type="button"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-all">
+          <span class="material-symbols-outlined text-[17px]">arrow_back</span>
+          <span>Back to Doc Register</span>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="material-symbols-outlined text-[18px] text-blue-400">print</span>
+          <span class="text-[13px] font-extrabold tracking-tight truncate">1:1 A4 Print Preview</span>
+          <span id="docregPrintPreviewSheetBadge"
+            class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono-code text-[11px] font-extrabold shrink-0">Total: 1 Sheet</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Preview Zoom Presets -->
+        <div class="hidden sm:flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5 text-[11px] font-bold">
+          <button type="button" class="docreg-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer" data-zoom="0.72">Fit</button>
+          <button type="button" class="docreg-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer" data-zoom="0.85">85%</button>
+          <button type="button" class="docreg-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer" data-zoom="1">100%</button>
+        </div>
+
+        <button id="docregBtnPreviewTriggerPrint" type="button"
+          class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[13px] font-extrabold shadow-lg border border-blue-400/40 flex items-center gap-2 cursor-pointer transition-all active:scale-98">
+          <span class="material-symbols-outlined text-[18px]">print</span>
+          <span>Print / Save as PDF</span>
+        </button>
+
+        <button id="docregBtnPreviewClose" type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[12px] font-extrabold border border-rose-400/40 flex items-center gap-1 cursor-pointer transition-all"
+          title="Close Preview & Return to Document Register (Esc)">
+          <span class="material-symbols-outlined text-[17px]">close</span>
+          <span>Close Preview</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable White A4 Sheets Stack -->
+    <div id="docregPrintPreviewBody" class="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/90">
+      <div id="docregPrintPreviewSheetsHost" class="flex flex-col items-center gap-6">
+        <!-- Populated dynamically with exact 1:1 printable sheets -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Native 1:1 Multi-Page Print Stage (Mounted cleanly onto body during @media print) -->
+  <div id="docregBatchPrintContainer" class="document-register-scope" aria-hidden="true"></div>
 
 </div>
   </section>
@@ -5536,7 +5603,7 @@
                     Administrative Suite</span>
                 </div>
                 <span id="aboutInstalledVersionBadge"
-                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-091 (v1.5.1)</span>
+                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-092 (v1.5.2)</span>
               </div>
 
               <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -5547,7 +5614,7 @@
                       <span class="material-symbols-outlined text-[18px] text-primary">system_update_alt</span>
                       <span>Software Updates (GitHub Checkpoint Sync)</span>
                     </span>
-                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-091 (v1.5.1)</span>
+                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-092 (v1.5.2)</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="checkUpdatesSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors">

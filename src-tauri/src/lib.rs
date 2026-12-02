@@ -1,7 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::UNIX_EPOCH;
+use tauri::Emitter;
+
+static PRINT_PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -900,6 +904,11 @@ fn resolve_docmitra_downloads_dir() -> Result<String, String> {
     Ok(target.to_string_lossy().replace('/', "\\"))
 }
 
+#[tauri::command]
+fn set_print_preview_active(active: bool) {
+    PRINT_PREVIEW_ACTIVE.store(active, Ordering::SeqCst);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -913,11 +922,21 @@ pub fn run() {
       }
       Ok(())
     })
+    .on_window_event(|window, event| {
+      if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        if PRINT_PREVIEW_ACTIVE.load(Ordering::SeqCst) {
+          api.prevent_close();
+          PRINT_PREVIEW_ACTIVE.store(false, Ordering::SeqCst);
+          let _ = window.emit("docreg-close-print-preview", ());
+        }
+      }
+    })
     .invoke_handler(tauri::generate_handler![
       pick_native_folder,
       pick_native_save_file,
       pick_native_files,
       resolve_docmitra_downloads_dir,
+      set_print_preview_active,
       list_native_directory,
       rename_native_file,
       rename_native_folder,

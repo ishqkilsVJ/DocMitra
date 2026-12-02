@@ -36,6 +36,8 @@ export class DocumentRegisterUI {
     this.selectedCanvasElementId = 'field_name';
     this._isBatchPrinting = false;
     this._isSystemPrinting = false;
+    this._pendingPrintStudents = [];
+    this.printPreviewZoom = 0.72;
     this.masterEditPresetName = null;
     this.draggedDocIndex = -1;
     this.selectedStudentIds = new Set();
@@ -126,8 +128,18 @@ export class DocumentRegisterUI {
     this.elMainStage = document.getElementById('docregMainStage');
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
+    this.elStageExtraCopies = document.getElementById('docregStageExtraCopies');
     this.elPdfExportStage = document.getElementById('docregPdfExportStage');
     this.elBatchPrintContainer = document.getElementById('docregBatchPrintContainer');
+
+    // Full-Screen In-App 1:1 Print Preview Modal
+    this.elPrintPreviewModal = document.getElementById('docregPrintPreviewModal');
+    this.elBtnPreviewBack = document.getElementById('docregBtnPreviewBack');
+    this.elBtnPreviewClose = document.getElementById('docregBtnPreviewClose');
+    this.elPrintPreviewSheetBadge = document.getElementById('docregPrintPreviewSheetBadge');
+    this.elBtnPreviewTriggerPrint = document.getElementById('docregBtnPreviewTriggerPrint');
+    this.elPrintPreviewSheetsHost = document.getElementById('docregPrintPreviewSheetsHost');
+    this.previewZoomBtns = document.querySelectorAll('.docreg-preview-zoom-btn');
     this.elStageDocCountBadge = document.getElementById('docregStageDocCountBadge');
     this.elChecklistStatsBadge = document.getElementById('docregChecklistStatsBadge');
     this.elTableStyleBadge = document.getElementById('docregTableStyleBadge');
@@ -1462,6 +1474,34 @@ export class DocumentRegisterUI {
 
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
     this.elBtnPrintSelected?.addEventListener('click', () => this._executeBatchPrintSelected());
+
+    // In-App 1:1 Print Preview Modal Controls (Back / Close / Print / Zoom / Escape / Native Close-Guard)
+    this.elBtnPreviewBack?.addEventListener('click', () => this._closePrintPreviewModal());
+    this.elBtnPreviewClose?.addEventListener('click', () => this._closePrintPreviewModal());
+    this.elBtnPreviewTriggerPrint?.addEventListener('click', async () => {
+      if (this._pendingPrintStudents?.length > 0) {
+        await this._openSystemPrintForStudents(this._pendingPrintStudents);
+      }
+    });
+    this.previewZoomBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = parseFloat(btn.dataset.zoom || '0.72') || 0.72;
+        this._setPrintPreviewZoom(z);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden')) {
+        e.preventDefault();
+        this._closePrintPreviewModal();
+      }
+    });
+
+    if (typeof window !== 'undefined' && window.__TAURI__?.event?.listen) {
+      window.__TAURI__.event.listen('docreg-close-print-preview', () => {
+        this._closePrintPreviewModal();
+      }).catch(() => {});
+    }
 
     // PDF Completion Modal Controls (Matches Compress PDF UX)
     this.elBtnCompletionOpenFolder?.addEventListener('click', () => {
@@ -3839,6 +3879,31 @@ export class DocumentRegisterUI {
     this._applySheetThemeVariables(this.elA4Page, settings);
     this._bindInSheetEvents(student, receipt);
 
+    // Render Extra Copies (e.g. College Copy) live vertically below Page 1 when BOTH copies are checked!
+    if (this.elStageExtraCopies) {
+      this.elStageExtraCopies.innerHTML = '';
+      if (!isDual && copies.length > 1) {
+        this.elStageExtraCopies.classList.remove('hidden');
+        this.elStageExtraCopies.classList.add('flex');
+        copies.slice(1).forEach((copyItem, cIdx) => {
+          const extraSheet = document.createElement('div');
+          const modeCls = isCanvasMode ? 'is-canvas-mode' : 'is-single-flow';
+          extraSheet.className = `sheet style-${settings.tableStyle || 'academic'} ${modeCls} is-print-clean shrink-0`;
+          extraSheet.dataset.copyKey = copyItem.key || `extra_${cIdx}`;
+          extraSheet.innerHTML = isCanvasMode
+            ? this._buildCanvasReceiptHtml(student, receipt, docs, settings, true, null, copyItem.label)
+            : `<div class="sheet-frame">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label)}</div>`;
+          this.elStageExtraCopies.appendChild(extraSheet);
+          this._applyTableStyleToSheet(extraSheet);
+          this._applySheetThemeVariables(extraSheet, settings);
+        });
+      } else {
+        this.elStageExtraCopies.classList.add('hidden');
+        this.elStageExtraCopies.classList.remove('flex');
+      }
+      this._setZoom(this.currentZoom || 0.72);
+    }
+
     if (this.elStageDocCountBadge) {
       this.elStageDocCountBadge.textContent = `${docs.length} Documents`;
     }
@@ -4455,10 +4520,17 @@ export class DocumentRegisterUI {
 
   _setZoom(scale) {
     this.currentZoom = Math.max(0.4, Math.min(1.4, scale));
+    const collapseBottom = this.currentZoom < 1 ? -Math.round(1122 * (1 - this.currentZoom)) : 0;
     if (this.elA4Page) {
       this.elA4Page.style.transform = `scale(${this.currentZoom})`;
-      const collapseBottom = this.currentZoom < 1 ? -Math.round(1122 * (1 - this.currentZoom)) : 0;
       this.elA4Page.style.marginBottom = `${collapseBottom}px`;
+    }
+    if (this.elStageExtraCopies) {
+      this.elStageExtraCopies.querySelectorAll('.sheet').forEach(sh => {
+        sh.style.transformOrigin = 'top center';
+        sh.style.transform = `scale(${this.currentZoom})`;
+        sh.style.marginBottom = `${collapseBottom}px`;
+      });
     }
     if (this.elZoomLabel) {
       this.elZoomLabel.textContent = this.isFitZoomMode
@@ -4818,27 +4890,15 @@ export class DocumentRegisterUI {
     }
   }
 
-  async _openSystemPrintForStudents(students) {
-    if (!Array.isArray(students) || students.length === 0) return false;
-    if (this.engine.settings.canvasTemplate?.unlocked) {
-      this.engine.setCanvasUnlocked(false);
-    }
-
-    const container = this.elBatchPrintContainer || (() => {
-      const el = document.createElement('div');
-      el.id = 'docregBatchPrintContainer';
-      document.querySelector('.document-register-scope')?.appendChild(el) || document.body.appendChild(el);
-      this.elBatchPrintContainer = el;
-      return el;
-    })();
-
+  _buildPrintableSheetsInto(hostContainer, students, withPreviewHeaders = false) {
     const settings = this.engine.settings;
     const isDual = settings.layoutMode === 'dual';
     const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
     const copies = this.engine.getActiveReceiptCopies(settings);
 
-    container.innerHTML = '';
+    hostContainer.innerHTML = '';
     const sheetElements = [];
+    const totalEstimated = students.length * (isDual ? 1 : copies.length);
 
     students.forEach(student => {
       const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
@@ -4869,7 +4929,21 @@ export class DocumentRegisterUI {
         sheetEl.dataset.studentId = student.id;
         sheetEl.dataset.copyKey = copyItem.key || `copy_${cIdx}`;
         sheetEl.innerHTML = inner;
-        container.appendChild(sheetEl);
+
+        if (withPreviewHeaders) {
+          const wrap = document.createElement('div');
+          wrap.className = 'docreg-preview-sheet-wrap';
+          const lbl = document.createElement('div');
+          lbl.className = 'docreg-preview-sheet-label';
+          const sheetNum = sheetElements.length + 1;
+          const copyTag = copyItem.label ? ` • ${copyItem.label}` : '';
+          lbl.textContent = `Sheet ${sheetNum} of ${totalEstimated} — ${student.name || 'STUDENT'}${copyTag}`;
+          wrap.appendChild(lbl);
+          wrap.appendChild(sheetEl);
+          hostContainer.appendChild(wrap);
+        } else {
+          hostContainer.appendChild(sheetEl);
+        }
 
         this._applyTableStyleToSheet(sheetEl);
         this._applySheetThemeVariables(sheetEl, settings);
@@ -4887,6 +4961,105 @@ export class DocumentRegisterUI {
       });
     });
 
+    return { sheetElements, copies };
+  }
+
+  _setPrintPreviewZoom(scale) {
+    this.printPreviewZoom = Math.max(0.45, Math.min(1.2, scale));
+    const collapseBottom = this.printPreviewZoom < 1 ? -Math.round(1122 * (1 - this.printPreviewZoom)) : 0;
+    this.elPrintPreviewSheetsHost?.querySelectorAll('.sheet').forEach(sh => {
+      sh.style.transformOrigin = 'top center';
+      sh.style.transform = `scale(${this.printPreviewZoom})`;
+      sh.style.marginBottom = `${collapseBottom}px`;
+    });
+    this.previewZoomBtns?.forEach(btn => {
+      const bz = parseFloat(btn.dataset.zoom || '0.72');
+      const isMatch = Math.abs(bz - this.printPreviewZoom) < 0.03;
+      btn.className = isMatch
+        ? 'docreg-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer'
+        : 'docreg-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer';
+    });
+  }
+
+  async _openPrintPreviewModal(students) {
+    if (!Array.isArray(students) || students.length === 0) return false;
+    if (!this.elPrintPreviewModal || !this.elPrintPreviewSheetsHost) {
+      return await this._openSystemPrintForStudents(students);
+    }
+
+    if (this.engine.settings.canvasTemplate?.unlocked) {
+      this.engine.setCanvasUnlocked(false);
+    }
+
+    this._pendingPrintStudents = students;
+    const { sheetElements } = this._buildPrintableSheetsInto(this.elPrintPreviewSheetsHost, students, true);
+
+    if (this.elPrintPreviewSheetBadge) {
+      const cnt = sheetElements.length;
+      this.elPrintPreviewSheetBadge.textContent = `Total: ${cnt} ${cnt === 1 ? 'Sheet' : 'Sheets'}`;
+    }
+
+    const bodyEl = document.getElementById('docregPrintPreviewBody');
+    const vw = bodyEl?.clientWidth || window.innerWidth || 1200;
+    const autoScale = Math.max(0.55, Math.min(0.88, (vw - 80) / 794));
+    this._setPrintPreviewZoom(autoScale);
+
+    this.elPrintPreviewModal.classList.remove('hidden');
+
+    const invoke = typeof window !== 'undefined'
+      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+      : null;
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: true }).catch(() => {});
+    }
+
+    const imgs = Array.from(this.elPrintPreviewSheetsHost.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+    requestAnimationFrame(() => this.elBtnPreviewTriggerPrint?.focus());
+    return true;
+  }
+
+  _closePrintPreviewModal() {
+    if (this.elPrintPreviewModal) {
+      this.elPrintPreviewModal.classList.add('hidden');
+    }
+    if (this.elPrintPreviewSheetsHost) {
+      this.elPrintPreviewSheetsHost.innerHTML = '';
+    }
+    this._pendingPrintStudents = [];
+    const invoke = typeof window !== 'undefined'
+      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+      : null;
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: false }).catch(() => {});
+    }
+  }
+
+  async _openSystemPrintForStudents(students) {
+    if (!Array.isArray(students) || students.length === 0) return false;
+    if (this.engine.settings.canvasTemplate?.unlocked) {
+      this.engine.setCanvasUnlocked(false);
+    }
+
+    const container = this.elBatchPrintContainer || (() => {
+      const el = document.createElement('div');
+      el.id = 'docregBatchPrintContainer';
+      el.className = 'document-register-scope';
+      document.body.appendChild(el);
+      this.elBatchPrintContainer = el;
+      return el;
+    })();
+
+    // Mount print container directly onto document.body so NO app flex/overflow-hidden/dark-bg ancestor can ever clip Page 2 or bleed dark strip!
+    const origParent = container.parentNode;
+    if (origParent !== document.body) {
+      document.body.appendChild(container);
+    }
+    container.classList.add('document-register-scope');
+
+    const settings = this.engine.settings;
+    const { sheetElements, copies } = this._buildPrintableSheetsInto(container, students, false);
+
     const imgs = Array.from(container.querySelectorAll('img'));
     await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
     if (document.fonts?.ready) {
@@ -4903,6 +5076,7 @@ export class DocumentRegisterUI {
         studentCount: students.length,
         copyLabels: copies.map(c => c.label),
         jobTitle,
+        mountedOnBody: container.parentNode === document.body,
         dateColVisible: settings.showDateColumn !== false
       };
     }
@@ -4911,11 +5085,25 @@ export class DocumentRegisterUI {
     document.body.classList.add('docreg-is-batch-printing');
     document.title = jobTitle;
 
+    const invoke = typeof window !== 'undefined'
+      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+      : null;
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: true }).catch(() => {});
+    }
+
     const cleanupPrint = () => {
       document.title = prevDocTitle;
       document.body.classList.remove('docreg-is-batch-printing');
       container.innerHTML = '';
+      if (origParent && origParent !== document.body) {
+        origParent.appendChild(container);
+      }
       this._isBatchPrinting = false;
+      const previewOpen = this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden');
+      if (typeof invoke === 'function' && !previewOpen) {
+        invoke('set_print_preview_active', { active: false }).catch(() => {});
+      }
       window.removeEventListener('afterprint', cleanupPrint);
     };
     window.addEventListener('afterprint', cleanupPrint, { once: true });
@@ -4949,8 +5137,8 @@ export class DocumentRegisterUI {
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
     const copyCount = this.engine.getActiveReceiptCopies().length;
-    toast.success(`Submitted Rev #${saved.revision} — Opening 1:1 Print Preview (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})...`);
-    await this._openSystemPrintForStudents([student]);
+    toast.success(`Submitted Rev #${saved.revision} — Ready to Print (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
+    await this._openPrintPreviewModal([student]);
   }
 
   async _executeBatchPrintSelected(explicitStudents = null) {
@@ -4971,8 +5159,8 @@ export class DocumentRegisterUI {
 
     const copyCount = this.engine.getActiveReceiptCopies().length;
     const totalPages = students.length * (this.engine.settings.layoutMode === 'dual' ? 1 : copyCount);
-    toast.info(`Opening 1:1 Print Preview for ${students.length} student(s) (${totalPages} A4 page(s))...`);
-    await this._openSystemPrintForStudents(students);
+    toast.info(`Previewing ${students.length} student(s) (${totalPages} A4 sheet(s))`);
+    await this._openPrintPreviewModal(students);
   }
 
   _escapeHtml(str) {
