@@ -23,43 +23,12 @@ export class PrintStudioUIManager {
   }
 
   init() {
-    this._seedDemoDocumentsIfEmpty();
     this._bindControls();
     this.renderPresetSelector();
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
     console.info('[DocMitra Print Studio] Print Studio UI manager initialized.');
-  }
-
-  _seedDemoDocumentsIfEmpty() {
-    if (this.documents.length === 0) {
-      const demoItems = [
-        { name: '10TH MARKSHEET Vijay Ramesh Yadav.pdf', docType: '10TH MARKSHEET', studentName: 'VIJAY RAMESH YADAV', authority: 'MAHARASHTRA STATE BOARD', docId: 'MSB-2024-098231', date: '12-JUNE-2024' },
-        { name: '12TH MARKSHEET Vijay Ramesh Yadav.pdf', docType: '12TH MARKSHEET', studentName: 'VIJAY RAMESH YADAV', authority: 'MAHARASHTRA STATE BOARD', docId: 'MSB-2026-114920', date: '21-MAY-2026' },
-        { name: '12TH LC Vijay Ramesh Yadav.pdf', docType: '12TH LC', studentName: 'VIJAY RAMESH YADAV', authority: 'KIRTI M. DOONGURSEE COLLEGE', docId: 'LC-2026-8831', date: '04-JUNE-2026' },
-        { name: 'AADHAAR CARD Vijay Ramesh Yadav.pdf', docType: 'AADHAAR CARD', studentName: 'VIJAY RAMESH YADAV', authority: 'UNIQUE IDENTIFICATION AUTHORITY OF INDIA', docId: 'UID-XXXX-XXXX-9021', date: 'VERIFIED' },
-        { name: 'DOMICILE CERTIFICATE Vijay Ramesh Yadav.pdf', docType: 'DOMICILE CERTIFICATE', studentName: 'VIJAY RAMESH YADAV', authority: 'TAHSILDAR OFFICE MUMBAI', docId: 'REV-MAHA-2025-4412', date: '14-AUG-2025' },
-        { name: 'INCOME CERTIFICATE Vijay Ramesh Yadav.pdf', docType: 'INCOME CERTIFICATE', studentName: 'VIJAY RAMESH YADAV', authority: 'TAHSILDAR OFFICE MUMBAI', docId: 'INC-2026-098214', date: '02-APR-2026' },
-        { name: 'CASTE CERTIFICATE Vijay Ramesh Yadav.pdf', docType: 'CASTE CERTIFICATE', studentName: 'VIJAY RAMESH YADAV', authority: 'SUB DIVISIONAL OFFICER (SDO)', docId: 'CST-MAHA-2022-771', date: '19-OCT-2022' },
-        { name: 'PASSBOOK BANK Vijay Ramesh Yadav.pdf', docType: 'PASSBOOK BANK', studentName: 'VIJAY RAMESH YADAV', authority: 'STATE BANK OF INDIA', docId: 'SBI-A/C-XXXX9812', date: 'ACTIVE' }
-      ];
-
-      this.documents = demoItems.map((item, idx) => ({
-        id: `print_doc_${idx + 1}`,
-        name: item.name,
-        path: item.name,
-        docType: item.docType,
-        studentName: item.studentName,
-        authority: item.authority,
-        docId: item.docId,
-        date: item.date,
-        pageNumber: 1,
-        totalPages: 1,
-        rotation: 0,
-        status: 'queued'
-      }));
-    }
   }
 
   _bindControls() {
@@ -273,10 +242,48 @@ export class PrintStudioUIManager {
   renderDocumentList() {
     const list = document.getElementById('documentList');
     const counter = document.getElementById('queueCounterBadge');
-    if (counter) counter.textContent = `${this.documents.length} Documents`;
+    const summaryText = document.getElementById('queueSummaryText');
+    const dockSummary = document.getElementById('dockQueueSummaryText');
+    const seqStatus = document.getElementById('seqStatusBadge');
+
+    if (counter) counter.textContent = String(this.documents.length);
+    if (summaryText) {
+      summaryText.textContent = this.documents.length > 0
+        ? `${this.documents.length} Documents Loaded`
+        : '0 Documents Loaded • Ready to Import';
+    }
+    if (dockSummary) {
+      dockSummary.textContent = `${this.documents.length} Documents (${this.documents.length} Sheets Loaded)`;
+    }
+    if (seqStatus) {
+      seqStatus.textContent = this.documents.length > 0 ? 'READY IN ORDER' : 'QUEUE EMPTY';
+    }
     if (!list) return;
 
     while (list.firstChild) list.removeChild(list.firstChild);
+
+    if (this.documents.length === 0) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'py-10 px-4 text-center text-secondary text-[12px] flex flex-col items-center gap-2';
+
+      const emptyIcon = document.createElement('span');
+      emptyIcon.className = 'material-symbols-outlined text-[32px] text-outline-variant';
+      emptyIcon.textContent = 'folder_open';
+      emptyBox.appendChild(emptyIcon);
+
+      const emptyTitle = document.createElement('span');
+      emptyTitle.className = 'font-semibold text-on-surface';
+      emptyTitle.textContent = 'No Documents in Print Queue';
+      emptyBox.appendChild(emptyTitle);
+
+      const emptyHint = document.createElement('span');
+      emptyHint.className = 'text-[11px] text-secondary';
+      emptyHint.textContent = 'Click Browse Folder (Alt+D) above to load PDF or image files offline.';
+      emptyBox.appendChild(emptyHint);
+
+      list.appendChild(emptyBox);
+      return;
+    }
 
     this.documents.forEach((doc, idx) => {
       const isSelected = idx === this.activeDocIndex;
@@ -374,10 +381,29 @@ export class PrintStudioUIManager {
     // Page indicator
     const stepLabel = document.getElementById('pageStepLabel');
     const indicator = document.getElementById('previewPageIndicator');
-    if (stepLabel) stepLabel.textContent = `PAGE ${this.activeDocIndex + 1} OF ${Math.max(1, total)}`;
-    if (indicator) indicator.textContent = `Page ${this.activeDocIndex + 1} of ${Math.max(1, total)}`;
+    const prevBtn = document.getElementById('prevPageBtn');
+    const nextBtn = document.getElementById('nextPageBtn');
+    const emptyEl = document.getElementById('printSheetEmpty');
+    const contentEl = document.getElementById('printSheetContent');
 
-    if (!current) return;
+    if (total === 0 || !current) {
+      if (stepLabel) stepLabel.textContent = '0 / 0';
+      if (indicator) indicator.textContent = 'Page 0 of 0';
+      if (prevBtn) prevBtn.disabled = true;
+      if (nextBtn) nextBtn.disabled = true;
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (contentEl) contentEl.classList.add('hidden');
+      const sheet = document.getElementById('a4Sheet');
+      if (sheet) sheet.style.transform = `scale(${this.zoomLevel / 100})`;
+      return;
+    }
+
+    if (stepLabel) stepLabel.textContent = `${this.activeDocIndex + 1} / ${total}`;
+    if (indicator) indicator.textContent = `Page ${this.activeDocIndex + 1} of ${total}`;
+    if (prevBtn) prevBtn.disabled = this.activeDocIndex <= 0;
+    if (nextBtn) nextBtn.disabled = this.activeDocIndex >= total - 1;
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (contentEl) contentEl.classList.remove('hidden');
 
     const mainTitle = document.getElementById('sheetMainTitle');
     const subTitle = document.getElementById('sheetSubTitle');
@@ -404,6 +430,14 @@ export class PrintStudioUIManager {
     if (!strip) return;
 
     while (strip.firstChild) strip.removeChild(strip.firstChild);
+
+    if (this.documents.length === 0) {
+      const emptyThumb = document.createElement('span');
+      emptyThumb.className = 'text-[11px] text-secondary italic px-1';
+      emptyThumb.textContent = 'No sheets loaded yet';
+      strip.appendChild(emptyThumb);
+      return;
+    }
 
     this.documents.forEach((doc, idx) => {
       const isSelected = idx === this.activeDocIndex;

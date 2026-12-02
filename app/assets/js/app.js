@@ -13310,91 +13310,7 @@ var kn = class {
 		this.presets = { ...Ue }, this.activePresetKey = "MAHA DBT FORM", this.documents = [], this.activeDocIndex = 0, this.zoomLevel = 100;
 	}
 	init() {
-		this._seedDemoDocumentsIfEmpty(), this._bindControls(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio UI manager initialized.");
-	}
-	_seedDemoDocumentsIfEmpty() {
-		if (this.documents.length === 0) {
-			let e = [
-				{
-					name: "10TH MARKSHEET Vijay Ramesh Yadav.pdf",
-					docType: "10TH MARKSHEET",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "MAHARASHTRA STATE BOARD",
-					docId: "MSB-2024-098231",
-					date: "12-JUNE-2024"
-				},
-				{
-					name: "12TH MARKSHEET Vijay Ramesh Yadav.pdf",
-					docType: "12TH MARKSHEET",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "MAHARASHTRA STATE BOARD",
-					docId: "MSB-2026-114920",
-					date: "21-MAY-2026"
-				},
-				{
-					name: "12TH LC Vijay Ramesh Yadav.pdf",
-					docType: "12TH LC",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "KIRTI M. DOONGURSEE COLLEGE",
-					docId: "LC-2026-8831",
-					date: "04-JUNE-2026"
-				},
-				{
-					name: "AADHAAR CARD Vijay Ramesh Yadav.pdf",
-					docType: "AADHAAR CARD",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "UNIQUE IDENTIFICATION AUTHORITY OF INDIA",
-					docId: "UID-XXXX-XXXX-9021",
-					date: "VERIFIED"
-				},
-				{
-					name: "DOMICILE CERTIFICATE Vijay Ramesh Yadav.pdf",
-					docType: "DOMICILE CERTIFICATE",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "TAHSILDAR OFFICE MUMBAI",
-					docId: "REV-MAHA-2025-4412",
-					date: "14-AUG-2025"
-				},
-				{
-					name: "INCOME CERTIFICATE Vijay Ramesh Yadav.pdf",
-					docType: "INCOME CERTIFICATE",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "TAHSILDAR OFFICE MUMBAI",
-					docId: "INC-2026-098214",
-					date: "02-APR-2026"
-				},
-				{
-					name: "CASTE CERTIFICATE Vijay Ramesh Yadav.pdf",
-					docType: "CASTE CERTIFICATE",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "SUB DIVISIONAL OFFICER (SDO)",
-					docId: "CST-MAHA-2022-771",
-					date: "19-OCT-2022"
-				},
-				{
-					name: "PASSBOOK BANK Vijay Ramesh Yadav.pdf",
-					docType: "PASSBOOK BANK",
-					studentName: "VIJAY RAMESH YADAV",
-					authority: "STATE BANK OF INDIA",
-					docId: "SBI-A/C-XXXX9812",
-					date: "ACTIVE"
-				}
-			];
-			this.documents = e.map((e, t) => ({
-				id: `print_doc_${t + 1}`,
-				name: e.name,
-				path: e.name,
-				docType: e.docType,
-				studentName: e.studentName,
-				authority: e.authority,
-				docId: e.docId,
-				date: e.date,
-				pageNumber: 1,
-				totalPages: 1,
-				rotation: 0,
-				status: "queued"
-			}));
-		}
+		this._bindControls(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio UI manager initialized.");
 	}
 	_bindControls() {
 		let e = document.getElementById("sequencePresetSelect");
@@ -13497,10 +13413,19 @@ var kn = class {
 		}, 500));
 	}
 	renderDocumentList() {
-		let e = document.getElementById("documentList"), t = document.getElementById("queueCounterBadge");
-		if (t && (t.textContent = `${this.documents.length} Documents`), e) {
+		let e = document.getElementById("documentList"), t = document.getElementById("queueCounterBadge"), n = document.getElementById("queueSummaryText"), r = document.getElementById("dockQueueSummaryText"), i = document.getElementById("seqStatusBadge");
+		if (t && (t.textContent = String(this.documents.length)), n && (n.textContent = this.documents.length > 0 ? `${this.documents.length} Documents Loaded` : "0 Documents Loaded • Ready to Import"), r && (r.textContent = `${this.documents.length} Documents (${this.documents.length} Sheets Loaded)`), i && (i.textContent = this.documents.length > 0 ? "READY IN ORDER" : "QUEUE EMPTY"), e) {
 			for (; e.firstChild;) e.removeChild(e.firstChild);
-			this.documents.forEach((t, n) => {
+			if (this.documents.length === 0) {
+				let t = document.createElement("div");
+				t.className = "py-10 px-4 text-center text-secondary text-[12px] flex flex-col items-center gap-2";
+				let n = document.createElement("span");
+				n.className = "material-symbols-outlined text-[32px] text-outline-variant", n.textContent = "folder_open", t.appendChild(n);
+				let r = document.createElement("span");
+				r.className = "font-semibold text-on-surface", r.textContent = "No Documents in Print Queue", t.appendChild(r);
+				let i = document.createElement("span");
+				i.className = "text-[11px] text-secondary", i.textContent = "Click Browse Folder (Alt+D) above to load PDF or image files offline.", t.appendChild(i), e.appendChild(t);
+			} else this.documents.forEach((t, n) => {
 				let r = n === this.activeDocIndex, i = document.createElement("div");
 				i.className = `p-3 rounded-lg border flex items-center justify-between gap-2.5 transition-all cursor-pointer ${r ? "bg-surface-container-high border-primary ring-1 ring-primary/40 shadow-xs" : "bg-surface-container-lowest border-outline-variant/30 hover:bg-surface-container-low"}`, i.addEventListener("click", () => {
 					this.activeDocIndex = n, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails();
@@ -13533,18 +13458,27 @@ var kn = class {
 		}
 	}
 	renderActivePreview() {
-		let e = this.documents[this.activeDocIndex], t = this.documents.length, n = document.getElementById("pageStepLabel"), r = document.getElementById("previewPageIndicator");
-		if (n && (n.textContent = `PAGE ${this.activeDocIndex + 1} OF ${Math.max(1, t)}`), r && (r.textContent = `Page ${this.activeDocIndex + 1} of ${Math.max(1, t)}`), !e) return;
-		let i = document.getElementById("sheetMainTitle"), a = document.getElementById("sheetSubTitle"), o = document.getElementById("docCodeDisplay"), s = document.getElementById("paramAuthority"), c = document.getElementById("paramDocId"), l = document.getElementById("paramIssueDate");
-		i && (i.textContent = e.docType), a && (a.textContent = `${e.studentName} • ADMISSION DOSSIER`), o && (o.textContent = `DM-CERT-${String(this.activeDocIndex + 1).padStart(3, "0")}`), s && (s.textContent = e.authority || "GOVERNMENT OF MAHARASHTRA"), c && (c.textContent = e.docId || "DOC-VERIFIED-01"), l && (l.textContent = e.date || "ACTIVE");
-		let u = document.getElementById("a4Sheet");
-		u && (u.style.transform = `scale(${this.zoomLevel / 100}) rotate(${e.rotation || 0}deg)`);
+		let e = this.documents[this.activeDocIndex], t = this.documents.length, n = document.getElementById("pageStepLabel"), r = document.getElementById("previewPageIndicator"), i = document.getElementById("prevPageBtn"), a = document.getElementById("nextPageBtn"), o = document.getElementById("printSheetEmpty"), s = document.getElementById("printSheetContent");
+		if (t === 0 || !e) {
+			n && (n.textContent = "0 / 0"), r && (r.textContent = "Page 0 of 0"), i && (i.disabled = !0), a && (a.disabled = !0), o && o.classList.remove("hidden"), s && s.classList.add("hidden");
+			let e = document.getElementById("a4Sheet");
+			e && (e.style.transform = `scale(${this.zoomLevel / 100})`);
+			return;
+		}
+		n && (n.textContent = `${this.activeDocIndex + 1} / ${t}`), r && (r.textContent = `Page ${this.activeDocIndex + 1} of ${t}`), i && (i.disabled = this.activeDocIndex <= 0), a && (a.disabled = this.activeDocIndex >= t - 1), o && o.classList.add("hidden"), s && s.classList.remove("hidden");
+		let c = document.getElementById("sheetMainTitle"), l = document.getElementById("sheetSubTitle"), u = document.getElementById("docCodeDisplay"), d = document.getElementById("paramAuthority"), f = document.getElementById("paramDocId"), p = document.getElementById("paramIssueDate");
+		c && (c.textContent = e.docType), l && (l.textContent = `${e.studentName} • ADMISSION DOSSIER`), u && (u.textContent = `DM-CERT-${String(this.activeDocIndex + 1).padStart(3, "0")}`), d && (d.textContent = e.authority || "GOVERNMENT OF MAHARASHTRA"), f && (f.textContent = e.docId || "DOC-VERIFIED-01"), p && (p.textContent = e.date || "ACTIVE");
+		let m = document.getElementById("a4Sheet");
+		m && (m.style.transform = `scale(${this.zoomLevel / 100}) rotate(${e.rotation || 0}deg)`);
 	}
 	renderThumbnails() {
 		let e = document.getElementById("thumbStrip");
 		if (e) {
 			for (; e.firstChild;) e.removeChild(e.firstChild);
-			this.documents.forEach((t, n) => {
+			if (this.documents.length === 0) {
+				let t = document.createElement("span");
+				t.className = "text-[11px] text-secondary italic px-1", t.textContent = "No sheets loaded yet", e.appendChild(t);
+			} else this.documents.forEach((t, n) => {
 				let r = n === this.activeDocIndex, i = document.createElement("button");
 				i.type = "button", i.className = `thumb-btn flex flex-col items-center gap-1 p-1 rounded-lg transition-all shrink-0 cursor-pointer ${r ? "bg-primary-container text-on-primary ring-2 ring-primary shadow-xs" : "bg-surface-container-low hover:bg-surface-container text-on-surface"}`, i.addEventListener("click", () => {
 					this.activeDocIndex = n, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails();
@@ -27904,9 +27838,9 @@ function jd() {
 }
 // src/core/build-info.js
 var Md = {
-	version: "1.5.4",
-	checkpoint: "CP-094",
-	checkpointNumber: 94,
+	version: "1.5.5",
+	checkpoint: "CP-095",
+	checkpointNumber: 95,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Nd = Md.version, Pd = Md.checkpoint, Fd = Md.repo, Id = `https://api.github.com/repos/${Fd}/releases?per_page=1`;
