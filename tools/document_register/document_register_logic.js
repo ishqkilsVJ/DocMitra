@@ -24,170 +24,65 @@ export const STORAGE_KEYS = {
   ACADEMIC_YEAR: 'docmitra_docreg_academic_year'
 };
 
-// Default Deomogra Checklist (18 Documents)
+// Official 14-Document Checklist Sequence (User Standard Batch Master List)
 export const DEOMOGRA_DEFAULT_DOCS = [
   ['AADHAAR CARD', '✓', ''],
-  ['PAN CARD', '', ''],
-  ['BIRTH CERTIFICATE', '', ''],
-  ['10TH MARK SHEET', '✓', ''],
+  ['10TH MARKSHEET CERTIFICATE', '✓', ''],
   ['10TH PASSING CERTIFICATE', '✓', ''],
-  ['10TH LEAVING CERTIFICATE XEROX', '✓', ''],
-  ['11TH MARK SHEET', '', ''],
-  ['12TH MARK SHEET CUM CERTIFICATE', '✓', ''],
+  ['12TH MARKSHEET CUM CERTIFICATE', '✓', ''],
   ['12TH LEAVING CERTIFICATE', '✓', ''],
-  ['CASTE CERTIFICATE', '', ''],
-  ['VALIDITY CERTIFICATE', '', ''],
+  ['CASTE CERTIFICATE', '✓', ''],
+  ['VALIDITY CERTIFICATE', '✓', ''],
+  ['DOMICILE AND NATIONALITY CERTIFICATE', '✓', ''],
   ['INCOME CERTIFICATE', '✓', ''],
-  ['NATIONALITY & DOMICILE CERTIFICATE', '✓', ''],
-  ['RESIDENCE CERTIFICATE', '', ''],
-  ['RATION CARD XEROX', '✓', ''],
-  ['MEDICAL CERTIFICATE', '', ''],
-  ['ATTEMPT CERTIFICATE', '', ''],
-  ['STAMP PAPER 2', '✓', 'DONE BY FATHER']
+  ['ATTEMPT CERTIFICATE', '✓', ''],
+  ['MEDICAL FITNESS CERTIFICATE', '✓', ''],
+  ['APAAR ID', '', ''],
+  ['CET ALLOTMENT LETTER', '', ''],
+  ['CET APPLICATION FORM', '', '']
 ];
 
-// Default Built-in Presets
+export const DEFAULT_DOCUMENT_BADGES = {
+  'AADHAAR CARD': 'necessary',
+  '10TH MARKSHEET CERTIFICATE': 'necessary',
+  '10TH PASSING CERTIFICATE': 'necessary',
+  '12TH MARKSHEET CUM CERTIFICATE': 'necessary',
+  '12TH LEAVING CERTIFICATE': 'necessary',
+  'CASTE CERTIFICATE': 'necessary',
+  'VALIDITY CERTIFICATE': 'necessary',
+  'DOMICILE AND NATIONALITY CERTIFICATE': 'necessary',
+  'INCOME CERTIFICATE': 'necessary',
+  'ATTEMPT CERTIFICATE': 'necessary',
+  'MEDICAL FITNESS CERTIFICATE': 'necessary',
+  'APAAR ID': 'optional',
+  'CET ALLOTMENT LETTER': 'optional',
+  'CET APPLICATION FORM': 'optional'
+};
+
+// Single Clean Default Built-in Preset (Users can create extra presets anytime)
 export const BUILTIN_PRESETS = {
-  "DEOMOGRA NURSING": DEOMOGRA_DEFAULT_DOCS.map(d => d[0]),
-  "MAHA DBT": [
-    "PHOTO",
-    "SIGNATURE",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
-    "12TH PASSING CERTIFICATE",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "NON CREAMY LAYER CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "RATION CARD",
-    "BANK PASSBOOK",
-    "CAP ALLOTMENT LETTER",
-    "BONAFIDE CERTIFICATE",
-    "FEE RECEIPT",
-    "ATTENDANCE CERTIFICATE",
-    "SELF DECLARATION"
-  ],
-  "SWAYAM DEENDAYAL YOJANA": [
-    "PHOTO",
-    "SIGNATURE",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "HOSTEL CERTIFICATE",
-    "BANK PASSBOOK",
-    "CAP ALLOTMENT LETTER",
-    "BONAFIDE CERTIFICATE",
-    "FEE RECEIPT",
-    "SELF DECLARATION"
-  ],
-  "CET CELL ADMISSION": [
-    "CAP ALLOTMENT LETTER",
-    "CET SCORE CARD",
-    "CET ADMIT CARD",
-    "10TH MARKSHEET",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "NON CREAMY LAYER CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "AADHAAR CARD",
-    "PASSPORT SIZE PHOTO",
-    "GAP CERTIFICATE"
-  ],
-  "ST CATEGORY": [
-    "PHOTO",
-    "SIGNATURE",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "TRIBE VALIDITY CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "RATION CARD",
-    "BANK PASSBOOK",
-    "CAP ALLOTMENT LETTER",
-    "FEE RECEIPT"
-  ],
-  "OBC CATEGORY": [
-    "PHOTO",
-    "SIGNATURE",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "NON CREAMY LAYER CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "RATION CARD",
-    "BANK PASSBOOK",
-    "CAP ALLOTMENT LETTER",
-    "FEE RECEIPT"
-  ],
-  "OPEN CATEGORY": [
-    "PHOTO",
-    "SIGNATURE",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "EWS CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "RATION CARD",
-    "BANK PASSBOOK",
-    "CAP ALLOTMENT LETTER",
-    "FEE RECEIPT"
-  ],
-  "GNM BATCH 2026": [
-    "10TH MARKSHEET",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "NON CREAMY LAYER CERTIFICATE",
-    "MEDICAL FITNESS CERTIFICATE",
-    "AADHAAR CARD",
-    "PASSPORT PHOTO (5 COPIES)",
-    "UNDERTAKING FORM"
-  ]
+  "DEOMOGRA NURSING": DEOMOGRA_DEFAULT_DOCS.map(d => d[0])
 };
 
 export const DEFAULT_CANVAS_ELEMENTS = {
   logo: { id: "logo", label: "College Logo", xMm: 12, yMm: 10, wMm: 24, hMm: 24, fontSize: 10, bold: true, italic: false, color: "#64748b", align: "center" },
-  collegeName: { id: "collegeName", label: "College Name", xMm: 36, yMm: 11, wMm: 138, fontSize: 17, bold: true, italic: false, color: "#0d3859", align: "center" },
-  headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 36, yMm: 20, wMm: 138, fontSize: 13, bold: true, italic: false, color: "#111827", align: "center" },
+  collegeName: { id: "collegeName", label: "College Name", xMm: 36, yMm: 11, wMm: 138, fontSize: 20, bold: true, italic: false, color: "#0d3859", align: "center" },
+  headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 36, yMm: 20, wMm: 138, fontSize: 18, bold: true, italic: false, color: "#111827", align: "center" },
   badge: { id: "badge", label: "Number Badge", xMm: 180, yMm: 11, wMm: 18, hMm: 16, fontSize: 14, bold: true, italic: false, color: "#111111", align: "center" },
   photo: { id: "photo", label: "Student Photo", xMm: 174, yMm: 36, wMm: 24, hMm: 28, fontSize: 9, bold: true, italic: false, color: "#64748b", align: "center" },
   field_name: { id: "field_name", label: "{Student Name}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left" },
-  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" },
-  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
-  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
-  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 248, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#111111", align: "center" },
-  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 274, wMm: 85, fontSize: 11, bold: true, italic: false, color: "#111111", align: "left" }
+  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 12.5, bold: false, italic: false, color: "#111111", align: "left" },
+  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
+  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
+  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
+  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 274, wMm: 85, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left" }
 };
 
 // 14 Crisp White-Paper Designer A4 Themes (Rich colored Headers, Tables, Borders & Typography — zero pink/grey sheet wash)
@@ -574,7 +469,7 @@ export const DEFAULT_SETTINGS = {
     fontFamily: "serif"
   },
   showDateColumn: true, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & Print
-  documentBadges: {},   // Global Priority Badges: { [CANONICAL_UPPER_TITLE]: 'necessary' | 'optional' | 'na' | '' }
+  documentBadges: { ...DEFAULT_DOCUMENT_BADGES }, // Global Priority Badges: { [CANONICAL_UPPER_TITLE]: 'necessary' | 'optional' | 'na' | '' }
   copyOptions: {
     studentCopyEnabled: true,
     studentCopyLabel: "STUDENT COPY",
@@ -637,17 +532,17 @@ export const DEFAULT_SETTINGS = {
   logoPosition: "left",   // 'left' | 'center' | 'right'
   tableStyle: "academic", // 'academic' | 'bento' | 'minimalist' | 'compact' | 'ledger'
   tableSide: 6,         // mm
-  rowHeight: 7.0,       // mm
-  tableFontSize: 11.0,  // px
+  rowHeight: 9.0,       // mm
+  tableFontSize: 12.5,  // px
   headerSpacing: 2.0,   // mm
   signatureGap: 45,     // mm
   studentFieldsLayout: "1-col", // '1-col' | '2-col'
   logoDataUrl: "",
   layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
   headerLines: [
-    { id: "1", text: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR", size: 17, bold: true, color: "#0d3859", enabled: true },
-    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 16, bold: true, color: "#111111", enabled: true },
-    { id: "3", text: "BATCH YEAR 2026-27", size: 15, bold: true, color: "#334155", enabled: true }
+    { id: "1", text: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR", size: 20, bold: true, color: "#0d3859", enabled: true },
+    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 18, bold: true, color: "#111111", enabled: true },
+    { id: "3", text: "BATCH YEAR 2026-27", size: 18, bold: true, color: "#334155", enabled: true }
   ],
   enabledFields: [
     { key: "admissionNo", label: "Admission No", enabled: true, required: true },
@@ -942,7 +837,7 @@ export class DocumentRegisterEngine {
             }
           },
           showDateColumn: parsed.showDateColumn !== undefined ? Boolean(parsed.showDateColumn) : true,
-          documentBadges: { ...(parsed.documentBadges || {}) },
+          documentBadges: { ...DEFAULT_DOCUMENT_BADGES, ...(parsed.documentBadges || {}) },
           copyOptions: {
             ...DEFAULT_SETTINGS.copyOptions,
             ...(parsed.copyOptions || {})
@@ -1091,7 +986,7 @@ export class DocumentRegisterEngine {
       xMm: slotIdx % 2 === 0 ? 12 : 96,
       yMm: targetY,
       wMm: 78,
-      fontSize: 11,
+      fontSize: 12,
       bold: false,
       italic: false,
       color: "#111111",
@@ -1341,7 +1236,7 @@ export class DocumentRegisterEngine {
    */
   updateCanvasFieldStyle(elementId, styleTarget, stylePatch) {
     const canvas = this.settings.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
-    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" };
+    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" };
     const key = styleTarget === 'value' ? 'valueStyle' : 'labelStyle';
     const baseStyle = {
       fontSize: currentEl.fontSize || 11,
@@ -1408,7 +1303,7 @@ export class DocumentRegisterEngine {
 
   updateCanvasElement(elementId, patch) {
     const canvas = this.settings.canvasTemplate || JSON.parse(JSON.stringify(DEFAULT_SETTINGS.canvasTemplate));
-    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 11, bold: false, italic: false, color: "#111111", align: "left" };
+    const currentEl = canvas.elements?.[elementId] || { id: elementId, xMm: 12, yMm: 40, wMm: 80, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" };
     const updatedElements = {
       ...(canvas.elements || {}),
       [elementId]: { ...currentEl, ...patch }
@@ -1529,7 +1424,7 @@ export class DocumentRegisterEngine {
 
     orderedForCoords.forEach((k, idx) => {
       const elId = `field_${k}`;
-      const existing = canvasEls[elId] || { id: elId, label: `{${k}}`, fontSize: 11, bold: false, italic: false, color: '#111111', align: 'left' };
+      const existing = canvasEls[elId] || { id: elId, label: `{${k}}`, fontSize: 12, bold: false, italic: false, color: '#111111', align: 'left' };
       const yMm = colsMode === '2-col' ? 44 + Math.floor(idx / 2) * 7 : 44 + idx * 6.5;
       const xMm = colsMode === '2-col' ? (idx % 2 === 0 ? 12 : 96) : 12;
       const wMm = colsMode === '2-col' ? (idx % 2 === 0 ? 82 : 74) : 158;
@@ -1690,7 +1585,7 @@ export class DocumentRegisterEngine {
         xMm: idx % 2 === 0 ? 12 : 96,
         yMm: 64 + Math.floor(idx / 2) * 7,
         wMm: 78,
-        fontSize: 11,
+        fontSize: 12,
         bold: false,
         italic: false,
         color: "#111111",
@@ -1864,6 +1759,34 @@ export class DocumentRegisterEngine {
       nextBadges[clean] = badge;
     }
     this.saveSettings({ masterDocsPool: pool, documentBadges: nextBadges });
+    return true;
+  }
+
+  /**
+   * Unified Modal Add / Edit API:
+   * Saves Document Name (handles global rename cleanly), Priority Badge, and Target Preset assignment.
+   */
+  addOrUpdateDocumentWithPreset({ oldTitle = '', newTitle = '', badge = '', targetPreset = '' } = {}) {
+    const cleanNew = String(newTitle || '').trim().toUpperCase();
+    const cleanOld = String(oldTitle || '').trim().toUpperCase();
+    if (!cleanNew) return false;
+
+    if (cleanOld && cleanOld !== cleanNew) {
+      this.renameMasterDocumentGlobal(cleanOld, cleanNew);
+    } else {
+      this.addMasterDocumentGlobal(cleanNew, badge);
+    }
+
+    this.setDocumentBadgeGlobal(cleanNew, badge);
+
+    const presetKey = String(targetPreset || '').trim();
+    if (presetKey && Array.isArray(this.presets[presetKey])) {
+      if (!this.presets[presetKey].some(d => String(d || '').trim().toUpperCase() === cleanNew)) {
+        this.presets[presetKey].push(cleanNew);
+        this.savePresets();
+        this._syncUnsavedRecordsForPreset(presetKey);
+      }
+    }
     return true;
   }
 

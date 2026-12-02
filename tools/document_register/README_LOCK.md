@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
-> [!CAUTION]
-> **STRICT PRODUCTION FREEZE — SEALED & LOCKED (`CP-093`)**  
+> [!IMPORTANT]
+> **STRICT PRODUCTION FREEZE ACTIVE (`CP-094`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-093` (V5.6: Plain Single Main Receipt, Direct Typable Date of Admission DD/MM/YYYY, Green ✓ / Rose ✗ Print OK Icons, Inline Right-Aligned Document Priority Badges, and Colored Student/College Copy Badges Below NO. Box)  
+> **Sealed Milestone:** `CP-094` (V5.7: Unified All-in-One Visual Layout Studio Removing Tab 3, Official 14-Doc Single Preset & Add/Edit Popup Modal, Per-Column Header Rename/Delete in Student List, and Exact 20px/18px/12px/12.5px/9.0mm Typography Defaults)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
 
 ---

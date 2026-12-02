@@ -412,7 +412,7 @@
           <span class="material-symbols-outlined text-[20px] text-primary">tune</span>
           <div>
             <h2 class="text-[14px] font-bold text-on-surface">Master Settings — Document Register</h2>
-            <p class="text-[11px] text-secondary">Student List & Custom Columns, Document Master List, Unified Header & Footer (with Live Previews), and Visual Layout Studio</p>
+            <p class="text-[11px] text-secondary">Student List &amp; Columns, Document Master List, and Unified All-in-One Visual A4 Layout Studio</p>
           </div>
         </div>
         <button id="docregBtnCloseMasterSettingsModalTop" type="button"
@@ -422,7 +422,7 @@
         </button>
       </div>
 
-      <!-- 4 Bento Navigation Tabs Bar -->
+      <!-- 3 Clean Bento Navigation Tabs Bar (Unified Layout Studio replaces old Header/Footer tab) -->
       <div
         class="px-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center gap-1 shrink-0 overflow-x-auto">
         <button id="docregTabBtnStudents" type="button"
@@ -439,16 +439,10 @@
           <span>Document Master List</span>
         </button>
 
-        <button id="docregTabBtnHeader" type="button"
-          class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
-          <span class="material-symbols-outlined text-[16px]">article</span>
-          <span>Header, Fields &amp; Footer</span>
-        </button>
-
         <button id="docregTabBtnDesigner" type="button"
           class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">design_services</span>
-          <span>Visual Layout Studio</span>
+          <span>Visual Layout Studio (All-in-One)</span>
         </button>
       </div>
 
@@ -587,7 +581,11 @@
               </div>
             </div>
 
-            <!-- Clean Modern Single-Screen Student Directory Table (Only Edit & Delete in Actions) -->
+            <!-- Hidden Built-in Column Restore Bar (if any built-in column deleted from header) -->
+            <div id="docregRosterDeletedColsBar" class="hidden px-3 py-2 bg-amber-50/70 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800 flex flex-wrap items-center gap-2 text-[11px]">
+            </div>
+
+            <!-- Clean Modern Single-Screen Student Directory Table (Per-Column Rename ✎ & Delete ✕ Icons) -->
             <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs bg-surface">
               <div id="docregSpreadsheetScrollContainer"
                 class="docreg-spreadsheet-scrollbox overflow-x-auto overflow-y-auto max-h-[470px]">
@@ -609,7 +607,7 @@
         <!-- TAB PANEL 2: DOCUMENT MASTER REGISTRY & PRESETS -->
         <!-- ============================================== -->
         <div id="docregPanelPresets" class="hidden space-y-3">
-          <!-- Exclusive Sub-View Toolbar: Master Registry (Home) vs Presets -->
+          <!-- Exclusive Sub-View Toolbar: Master Registry (Home) vs Presets + Clean Popup "+ Add Document" -->
           <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <button id="docregBtnTab2Home" type="button"
@@ -624,30 +622,17 @@
                 <span>Presets</span>
               </button>
             </div>
-            <span class="text-[11px] text-secondary">Edit spellings &amp; Priority Badges (Necessary / Optional / N/A) once in <strong>Master Registry</strong> — auto-syncs across all Presets!</span>
+            <button id="docregBtnOpenAddDocModal" type="button"
+              class="px-4 py-1.5 bg-primary hover:bg-primary-container text-white text-[12px] font-extrabold rounded-xl cursor-pointer flex items-center gap-1.5 shadow-sm">
+              <span class="material-symbols-outlined text-[17px]">add_circle</span>
+              <span>+ Add Document</span>
+            </button>
           </div>
 
-          <!-- SUB-VIEW 1 (DEFAULT): MASTER DOCUMENT REGISTRY (Unified Pool + Badges + Spelling Edit) -->
+          <!-- SUB-VIEW 1 (DEFAULT): MASTER DOCUMENT REGISTRY (Unified Pool + Badges + Modal Edit/Delete) -->
           <div id="docregTab2MasterHomeView" class="space-y-3">
-            <div class="p-3.5 bg-surface-container rounded-xl border border-outline-variant/30 flex flex-wrap items-center gap-2">
-              <input id="docregGlobalNewMasterDocInput" type="text"
-                placeholder="Add unique document to Master Registry (e.g. ANTI-RAGGING AFFIDAVIT)..."
-                class="flex-1 min-w-[220px] px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
-              <select id="docregGlobalNewMasterBadgeSelect"
-                class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-surface border border-outline-variant/50 outline-none cursor-pointer">
-                <option value="">No Badge</option>
-                <option value="necessary">🟢 Necessary</option>
-                <option value="optional">🟡 Optional</option>
-                <option value="na">⚪ Not Applicable</option>
-              </select>
-              <button id="docregBtnGlobalAddMasterDoc" type="button"
-                class="px-4 py-1.5 bg-primary hover:bg-primary-container text-white text-[12px] font-bold rounded-lg cursor-pointer shadow-xs">
-                <span>+ Add to Master List</span>
-              </button>
-            </div>
-
             <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
-              <div class="overflow-y-auto max-h-[450px]">
+              <div class="overflow-y-auto max-h-[480px]">
                 <table class="w-full text-left text-[12px] border-collapse">
                   <thead class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[10.5px] border-b border-outline-variant/40 z-10">
                     <tr>
@@ -666,14 +651,14 @@
             </div>
           </div>
 
-          <!-- SUB-VIEW 2: PRESETS MANAGER (Reorder & Remove Only — Zero Duplicate Spellings) -->
+          <!-- SUB-VIEW 2: PRESETS MANAGER (Drag Order, Edit ✏️, Add From Master, Remove) -->
           <div id="docregTab2PresetsView" class="hidden space-y-3">
-            <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
+            <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/30 space-y-2.5">
               <!-- Preset Selector & Manager Bar -->
-              <div class="flex flex-wrap items-center gap-2 p-2.5 bg-surface rounded-xl border border-outline-variant/40">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[11px] font-bold text-secondary uppercase">Editing Preset:</span>
                 <select id="docregMasterPresetSelect"
-                  class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface-container border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
+                  class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
                   <!-- Dynamic Presets -->
                 </select>
                 <button id="docregBtnMasterSetDefaultPreset" type="button"
@@ -695,30 +680,11 @@
                   <span>Delete Preset</span>
                 </button>
               </div>
-
-              <!-- Pick from Master Registry OR Add & Sync to Master -->
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <select id="docregMasterPickFromPoolSelect"
-                  class="flex-1 min-w-[200px] px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none cursor-pointer">
-                  <!-- Unique Master Documents populated dynamically -->
-                </select>
-                <button id="docregBtnAddMasterDocFromPool" type="button"
-                  class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-bold rounded-lg cursor-pointer">
-                  <span>+ Add from Master</span>
-                </button>
-                <input id="docregMasterNewDocInput" type="text"
-                  placeholder="Or create new document..."
-                  class="w-52 px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
-                <button id="docregBtnAddMasterDoc" type="button"
-                  class="px-3.5 py-1.5 bg-primary text-white text-[12px] font-bold rounded-lg hover:bg-primary-container cursor-pointer">
-                  <span>+ Add New</span>
-                </button>
-              </div>
             </div>
 
-            <!-- Preset Document Reorderable Table (Drag / ▲▼ / Remove — no confusing spelling edit here) -->
+            <!-- Preset Document Reorderable Table (Drag / ▲▼ / Edit ✏️ / Remove) -->
             <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
-              <div id="docregMasterDocListScrollbox" class="overflow-y-auto max-h-[420px]">
+              <div id="docregMasterDocListScrollbox" class="overflow-y-auto max-h-[430px]">
                 <table class="w-full text-left text-[12px] border-collapse">
                   <thead
                     class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[11px] border-b border-outline-variant/40 z-10">
@@ -727,7 +693,7 @@
                       <th class="py-2 px-3 text-center w-12">Sr.</th>
                       <th class="py-2 px-3">Document Title &amp; Master Badge</th>
                       <th class="py-2 px-3 text-center w-24">Reorder</th>
-                      <th class="py-2 px-3 text-center w-24">Remove</th>
+                      <th class="py-2 px-3 text-center w-28">Edit / Remove</th>
                     </tr>
                   </thead>
                   <tbody id="docregMasterDocListTableBody" class="divide-y divide-outline-variant/20 bg-surface">
@@ -740,280 +706,7 @@
         </div>
 
         <!-- ============================================== -->
-        <!-- TAB PANEL 3: HEADER, FIELDS & FOOTER (With Live Previews) -->
-        <!-- ============================================== -->
-        <div id="docregPanelHeader" class="hidden space-y-4">
-
-          <!-- SECTION A: HEADER & LIVE HEADER PREVIEW -->
-          <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
-            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2">
-              <span class="text-[13px] font-extrabold text-primary uppercase tracking-wide">A. Header Branding, Logo &amp; Badge</span>
-              <span class="text-[10px] font-mono-code text-emerald-700 font-bold">Live Preview Updates Instantly Below</span>
-            </div>
-
-            <!-- Live Header Strip Preview -->
-            <div id="docregTab3HeaderLivePreview" class="p-3 bg-white rounded-xl border-2 border-slate-300 shadow-inner min-h-[96px] flex items-center justify-between gap-4 text-slate-900">
-              <!-- Populated live by JS -->
-            </div>
-
-            <!-- Unified Header Lines (No Duplicate College Name box!) -->
-            <div class="space-y-2 pt-1">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[12px] font-bold text-on-surface">Header Lines Stack (Line 1 = College Name, followed by Subtitles)</span>
-                <div class="flex items-center gap-2">
-                  <label class="flex items-center gap-1 cursor-pointer text-[11px] font-bold text-primary bg-surface px-2.5 py-1 rounded-lg border border-outline-variant/40">
-                    <input id="chkShowBatchLine" type="checkbox" checked class="rounded text-primary">
-                    <span>Show Batch Year:</span>
-                    <input id="docregMasterBatchYearInput" type="text" value="2026-27" class="w-16 ml-1 px-1 text-center font-mono-code font-bold bg-surface-container rounded border border-outline-variant/40">
-                  </label>
-                  <button id="docregBtnMasterAddHeaderLine" type="button"
-                    class="px-3 py-1 bg-primary text-white text-[11px] font-bold rounded-lg hover:bg-primary-container cursor-pointer flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[14px]">add</span>
-                    <span>+ Add Line</span>
-                  </button>
-                </div>
-              </div>
-              <div id="docregMasterHeaderLinesList" class="space-y-2 max-h-48 overflow-y-auto">
-                <!-- Rendered dynamically by JS -->
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-              <!-- Logo Upload & Controls -->
-              <div class="space-y-1.5 p-3 bg-surface rounded-xl border border-outline-variant/30">
-                <label class="block text-[11px] font-bold text-secondary">College Logo (Top-Left)</label>
-                <div class="flex items-center gap-3">
-                  <div id="docregMasterLogoPreview"
-                    class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-400 font-bold text-[10px] overflow-hidden">
-                    SEAL
-                  </div>
-                  <div class="flex flex-col gap-1.5">
-                    <button id="docregBtnMasterUploadLogo" type="button"
-                      class="px-3 py-1 bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface rounded text-[11px] font-bold cursor-pointer">
-                      Upload Logo
-                    </button>
-                    <button id="docregBtnMasterRemoveLogo" type="button"
-                      class="text-rose-600 hover:underline text-[10px] font-semibold text-left cursor-pointer">
-                      Remove Logo
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Top-Right Badge Shape & Source Selector -->
-              <div class="space-y-1.5 p-3 bg-surface rounded-xl border border-outline-variant/30">
-                <label class="block text-[11px] font-bold text-secondary">Top-Right Form Code Badge</label>
-                <div class="grid grid-cols-3 gap-1.5">
-                  <button id="badgeShapeCircle" type="button"
-                    class="badge-shape-btn py-1.5 px-2 rounded border border-primary bg-primary/10 text-primary text-[11px] font-bold text-center cursor-pointer">Circle</button>
-                  <button id="badgeShapeStamp" type="button"
-                    class="badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer">Stamp</button>
-                  <button id="badgeShapeBox" type="button"
-                    class="badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer">Box</button>
-                </div>
-                <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] items-center">
-                  <div>
-                    <span class="text-secondary font-semibold block text-[10px]">Badge Label:</span>
-                    <input id="docregMasterBadgeLabel" type="text" value="NO."
-                      class="w-full px-1.5 py-1 text-center font-bold bg-surface-container border border-outline-variant/40 rounded">
-                  </div>
-                  <div class="col-span-2">
-                    <label for="docregBadgeValueSourceSelect" class="block text-secondary font-semibold text-[10px]">Value Source (Auto-fills badge):</label>
-                    <select id="docregBadgeValueSourceSelect"
-                      class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded-lg cursor-pointer">
-                      <!-- Populated dynamically -->
-                    </select>
-                  </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-outline-variant/20 text-[11px]">
-                  <div>
-                    <label for="docregInputStudentCopyLabel" class="block text-secondary font-semibold text-[10px]">Copy 1 Badge Label (English / मराठी):</label>
-                    <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="e.g. Customer Copy / विद्यार्थी प्रत"
-                      class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded">
-                  </div>
-                  <div>
-                    <label for="docregInputCollegeCopyLabel" class="block text-secondary font-semibold text-[10px]">Copy 2 Badge Label (English / मराठी):</label>
-                    <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="e.g. Office Copy / महाविद्यालयीन प्रत"
-                      class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION B: UNIFIED RECEIPT STUDENT FIELDS, EDITABLE LABELS, ARRANGEMENT & LIVE MINI-PREVIEW -->
-          <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/20 pb-2">
-              <div>
-                <span class="text-[13px] font-extrabold text-primary uppercase tracking-wide block">B. Receipt Student Fields, Labels &amp; Underlines</span>
-                <span class="text-[10.5px] text-secondary">Add, Edit, Delete (2-Way Synced with Student List Columns) and arrange enabled fields on Line 1 / 2 / 3 below.</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <input id="docregTab3NewFieldInput" type="text" placeholder="+ New Custom Field (e.g. Caste)..." class="w-48 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-surface border border-outline-variant/50 outline-none focus:border-primary">
-                <button id="docregBtnTab3AddCustomField" type="button" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold rounded-lg cursor-pointer">+ Add Field</button>
-              </div>
-            </div>
-
-            <!-- Hidden / Deleted Built-in Fields One-Click Restore Pill Bar -->
-            <div id="docregTab3DeletedFieldsRestoreBar" class="hidden p-2 bg-amber-50/70 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800 flex flex-wrap items-center gap-2 text-[10.5px]">
-              <!-- Rendered dynamically if any built-in column was deleted -->
-            </div>
-
-            <!-- Dynamic Unified Toggle + Edit + Delete + Inline Label Grid -->
-            <div id="docregReceiptFieldCheckboxes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
-              <!-- Rendered dynamically by JS: [x] Field Name [Edit] [Delete] -> [Display Label] -->
-            </div>
-
-            <!-- Free-Hand Draggable Cell Grid & Mirrored Live Mini-Preview inside Section B -->
-            <div class="p-3 bg-white dark:bg-slate-950 rounded-xl border-2 border-dashed border-primary/30 space-y-2.5 shadow-2xs">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/25 pb-2">
-                <div class="flex items-center gap-2">
-                  <span class="material-symbols-outlined text-[16px] text-primary">view_agenda</span>
-                  <div>
-                    <span class="text-[11.5px] font-extrabold text-primary uppercase tracking-wide block">Live Student Metadata Arrangement (Drag &amp; Lock Cells)</span>
-                    <span class="text-[9.5px] text-secondary">Line 1 reserved full-width for Student Name; drag remaining cells starting Line 2+ in 1 or 2 Columns.</span>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5 text-[10.5px]">
-                  <span class="font-bold text-secondary">Layout Columns:</span>
-                  <button type="button" class="btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border cursor-pointer" data-lines="1">1 Column</button>
-                  <button type="button" class="btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border cursor-pointer" data-lines="2">2 Columns</button>
-                </div>
-              </div>
-              <div id="docregTab3FieldsArrangerRows" class="space-y-1.5">
-                <!-- Interactive Line 1 (Name) + Draggable Line 2+ Grid Cells -->
-              </div>
-              <div id="docregTab3FieldsLivePreview" class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-[11px] font-serif space-y-1">
-                <!-- Mirrored real-time preview showing exact Line 1 + 1/2 Column Grid layout -->
-              </div>
-            </div>
-
-            <!-- Underline & Photo Alignment Bar -->
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-surface rounded-xl border border-outline-variant/30 text-[11.5px]">
-              <div class="flex flex-wrap items-center gap-4">
-                <label class="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
-                  <input id="chkShowUnderline" type="checkbox" checked class="w-4 h-4 rounded text-primary">
-                  <span>Show Underline under Values</span>
-                </label>
-                <div class="flex items-center gap-3 text-[11px]">
-                  <label class="flex items-center gap-1 cursor-pointer">
-                    <input type="radio" name="underlineStyleRadio" value="dotted" checked class="text-primary">
-                    <span>Dotted</span>
-                  </label>
-                  <label class="flex items-center gap-1 cursor-pointer">
-                    <input type="radio" name="underlineStyleRadio" value="solid" class="text-primary">
-                    <span>Solid</span>
-                  </label>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-bold text-secondary">Student Photo Position:</span>
-                <select id="docregPhotoPositionSelect"
-                  class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-surface-container border border-outline-variant/40">
-                  <option value="right" selected>Right Side (Standard)</option>
-                  <option value="left">Left Side</option>
-                  <option value="none">Hidden / No Photo</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION C: EDITABLE FOOTER + LIVE FOOTER PREVIEW -->
-          <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
-            <div class="flex items-center justify-between border-b border-outline-variant/20 pb-2">
-              <span class="text-[13px] font-extrabold text-primary uppercase tracking-wide">C. Editable Footer &amp; Signature Blocks</span>
-              <span class="text-[10px] font-mono-code text-emerald-700 font-bold">Live Preview at Bottom</span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-              <!-- Clerk Signature Block -->
-              <div class="p-3 bg-surface rounded-xl border border-outline-variant/40 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
-                    <input id="chkFooterClerkEnabled" type="checkbox" checked class="w-4 h-4 rounded text-primary">
-                    <span>Clerk Block</span>
-                  </label>
-                  <span class="text-[10px] font-mono-code text-secondary">Left Footer</span>
-                </div>
-                <div class="space-y-1.5">
-                  <input id="inputFooterClerkTitle" type="text" placeholder="Title (e.g. Dealing Clerk / Receiver)"
-                    class="w-full px-2.5 py-1 font-bold rounded bg-surface-container border border-outline-variant/40">
-                  <input id="inputFooterClerkName" type="text" placeholder="Clerk Name (e.g. VIJAY YADAV)"
-                    class="w-full px-2.5 py-1 font-semibold rounded bg-surface-container border border-outline-variant/40">
-                  <input id="inputFooterClerkSubtitle" type="text"
-                    placeholder="Subtitle (e.g. Administrative Desk Officer)"
-                    class="w-full px-2.5 py-1 rounded bg-surface-container border border-outline-variant/40">
-                </div>
-              </div>
-
-              <!-- Candidate Signature Block -->
-              <div class="p-3 bg-surface rounded-xl border border-outline-variant/40 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
-                    <input id="chkFooterStudentEnabled" type="checkbox" checked class="w-4 h-4 rounded text-primary">
-                    <span>Candidate Block</span>
-                  </label>
-                  <span class="text-[10px] font-mono-code text-secondary">Center Footer</span>
-                </div>
-                <div class="space-y-1.5">
-                  <input id="inputFooterStudentTitle" type="text" placeholder="Title (e.g. Candidate's Signature)"
-                    class="w-full px-2.5 py-1 font-bold rounded bg-surface-container border border-outline-variant/40">
-                  <label class="flex items-center gap-1.5 cursor-pointer py-0.5 text-[11px] text-primary font-semibold">
-                    <input id="chkFooterStudentAutoName" type="checkbox" checked class="rounded text-primary">
-                    <span>Auto-sync Active Student Name underneath</span>
-                  </label>
-                  <input id="inputFooterStudentSubtitle" type="text"
-                    placeholder="Custom subtitle (used if Auto-Sync OFF)"
-                    class="w-full px-2.5 py-1 rounded bg-surface-container border border-outline-variant/40">
-                </div>
-              </div>
-
-              <!-- Principal Signature Block -->
-              <div class="p-3 bg-surface rounded-xl border border-outline-variant/40 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
-                    <input id="chkFooterPrincipalEnabled" type="checkbox" class="w-4 h-4 rounded text-primary">
-                    <span>Principal Block</span>
-                  </label>
-                  <span class="text-[10px] font-mono-code text-secondary">Right Footer</span>
-                </div>
-                <div class="space-y-1.5">
-                  <input id="inputFooterPrincipalTitle" type="text"
-                    placeholder="Title (e.g. Principal / Competent Authority)"
-                    class="w-full px-2.5 py-1 font-bold rounded bg-surface-container border border-outline-variant/40">
-                  <input id="inputFooterPrincipalSubtitle" type="text" placeholder="Subtitle (e.g. SEAL & SIGN)"
-                    class="w-full px-2.5 py-1 rounded bg-surface-container border border-outline-variant/40">
-                </div>
-              </div>
-
-              <!-- Date Block (Positioned Strictly Below Signature Blocks) -->
-              <div class="md:col-span-3 p-3 bg-surface rounded-xl border border-outline-variant/40 space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
-                    <input id="chkFooterDateEnabled" type="checkbox" checked class="w-4 h-4 rounded text-primary">
-                    <span>Date Block (Renders Below Dealing Clerk Signature)</span>
-                  </label>
-                  <span class="text-[10px] font-mono-code text-secondary">Bottom-Most Footer Line</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <label class="text-[10px] font-semibold text-secondary shrink-0">Editable Date Label:</label>
-                  <input id="inputFooterDateLabel" type="text" placeholder="DATE OF ADMISSION :"
-                    class="flex-1 min-w-[200px] px-2.5 py-1 font-bold rounded bg-surface-container border border-outline-variant/40">
-                </div>
-              </div>
-            </div>
-
-            <!-- Live Footer Signature Preview Box -->
-            <div id="docregTab3FooterLivePreview" class="p-3 bg-white rounded-xl border-2 border-slate-300 shadow-inner text-slate-900">
-              <!-- Populated live by JS -->
-            </div>
-          </div>
-
-        </div>
-
-        <!-- ============================================== -->
-        <!-- TAB PANEL 4: VISUAL LAYOUT STUDIO LAUNCHER     -->
+        <!-- TAB PANEL 3: UNIFIED ALL-IN-ONE VISUAL STUDIO  -->
         <!-- ============================================== -->
         <div id="docregPanelDesigner" class="hidden space-y-4">
           <div
@@ -1022,10 +715,10 @@
               <div>
                 <span class="text-[16px] font-extrabold text-indigo-950 dark:text-indigo-100 flex items-center gap-2">
                   <span class="material-symbols-outlined text-[24px] text-indigo-600">design_services</span>
-                  <span>Visual A4 Layout Studio (3-Panel Full-Screen Designer)</span>
+                  <span>Visual A4 Layout Studio (All-in-One Template Designer)</span>
                 </span>
                 <p class="text-[12px] text-indigo-900/80 dark:text-indigo-300 mt-1 max-w-2xl">
-                  Launch the full-screen Visual Studio to choose from <strong>14 White-Paper Colored Header &amp; Table Themes</strong>, customize colors/fonts/borders, drag any element freely on A4, save unlimited presets, and Lock &amp; Apply Master Template globally.
+                  Edit Header Lines, College Logo, Top-Right &amp; Copy Badges, Student Fields (1/2 Cols &amp; Underlines), Clerk/Candidate/Principal Footer, 14 White-Paper Themes, Font Sizes, and Row Height (9mm) in <strong>one single place</strong> — syncs 100% live to Main Screen &amp; Print.
                 </p>
               </div>
               <span id="docregModalActiveTemplateBadge"
@@ -1313,6 +1006,66 @@
   </div>
 
   <!-- =================================================================== -->
+  <!-- 8A. ADD / EDIT DOCUMENT POPUP MODAL (CLEAN SINGLE-ACTION EDITOR)   -->
+  <!-- =================================================================== -->
+  <div id="docregDocEditorModal"
+    class="hidden fixed inset-0 z-[72] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print select-none">
+    <div
+      class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/40 overflow-hidden animate-scale-up">
+      <div
+        class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-primary">note_add</span>
+          <h3 id="docregDocModalTitle" class="text-[13.5px] font-extrabold text-on-surface">Add Document</h3>
+        </div>
+        <button id="docregBtnDocModalClose" type="button"
+          class="p-1 text-secondary hover:text-on-surface rounded-lg cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <form id="docregDocEditorForm" class="p-5 space-y-3.5 text-[12px]">
+        <label class="block space-y-1">
+          <span class="text-[11px] font-bold text-secondary block">Document Name <span class="text-rose-500">*</span></span>
+          <input id="docregDocModalNameInput" type="text" required
+            placeholder="e.g. AADHAAR CARD / APAAR ID"
+            class="w-full px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/50 font-bold text-on-surface focus:ring-2 focus:ring-primary/30 uppercase">
+        </label>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-secondary block">Priority Badge</span>
+            <select id="docregDocModalBadgeSelect"
+              class="w-full px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/50 font-bold text-[11.5px] text-on-surface">
+              <option value="necessary">Necessary</option>
+              <option value="optional">Optional</option>
+              <option value="">No Badge</option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-secondary block">Assign to Preset</span>
+            <select id="docregDocModalPresetSelect"
+              class="w-full px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/50 font-bold text-[11.5px] text-on-surface">
+              <option value="">Master List Only</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="text-[10.5px] text-secondary leading-snug bg-surface-container/60 px-3 py-2 rounded-xl border border-outline-variant/30">
+          Updates the Master Registry immediately and adds/updates the item in the selected Preset checklist.
+        </p>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="docregBtnDocModalCancel" type="button"
+            class="px-4 py-1.5 rounded-xl border border-outline-variant/50 text-secondary text-[12px] font-bold hover:bg-surface-container cursor-pointer">Cancel</button>
+          <button id="docregBtnDocModalSave" type="submit"
+            class="px-4 py-1.5 rounded-xl bg-primary hover:opacity-90 text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer">Save Document</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
   <!-- 8B. PDF EXPORT COMPLETION SUMMARY MODAL (Matches Compress PDF UX)    -->
   <!-- =================================================================== -->
   <div id="docregPdfCompletionModal"
@@ -1508,6 +1261,88 @@
               </label>
             </div>
           </div>
+
+          <!-- Section 4: Header Lines & Batch Year (Live Unified Controls) -->
+          <details open class="bg-surface rounded-xl border border-outline-variant/40 overflow-hidden group">
+            <summary class="px-2.5 py-2 cursor-pointer flex items-center justify-between bg-surface-container/50 text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface select-none">
+              <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px] text-primary">title</span>Header Lines &amp; Batch</span>
+              <span class="material-symbols-outlined text-[15px] text-secondary transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="p-2.5 space-y-2 border-t border-outline-variant/30">
+              <div class="flex items-center justify-between gap-2 pb-1 border-b border-outline-variant/25">
+                <label class="flex items-center gap-1.5 cursor-pointer text-[10px] font-bold text-on-surface">
+                  <input id="chkShowBatchLine" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-primary">
+                  <span>Show Batch Year</span>
+                </label>
+                <div class="flex items-center gap-1">
+                  <input id="docregMasterBatchYearInput" type="text" value="2026-27"
+                    class="w-20 px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant/50 font-mono-code font-bold text-[10px] text-center">
+                  <button id="docregBtnMasterAddHeaderLine" type="button"
+                    class="px-2 py-0.5 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/25 rounded text-[9.5px] font-bold cursor-pointer"
+                    title="Add extra header line">+ Line</button>
+                </div>
+              </div>
+              <div id="docregMasterHeaderLinesList" class="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
+                <!-- Populated dynamically with headerLines[] controls -->
+              </div>
+            </div>
+          </details>
+
+          <!-- Section 5: College Logo, Top-Right Badge & Copy Labels -->
+          <details class="bg-surface rounded-xl border border-outline-variant/40 overflow-hidden group">
+            <summary class="px-2.5 py-2 cursor-pointer flex items-center justify-between bg-surface-container/50 text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface select-none">
+              <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px] text-amber-600">verified</span>Logo, Badge &amp; Copies</span>
+              <span class="material-symbols-outlined text-[15px] text-secondary transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="p-2.5 space-y-2.5 border-t border-outline-variant/30">
+              <!-- College Logo -->
+              <div class="flex items-center gap-2.5">
+                <div id="docregMasterLogoPreview"
+                  class="w-11 h-11 rounded-lg border border-outline-variant/50 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[9px] text-secondary font-bold">
+                  SEAL
+                </div>
+                <div class="flex-1 flex flex-wrap gap-1.5">
+                  <button id="docregBtnMasterUploadLogo" type="button"
+                    class="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-[10px] font-bold cursor-pointer">Upload Logo</button>
+                  <button id="docregBtnMasterRemoveLogo" type="button"
+                    class="px-2 py-1 bg-surface-container text-secondary hover:text-rose-600 rounded-lg text-[10px] font-bold border border-outline-variant/40 cursor-pointer">Clear</button>
+                </div>
+              </div>
+
+              <!-- Top-Right Badge Shape & Source -->
+              <div class="space-y-1.5 pt-2 border-t border-outline-variant/25">
+                <div class="space-y-1">
+                  <span class="text-[9.5px] font-bold text-secondary block">Top-Right Badge Shape</span>
+                  <div class="grid grid-cols-3 gap-1">
+                    <button id="badgeShapeCircle" type="button" class="badge-shape-btn py-1 px-1.5 rounded border border-outline-variant/40 text-[10px] font-bold text-center cursor-pointer">Circle</button>
+                    <button id="badgeShapeBox" type="button" class="badge-shape-btn py-1 px-1.5 rounded border border-outline-variant/40 text-[10px] font-bold text-center cursor-pointer">Box</button>
+                    <button id="badgeShapeStamp" type="button" class="badge-shape-btn py-1 px-1.5 rounded border border-outline-variant/40 text-[10px] font-bold text-center cursor-pointer">Stamp</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="docregMasterBadgeLabel" type="text" value="NO." placeholder="Badge Prefix (NO.)"
+                    class="px-2 py-1 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px]">
+                  <select id="docregBadgeValueSourceSelect"
+                    class="px-1.5 py-1 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px]">
+                    <option value="receiptNo">Receipt No.</option>
+                    <option value="rollNo">Roll No.</option>
+                    <option value="admNo">Adm No.</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Copy 1 & Copy 2 Custom Badge Labels -->
+              <div class="space-y-1 pt-2 border-t border-outline-variant/25">
+                <span class="text-[9.5px] font-bold text-secondary block">Print Copy Badge Labels (2-in-1 / Toggle)</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="Copy 1 Label"
+                    class="px-2 py-1 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px] uppercase">
+                  <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="Copy 2 Label"
+                    class="px-2 py-1 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px] uppercase">
+                </div>
+              </div>
+            </div>
+          </details>
         </aside>
 
         <!-- COLUMN 2: CENTER INTERACTIVE WHITE A4 STAGE -->
@@ -1635,37 +1470,144 @@
               <div class="space-y-0.5">
                 <div class="flex justify-between text-[9.5px]">
                   <span class="text-secondary font-bold">Row Height</span>
-                  <span id="studioLabelRowHeight" class="font-mono-code font-bold text-primary">7.0mm</span>
+                  <span id="studioLabelRowHeight" class="font-mono-code font-bold text-primary">9.0mm</span>
                 </div>
-                <input id="studioSliderRowHeight" type="range" min="4.5" max="10.0" step="0.1" value="7.0" class="w-full accent-primary cursor-pointer">
+                <input id="studioSliderRowHeight" type="range" min="4.5" max="12.0" step="0.1" value="9.0" class="w-full accent-primary cursor-pointer">
               </div>
               <div class="space-y-0.5">
                 <div class="flex justify-between text-[9.5px]">
                   <span class="text-secondary font-bold">Table Font</span>
-                  <span id="studioLabelTableFont" class="font-mono-code font-bold text-primary">11px</span>
+                  <span id="studioLabelTableFont" class="font-mono-code font-bold text-primary">12.5px</span>
                 </div>
-                <input id="studioSliderTableFont" type="range" min="8.0" max="13.0" step="0.5" value="11.0" class="w-full accent-primary cursor-pointer">
+                <input id="studioSliderTableFont" type="range" min="8.0" max="15.0" step="0.5" value="12.5" class="w-full accent-primary cursor-pointer">
               </div>
             </div>
           </div>
 
-          <!-- Elements Visibility + Clerk Signature Quick Edit -->
-          <div class="p-2.5 bg-surface rounded-xl border border-outline-variant/40 space-y-2">
-            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface block">Visible Fields &amp; Custom Columns</span>
-            <div id="docregStudioFieldsChecklist"
-              class="grid grid-cols-2 gap-1.5 text-[10px] max-h-36 overflow-y-auto">
-              <!-- Populated dynamically with built-in + custom columns -->
-            </div>
-            <div class="pt-2 border-t border-outline-variant/30 space-y-1.5">
-              <span class="text-[10px] font-bold text-secondary block">Dealing Clerk Signature Name / Designation</span>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input id="studioClerkNameInput" type="text" placeholder="Clerk Name"
-                  class="px-2 py-1 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px]">
-                <input id="studioClerkSubInput" type="text" placeholder="Designation"
-                  class="px-2 py-1 rounded bg-surface-container border border-outline-variant/40 text-[10px]">
+          <!-- Unified Receipt Fields Visibility + Custom Columns + Inline Rename -->
+          <details open class="bg-surface rounded-xl border border-outline-variant/40 overflow-hidden group">
+            <summary class="px-2.5 py-2 cursor-pointer flex items-center justify-between bg-surface-container/50 text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface select-none">
+              <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px] text-primary">badge</span>Student Fields &amp; Labels</span>
+              <span class="material-symbols-outlined text-[15px] text-secondary transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="p-2.5 space-y-2 border-t border-outline-variant/30">
+              <div class="flex items-center gap-1">
+                <input id="docregTab3NewFieldInput" type="text" placeholder="New Custom Field (e.g. Father Name)..."
+                  class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-surface-container border border-outline-variant/40 font-semibold text-[10px]">
+                <button id="docregBtnTab3AddCustomField" type="button"
+                  class="px-2.5 py-1 bg-primary text-on-primary rounded-lg text-[10px] font-bold shrink-0 cursor-pointer">+ Field</button>
+              </div>
+              <div id="docregTab3DeletedFieldsRestoreBar" class="hidden flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/60 text-[9.5px]">
+                <!-- Hidden built-in field restore chips populated dynamically -->
+              </div>
+              <div id="docregReceiptFieldCheckboxes" class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
+                <!-- Populated dynamically with built-in + custom fields, checkboxes, rename & delete -->
               </div>
             </div>
-          </div>
+          </details>
+
+          <!-- Student Metadata 1/2-Col Arrangement, Underlines & Photo Side -->
+          <details class="bg-surface rounded-xl border border-outline-variant/40 overflow-hidden group">
+            <summary class="px-2.5 py-2 cursor-pointer flex items-center justify-between bg-surface-container/50 text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface select-none">
+              <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px] text-indigo-500">view_column</span>Grid Arrangement &amp; Photo</span>
+              <span class="material-symbols-outlined text-[15px] text-secondary transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="p-2.5 space-y-2 border-t border-outline-variant/30">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[9.5px] font-bold text-secondary">Layout Grid Columns</span>
+                <div class="inline-flex rounded-lg bg-surface-container p-0.5 border border-outline-variant/40 text-[9.5px] font-bold">
+                  <button type="button" data-lines="1" class="btn-tab3-arr-lines px-2 py-0.5 rounded-md cursor-pointer">1 Col</button>
+                  <button type="button" data-lines="2" class="btn-tab3-arr-lines px-2 py-0.5 rounded-md bg-primary text-on-primary cursor-pointer">2 Cols</button>
+                </div>
+              </div>
+              <div id="docregTab3FieldsArrangerRows" class="space-y-1 max-h-40 overflow-y-auto">
+                <!-- Populated dynamically with draggable Line 1 / Line 2+ grid cells -->
+              </div>
+              <div class="pt-2 border-t border-outline-variant/25 space-y-1.5">
+                <div class="flex items-center justify-between text-[10px]">
+                  <label class="flex items-center gap-1 font-bold text-on-surface cursor-pointer">
+                    <input id="chkShowUnderline" type="checkbox" checked class="w-3.5 h-3.5 accent-primary rounded">
+                    <span>Value Underline</span>
+                  </label>
+                  <div class="flex items-center gap-1.5 text-[9.5px] font-bold">
+                    <label class="cursor-pointer"><input type="radio" name="underlineStyleRadio" value="dotted" checked class="mr-0.5 accent-primary">Dotted</label>
+                    <label class="cursor-pointer"><input type="radio" name="underlineStyleRadio" value="solid" class="mr-0.5 accent-primary">Solid</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Unified Footer Signatures & Date Block (Clerk, Candidate, Principal, Date) -->
+          <details open class="bg-surface rounded-xl border border-outline-variant/40 overflow-hidden group">
+            <summary class="px-2.5 py-2 cursor-pointer flex items-center justify-between bg-surface-container/50 text-[10.5px] font-extrabold uppercase tracking-wider text-on-surface select-none">
+              <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[14px] text-emerald-600">draw</span>Footer Signatures &amp; Date</span>
+              <span class="material-symbols-outlined text-[15px] text-secondary transition-transform group-open:rotate-180">expand_more</span>
+            </summary>
+            <div class="p-2.5 space-y-2 border-t border-outline-variant/30 text-[10px]">
+              <!-- Clerk Block -->
+              <div class="p-1.5 rounded-lg bg-surface-container/60 border border-outline-variant/30 space-y-1">
+                <label class="flex items-center gap-1.5 font-extrabold text-on-surface cursor-pointer">
+                  <input id="chkFooterClerkEnabled" type="checkbox" checked class="w-3.5 h-3.5 accent-primary rounded">
+                  <span>Dealing Clerk Block</span>
+                </label>
+                <div class="grid grid-cols-1 gap-1">
+                  <input id="inputFooterClerkTitle" type="text" placeholder="Dealing Clerk / Receiver"
+                    class="px-2 py-0.5 rounded bg-surface border border-outline-variant/40 font-bold text-[10px]">
+                  <div class="grid grid-cols-2 gap-1">
+                    <input id="inputFooterClerkName" type="text" placeholder="(CLERK NAME)"
+                      class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 font-bold text-[9.5px]">
+                    <input id="inputFooterClerkSubtitle" type="text" placeholder="Designation"
+                      class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 text-[9.5px]">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Candidate Block -->
+              <div class="p-1.5 rounded-lg bg-surface-container/60 border border-outline-variant/30 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <label class="flex items-center gap-1.5 font-extrabold text-on-surface cursor-pointer">
+                    <input id="chkFooterStudentEnabled" type="checkbox" checked class="w-3.5 h-3.5 accent-primary rounded">
+                    <span>Candidate Block</span>
+                  </label>
+                  <label class="flex items-center gap-1 text-[9px] font-bold text-primary cursor-pointer" title="Auto-fill active student name below Candidate signature">
+                    <input id="chkFooterStudentAutoName" type="checkbox" checked class="w-3 h-3 accent-primary rounded">
+                    <span>Auto-sync Name</span>
+                  </label>
+                </div>
+                <div class="grid grid-cols-2 gap-1">
+                  <input id="inputFooterStudentTitle" type="text" placeholder="Candidate's Signature"
+                    class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 font-bold text-[9.5px]">
+                  <input id="inputFooterStudentSubtitle" type="text" placeholder="Custom Subtext"
+                    class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 text-[9.5px]">
+                </div>
+              </div>
+
+              <!-- Principal Block -->
+              <div class="p-1.5 rounded-lg bg-surface-container/60 border border-outline-variant/30 space-y-1">
+                <label class="flex items-center gap-1.5 font-extrabold text-on-surface cursor-pointer">
+                  <input id="chkFooterPrincipalEnabled" type="checkbox" class="w-3.5 h-3.5 accent-primary rounded">
+                  <span>Principal / HOD Block</span>
+                </label>
+                <div class="grid grid-cols-2 gap-1">
+                  <input id="inputFooterPrincipalTitle" type="text" placeholder="Principal / HOD"
+                    class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 font-bold text-[9.5px]">
+                  <input id="inputFooterPrincipalSubtitle" type="text" placeholder="Institution Head"
+                    class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant/40 text-[9.5px]">
+                </div>
+              </div>
+
+              <!-- Date Block -->
+              <div class="flex items-center gap-1.5 pt-1 border-t border-outline-variant/25">
+                <label class="flex items-center gap-1 font-bold text-on-surface cursor-pointer shrink-0">
+                  <input id="chkFooterDateEnabled" type="checkbox" checked class="w-3.5 h-3.5 accent-primary rounded">
+                  <span>Admission Date</span>
+                </label>
+                <input id="inputFooterDateLabel" type="text" value="DATE OF ADMISSION :"
+                  class="flex-1 min-w-0 px-2 py-0.5 rounded bg-surface-container border border-outline-variant/40 font-bold text-[10px]">
+              </div>
+            </div>
+          </details>
         </aside>
 
       </div>

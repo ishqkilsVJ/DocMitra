@@ -42,10 +42,8 @@ async function runTests() {
   engine.init();
 
   assert.ok(engine.presets['DEOMOGRA NURSING'], 'DEOMOGRA NURSING preset should exist');
-  assert.ok(engine.presets['MAHA DBT'], 'MAHA DBT preset should exist');
-  assert.ok(engine.presets['ST CATEGORY'], 'ST CATEGORY preset should exist');
-  assert.ok(engine.presets['OBC CATEGORY'], 'OBC CATEGORY preset should exist');
-  assert.ok(engine.presets['GNM BATCH 2026'], 'GNM BATCH 2026 preset should exist');
+  assert.strictEqual(Object.keys(engine.presets).length, 1, 'Only single Default Preset DEOMOGRA NURSING should exist initially');
+  assert.strictEqual(engine.presets['DEOMOGRA NURSING'].length, 14, 'Default preset must contain exact 14 official documents');
   assert.strictEqual(engine.settings.collegeName, DEFAULT_SETTINGS.collegeName);
   assert.strictEqual(engine.schoolNo, '45');
   assert.strictEqual(engine.academicYear, '2026-27');
@@ -125,7 +123,7 @@ async function runTests() {
   console.log('\nTest 9: Deomogra Nursing Receipt State & Revision Increments');
   const student = engine.students[0];
   const receipt = engine.getOrCreateStudentReceipt(student.id, 'DEOMOGRA NURSING');
-  assert.strictEqual(receipt.documents.length, 18);
+  assert.strictEqual(receipt.documents.length, 14);
   assert.strictEqual(receipt.documents[0].name, 'AADHAAR CARD');
 
   const saved = engine.saveStudentReceipt(student.id, 'DEOMOGRA NURSING', receipt.documents, true);
@@ -230,7 +228,7 @@ async function runTests() {
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, false, true);
   const partialDraftStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
   assert.strictEqual(partialDraftStatus.state, 'partial');
-  assert.ok(partialDraftStatus.label.includes('/18 • Saved'));
+  assert.ok(partialDraftStatus.label.includes('/14 • Saved'));
 
   // Save & Print increments revision
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, true, true);
@@ -243,7 +241,7 @@ async function runTests() {
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', allDoneDocs, false, true);
   const doneStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
   assert.strictEqual(doneStatus.state, 'done');
-  assert.strictEqual(doneStatus.label, '18/18 Done');
+  assert.strictEqual(doneStatus.label, '14/14 Done');
   console.log('  ✓ Live Receipt Status Badges verified across Pending, Partial, Rev #1, and Done.');
 
   // --- Test 16: Custom Columns CRUD, CSV Sync & Receipt Field Toggle ---
@@ -650,7 +648,43 @@ async function runTests() {
   assert.deepStrictEqual(activeCopiesV56.map(c => c.key), ['student', 'college'], 'Must preserve student/college color keys cleanly');
   console.log('  ✓ V5.6 Direct Admission Date & Dual Colored Copy Keys verified.');
 
-  console.log('\n🎉 ALL 29 UNIT TESTS PASSED 100%! (V5.6 Full Feature Verification)\n');
+  // --- Test 30: V5.7 Defaults (20/18/12/12.5/9.0mm), Official 14 Docs + Badges, Modal API & Column Rename/Delete Sync ---
+  console.log('\nTest 30: V5.7 Official 14 Docs, Exact Defaults, addOrUpdateDocumentWithPreset & Header Column Sync');
+  const v57Engine = new DocumentRegisterEngine();
+  localStorage.clear();
+  v57Engine.init();
+  assert.strictEqual(v57Engine.settings.rowHeight, 9.0, 'Default row height must be 9.0mm');
+  assert.strictEqual(v57Engine.settings.tableFontSize, 12.5, 'Default table font must be 12.5px');
+  assert.strictEqual(v57Engine.settings.headerLines[0].size, 20, 'College Name font size must be 20px');
+  assert.strictEqual(v57Engine.settings.headerLines[1].size, 18, 'Document Title font size must be 18px');
+  assert.strictEqual(v57Engine.settings.canvasTemplate.elements.field_name.fontSize, 12, 'Field font size must be 12px');
+  assert.strictEqual(v57Engine.settings.canvasTemplate.elements.sigClerk.fontSize, 12, 'Footer signature font size must be 12px');
+
+  // Official 14 Docs (11 necessary + 3 optional)
+  assert.strictEqual(v57Engine.getDocumentBadge('AADHAAR CARD'), 'necessary');
+  assert.strictEqual(v57Engine.getDocumentBadge('APAAR ID'), 'optional');
+  assert.strictEqual(v57Engine.getDocumentBadge('CET ALLOTMENT LETTER'), 'optional');
+  assert.strictEqual(v57Engine.getDocumentBadge('CET APPLICATION FORM'), 'optional');
+
+  // Modal API: Add + Update
+  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ newTitle: 'DOMICILE & NATIONALITY CERT V2', badge: 'necessary', targetPreset: 'DEOMOGRA NURSING' }), true);
+  assert.ok(v57Engine.presets['DEOMOGRA NURSING'].includes('DOMICILE & NATIONALITY CERT V2'));
+  assert.strictEqual(v57Engine.getDocumentBadge('DOMICILE & NATIONALITY CERT V2'), 'necessary');
+
+  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ oldTitle: 'DOMICILE & NATIONALITY CERT V2', newTitle: 'BOND AFFIDAVIT', badge: 'optional', targetPreset: 'DEOMOGRA NURSING' }), true);
+  assert.ok(v57Engine.presets['DEOMOGRA NURSING'].includes('BOND AFFIDAVIT'));
+  assert.strictEqual(v57Engine.getDocumentBadge('BOND AFFIDAVIT'), 'optional');
+
+  // Column Header Rename & Delete + Restore 2-way Sync
+  assert.strictEqual(v57Engine.renameReceiptField('rollNo', 'Seat No'), true);
+  assert.strictEqual(v57Engine.settings.fieldColumnLabels.rollNo, 'Seat No');
+  assert.strictEqual(v57Engine.deleteReceiptField('dob'), true);
+  assert.ok(v57Engine.settings.deletedBuiltInFields.includes('dob'));
+  assert.strictEqual(v57Engine.restoreBuiltInField('dob'), true);
+  assert.ok(!v57Engine.settings.deletedBuiltInFields.includes('dob'));
+  console.log('  ✓ V5.7 Defaults, 14 Official Docs + Badges, Modal API & Column Sync verified.');
+
+  console.log('\n🎉 ALL 30 UNIT TESTS PASSED 100%! (V5.7 Full Feature Verification)\n');
 }
 
 runTests().catch(err => {
