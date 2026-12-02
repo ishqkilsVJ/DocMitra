@@ -27838,9 +27838,9 @@ function jd() {
 }
 // src/core/build-info.js
 var Md = {
-	version: "1.5.5",
-	checkpoint: "CP-095",
-	checkpointNumber: 95,
+	version: "1.5.6",
+	checkpoint: "CP-096",
+	checkpointNumber: 96,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Nd = Md.version, Pd = Md.checkpoint, Fd = Md.repo, Id = `https://api.github.com/repos/${Fd}/releases?per_page=1`;

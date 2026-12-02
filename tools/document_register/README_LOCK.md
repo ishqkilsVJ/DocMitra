@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICT PRODUCTION FREEZE ACTIVE (`CP-094`)**  
+> **STRICT PRODUCTION FREEZE ACTIVE (`CP-096`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-094` (V5.7: Unified All-in-One Visual Layout Studio Removing Tab 3, Official 14-Doc Single Preset & Add/Edit Popup Modal, Per-Column Header Rename/Delete in Student List, and Exact 20px/18px/12px/12.5px/9.0mm Typography Defaults)  
+> **Sealed Milestone:** `CP-096` (Blank Document Register Screen Fix: Repaired broken HTML nesting inside `app/index.html` views so `#view-document-register` mounts cleanly inside `#view-container` with `view-pane h-full`, and restored `.document-register-scope` class scoping across `tools/document_register/document_register.html` & `app/index.html`)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
 
 ---
