@@ -15,7 +15,7 @@
  * STRICT RULE: All toasts routed through shared/toast.js. Strict @media print fidelity.
  */
 
-import { DocumentRegisterEngine, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
+import { DocumentRegisterEngine, DEFAULT_SETTINGS, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { toast } from '../../shared/toast.js';
 import html2canvas from 'html2canvas';
 
@@ -104,6 +104,10 @@ export class DocumentRegisterUI {
     // Stage Sub-Header & Canvas Toolbar
     this.elBtnToggleDateColumn = document.getElementById('docregBtnToggleDateColumn');
     this.elToggleDateColLabel = document.getElementById('docregToggleDateColLabel');
+    this.elChkStudentCopy = document.getElementById('docregChkStudentCopy');
+    this.elLblStudentCopyToggle = document.getElementById('docregLblStudentCopyToggle');
+    this.elChkCollegeCopy = document.getElementById('docregChkCollegeCopy');
+    this.elLblCollegeCopyToggle = document.getElementById('docregLblCollegeCopyToggle');
     this.elBtnToggleUnlockLayout = document.getElementById('docregBtnToggleUnlockLayout');
     this.elBtnOpenMasterSettings = document.getElementById('docregBtnOpenMasterSettings');
     this.elCanvasToolbar = document.getElementById('docregCanvasToolbar');
@@ -123,6 +127,7 @@ export class DocumentRegisterUI {
     this.elPreviewViewport = document.getElementById('docregPreviewViewport');
     this.elA4Page = document.getElementById('docregA4Page');
     this.elPdfExportStage = document.getElementById('docregPdfExportStage');
+    this.elBatchPrintContainer = document.getElementById('docregBatchPrintContainer');
     this.elStageDocCountBadge = document.getElementById('docregStageDocCountBadge');
     this.elChecklistStatsBadge = document.getElementById('docregChecklistStatsBadge');
     this.elTableStyleBadge = document.getElementById('docregTableStyleBadge');
@@ -265,6 +270,8 @@ export class DocumentRegisterUI {
     this.badgeShapeBtns = document.querySelectorAll('.badge-shape-btn');
     this.elMasterBadgeLabel = document.getElementById('docregMasterBadgeLabel');
     this.elBadgeValueSourceSelect = document.getElementById('docregBadgeValueSourceSelect');
+    this.elInputStudentCopyLabel = document.getElementById('docregInputStudentCopyLabel');
+    this.elInputCollegeCopyLabel = document.getElementById('docregInputCollegeCopyLabel');
     this.elBtnMasterAddHeaderLine = document.getElementById('docregBtnMasterAddHeaderLine');
     this.elMasterHeaderLinesList = document.getElementById('docregMasterHeaderLinesList');
     this.elTab3DeletedFieldsRestoreBar = document.getElementById('docregTab3DeletedFieldsRestoreBar');
@@ -586,12 +593,19 @@ export class DocumentRegisterUI {
 
     this.elBtnGeneratePending?.addEventListener('click', () => {
       const filtered = this._getFilteredSidebarStudents();
-    this._updateNavPositionControls(filtered);
-      const targetIds = filtered.map(s => s.id);
-      const res = this.engine.generatePendingReceipts(targetIds, this.engine.activePreset);
-      this._renderAll();
-      if (res.initializedCount > 0) {
-        toast.success(`Generated ${res.initializedCount} pending receipt(s) with preset "${this.engine.activePreset}".`);
+      this._updateNavPositionControls(filtered);
+      filtered.forEach(s => this.selectedStudentIds.delete(s.id));
+      let matched = 0;
+      filtered.forEach(s => {
+        const st = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
+        if (!st.isGenerated) {
+          this.selectedStudentIds.add(s.id);
+          matched++;
+        }
+      });
+      this._renderLeftSidebar();
+      if (matched > 0) {
+        toast.info(`Selected ${matched} pending student(s) in current filter.`);
       } else {
         toast.info('All students in the current filter already have generated receipts.');
       }
@@ -789,8 +803,22 @@ export class DocumentRegisterUI {
       this.engine.saveSettings({ showDateColumn: nextShow });
       this._renderDateColumnToggleButton();
       this._renderLiveReceiptPreview();
-      toast.info(nextShow ? 'Date Column ON (Shows Date & auto-stamps today on OK ✓)' : 'Date Column OFF (Hidden on Receipt & PDF)');
+      toast.info(nextShow ? 'Date Column ON (Shows Date & auto-stamps today on OK ✓)' : 'Date Column OFF (Hidden on Receipt & Print)');
     });
+
+    // Stage Sub-Header: Student Copy & College Copy Checkboxes
+    const bindCopyToggle = (el, key) => {
+      el?.addEventListener('change', (e) => {
+        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+        cur[key] = e.target.checked;
+        this.engine.saveSettings({ copyOptions: cur });
+        this._renderCopyTogglesState();
+        this._renderTab3LivePreviews();
+        this._renderLiveReceiptPreview();
+      });
+    };
+    bindCopyToggle(this.elChkStudentCopy, 'studentCopyEnabled');
+    bindCopyToggle(this.elChkCollegeCopy, 'collegeCopyEnabled');
     this.elBtnEditStudentClearPhoto?.addEventListener('click', () => {
       this.editingStudentTempPhoto = '';
       this._renderEditModalPhotoPreview('');
@@ -945,6 +973,29 @@ export class DocumentRegisterUI {
       this._renderLiveReceiptPreview();
       toast.success('Top-Right Badge source updated!');
     });
+
+    const bindCopyLabelInput = (el, key, fallbackLabel) => {
+      el?.addEventListener('input', (e) => {
+        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+        cur[key] = e.target.value;
+        this.engine.saveSettings({ copyOptions: cur });
+        this._renderCopyTogglesState();
+        this._renderTab3LivePreviews();
+        this._renderLiveReceiptPreview();
+      });
+      el?.addEventListener('blur', (e) => {
+        if (!e.target.value.trim()) {
+          const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+          cur[key] = fallbackLabel;
+          e.target.value = fallbackLabel;
+          this.engine.saveSettings({ copyOptions: cur });
+          this._renderCopyTogglesState();
+          this._renderLiveReceiptPreview();
+        }
+      });
+    };
+    bindCopyLabelInput(this.elInputStudentCopyLabel, 'studentCopyLabel', 'STUDENT COPY');
+    bindCopyLabelInput(this.elInputCollegeCopyLabel, 'collegeCopyLabel', 'COLLEGE COPY');
 
     this.elBtnMasterAddHeaderLine?.addEventListener('click', () => {
       const lines = [...(this.engine.settings.headerLines || [])];
@@ -1404,10 +1455,9 @@ export class DocumentRegisterUI {
       const student = this.engine.getActiveStudent();
       if (!student) return;
       const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-      this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, false, true);
-      this._updateFooterTelemetry();
-      this._renderLeftSidebar();
-      toast.success('Draft saved locally!');
+      const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
+      this._renderAll();
+      toast.success(`Receipt submitted for ${student.name} (Revision #${saved.revision})!`);
     });
 
     this.elBtnSaveAndPrint?.addEventListener('click', () => this._executeSaveAndPrint());
@@ -1703,6 +1753,7 @@ export class DocumentRegisterUI {
     this._renderPresetsDropdown();
     this._updateLayoutButtons();
     this._renderDateColumnToggleButton();
+    this._renderCopyTogglesState();
     this._renderCustomColumnsPills();
     this._renderRecycleBin();
     this._renderSpreadsheetRoster();
@@ -1712,6 +1763,18 @@ export class DocumentRegisterUI {
     this._renderCanvasToolbarState();
     this._renderLiveReceiptPreview();
     this._updateFooterTelemetry();
+  }
+
+  _renderCopyTogglesState() {
+    const opts = { ...DEFAULT_SETTINGS.copyOptions, ...(this.engine.settings.copyOptions || {}) };
+    if (this.elChkStudentCopy) this.elChkStudentCopy.checked = Boolean(opts.studentCopyEnabled);
+    if (this.elChkCollegeCopy) this.elChkCollegeCopy.checked = Boolean(opts.collegeCopyEnabled);
+    if (this.elLblStudentCopyToggle) {
+      this.elLblStudentCopyToggle.textContent = opts.studentCopyLabel || 'Student Copy';
+    }
+    if (this.elLblCollegeCopyToggle) {
+      this.elLblCollegeCopyToggle.textContent = opts.collegeCopyLabel || 'College Copy';
+    }
   }
 
   _renderDateColumnToggleButton() {
@@ -1775,7 +1838,7 @@ export class DocumentRegisterUI {
     if (this.elBtnPrintSelected) {
       this.elBtnPrintSelected.classList.toggle('hidden', totalSelectedCount === 0);
       if (this.elBtnPrintSelectedLabel) {
-        this.elBtnPrintSelectedLabel.textContent = `Download Selected PDF (${totalSelectedCount})`;
+        this.elBtnPrintSelectedLabel.textContent = `Print Selected (${totalSelectedCount})`;
       }
     }
   }
@@ -1830,12 +1893,9 @@ export class DocumentRegisterUI {
       const status = this.engine.getStudentReceiptStatus(s.id, this.engine.activePreset);
 
       let pillClass = 'is-pending';
-      let pillLabel = 'Not Generated';
-      if (status.state === 'done') {
+      let pillLabel = 'Pending';
+      if (status.state === 'done' || status.state === 'partial') {
         pillClass = 'is-done';
-        pillLabel = `✓ Generated • ${status.submittedCount}/${status.totalCount}`;
-      } else if (status.state === 'partial') {
-        pillClass = 'is-partial';
         pillLabel = `✓ Generated • ${status.submittedCount}/${status.totalCount}`;
       }
 
@@ -2670,6 +2730,9 @@ export class DocumentRegisterUI {
     }
 
     if (this.chkShowUnderline) this.chkShowUnderline.checked = s.showUnderline !== false;
+    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(s.copyOptions || {}) };
+    if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
+    if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
@@ -2705,14 +2768,18 @@ export class DocumentRegisterUI {
         <div style="font-size: ${Math.max(11, Math.min(18, l.size || 14))}px; font-weight: ${l.bold ? 'bold' : 'normal'}; color: ${l.color || '#111'}; line-height: 1.25;">${this._escapeHtml(i === 0 ? (s.collegeName || l.text) : l.text)}</div>
       `).join('');
 
+      const copyBadgeTxt = this.engine.getActiveReceiptCopies(s)[0]?.label || '';
       this.elTab3HeaderLivePreview.innerHTML = `
         ${logoHtml}
         <div class="flex-1 text-center px-3 py-1 rounded" style="background-color: ${headerBg}; font-family: ${s.sheetTheme?.fontFamily === 'sans' ? 'Arial, sans-serif' : 'Georgia, serif'};">
           ${linesHtml || `<div class="font-bold text-[15px] text-slate-900">${this._escapeHtml(s.collegeName)}</div>`}
         </div>
-        <div class="${shapeCls} border-slate-900 text-center shrink-0">
-          <div class="text-[8px] font-extrabold uppercase">${this._escapeHtml(s.badgeLabel || 'NO.')}</div>
-          <div class="text-[13px] font-black">${this._escapeHtml(badgeVal)}</div>
+        <div class="flex flex-col items-center gap-1 shrink-0">
+          <div class="${shapeCls} border-slate-900 text-center shrink-0">
+            <div class="text-[8px] font-extrabold uppercase">${this._escapeHtml(s.badgeLabel || 'NO.')}</div>
+            <div class="text-[13px] font-black">${this._escapeHtml(badgeVal)}</div>
+          </div>
+          ${copyBadgeTxt ? `<div class="px-1.5 py-0.5 rounded-full border border-slate-700 text-[8px] font-extrabold uppercase bg-white text-slate-800 max-w-[90px] truncate">${this._escapeHtml(copyBadgeTxt)}</div>` : ''}
         </div>
       `;
     }
@@ -3247,6 +3314,9 @@ export class DocumentRegisterUI {
     }
 
     if (this.chkShowUnderline) this.chkShowUnderline.checked = s.showUnderline !== false;
+    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(s.copyOptions || {}) };
+    if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
+    if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
@@ -3743,21 +3813,24 @@ export class DocumentRegisterUI {
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const docs = receipt.documents;
 
+    const copies = this.engine.getActiveReceiptCopies(settings);
+    const primaryCopyLabel = copies[0]?.label || '';
+
     if (isDual) {
       this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY')}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'COLLEGE OFFICE COPY', false, copies[0]?.label || '')}</div>
           <div class="dual-split-divider"></div>
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY')}</div>
+          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', false, copies[1]?.label || copies[0]?.label || '')}</div>
         </div>
       `;
     } else if (isCanvasMode) {
-      this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings);
+      this.elA4Page.innerHTML = this._buildCanvasReceiptHtml(student, receipt, docs, settings, false, null, primaryCopyLabel);
       this._bindCanvasDragEvents();
     } else {
       this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)')}
+          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', false, primaryCopyLabel)}
         </div>
       `;
     }
@@ -3879,7 +3952,7 @@ export class DocumentRegisterUI {
     `;
   }
 
-  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false, explicitSelectedId = null) {
+  _buildCanvasReceiptHtml(student, receipt, docs, settings, forPdfExport = false, explicitSelectedId = null, copyBadgeLabel = null) {
     const els = { ...DEFAULT_CANVAS_ELEMENTS, ...(settings.canvasTemplate?.elements || {}) };
     const visible = settings.visibleReceiptFields || {};
     const labels = settings.labels || {};
@@ -3923,11 +3996,17 @@ export class DocumentRegisterUI {
           ? `<div>BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : '');
     parts.push(wrapEl('headerSubtitles', subLinesHtml));
 
-    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column)
+    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column) + Optional Copy Label Below
+    const resolvedCopyLabel = copyBadgeLabel !== null
+      ? copyBadgeLabel
+      : (this.engine.getActiveReceiptCopies(settings)[0]?.label || '');
     parts.push(wrapEl('badge', `
-      <div class="serial badge-shape-${badgeShape}">
-        <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-        <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
+      <div class="flex flex-col items-center gap-0.5">
+        <div class="serial badge-shape-${badgeShape}">
+          <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
+          <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
+        </div>
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `));
 
@@ -4062,7 +4141,7 @@ export class DocumentRegisterUI {
     });
   }
 
-  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false) {
+  _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false, copyBadgeLabel = null) {
     const badgeVal = this.engine.getBadgeDisplayValue(student);
     const badgeShape = settings.badgeShape || 'circle';
     const badgeLabel = settings.badgeLabel || 'NO.';
@@ -4078,11 +4157,17 @@ export class DocumentRegisterUI {
       ? `<img src="${settings.logoDataUrl}" class="logo" alt="Logo">`
       : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: 24mm; height: 24mm;">SEAL</div>`;
 
-    // Badge
+    // Badge + Copy Label directly underneath
+    const resolvedCopyLabel = copyBadgeLabel !== null
+      ? copyBadgeLabel
+      : (this.engine.getActiveReceiptCopies(settings)[0]?.label || '');
     const serialBadgeHtml = `
-      <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
-        <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-        <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
+      <div class="docreg-badge-wrap">
+        <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
+          <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
+          <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
+        </div>
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `;
 
@@ -4733,10 +4818,128 @@ export class DocumentRegisterUI {
     }
   }
 
+  async _openSystemPrintForStudents(students) {
+    if (!Array.isArray(students) || students.length === 0) return false;
+    if (this.engine.settings.canvasTemplate?.unlocked) {
+      this.engine.setCanvasUnlocked(false);
+    }
+
+    const container = this.elBatchPrintContainer || (() => {
+      const el = document.createElement('div');
+      el.id = 'docregBatchPrintContainer';
+      document.querySelector('.document-register-scope')?.appendChild(el) || document.body.appendChild(el);
+      this.elBatchPrintContainer = el;
+      return el;
+    })();
+
+    const settings = this.engine.settings;
+    const isDual = settings.layoutMode === 'dual';
+    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
+    const copies = this.engine.getActiveReceiptCopies(settings);
+
+    container.innerHTML = '';
+    const sheetElements = [];
+
+    students.forEach(student => {
+      const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
+      const copyList = isDual ? [copies[0] || { key: 'standard', label: '' }] : copies;
+      copyList.forEach((copyItem, cIdx) => {
+        let inner = '';
+        if (isDual) {
+          inner = `
+            <div class="sheet-frame">
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true, copies[0]?.label || '')}</div>
+              <div class="dual-split-divider"></div>
+              <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true, copies[1]?.label || copies[0]?.label || '')}</div>
+            </div>
+          `;
+        } else if (isCanvasMode) {
+          inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true, null, copyItem.label);
+        } else {
+          inner = `
+            <div class="sheet-frame">
+              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label)}
+            </div>
+          `;
+        }
+
+        const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
+        const sheetEl = document.createElement('div');
+        sheetEl.className = `sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean`;
+        sheetEl.dataset.studentId = student.id;
+        sheetEl.dataset.copyKey = copyItem.key || `copy_${cIdx}`;
+        sheetEl.innerHTML = inner;
+        container.appendChild(sheetEl);
+
+        this._applyTableStyleToSheet(sheetEl);
+        this._applySheetThemeVariables(sheetEl, settings);
+
+        if (!isDual && !isCanvasMode) {
+          const docLen = receipt?.documents?.length || 18;
+          if (docLen > 18) {
+            const fit = this.engine.calculate1PageFit(docLen);
+            sheetEl.style.setProperty('--row-height', `${Math.min(Number(settings.rowHeight || 7), fit.rowHeight)}mm`);
+            sheetEl.style.setProperty('--table-font-size', `${Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize)}px`);
+            sheetEl.style.setProperty('--sig-gap', `${Math.min(Number(settings.signatureGap || 45), fit.signatureGap)}mm`);
+          }
+        }
+        sheetElements.push(sheetEl);
+      });
+    });
+
+    const imgs = Array.from(container.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+    if (document.fonts?.ready) {
+      await document.fonts.ready.catch(() => {});
+    }
+
+    const namingPlan = this.engine.buildSmartPdfFileNames(students, 'combined', this.sidebarYearFilter);
+    const jobTitle = String(namingPlan.fileName || 'Document_Receipt').replace(/\.pdf$/i, '');
+    const prevDocTitle = document.title;
+
+    if (typeof window !== 'undefined') {
+      window.__DOCREG_LAST_PRINT = {
+        pageCount: sheetElements.length,
+        studentCount: students.length,
+        copyLabels: copies.map(c => c.label),
+        jobTitle,
+        dateColVisible: settings.showDateColumn !== false
+      };
+    }
+
+    this._isBatchPrinting = true;
+    document.body.classList.add('docreg-is-batch-printing');
+    document.title = jobTitle;
+
+    const cleanupPrint = () => {
+      document.title = prevDocTitle;
+      document.body.classList.remove('docreg-is-batch-printing');
+      container.innerHTML = '';
+      this._isBatchPrinting = false;
+      window.removeEventListener('afterprint', cleanupPrint);
+    };
+    window.addEventListener('afterprint', cleanupPrint, { once: true });
+
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    try {
+      window.print();
+    } catch (err) {
+      cleanupPrint();
+      toast.error(`Print dialog failed: ${err.message}`);
+      return false;
+    }
+
+    // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
+    setTimeout(() => {
+      if (this._isBatchPrinting) cleanupPrint();
+    }, 1500);
+    return true;
+  }
+
   async _executeSaveAndPrint() {
     const student = this.engine.getActiveStudent();
     if (!student) {
-      toast.warning('No student selected to export PDF');
+      toast.warning('No student selected to print');
       return;
     }
     if (this.engine.settings.canvasTemplate?.unlocked) {
@@ -4745,8 +4948,9 @@ export class DocumentRegisterUI {
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
-    toast.info(`Saved revision #${saved.revision} — Exporting A4 PDF...`);
-    await this._generateAndSaveA4Pdf([student]);
+    const copyCount = this.engine.getActiveReceiptCopies().length;
+    toast.success(`Submitted Rev #${saved.revision} — Opening 1:1 Print Preview (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})...`);
+    await this._openSystemPrintForStudents([student]);
   }
 
   async _executeBatchPrintSelected(explicitStudents = null) {
@@ -4755,13 +4959,20 @@ export class DocumentRegisterUI {
       : (this.engine.students || []).filter(s => this.selectedStudentIds.has(s.id));
 
     if (students.length === 0) {
-      toast.warning('Select at least one student from the sidebar to download PDF');
+      toast.warning('Select at least one student from the sidebar to print');
       return;
     }
 
-    const separateFiles = Boolean(this.elChkSeparateBatchPdfs?.checked) && students.length > 1;
-    toast.info(separateFiles ? `Generating ${students.length} separate numbered PDFs...` : `Generating ${students.length}-page A4 PDF...`);
-    await this._generateAndSaveA4Pdf(students, { separateFiles });
+    students.forEach(st => {
+      const rec = this.engine.getOrCreateStudentReceipt(st.id, this.engine.activePreset);
+      this.engine.saveStudentReceipt(st.id, this.engine.activePreset, rec.documents, false, true);
+    });
+    this._renderAll();
+
+    const copyCount = this.engine.getActiveReceiptCopies().length;
+    const totalPages = students.length * (this.engine.settings.layoutMode === 'dual' ? 1 : copyCount);
+    toast.info(`Opening 1:1 Print Preview for ${students.length} student(s) (${totalPages} A4 page(s))...`);
+    await this._openSystemPrintForStudents(students);
   }
 
   _escapeHtml(str) {

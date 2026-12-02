@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!CAUTION]
-> **STRICT PRODUCTION FREEZE — SEALED & LOCKED (`CP-090`)**  
+> **STRICT PRODUCTION FREEZE — SEALED & LOCKED (`CP-091`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-090` (V5.3: Full-Palette 14 White-Paper Themes, Line 1 Student Name + 1/2-Col Draggable Cells, Symmetric Footer Auto-Placement, Edit Modal Prev/Next, Stage Date Col ON/OFF + Typed Date, Tab 2 Master Registry + Presets + Priority Badges on Preview/PDF, Dropdown + Add Row & Optical Vertical Alignment Fix)  
+> **Sealed Milestone:** `CP-091` (V5.4: Native 1:1 Chrome Print Preview, Student Copy + College Copy Toggles & Editable Badge Labels, Strict Submit-Only Green Generated vs Pending Status Logic)  
 > **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
 
 ---

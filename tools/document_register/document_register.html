@@ -187,8 +187,8 @@
             class="px-1.5 py-0.5 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-700 dark:text-emerald-300 text-[9.5px] font-bold cursor-pointer transition-colors"
             title="Tick only students whose receipts are already generated in current filter">Generated</button>
           <button id="docregBtnGeneratePending" type="button"
-            class="px-1.5 py-0.5 rounded-md border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:border-blue-700 dark:text-blue-300 text-[9.5px] font-bold cursor-pointer transition-colors"
-            title="Initialize saved receipts for all pending students in current filter">Gen Pending</button>
+            class="px-1.5 py-0.5 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 text-[9.5px] font-bold cursor-pointer transition-colors"
+            title="Select only students whose receipts are Pending (Not Generated yet)">Pending</button>
         </div>
       </div>
 
@@ -236,13 +236,27 @@
             </button>
           </div>
 
-          <!-- Date Column ON / OFF Toggle (Controls Visibility on Screen & PDF + Auto-Date on OK) -->
+          <!-- Date Column ON / OFF Toggle (Controls Visibility on Screen & Print + Auto-Date on OK) -->
           <button id="docregBtnToggleDateColumn" type="button"
             class="px-2.5 py-0.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0 shadow-2xs"
-            title="Toggle Submission DATE column ON/OFF across Live Receipt & Downloaded PDF">
+            title="Toggle Submission DATE column ON/OFF across Live Receipt & Print">
             <span class="material-symbols-outlined text-[14px]">calendar_month</span>
             <span id="docregToggleDateColLabel">Date Col: ON</span>
           </button>
+
+          <!-- Receipt Copy Toggles (1 or 2 full A4 pages per student, badge printed below No. box) -->
+          <div class="flex items-center gap-2 px-2.5 py-0.5 rounded-xl bg-surface-container border border-outline-variant/50 shrink-0 shadow-2xs"
+            title="Tick Student Copy and/or College Copy. Ticking both generates 2 separate A4 receipts per student; labels customizable in Settings.">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10.5px] font-bold text-on-surface">
+              <input id="docregChkStudentCopy" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-0 cursor-pointer">
+              <span id="docregLblStudentCopyToggle">Student Copy</span>
+            </label>
+            <span class="text-outline-variant/60 text-[10px]">|</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10.5px] font-bold text-on-surface">
+              <input id="docregChkCollegeCopy" type="checkbox" class="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-0 cursor-pointer">
+              <span id="docregLblCollegeCopyToggle">College Copy</span>
+            </label>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
@@ -352,37 +366,33 @@
       </div>
     </div>
 
-    <!-- Right: Save Draft, Batch PDF & Direct Download A4 PDF -->
+    <!-- Right: Explicit Submit Receipt, Batch Print & System Print / Save PDF -->
     <div class="flex items-center gap-2">
-      <!-- Save Draft Button -->
+      <!-- Submit Receipt Button (Explicitly saves & marks student receipt Generated in Green) -->
       <button id="docregBtnSaveDraft" type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-        title="Save current checklist locally">
-        <span class="material-symbols-outlined text-[16px] text-amber-400">save</span>
-        <span>Save Draft</span>
+        class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-[12px] font-extrabold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+        title="Submit & mark this student receipt as Generated (Green)">
+        <span class="material-symbols-outlined text-[16px]">check_circle</span>
+        <span>Submit Receipt</span>
       </button>
 
-      <!-- Dynamic Batch Download Selected PDF Controls (Shown automatically when 1+ students ticked) -->
+      <!-- Dynamic Batch Print Selected Controls (Shown automatically when 1+ students ticked) -->
       <div id="docregBatchSelectedControls" class="hidden flex items-center gap-2">
-        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer select-none"
-          title="Save each student as a separate sequentially numbered file (01_Name.pdf, 02_Name.pdf...) instead of one combined PDF">
-          <input id="docregChkSeparateBatchPdfs" type="checkbox" class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-0 cursor-pointer">
-          <span>Separate PDFs (01, 02...)</span>
-        </label>
+        <input id="docregChkSeparateBatchPdfs" type="checkbox" class="hidden">
         <button id="docregBtnPrintSelected" type="button"
           class="hidden px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[13px] font-extrabold shadow-lg shadow-amber-900/30 border border-amber-300 transition-all flex items-center gap-2 cursor-pointer active:scale-98"
-          title="Generate & save multi-page A4 PDF directly into Downloads/DocMitra Receipts">
-          <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
-          <span id="docregBtnPrintSelectedLabel">Download Selected PDF (0)</span>
+          title="Open 1:1 Chrome Print Preview (Print or Save as PDF) for all selected students">
+          <span class="material-symbols-outlined text-[18px]">print</span>
+          <span id="docregBtnPrintSelectedLabel">Print Selected (0)</span>
         </button>
       </div>
 
-      <!-- Save & Download A4 PDF Hero Button -->
+      <!-- Submit & Open Native 1:1 Print Preview Hero Button -->
       <button id="docregBtnSaveAndPrint" type="button"
         class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[13px] font-extrabold shadow-lg shadow-blue-900/40 border border-blue-400/40 transition-all flex items-center gap-2 cursor-pointer active:scale-98"
-        title="Save receipt & directly download ready A4 PDF">
-        <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
-        <span>Download PDF</span>
+        title="Submit receipt & open 1:1 Chrome Print Preview (Select Printer, 1-4 Copies, or Save as PDF)">
+        <span class="material-symbols-outlined text-[18px]">print</span>
+        <span>Print / Save PDF</span>
       </button>
     </div>
   </footer>
@@ -813,6 +823,18 @@
                       class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded-lg cursor-pointer">
                       <!-- Populated dynamically -->
                     </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-outline-variant/20 text-[11px]">
+                  <div>
+                    <label for="docregInputStudentCopyLabel" class="block text-secondary font-semibold text-[10px]">Copy 1 Badge Label (English / मराठी):</label>
+                    <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="e.g. Customer Copy / विद्यार्थी प्रत"
+                      class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded">
+                  </div>
+                  <div>
+                    <label for="docregInputCollegeCopyLabel" class="block text-secondary font-semibold text-[10px]">Copy 2 Badge Label (English / मराठी):</label>
+                    <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="e.g. Office Copy / महाविद्यालयीन प्रत"
+                      class="w-full px-2 py-1 text-[11px] font-bold bg-surface-container border border-outline-variant/40 rounded">
                   </div>
                 </div>
               </div>
@@ -1659,5 +1681,8 @@
 
   <!-- Hidden Date Picker Helper Input -->
   <input id="docregHiddenDatePickerInput" type="date" class="hidden">
+
+  <!-- Native 1:1 Multi-Page Print Preview Stage (Active strictly during @media print) -->
+  <div id="docregBatchPrintContainer" aria-hidden="true"></div>
 
 </div>

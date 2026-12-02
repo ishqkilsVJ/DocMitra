@@ -150,9 +150,9 @@ body > #view-document-register.view-pane {
 }
 
 .document-register-scope .docreg-status-pill.is-partial {
-  background-color: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fcd34d;
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
 }
 
 .document-register-scope .docreg-status-pill.is-pending {
@@ -168,9 +168,9 @@ body > #view-document-register.view-pane {
 }
 
 .dark .document-register-scope .docreg-status-pill.is-partial {
-  background-color: rgba(146, 64, 14, 0.35);
-  color: #fcd34d;
-  border-color: rgba(252, 211, 77, 0.4);
+  background-color: rgba(22, 101, 52, 0.35);
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.4);
 }
 
 .dark .document-register-scope .docreg-status-pill.is-pending {
@@ -242,7 +242,7 @@ body > #view-document-register.view-pane {
   z-index: 1;
   text-align: center;
   min-height: 27mm;
-  padding: 2mm 28mm 2mm;
+  padding: 2mm 30mm 2mm;
 }
 
 /* Left College Logo */
@@ -253,6 +253,45 @@ body > #view-document-register.view-pane {
   width: 24mm;
   height: 24mm;
   object-fit: contain;
+}
+
+/* Top-Right Badge Stack (NO. Box + Optional Student/College Copy Label Below) */
+.document-register-scope .docreg-badge-wrap {
+  position: absolute;
+  right: 1mm;
+  top: 1mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 28mm;
+}
+
+.document-register-scope .docreg-badge-wrap .serial {
+  position: relative;
+  right: auto;
+  top: auto;
+}
+
+.document-register-scope .docreg-copy-pill {
+  display: inline-block;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  font-family: 'Noto Sans Devanagari', Arial, Helvetica, sans-serif;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  max-width: 28mm;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--docreg-table-header-bg, #0f172a);
+  background: #ffffff;
+  border: 1.5px solid var(--docreg-table-header-bg, #0f172a);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 /* Selectable School / Serial Badge Shapes */
@@ -1217,8 +1256,13 @@ body > #view-document-register.view-pane {
   word-break: break-word;
 }
 
+/* Hidden Batch Print Stage on Screen (Activated strictly inside @media print) */
+#docregBatchPrintContainer {
+  display: none;
+}
+
 /* ================================================= */
-/* STRICT @media print RULES (ZERO APPLICATION CHROME)*/
+/* STRICT @media print RULES (1:1 CHROME PRINT RATIO)*/
 /* ================================================= */
 
 @media print {
@@ -1238,6 +1282,8 @@ body > #view-document-register.view-pane {
     overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
@@ -1251,11 +1297,17 @@ body > #view-document-register.view-pane {
   #docregCanvasToolbar,
   #docregControlDock,
   #docregBottomBar,
+  #docregPdfExportStage,
+  #docregPdfCompletionModal,
   #docregMasterSettingsModal,
   #docregEditStudentModal,
+  #docregSavePresetModal,
+  #docregDeleteReceiptModal,
+  #docregLayoutStudioModal,
   #docregRosterModal,
   #docregSettingsModal,
   #docregEditAllModal,
+  .docreg-toast-wrapper,
   .modal-backdrop,
   header,
   footer,
@@ -1270,23 +1322,19 @@ body > #view-document-register.view-pane {
   }
 
   body.docreg-is-batch-printing #docregMainStage,
-  body.docreg-is-batch-printing #docregPreviewViewport,
-  body.docreg-is-batch-printing #docregPrintPreviewHeader {
+  body.docreg-is-batch-printing #docregPreviewViewport {
     display: none !important;
   }
 
-  body.docreg-is-batch-printing #docregPrintPreviewModal,
-  body.docreg-is-batch-printing #docregPrintPreviewBody,
   body.docreg-is-batch-printing #docregBatchPrintContainer {
     display: block !important;
     position: static !important;
-    width: 100% !important;
+    width: 210mm !important;
     height: auto !important;
     padding: 0 !important;
     margin: 0 !important;
     background: transparent !important;
     overflow: visible !important;
-    gap: 0 !important;
   }
 
   #docregBatchPrintContainer:empty {
@@ -1327,10 +1375,10 @@ body > #view-document-register.view-pane {
 
   .document-register-scope .sheet {
     width: 210mm !important;
-    height: 291mm !important;
-    min-height: 291mm !important;
-    max-height: 291mm !important;
-    padding: 7mm 7mm 8mm 7mm !important;
+    height: 296.5mm !important;
+    min-height: 296.5mm !important;
+    max-height: 296.5mm !important;
+    padding: 7mm !important;
     margin: 0 !important;
     zoom: 1 !important;
     box-sizing: border-box !important;
@@ -1339,6 +1387,7 @@ body > #view-document-register.view-pane {
     overflow: hidden !important;
     box-shadow: none !important;
     border: none !important;
+    background: #ffffff !important;
     transform: none !important;
     page-break-after: always !important;
     break-after: page !important;
@@ -1357,17 +1406,17 @@ body > #view-document-register.view-pane {
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    border: 1.5px solid #111111 !important;
-    padding: 4mm 5mm !important;
+    border: 1.5px solid var(--docreg-sheet-border, #111111) !important;
+    padding: 4.5mm 5.5mm !important;
     box-sizing: border-box !important;
   }
 
   .document-register-scope .sheet.is-canvas-mode {
     display: block !important;
     width: 210mm !important;
-    height: 291mm !important;
-    min-height: 291mm !important;
-    max-height: 291mm !important;
+    height: 296.5mm !important;
+    min-height: 296.5mm !important;
+    max-height: 296.5mm !important;
     padding: 0 !important;
   }
 
@@ -1376,19 +1425,32 @@ body > #view-document-register.view-pane {
     break-after: auto !important;
   }
 
-  /* Canvas Mode safe bottom inset border */
+  /* Canvas Mode safe inset border honoring theme color */
   .document-register-scope .sheet.is-canvas-mode:before {
-    inset: 7mm 7mm 8mm 7mm !important;
-    border: 1.5px solid #111111 !important;
+    inset: 7mm !important;
+    border: 1.5px solid var(--docreg-sheet-border, #111111) !important;
+  }
+
+  /* Prevent text touching borders: clean optical spacing matching 1:1 preview */
+  .document-register-scope .tag,
+  .document-register-scope .student-val {
+    vertical-align: baseline !important;
+    line-height: 1.3 !important;
+  }
+
+  .document-register-scope .in-sheet-doc-date-input {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
   }
 
   /* Anchor signature & date footer cleanly to bottom of frame */
   .document-register-scope .receipt-footer-anchor {
     margin-top: auto !important;
-    padding-bottom: 1mm !important;
+    padding-bottom: 1.5mm !important;
   }
 
-  /* Centered 5-column print table */
+  /* Centered 5-column print table with comfortable padding (text never touches border lines) */
   .document-register-scope .doc-table {
     width: calc(100% - (var(--table-side, 2mm) * 2)) !important;
     margin: 0 auto !important;
@@ -1398,6 +1460,9 @@ body > #view-document-register.view-pane {
 
   .document-register-scope .doc-table th,
   .document-register-scope .doc-table td {
-    border: 1px solid #000000 !important;
+    border: 1px solid var(--docreg-table-border, #1e293b) !important;
+    padding: 3.5px 6px !important;
+    vertical-align: middle !important;
+    line-height: 1.32 !important;
   }
 }

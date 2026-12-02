@@ -19,6 +19,7 @@ import {
   DEOMOGRA_DEFAULT_DOCS,
   DEFAULT_SETTINGS,
   DEFAULT_STUDENTS_LIST,
+  STORAGE_KEYS,
   getTodayDateString,
   formatDisplayDate
 } from '../document_register_logic.js';
@@ -575,7 +576,64 @@ async function runTests() {
   presetEngine.saveSettings({ showDateColumn: true });
   console.log('  ✓ V5.3 Themes, Symmetric Signatures, Line-1 Name Lock, Master Registry Badges & Date Col OFF verified.');
 
-  console.log('\n🎉 ALL 27 UNIT TESTS PASSED 100%! (V5.3 Full Feature Verification)\n');
+  // --- Test 28: V5.4 Copy Toggles, Custom Copy Labels, Strict Submit-Only Generated State & Legacy Empty Reset ---
+  console.log('\nTest 28: V5.4 Copy Toggles, Custom Marathi/English Labels & Strict Submit-Only Generated Logic');
+  const v54Engine = new DocumentRegisterEngine();
+  localStorage.clear();
+  v54Engine.init();
+  const sCopy = v54Engine.students[0];
+  const sEmptyAccidental = v54Engine.students[1];
+
+  // Ticking a document row keeps receipt as Pending (draft) until explicit Submit / Print
+  v54Engine.toggleDocumentStatus(sCopy.id, v54Engine.activePreset, 0);
+  assert.strictEqual(v54Engine.getStudentReceiptStatus(sCopy.id).isGenerated, false, 'Row edit alone must NOT mark student Generated');
+
+  // Explicit Submit marks student Generated
+  const recCopy = v54Engine.getOrCreateStudentReceipt(sCopy.id);
+  v54Engine.saveStudentReceipt(sCopy.id, v54Engine.activePreset, recCopy.documents, true, true);
+  assert.strictEqual(v54Engine.getStudentReceiptStatus(sCopy.id).isGenerated, true, 'Explicit submit must mark student Generated');
+
+  // Legacy accidental 0-submitted revision=0 saved record resets back to Pending on loadRecords
+  const rawRecs = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || '{}');
+  const accRec = v54Engine.getOrCreateStudentReceipt(sEmptyAccidental.id);
+  rawRecs[`${sEmptyAccidental.id}_${v54Engine.activePreset}`] = {
+    studentId: sEmptyAccidental.id,
+    presetName: v54Engine.activePreset,
+    documents: accRec.documents,
+    revision: 0,
+    isSaved: true,
+    schemaVersion: 2
+  };
+  localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(rawRecs));
+  v54Engine.loadRecords();
+  assert.strictEqual(v54Engine.getStudentReceiptStatus(sEmptyAccidental.id).isGenerated, false, 'Accidental empty saved record must reset to Pending on loadRecords');
+
+  // Copy Toggles & Custom Marathi/English Labels
+  assert.deepStrictEqual(v54Engine.getActiveReceiptCopies().map(c => c.label), ['STUDENT COPY']);
+  v54Engine.saveSettings({
+    copyOptions: {
+      studentCopyEnabled: true,
+      studentCopyLabel: 'Customer Copy / विद्यार्थी प्रत',
+      collegeCopyEnabled: true,
+      collegeCopyLabel: 'महाविद्यालयीन प्रत'
+    }
+  });
+  assert.deepStrictEqual(
+    v54Engine.getActiveReceiptCopies().map(c => c.label),
+    ['Customer Copy / विद्यार्थी प्रत', 'महाविद्यालयीन प्रत']
+  );
+  v54Engine.saveSettings({
+    copyOptions: {
+      studentCopyEnabled: false,
+      studentCopyLabel: 'STUDENT COPY',
+      collegeCopyEnabled: false,
+      collegeCopyLabel: 'COLLEGE COPY'
+    }
+  });
+  assert.deepStrictEqual(v54Engine.getActiveReceiptCopies().map(c => c.label), ['']);
+  console.log('  ✓ V5.4 Copy Toggles, Custom Copy Labels & Strict Submit-Only Status verified.');
+
+  console.log('\n🎉 ALL 28 UNIT TESTS PASSED 100%! (V5.4 Full Feature Verification)\n');
 }
 
 runTests().catch(err => {

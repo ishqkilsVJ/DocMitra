@@ -573,8 +573,14 @@ export const DEFAULT_SETTINGS = {
     underlineColor: "#475569",
     fontFamily: "serif"
   },
-  showDateColumn: true, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & PDF
+  showDateColumn: true, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & Print
   documentBadges: {},   // Global Priority Badges: { [CANONICAL_UPPER_TITLE]: 'necessary' | 'optional' | 'na' | '' }
+  copyOptions: {
+    studentCopyEnabled: true,
+    studentCopyLabel: "STUDENT COPY",
+    collegeCopyEnabled: false,
+    collegeCopyLabel: "COLLEGE COPY"
+  },
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
@@ -937,6 +943,10 @@ export class DocumentRegisterEngine {
           },
           showDateColumn: parsed.showDateColumn !== undefined ? Boolean(parsed.showDateColumn) : true,
           documentBadges: { ...(parsed.documentBadges || {}) },
+          copyOptions: {
+            ...DEFAULT_SETTINGS.copyOptions,
+            ...(parsed.copyOptions || {})
+          },
           savedTemplatePresets: parsed.savedTemplatePresets || {},
           badgeValueSource: parsed.badgeValueSource || DEFAULT_SETTINGS.badgeValueSource,
           sheetTheme: { ...DEFAULT_SETTINGS.sheetTheme, ...(parsed.sheetTheme || {}) },
@@ -1151,7 +1161,34 @@ export class DocumentRegisterEngine {
   }
 
   /**
-   * Resolves the Top-Right Badge display value based on badgeValueSource setting
+   * Resolves ordered copy badges to render/print for each student receipt:
+   * - Single Copy: 1 A4 page with that copy badge below the NO. box
+   * - Both Ticked: 2 separate A4 pages per student (Copy 1 + Copy 2)
+   * - Neither Ticked: 1 clean A4 page without a copy badge
+   */
+  getActiveReceiptCopies(settings = this.settings) {
+    const opts = { ...DEFAULT_SETTINGS.copyOptions, ...(settings?.copyOptions || {}) };
+    const copies = [];
+    if (opts.studentCopyEnabled) {
+      copies.push({
+        key: 'student',
+        label: String(opts.studentCopyLabel || 'STUDENT COPY').trim() || 'STUDENT COPY'
+      });
+    }
+    if (opts.collegeCopyEnabled) {
+      copies.push({
+        key: 'college',
+        label: String(opts.collegeCopyLabel || 'COLLEGE COPY').trim() || 'COLLEGE COPY'
+      });
+    }
+    if (copies.length === 0) {
+      copies.push({ key: 'standard', label: '' });
+    }
+    return copies;
+  }
+
+  /**
+   * Gets or creates receipt record safely without auto-marking as Generated.
    */
   getBadgeDisplayValue(student = null) {
     const src = this.settings.badgeValueSource || 'schoolNo';
@@ -2307,6 +2344,14 @@ export class DocumentRegisterEngine {
             didPurgeLegacy = true;
             return;
           }
+          // Reset accidental V5.3 Gen Pending empty 0-submitted caches back to Pending unless explicitly submitted
+          if (rec && rec.isSaved && (rec.revision || 0) === 0 && !rec.explicitlySubmitted) {
+            const hasAnySubmitted = Array.isArray(rec.documents) && rec.documents.some(d => d && d.submitted);
+            if (!hasAnySubmitted) {
+              rec.isSaved = false;
+              didPurgeLegacy = true;
+            }
+          }
           cleaned[k] = rec;
         });
         this.records = cleaned;
@@ -2480,6 +2525,7 @@ export class DocumentRegisterEngine {
         documents: receipt.documents,
         revision: receipt.revision || 0,
         isSaved: true,
+        explicitlySubmitted: true,
         schemaVersion: 2,
         lastSaved: new Date().toISOString()
       };
@@ -2498,9 +2544,10 @@ export class DocumentRegisterEngine {
    */
   saveStudentReceipt(studentId, presetName, documents, incrementRevision = false, markSaved = false) {
     const recordKey = `${studentId}_${presetName}`;
-    const prevRecord = this.records[recordKey] || { revision: 0, isSaved: false };
+    const prevRecord = this.records[recordKey] || { revision: 0, isSaved: false, explicitlySubmitted: false };
     const revision = incrementRevision ? (prevRecord.revision || 0) + 1 : (prevRecord.revision || 0);
     const isSaved = Boolean(prevRecord.isSaved || incrementRevision || markSaved);
+    const explicitlySubmitted = Boolean(prevRecord.explicitlySubmitted || incrementRevision || markSaved);
 
     const record = {
       studentId,
@@ -2508,6 +2555,7 @@ export class DocumentRegisterEngine {
       documents,
       revision,
       isSaved,
+      explicitlySubmitted,
       schemaVersion: 2,
       lastSaved: new Date().toISOString()
     };
