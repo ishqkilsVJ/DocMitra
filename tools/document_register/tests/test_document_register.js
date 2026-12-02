@@ -43,7 +43,7 @@ async function runTests() {
 
   assert.ok(engine.presets['DEOMOGRA NURSING'], 'DEOMOGRA NURSING preset should exist');
   assert.strictEqual(Object.keys(engine.presets).length, 1, 'Only single Default Preset DEOMOGRA NURSING should exist initially');
-  assert.strictEqual(engine.presets['DEOMOGRA NURSING'].length, 14, 'Default preset must contain exact 14 official documents');
+  assert.strictEqual(engine.presets['DEOMOGRA NURSING'].length, 13, 'Default preset must contain exact 13 official documents');
   assert.strictEqual(engine.settings.collegeName, DEFAULT_SETTINGS.collegeName);
   assert.strictEqual(engine.schoolNo, '45');
   assert.strictEqual(engine.academicYear, '2026-27');
@@ -123,7 +123,7 @@ async function runTests() {
   console.log('\nTest 9: Deomogra Nursing Receipt State & Revision Increments');
   const student = engine.students[0];
   const receipt = engine.getOrCreateStudentReceipt(student.id, 'DEOMOGRA NURSING');
-  assert.strictEqual(receipt.documents.length, 14);
+  assert.strictEqual(receipt.documents.length, 13);
   assert.strictEqual(receipt.documents[0].name, 'AADHAAR CARD');
 
   const saved = engine.saveStudentReceipt(student.id, 'DEOMOGRA NURSING', receipt.documents, true);
@@ -228,7 +228,7 @@ async function runTests() {
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, false, true);
   const partialDraftStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
   assert.strictEqual(partialDraftStatus.state, 'partial');
-  assert.ok(partialDraftStatus.label.includes('/14 • Saved'));
+  assert.ok(partialDraftStatus.label.includes('/13 • Saved'));
 
   // Save & Print increments revision
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', rDraftOnly.documents, true, true);
@@ -241,7 +241,7 @@ async function runTests() {
   yearEngine.saveStudentReceipt(testStudent.id, 'DEOMOGRA NURSING', allDoneDocs, false, true);
   const doneStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'DEOMOGRA NURSING');
   assert.strictEqual(doneStatus.state, 'done');
-  assert.strictEqual(doneStatus.label, '14/14 Done');
+  assert.strictEqual(doneStatus.label, '13/13 Done');
   console.log('  ✓ Live Receipt Status Badges verified across Pending, Partial, Rev #1, and Done.');
 
   // --- Test 16: Custom Columns CRUD, CSV Sync & Receipt Field Toggle ---
@@ -537,7 +537,7 @@ async function runTests() {
   );
   const emSettings = presetEngine.applyBuiltInPremiumTemplate('emerald-clinical');
   assert.strictEqual(emSettings.canvasTemplate.elements.field_course.labelStyle.color, '#047857');
-  assert.strictEqual(emSettings.canvasTemplate.elements.field_course.valueStyle.color, '#064e3b');
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_course.valueStyle.color, '#000000');
   assert.strictEqual(emSettings.canvasTemplate.elements.field_name.xMm, 12);
   assert.strictEqual(emSettings.canvasTemplate.elements.field_name.yMm, 37);
   assert.strictEqual(emSettings.canvasTemplate.elements.field_name.wMm, 158, 'Student Name must remain full-width on Line 1');
@@ -682,9 +682,41 @@ async function runTests() {
   assert.ok(v57Engine.settings.deletedBuiltInFields.includes('dob'));
   assert.strictEqual(v57Engine.restoreBuiltInField('dob'), true);
   assert.ok(!v57Engine.settings.deletedBuiltInFields.includes('dob'));
-  console.log('  ✓ V5.7 Defaults, 14 Official Docs + Badges, Modal API & Column Sync verified.');
+  console.log('  ✓ V5.7 Defaults, 13 Official Docs + Badges, Modal API & Column Sync verified.');
 
-  console.log('\n🎉 ALL 30 UNIT TESTS PASSED 100%! (V5.7 Full Feature Verification)\n');
+  // --- Test 31: CP-099 Official 13-Doc Single Preset, Legacy Preset Pruning, Bold Black Merged Values & Copy Colors ---
+  console.log('\nTest 31: Official 13-Doc Single Preset, Dark Bold Merged Values & Custom Copy Colors');
+  localStorage.clear();
+  localStorage.setItem('docmitra_docreg_presets', JSON.stringify({
+    'MAHA DBT': ['OLD DOC'],
+    'GNM BATCH 2026': ['OLD DOC 2'],
+    'DEOMOGRA NURSING': ['STALE1', 'STALE2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'],
+    'MY CUSTOM PRESET': ['AADHAAR CARD']
+  }));
+  const cp99 = new DocumentRegisterEngine();
+  cp99.init();
+  assert.strictEqual(cp99.presets['MAHA DBT'], undefined, 'Legacy MAHA DBT clutter preset must be pruned');
+  assert.strictEqual(cp99.presets['GNM BATCH 2026'], undefined, 'Legacy GNM BATCH 2026 clutter preset must be pruned');
+  assert.strictEqual(cp99.presets['DEOMOGRA NURSING'].length, 13, 'DEOMOGRA NURSING must have exact 13 official docs');
+  assert.ok(cp99.presets['MY CUSTOM PRESET'], 'Custom user presets must be preserved');
+  assert.strictEqual(cp99.settings.canvasTemplate.elements.field_course.valueStyle.bold, true, 'Merged values must default bold');
+  assert.strictEqual(cp99.settings.canvasTemplate.elements.field_course.valueStyle.color, '#000000', 'Merged values must default dark black #000000');
+  cp99.saveSettings({
+    copyOptions: {
+      studentCopyEnabled: true,
+      studentCopyLabel: 'STUDENT COPY',
+      studentCopyColor: '#15803d',
+      collegeCopyEnabled: true,
+      collegeCopyLabel: 'COLLEGE COPY',
+      collegeCopyColor: '#b91c1c'
+    }
+  });
+  const customColorCopies = cp99.getActiveReceiptCopies();
+  assert.strictEqual(customColorCopies[0].color, '#15803d');
+  assert.strictEqual(customColorCopies[1].color, '#b91c1c');
+  console.log('  ✓ Official 13-Doc Preset, Pruning, Bold Black Values & Custom Copy Colors verified.');
+
+  console.log('\n🎉 ALL 31 UNIT TESTS PASSED 100%! (Document Register Full Verification)\n');
 }
 
 runTests().catch(err => {

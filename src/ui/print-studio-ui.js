@@ -104,6 +104,16 @@ export class PrintStudioUIManager {
       this._applyZoomTransform();
     });
 
+    document.getElementById('rotateSheetBtn')?.addEventListener('click', async () => {
+      const current = this.documents[this.activeDocIndex];
+      if (!current) return;
+      current.rotation = (current.rotation + 90) % 360;
+      current.thumbUrl = '';
+      await this._hydrateDocMedia(current);
+      this.renderThumbnails();
+      await this.renderActivePreview();
+    });
+
     document.getElementById('prevPageBtn')?.addEventListener('click', () => {
       if (this.activeDocIndex > 0) {
         this.activeDocIndex--;
@@ -356,13 +366,19 @@ export class PrintStudioUIManager {
     toast.show('Queue Cleared', 'Ready for next student folder.', 'info');
   }
 
-  handleSaveCurrentQueueAsPreset() {
+  async handleSaveCurrentQueueAsPreset() {
     if (this.documents.length === 0) {
       toast.show('Queue Empty', 'Load documents first before saving their sequence as a Preset.', 'warning');
       return;
     }
     const defaultName = `${this.engine.activePreset} CUSTOM`;
-    const name = window.prompt('Save current document sequence as Preset Name:', defaultName);
+    const name = await this._openInAppPrompt({
+      title: 'Save Sequence as Preset',
+      label: 'Preset Name',
+      placeholder: 'e.g. B.SC NURSING 2026',
+      defaultValue: defaultName,
+      confirmText: 'Save Preset'
+    });
     if (!name || !name.trim()) return;
     const docs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
     const created = this.engine.createPreset(name.trim(), docs);
@@ -372,6 +388,75 @@ export class PrintStudioUIManager {
     }
     this.renderPresetSelector();
     toast.show('Preset Saved', `Saved "${name.trim().toUpperCase()}" (${docs.length} documents).`, 'success');
+  }
+
+  _openInAppPrompt({ title = 'Input Required', label = 'Value', placeholder = '', defaultValue = '', confirmText = 'Confirm' } = {}) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('printCustomPromptModal');
+      const titleEl = document.getElementById('printCustomPromptTitle');
+      const labelEl = document.getElementById('printCustomPromptLabel');
+      const inputEl = document.getElementById('printCustomPromptInput');
+      const confirmBtn = document.getElementById('printCustomPromptConfirm');
+      const cancelBtn = document.getElementById('printCustomPromptCancel');
+      const closeBtn = document.getElementById('printCustomPromptClose');
+
+      if (!modal || !inputEl || !confirmBtn) {
+        resolve(null);
+        return;
+      }
+
+      if (titleEl) titleEl.textContent = title;
+      if (labelEl) labelEl.textContent = label;
+      inputEl.placeholder = placeholder || '';
+      inputEl.value = defaultValue || '';
+      confirmBtn.textContent = confirmText || 'Confirm';
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        confirmBtn.removeEventListener('click', onConfirm);
+        cancelBtn?.removeEventListener('click', onCancel);
+        closeBtn?.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onBackdrop);
+        inputEl.removeEventListener('keydown', onKeyDown);
+      };
+
+      const onConfirm = () => {
+        const val = inputEl.value.trim();
+        cleanup();
+        resolve(val || null);
+      };
+
+      const onCancel = () => {
+        cleanup();
+        resolve(null);
+      };
+
+      const onBackdrop = (e) => {
+        if (e.target === modal) onCancel();
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onConfirm();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          onCancel();
+        }
+      };
+
+      confirmBtn.addEventListener('click', onConfirm);
+      cancelBtn?.addEventListener('click', onCancel);
+      closeBtn?.addEventListener('click', onCancel);
+      modal.addEventListener('click', onBackdrop);
+      inputEl.addEventListener('keydown', onKeyDown);
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.select();
+      }, 30);
+    });
   }
 
   /* ========================================================================
@@ -636,10 +721,10 @@ export class PrintStudioUIManager {
     while (list.firstChild) list.removeChild(list.firstChild);
 
     if (this.documents.length === 0) {
-      const emptyBox = createEl('div', 'py-10 px-4 text-center text-secondary text-[12px] flex flex-col items-center gap-2');
-      emptyBox.appendChild(createEl('span', 'material-symbols-outlined text-[32px] text-outline-variant', 'folder_open'));
-      emptyBox.appendChild(createEl('span', 'font-semibold text-on-surface', 'No Documents in Print Queue'));
-      emptyBox.appendChild(createEl('span', 'text-[11px] text-secondary', 'Use "Browse Folder (Alt+D)" or "Smart Preset Load" to import Preset files, or "Manual Add Files".'));
+      const emptyBox = createEl('div', 'py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5');
+      emptyBox.appendChild(createEl('span', 'material-symbols-outlined text-[28px] text-outline-variant', 'folder_open'));
+      emptyBox.appendChild(createEl('span', 'font-semibold text-on-surface', 'Queue Empty'));
+      emptyBox.appendChild(createEl('span', 'text-[10.5px] text-secondary leading-snug', 'Click "Auto Add Files" to match & sort by Preset, or "Manual Add Files".'));
       list.appendChild(emptyBox);
       return;
     }
@@ -648,10 +733,10 @@ export class PrintStudioUIManager {
       const isSelected = idx === this.activeDocIndex;
       const card = createEl(
         'div',
-        `print-queue-row group flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-grab active:cursor-grabbing ${
+        `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing ${
           isSelected
-            ? 'bg-surface-container-high border-primary ring-1 ring-primary/40 shadow-xs'
-            : 'bg-surface-container-lowest border-outline-variant/30 hover:bg-surface-container-low'
+            ? 'bg-primary-container/15 border-primary ring-1 ring-primary/40 shadow-xs'
+            : 'bg-surface-container-lowest border-outline-variant/40 hover:bg-surface-container-low'
         }`
       );
       card.dataset.idx = String(idx);
@@ -665,14 +750,14 @@ export class PrintStudioUIManager {
         this.renderThumbnails();
       });
 
-      const left = createEl('div', 'flex items-center gap-2 min-w-0 flex-1');
-      left.appendChild(createEl('span', 'material-symbols-outlined text-[18px] text-slate-400 group-hover:text-primary shrink-0', 'drag_indicator'));
+      const left = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
+      left.appendChild(createEl('span', 'material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0', 'drag_indicator'));
 
       const numBadge = createEl(
         'span',
         isSelected
-          ? 'w-7 h-6 rounded bg-primary text-on-primary font-mono-code text-[11px] font-bold flex items-center justify-center shrink-0'
-          : 'w-7 h-6 rounded bg-surface-container text-secondary font-mono-code text-[11px] font-bold flex items-center justify-center shrink-0',
+          ? 'w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0'
+          : 'w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0',
         `#${idx + 1}`
       );
       left.appendChild(numBadge);
@@ -681,26 +766,26 @@ export class PrintStudioUIManager {
       const extCls = doc.isPdf
         ? 'bg-rose-600 text-white'
         : (extLabel === 'PNG' ? 'bg-indigo-600 text-white' : 'bg-amber-600 text-white');
-      left.appendChild(createEl('span', `px-1.5 py-0.5 rounded text-[9px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
+      left.appendChild(createEl('span', `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
 
       const col = createEl('div', 'flex flex-col min-w-0 flex-1');
-      const titleRow = createEl('div', 'flex items-center gap-1.5 min-w-0');
-      titleRow.appendChild(createEl('span', 'font-label-md text-[12px] font-bold text-on-surface truncate', doc.docType));
+      const titleRow = createEl('div', 'flex items-center gap-1 min-w-0');
+      titleRow.appendChild(createEl('span', 'text-[11px] font-bold text-on-surface truncate leading-tight', doc.docType));
       if ((doc.totalPages || 1) > 1) {
-        titleRow.appendChild(createEl('span', 'px-1 py-0.2 rounded bg-primary/15 text-primary font-mono-code text-[9.5px] font-bold shrink-0', `${doc.totalPages}p`));
+        titleRow.appendChild(createEl('span', 'px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0', `${doc.totalPages}p`));
       }
       col.appendChild(titleRow);
-      col.appendChild(createEl('span', 'text-[10.5px] font-mono-code text-secondary truncate', doc.name));
+      col.appendChild(createEl('span', 'text-[9.5px] font-mono-code text-secondary truncate leading-tight', doc.name));
       left.appendChild(col);
       card.appendChild(left);
 
       const actions = createEl('div', 'flex items-center gap-0.5 shrink-0');
 
       const mkBtn = (icon, title, cls, onClick) => {
-        const b = createEl('button', `p-1 rounded transition-colors cursor-pointer ${cls}`);
+        const b = createEl('button', `p-0.5 rounded transition-colors cursor-pointer ${cls}`);
         b.type = 'button';
         b.title = title;
-        b.appendChild(createEl('span', 'material-symbols-outlined text-[15px]', icon));
+        b.appendChild(createEl('span', 'material-symbols-outlined text-[14px]', icon));
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           onClick();
@@ -748,6 +833,10 @@ export class PrintStudioUIManager {
     const host = document.getElementById('printSheetRenderHost');
     const mediaEl = host?.firstElementChild;
     const current = this.documents[this.activeDocIndex];
+    if (host) {
+      host.classList.toggle('overflow-auto', this.zoomLevel > 100);
+      host.classList.toggle('overflow-hidden', this.zoomLevel <= 100);
+    }
     if (mediaEl) {
       const rot = (!current?.isPdf && current?.rotation) ? `rotate(${current.rotation}deg) ` : '';
       mediaEl.style.transform = `${rot}scale(${this.zoomLevel / 100})`;
@@ -836,12 +925,14 @@ export class PrintStudioUIManager {
 
   renderThumbnails() {
     const strip = document.getElementById('thumbStrip');
+    const countBadge = document.getElementById('thumbCountBadge');
+    if (countBadge) countBadge.textContent = String(this.documents.length);
     if (!strip) return;
 
     while (strip.firstChild) strip.removeChild(strip.firstChild);
 
     if (this.documents.length === 0) {
-      strip.appendChild(createEl('span', 'text-[11px] text-secondary italic px-1', 'No sheets loaded yet'));
+      strip.appendChild(createEl('span', 'text-[10.5px] text-secondary italic text-center py-6 px-2', 'No sheets yet'));
       return;
     }
 
@@ -849,14 +940,14 @@ export class PrintStudioUIManager {
       const isSelected = idx === this.activeDocIndex;
       const card = createEl(
         'div',
-        `print-thumb-card flex flex-col items-center gap-1 p-1.5 rounded-xl border cursor-grab active:cursor-grabbing shrink-0 w-[82px] ${
+        `print-thumb-card w-full flex flex-col items-center gap-1 p-1.5 rounded-lg border cursor-grab active:cursor-grabbing shrink-0 ${
           isSelected
-            ? 'bg-primary-container/15 border-primary ring-2 ring-primary/50 shadow-xs'
+            ? 'bg-primary-container/15 border-primary ring-2 ring-primary/40 shadow-xs'
             : 'bg-surface-container-low hover:bg-surface-container border-outline-variant/40'
         }`
       );
       card.dataset.idx = String(idx);
-      card.title = `${doc.docType} (${doc.name}) — Drag to reorder or click #${idx + 1} to move first`;
+      card.title = `${doc.docType} (${doc.name}) — Drag up/down to reorder or click #${idx + 1} to move first`;
 
       card.addEventListener('click', (e) => {
         if (e.target.closest('.print-thumb-seq-btn')) return;
@@ -870,7 +961,7 @@ export class PrintStudioUIManager {
       const topBar = createEl('div', 'w-full flex items-center justify-between gap-1');
       const seqBtn = createEl(
         'button',
-        'print-thumb-seq-btn px-1.5 py-0.2 rounded bg-primary text-on-primary font-mono-code text-[9.5px] font-extrabold cursor-pointer hover:opacity-90',
+        'print-thumb-seq-btn px-1.5 py-0.2 rounded bg-primary text-on-primary font-mono-code text-[9px] font-extrabold cursor-pointer hover:opacity-90',
         `#${idx + 1}`
       );
       seqBtn.type = 'button';
@@ -889,7 +980,7 @@ export class PrintStudioUIManager {
       }
       card.appendChild(topBar);
 
-      const previewBox = createEl('div', 'w-14 h-[74px] bg-white rounded border border-outline-variant/40 flex items-center justify-center overflow-hidden');
+      const previewBox = createEl('div', 'w-full aspect-[210/297] max-w-[82px] bg-white rounded border border-outline-variant/40 flex items-center justify-center overflow-hidden');
       if (doc.thumbUrl) {
         const img = createEl('img', 'w-full h-full object-contain');
         img.src = doc.thumbUrl;
@@ -897,11 +988,11 @@ export class PrintStudioUIManager {
         if (!doc.isPdf && doc.rotation) img.style.transform = `rotate(${doc.rotation}deg)`;
         previewBox.appendChild(img);
       } else {
-        previewBox.appendChild(createEl('span', 'material-symbols-outlined text-[20px] text-primary', 'description'));
+        previewBox.appendChild(createEl('span', 'material-symbols-outlined text-[18px] text-primary', 'description'));
       }
       card.appendChild(previewBox);
 
-      card.appendChild(createEl('span', 'w-full text-center font-label-sm text-[9.5px] font-bold text-on-surface truncate', doc.docType));
+      card.appendChild(createEl('span', 'w-full text-center font-label-sm text-[9px] font-bold text-on-surface truncate', doc.docType));
       strip.appendChild(card);
 
       this._attachPointerDrag({
@@ -909,7 +1000,7 @@ export class PrintStudioUIManager {
         idx,
         container: strip,
         selector: '.print-thumb-card',
-        orientation: 'horizontal',
+        orientation: 'vertical',
         ghostLabel: `Sheet #${idx + 1}: ${doc.docType}`
       });
     });
@@ -938,8 +1029,13 @@ export class PrintStudioUIManager {
       this._renderSettingsPresetDocs();
     });
 
-    document.getElementById('printBtnNewPreset')?.addEventListener('click', () => {
-      const name = window.prompt('Enter New Print Preset Name (e.g. CET CELL 2026):');
+    document.getElementById('printBtnNewPreset')?.addEventListener('click', async () => {
+      const name = await this._openInAppPrompt({
+        title: 'Create New Print Preset',
+        label: 'Preset Name',
+        placeholder: 'e.g. CET CELL 2026',
+        confirmText: 'Create Preset'
+      });
       if (!name || !name.trim()) return;
       const created = this.engine.createPreset(name.trim(), []);
       if (!created) {
@@ -952,9 +1048,14 @@ export class PrintStudioUIManager {
       toast.show('Preset Created', `Created "${created}". Add documents below.`, 'success');
     });
 
-    document.getElementById('printBtnCopyPreset')?.addEventListener('click', () => {
+    document.getElementById('printBtnCopyPreset')?.addEventListener('click', async () => {
       const src = this.settingsEditPresetName || this.engine.activePreset;
-      const name = window.prompt(`Copy "${src}" to new Preset Name:`, `${src} COPY`);
+      const name = await this._openInAppPrompt({
+        title: 'Duplicate Preset',
+        label: `Copy "${src}" as`,
+        defaultValue: `${src} COPY`,
+        confirmText: 'Copy Preset'
+      });
       if (!name || !name.trim()) return;
       const copied = this.engine.duplicatePreset(src, name.trim());
       if (copied) {
@@ -965,9 +1066,14 @@ export class PrintStudioUIManager {
       }
     });
 
-    document.getElementById('printBtnRenamePreset')?.addEventListener('click', () => {
+    document.getElementById('printBtnRenamePreset')?.addEventListener('click', async () => {
       const oldName = this.settingsEditPresetName || this.engine.activePreset;
-      const nextName = window.prompt(`Rename Preset "${oldName}":`, oldName);
+      const nextName = await this._openInAppPrompt({
+        title: 'Rename Preset',
+        label: `Rename "${oldName}" to`,
+        defaultValue: oldName,
+        confirmText: 'Rename'
+      });
       if (!nextName || !nextName.trim()) return;
       if (this.engine.renamePreset(oldName, nextName.trim())) {
         this.settingsEditPresetName = nextName.trim().toUpperCase();

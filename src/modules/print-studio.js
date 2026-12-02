@@ -3,7 +3,7 @@
    1-Page Portrait Sequence, Multi-Preset Engine, Duplex & Smart Hybrid Printing
    ========================================================================== */
 
-import { DEFAULT_PRINT_PRESETS, DEFAULT_SPELLING_RULES } from '../core/constants.js';
+import { DEFAULT_SPELLING_RULES } from '../core/constants.js';
 import { evaluateMatch } from '../libraries/document-matcher.js';
 import { showToast } from '../ui/ui-library.js';
 
@@ -27,6 +27,7 @@ export const DEFAULT_PRINT_DOC_POOL = [
   { id: '11th-marksheet', outputName: '11TH MARKSHEET', shortcut: '11M', keywords: ['11th marksheet', '11th mark', '11m'] },
   { id: '12th-marksheet-passing', outputName: '12TH MARKSHEET AND PASSING', shortcut: '12MP', keywords: ['12th marksheet and passing', '12th marksheet cum certificate', '12th combined', 'hsc combined', '12mp'] },
   { id: '12th-marksheet', outputName: '12TH MARKSHEET', shortcut: '12M', keywords: ['12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12m'] },
+  { id: '12th-passing-cum', outputName: '12TH PASSING CUM CERTIFICATE', shortcut: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12pc'] },
   { id: '12th-passing', outputName: '12TH PASSING CERTIFICATE', shortcut: '12P', keywords: ['12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12p'] },
   { id: '12th-lc', outputName: '12TH LC', shortcut: '12LC', keywords: ['12th lc', '12th leaving certificate', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'tc', 'transfer certificate', '12lc'] },
   { id: 'previous-year-marksheet', outputName: 'PREVIOUS YEAR MARKSHEET', shortcut: 'PYM', keywords: ['previous year marksheet', 'last exam marksheet', 'prev marksheet', 'pym'] },
@@ -39,6 +40,7 @@ export const DEFAULT_PRINT_DOC_POOL = [
   { id: 'nationality-certificate', outputName: 'NATIONALITY CERTIFICATE', shortcut: 'NAT', keywords: ['nationality certificate', 'nationality proof', 'nationality', 'nat'] },
   { id: 'bank-passbook', outputName: 'BANK PASSBOOK', shortcut: 'BNK', keywords: ['bank passbook', 'passbook bank', 'passbook', 'bank account', 'npci', 'bnk'] },
   { id: 'ration-card', outputName: 'RATION CARD', shortcut: 'RAT', keywords: ['ration card', 'rashan card', 'rat'] },
+  { id: 'cet-allotment', outputName: 'CET ALLOTMENT LETTER', shortcut: 'CETA', keywords: ['cet allotment letter', 'cet allotment', 'ceta'] },
   { id: 'cap-allotment', outputName: 'CAP ALLOTMENT LETTER', shortcut: 'CAP', keywords: ['cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'allotment', 'cap'] },
   { id: 'cet-score-card', outputName: 'CET SCORE CARD', shortcut: 'CETSC', keywords: ['cet score card', 'cet scorecard', 'score card', 'scorecard', 'cet result', 'neet score card', 'cetsc'] },
   { id: 'cet-application-form', outputName: 'CET APPLICATION FORM', shortcut: 'CETAF', keywords: ['cet application form', 'cet application', 'cet admit card', 'application confirmation form', 'cetaf'] },
@@ -64,74 +66,50 @@ export const DEFAULT_PRINT_DOC_POOL = [
 ];
 
 export const BUILTIN_PRINT_PRESETS_EXTENDED = {
-  "MAHA DBT FORM": [
-    "AADHAAR CARD",
-    "PHOTO",
-    "10TH MARKSHEET",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
-    "12TH PASSING CERTIFICATE",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "VALIDITY CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "DOMICILE CERTIFICATE",
-    "NATIONALITY CERTIFICATE",
-    "BANK PASSBOOK"
-  ],
-  "MH CET FORM": [
-    "PHOTO",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
-    "12TH PASSING CERTIFICATE",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "VALIDITY CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "CAP ALLOTMENT LETTER",
-    "CET SCORE CARD",
-    "CET APPLICATION FORM"
-  ],
   "DEOMOGRA NURSING": [
     "AADHAAR CARD",
     "10TH MARKSHEET",
     "10TH PASSING CERTIFICATE",
     "12TH MARKSHEET",
-    "12TH LC",
+    "12TH PASSING CUM CERTIFICATE",
+    "12TH LEAVING CERTIFICATE",
     "CASTE CERTIFICATE",
-    "VALIDITY CERTIFICATE",
+    "CASTE VALIDITY CERTIFICATE",
     "DOMICILE AND NATIONALITY CERTIFICATE",
     "INCOME CERTIFICATE",
-    "ATTEMPT CERTIFICATE",
-    "MEDICAL FITNESS CERTIFICATE",
+    "CET APPLICATION FORM",
     "APAAR ID",
-    "CAP ALLOTMENT LETTER",
-    "CET APPLICATION FORM"
-  ],
-  "SWAYAM FORM": [
-    "PHOTO",
-    "AADHAAR CARD",
-    "10TH MARKSHEET",
-    "12TH MARKSHEET",
-    "12TH LC",
-    "CASTE CERTIFICATE",
-    "DOMICILE CERTIFICATE",
-    "SELF DECLARATION",
-    "PARENT DECLARATION",
-    "BANK PASSBOOK",
-    "BONAFIDE CERTIFICATE"
+    "CET ALLOTMENT LETTER"
   ]
+};
+
+const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
+  'MAHA DBT FORM',
+  'MH CET FORM',
+  'SWAYAM FORM',
+  'MAHA DBT',
+  'MH CET',
+  'SWAYAM DEENDAYAL YOJANA',
+  'CET CELL ADMISSION',
+  'ST CATEGORY',
+  'OBC CATEGORY',
+  'OPEN CATEGORY',
+  'GNM BATCH 2026',
+  'GNM NURSING 2026',
+  'GENERAL DOCUMENTS',
+  '10TH ADMISSION'
+]);
+
+const DEFAULT_PRINT_PRESETS = {
+  "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]]
 };
 
 // Print Studio State
 let printDocs = [];
 let dragSrcIndex = null;
 let filterMode = 'strict'; // 'strict' | 'free'
-let activePresetKey = 'MAHA DBT FORM';
-let presets = { ...DEFAULT_PRINT_PRESETS };
+let activePresetKey = 'DEOMOGRA NURSING';
+let presets = { "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]] };
 
 let printSettings = {
   sets: 1,
@@ -349,14 +327,17 @@ export function buildPrintPagesList(docs, options = {}) {
    ========================================================================== */
 
 function loadPresetsFromStorage() {
-  presets = { ...DEFAULT_PRINT_PRESETS };
+  presets = { "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]] };
   if (typeof localStorage !== 'undefined') {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          presets = { ...DEFAULT_PRINT_PRESETS, ...parsed };
+          presets = { "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]], ...parsed };
+          for (const legacyKey of LEGACY_BUILTIN_PRINT_PRESETS) {
+            delete presets[legacyKey];
+          }
         }
       }
     } catch (e) {
@@ -831,7 +812,7 @@ export function deleteCurrentPreset() {
 
   if (confirm(`'${activePresetKey}' हा Custom Preset नक्की डिलीट करायचा आहे का?`)) {
     delete presets[activePresetKey];
-    activePresetKey = Object.keys(presets)[0] || 'MAHA DBT FORM';
+    activePresetKey = Object.keys(presets)[0] || 'DEOMOGRA NURSING';
     savePresetsToStorage();
     renderPresetDropdown();
     showToast('Preset डिलीट केला.', 'info');
@@ -1053,7 +1034,12 @@ const DOC_SYNONYM_MAP = {
   'LEAVING CERTIFICATE': '12TH LC',
   '12TH LC': '12TH LC',
   '10TH PASSING': '10TH PASSING CERTIFICATE',
-  '12TH PASSING': '12TH PASSING CERTIFICATE',
+  '12TH PASSING CUM CERTIFICATE': '12TH PASSING CUM CERTIFICATE',
+  '12TH PASSING CERTIFICATE': '12TH PASSING CUM CERTIFICATE',
+  '12TH PASSING': '12TH PASSING CUM CERTIFICATE',
+  'CET ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
+  'CAP ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
+  'CAP ALLOTMENT': 'CET ALLOTMENT LETTER',
   'AADHAR CARD': 'AADHAAR CARD',
   'PASSPORT PHOTO': 'PHOTO',
   'PASSPORT PHOTO (5 COPIES)': 'PHOTO'
@@ -1127,7 +1113,7 @@ export function isPresetRuleMatch(presetDocName, candidateDocName) {
 export class PrintStudioEngine {
   constructor() {
     this.presets = {};
-    this.activePreset = 'MAHA DBT FORM';
+    this.activePreset = 'DEOMOGRA NURSING';
     this.docPool = [];
   }
 
@@ -1152,6 +1138,14 @@ export class PrintStudioEngine {
     }
 
     const basePool = loaded ? [...loaded] : JSON.parse(JSON.stringify(DEFAULT_PRINT_DOC_POOL));
+    // Ensure new canonical defaults (like 12TH PASSING CUM CERTIFICATE & CET ALLOTMENT LETTER) are present in existing saved pools
+    const seenDefault = new Set(basePool.map(d => String(d?.outputName || '').toUpperCase().trim()));
+    for (const defItem of DEFAULT_PRINT_DOC_POOL) {
+      if (!seenDefault.has(defItem.outputName)) {
+        basePool.push(JSON.parse(JSON.stringify(defItem)));
+        seenDefault.add(defItem.outputName);
+      }
+    }
     // Read-only merge of user custom shortcuts from Bulk Renamer if configured
     if (typeof localStorage !== 'undefined') {
       try {
@@ -1199,8 +1193,7 @@ export class PrintStudioEngine {
   }
 
   loadPresets() {
-    const defaults = JSON.parse(JSON.stringify(BUILTIN_PRINT_PRESETS_EXTENDED));
-    let merged = { ...DEFAULT_PRINT_PRESETS, ...defaults };
+    let merged = JSON.parse(JSON.stringify(BUILTIN_PRINT_PRESETS_EXTENDED));
 
     if (typeof localStorage !== 'undefined') {
       try {
@@ -1208,18 +1201,23 @@ export class PrintStudioEngine {
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
-            merged = parsed;
+            merged = {};
+            for (const [k, v] of Object.entries(parsed)) {
+              const cleanName = String(k).toUpperCase().trim();
+              if (!cleanName || LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
+              if (Array.isArray(v)) merged[cleanName] = [...v];
+            }
+            if (!merged['DEOMOGRA NURSING']) {
+              merged['DEOMOGRA NURSING'] = [...BUILTIN_PRINT_PRESETS_EXTENDED['DEOMOGRA NURSING']];
+            }
           }
-        } else {
-          // First-time seed: also read user's Bulk Renamer / Doc Register presets (read-only)
-          this._mergeExternalPresetsInto(merged);
         }
 
         const savedActive = localStorage.getItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET);
         if (savedActive && merged[savedActive]) {
           this.activePreset = savedActive;
         } else {
-          this.activePreset = Object.keys(merged)[0] || 'MAHA DBT FORM';
+          this.activePreset = merged['DEOMOGRA NURSING'] ? 'DEOMOGRA NURSING' : (Object.keys(merged)[0] || 'DEOMOGRA NURSING');
         }
       } catch (e) {
         console.warn('[PrintStudio] Failed reading presets:', e);
@@ -1228,7 +1226,7 @@ export class PrintStudioEngine {
 
     this.presets = merged;
     if (!this.presets[this.activePreset]) {
-      this.activePreset = Object.keys(this.presets)[0] || 'MAHA DBT FORM';
+      this.activePreset = this.presets['DEOMOGRA NURSING'] ? 'DEOMOGRA NURSING' : (Object.keys(this.presets)[0] || 'DEOMOGRA NURSING');
     }
     this.savePresets();
     return this.presets;
@@ -1248,6 +1246,7 @@ export class PrintStudioEngine {
         for (const [pName, items] of Object.entries(parsed)) {
           if (!Array.isArray(items) || items.length === 0) continue;
           const cleanName = String(pName).toUpperCase().trim();
+          if (LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
           const normalizedDocs = items
             .map(entry => Array.isArray(entry) ? String(entry[0] || '') : String(entry?.name || entry || ''))
             .map(s => s.toUpperCase().trim())
@@ -1271,6 +1270,7 @@ export class PrintStudioEngine {
           for (const [pName, items] of Object.entries(parsed)) {
             if (!Array.isArray(items) || items.length === 0) continue;
             const cleanName = String(pName).toUpperCase().trim();
+            if (LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
             const normalizedDocs = items.map(s => String(s || '').toUpperCase().trim()).filter(Boolean);
             if (normalizedDocs.length > 0 && !targetMap[cleanName]) {
               targetMap[cleanName] = Array.from(new Set(normalizedDocs));

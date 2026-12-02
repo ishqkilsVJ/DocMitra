@@ -24,39 +24,37 @@ export const STORAGE_KEYS = {
   ACADEMIC_YEAR: 'docmitra_docreg_academic_year'
 };
 
-// Official 14-Document Checklist Sequence (User Standard Batch Master List)
+// Official 13-Document Checklist Sequence (User Standard Batch Master List)
 export const DEOMOGRA_DEFAULT_DOCS = [
   ['AADHAAR CARD', '✓', ''],
-  ['10TH MARKSHEET CERTIFICATE', '✓', ''],
+  ['10TH MARKSHEET', '✓', ''],
   ['10TH PASSING CERTIFICATE', '✓', ''],
-  ['12TH MARKSHEET CUM CERTIFICATE', '✓', ''],
+  ['12TH MARKSHEET', '✓', ''],
+  ['12TH PASSING CUM CERTIFICATE', '✓', ''],
   ['12TH LEAVING CERTIFICATE', '✓', ''],
   ['CASTE CERTIFICATE', '✓', ''],
-  ['VALIDITY CERTIFICATE', '✓', ''],
+  ['CASTE VALIDITY CERTIFICATE', '✓', ''],
   ['DOMICILE AND NATIONALITY CERTIFICATE', '✓', ''],
   ['INCOME CERTIFICATE', '✓', ''],
-  ['ATTEMPT CERTIFICATE', '✓', ''],
-  ['MEDICAL FITNESS CERTIFICATE', '✓', ''],
+  ['CET APPLICATION FORM', '', ''],
   ['APAAR ID', '', ''],
-  ['CET ALLOTMENT LETTER', '', ''],
-  ['CET APPLICATION FORM', '', '']
+  ['CET ALLOTMENT LETTER', '', '']
 ];
 
 export const DEFAULT_DOCUMENT_BADGES = {
   'AADHAAR CARD': 'necessary',
-  '10TH MARKSHEET CERTIFICATE': 'necessary',
+  '10TH MARKSHEET': 'necessary',
   '10TH PASSING CERTIFICATE': 'necessary',
-  '12TH MARKSHEET CUM CERTIFICATE': 'necessary',
+  '12TH MARKSHEET': 'necessary',
+  '12TH PASSING CUM CERTIFICATE': 'necessary',
   '12TH LEAVING CERTIFICATE': 'necessary',
   'CASTE CERTIFICATE': 'necessary',
-  'VALIDITY CERTIFICATE': 'necessary',
+  'CASTE VALIDITY CERTIFICATE': 'necessary',
   'DOMICILE AND NATIONALITY CERTIFICATE': 'necessary',
   'INCOME CERTIFICATE': 'necessary',
-  'ATTEMPT CERTIFICATE': 'necessary',
-  'MEDICAL FITNESS CERTIFICATE': 'necessary',
+  'CET APPLICATION FORM': 'optional',
   'APAAR ID': 'optional',
-  'CET ALLOTMENT LETTER': 'optional',
-  'CET APPLICATION FORM': 'optional'
+  'CET ALLOTMENT LETTER': 'optional'
 };
 
 // Single Clean Default Built-in Preset (Users can create extra presets anytime)
@@ -70,14 +68,14 @@ export const DEFAULT_CANVAS_ELEMENTS = {
   headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 36, yMm: 20, wMm: 138, fontSize: 18, bold: true, italic: false, color: "#111827", align: "center" },
   badge: { id: "badge", label: "Number Badge", xMm: 180, yMm: 11, wMm: 18, hMm: 16, fontSize: 14, bold: true, italic: false, color: "#111111", align: "center" },
   photo: { id: "photo", label: "Student Photo", xMm: 174, yMm: 36, wMm: 24, hMm: 28, fontSize: 9, bold: true, italic: false, color: "#64748b", align: "center" },
-  field_name: { id: "field_name", label: "{Student Name}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left" },
-  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
-  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left" },
+  field_name: { id: "field_name", label: "{Student Name}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
+  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
   docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 12.5, bold: false, italic: false, color: "#111111", align: "left" },
   sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
   sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
@@ -463,7 +461,7 @@ export const DEFAULT_SETTINGS = {
     tableStripeBg: "#ffffff",
     tableBorderColor: "#1e293b",
     fieldLabelColor: "#0d3859",
-    fieldValueColor: "#111827",
+    fieldValueColor: "#000000",
     photoBorderColor: "#1e293b",
     underlineColor: "#475569",
     fontFamily: "serif"
@@ -473,8 +471,10 @@ export const DEFAULT_SETTINGS = {
   copyOptions: {
     studentCopyEnabled: true,
     studentCopyLabel: "STUDENT COPY",
+    studentCopyColor: "#1d4ed8",
     collegeCopyEnabled: false,
-    collegeCopyLabel: "COLLEGE COPY"
+    collegeCopyLabel: "COLLEGE COPY",
+    collegeCopyColor: "#be123c"
   },
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
@@ -590,7 +590,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "ST",
     course: "GNM Nursing",
     dob: "2005-06-15",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -603,7 +603,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "OBC",
     course: "GNM Nursing",
     dob: "2005-08-22",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -616,7 +616,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "OPEN",
     course: "GNM Nursing",
     dob: "2004-12-10",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -629,7 +629,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "ST",
     course: "GNM Nursing",
     dob: "2005-03-18",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -642,7 +642,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "OPEN",
     course: "GNM Nursing",
     dob: "2005-01-25",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -655,7 +655,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "OBC",
     course: "GNM Nursing",
     dob: "2005-07-30",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -668,7 +668,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "SC",
     course: "GNM Nursing",
     dob: "2004-11-05",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -681,7 +681,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "ST",
     course: "GNM Nursing",
     dob: "2005-09-12",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -694,7 +694,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "SC",
     course: "GNM Nursing",
     dob: "2005-04-03",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   },
@@ -707,7 +707,7 @@ export const DEFAULT_STUDENTS_LIST = [
     category: "NT / VJ",
     course: "GNM Nursing",
     dob: "2005-10-20",
-    admissionDate: "16/07/2026",
+    admissionDate: "",
     clerkName: "VIJAY YADAV",
     photoDataUrl: ""
   }
@@ -769,7 +769,7 @@ export class DocumentRegisterEngine {
   constructor() {
     this.students = [];
     this.settings = { ...DEFAULT_SETTINGS };
-    this.presets = { ...BUILTIN_PRESETS };
+    this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
     this.records = {}; // studentId_preset -> ReceiptRecord
     this.recycleBin = []; // Array of { binId, type, studentId, studentName, presetName, deletedAt, receiptData?, studentData?, relatedRecords? }
     this.activeStudentId = null;
@@ -940,8 +940,8 @@ export class DocumentRegisterEngine {
     // 1. Check if user is re-adding a previously deleted built-in column (restore 2-way cleanly)
     const builtInMatch = (DEFAULT_SETTINGS.enabledFields || []).find(
       f => f.label.toLowerCase() === cleanLabel.toLowerCase() ||
-           f.key.toLowerCase() === cleanLabel.toLowerCase() ||
-           (this.settings.labels?.[f.key] || '').toLowerCase() === cleanLabel.toLowerCase()
+        f.key.toLowerCase() === cleanLabel.toLowerCase() ||
+        (this.settings.labels?.[f.key] || '').toLowerCase() === cleanLabel.toLowerCase()
     );
     if (builtInMatch && (this.settings.deletedBuiltInFields || []).includes(builtInMatch.key)) {
       this.restoreBuiltInField(builtInMatch.key);
@@ -1067,17 +1067,19 @@ export class DocumentRegisterEngine {
     if (opts.studentCopyEnabled) {
       copies.push({
         key: 'student',
-        label: String(opts.studentCopyLabel || 'STUDENT COPY').trim() || 'STUDENT COPY'
+        label: String(opts.studentCopyLabel || 'STUDENT COPY').trim() || 'STUDENT COPY',
+        color: opts.studentCopyColor || '#1d4ed8'
       });
     }
     if (opts.collegeCopyEnabled) {
       copies.push({
         key: 'college',
-        label: String(opts.collegeCopyLabel || 'COLLEGE COPY').trim() || 'COLLEGE COPY'
+        label: String(opts.collegeCopyLabel || 'COLLEGE COPY').trim() || 'COLLEGE COPY',
+        color: opts.collegeCopyColor || '#be123c'
       });
     }
     if (copies.length === 0) {
-      copies.push({ key: 'standard', label: '' });
+      copies.push({ key: 'standard', label: '', color: '' });
     }
     return copies;
   }
@@ -1462,9 +1464,9 @@ export class DocumentRegisterEngine {
     if (currentEls.sigStudent) currentEls.sigStudent.color = tpl.textColor;
     if (currentEls.sigPrincipal) currentEls.sigPrincipal.color = tpl.accentColor;
 
-    // Style ALL Mail-Merge Student Field Labels & Merged Data Values coherently with Theme
+    // Style ALL Mail-Merge Student Field Labels with Theme & keep Merged Values crisp Bold Dark Black (#000000)
     const lblColor = tpl.fieldLabelColor || tpl.accentColor || '#111827';
-    const valColor = tpl.fieldValueColor || tpl.textColor || '#0f172a';
+    const valColor = '#000000';
     Object.keys(currentEls).forEach(elId => {
       if (elId.startsWith('field_')) {
         const el = currentEls[elId];
@@ -1480,7 +1482,7 @@ export class DocumentRegisterEngine {
           valueStyle: {
             ...(el.valueStyle || {}),
             color: valColor,
-            bold: elId === 'field_name',
+            bold: true,
             italic: false,
             underline: this.settings.showUnderline !== false
           }
@@ -1608,16 +1610,36 @@ export class DocumentRegisterEngine {
 
   // --- PRESETS ---
   loadPresets() {
+    const LEGACY_CLUTTER_PRESETS = new Set([
+      'MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL ADMISSION',
+      'ST CATEGORY', 'OBC CATEGORY', 'OPEN CATEGORY',
+      'GNM BATCH 2026', 'GNM NURSING 2026', 'MH CET', 'GENERAL DOCUMENTS',
+      '10TH ADMISSION'
+    ]);
     try {
       const data = localStorage.getItem(STORAGE_KEYS.PRESETS);
       if (data) {
-        this.presets = { ...BUILTIN_PRESETS, ...JSON.parse(data) };
+        const parsed = JSON.parse(data);
+        const cleaned = {};
+        Object.entries(parsed || {}).forEach(([k, v]) => {
+          if (!LEGACY_CLUTTER_PRESETS.has(String(k).trim().toUpperCase()) && Array.isArray(v)) {
+            cleaned[k] = v;
+          }
+        });
+        // Keep DEOMOGRA NURSING synced to latest clean 13-doc list if untouched or empty
+        this.presets = {
+          ...cleaned,
+          "DEOMOGRA NURSING": Array.isArray(cleaned["DEOMOGRA NURSING"]) && cleaned["DEOMOGRA NURSING"].length > 0 && cleaned["DEOMOGRA NURSING"].length <= 13
+            ? cleaned["DEOMOGRA NURSING"]
+            : [...BUILTIN_PRESETS["DEOMOGRA NURSING"]]
+        };
+        this.savePresets();
       } else {
-        this.presets = { ...BUILTIN_PRESETS };
+        this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load presets:', e);
-      this.presets = { ...BUILTIN_PRESETS };
+      this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
     }
   }
 
@@ -1953,6 +1975,7 @@ export class DocumentRegisterEngine {
         if (Array.isArray(parsed) && parsed.length > 0) {
           this.students = parsed.map(s => ({
             ...s,
+            admissionDate: s.admissionDate === '16/07/2026' ? '' : (s.admissionDate || ''),
             year: this.normalizeYear(s.year || '1st Year'),
             customFields: { ...(s.customFields || {}) }
           }));

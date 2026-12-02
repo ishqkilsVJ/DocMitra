@@ -34,49 +34,61 @@ function runTests() {
   assert.strictEqual(normalizeFilenameForMatch('10th_marskheet-Amisha.pdf'), '10th marksheet amisha');
   console.log('  ✓ Printable filters & spelling normalizer verified.');
 
-  // Test 2: Engine Init & Default Presets
-  console.log('\nTest 2: PrintStudioEngine Initialization & Default Presets');
+  // Test 2: Engine Init, Single Official Preset & Legacy Clutter Pruning
+  console.log('\nTest 2: PrintStudioEngine Initialization, Single Official Preset & Pruning');
   localStorage.clear();
+  localStorage.setItem('docmitra_print_presets', JSON.stringify({
+    'MAHA DBT FORM': ['PHOTO', 'AADHAAR CARD'],
+    'MH CET FORM': ['PHOTO'],
+    'SWAYAM FORM': ['PHOTO'],
+    'CUSTOM COLLEGE LIST': ['PHOTO', 'INCOME CERTIFICATE']
+  }));
   const engine = new PrintStudioEngine().init();
-  assert.ok(engine.getPresetNames().includes('MAHA DBT FORM'));
-  assert.ok(engine.getPresetNames().includes('MH CET FORM'));
-  assert.ok(engine.getPresetNames().includes('DEOMOGRA NURSING'));
-  assert.ok(engine.docPool.length >= 35, 'Document pool should be richly seeded');
-  console.log(`  ✓ Initialized ${engine.getPresetNames().length} presets and ${engine.docPool.length} document types.`);
+  assert.deepStrictEqual(engine.getPresetNames(), ['CUSTOM COLLEGE LIST', 'DEOMOGRA NURSING']);
+  assert.strictEqual(engine.activePreset, 'DEOMOGRA NURSING');
+  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING').length, 13);
+  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[4], '12TH PASSING CUM CERTIFICATE');
+  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[12], 'CET ALLOTMENT LETTER');
+  assert.ok(!engine.getPresetNames().includes('MAHA DBT FORM'));
+  assert.ok(!engine.getPresetNames().includes('MH CET FORM'));
+  assert.ok(!engine.getPresetNames().includes('SWAYAM FORM'));
+  assert.ok(engine.docPool.some(d => d.outputName === '12TH PASSING CUM CERTIFICATE'));
+  assert.ok(engine.docPool.length >= 37, 'Document pool should include canonical 13-doc entries');
+  console.log(`  ✓ Initialized ${engine.getPresetNames().length} presets cleanly with 13-doc DEOMOGRA NURSING & pruned legacy presets.`);
 
   // Test 3: Smart Preset Folder Filtering & Strict Sequence Ordering
   console.log('\nTest 3: Smart Preset Folder Match, Non-Preset Skip & Exact Sequence');
-  engine.setActivePreset('MAHA DBT FORM');
+  engine.setActivePreset('DEOMOGRA NURSING');
   const messyFolder = [
     { name: 'notes_readme.txt', path: 'C:/docs/notes_readme.txt' },
-    { name: 'fee_receipt_amisha.pdf', path: 'C:/docs/fee_receipt_amisha.pdf' }, // NOT in MAHA DBT FORM
-    { name: 'bank_pasbok_amisha.png', path: 'C:/docs/bank_pasbok_amisha.png' }, // Should be LAST (#13)
-    { name: '12th_pasing_amisha.jpg', path: 'C:/docs/12th_pasing_amisha.jpg' }, // #6
-    { name: '10th_marskheet_amisha.pdf', path: 'C:/docs/10th_marskheet_amisha.pdf' }, // #3
+    { name: 'fee_receipt_amisha.pdf', path: 'C:/docs/fee_receipt_amisha.pdf' }, // NOT in DEOMOGRA NURSING
+    { name: 'cet_allotment_letter_amisha.pdf', path: 'C:/docs/cet_allotment_letter_amisha.pdf' }, // #13
+    { name: '12th_pasing_amisha.jpg', path: 'C:/docs/12th_pasing_amisha.jpg' }, // #5 (12TH PASSING CUM CERTIFICATE)
+    { name: '10th_marskheet_amisha.pdf', path: 'C:/docs/10th_marskheet_amisha.pdf' }, // #2
     { name: 'ADR_Amisha_Kashiram.jpg', path: 'C:/docs/ADR_Amisha_Kashiram.jpg' }, // #1
     { name: 'Pankaj_Profile.pdf', path: 'C:/docs/Pankaj_Profile.pdf' }, // Must NOT match PAN or anything
-    { name: 'caste_validity_amisha.pdf', path: 'C:/docs/caste_validity_amisha.pdf' }, // #9
-    { name: '12th_lc_amisha.jpg', path: 'C:/docs/12th_lc_amisha.jpg' }, // #7
+    { name: 'caste_validity_amisha.pdf', path: 'C:/docs/caste_validity_amisha.pdf' }, // #8 (CASTE VALIDITY CERTIFICATE)
+    { name: '12th_lc_amisha.jpg', path: 'C:/docs/12th_lc_amisha.jpg' }, // #6 (12TH LEAVING CERTIFICATE)
     { name: 'roster_sheet.xlsx', path: 'C:/docs/roster_sheet.xlsx' }
   ];
 
-  const filtered = engine.filterAndSequenceFiles(messyFolder, 'MAHA DBT FORM');
+  const filtered = engine.filterAndSequenceFiles(messyFolder, 'DEOMOGRA NURSING');
   assert.strictEqual(filtered.totalScanned, 8, 'Only 8 PDF/JPG/PNG files should be scanned');
-  assert.strictEqual(filtered.matchedEntries.length, 6, 'Only 6 files belong to MAHA DBT FORM preset');
+  assert.strictEqual(filtered.matchedEntries.length, 6, 'Only 6 files belong to DEOMOGRA NURSING preset');
   assert.strictEqual(filtered.skippedFiles.length, 2, 'FEE RECEIPT & Pankaj_Profile must be skipped cleanly');
   assert.deepStrictEqual(
     filtered.matchedEntries.map(e => e.presetLabel),
     [
       'AADHAAR CARD',
       '10TH MARKSHEET',
-      '12TH PASSING CERTIFICATE',
-      '12TH LC',
-      'VALIDITY CERTIFICATE',
-      'BANK PASSBOOK'
+      '12TH PASSING CUM CERTIFICATE',
+      '12TH LEAVING CERTIFICATE',
+      'CASTE VALIDITY CERTIFICATE',
+      'CET ALLOTMENT LETTER'
     ],
-    'Matched PDF/JPG/PNG files must be ordered strictly in MAHA DBT FORM preset sequence!'
+    'Matched PDF/JPG/PNG files must be ordered strictly in DEOMOGRA NURSING preset sequence!'
   );
-  console.log('  ✓ Messy 10-file folder filtered to exact 6 preset docs in strict #1..#6 print order.');
+  console.log('  ✓ Messy 10-file folder filtered to exact 6 preset docs in strict DEOMOGRA NURSING #1..#13 order.');
 
   // Test 4: 10th vs 12th Standard Guard & Synonym Equivalence
   console.log('\nTest 4: Standard Guard (10th vs 12th) & Synonyms');

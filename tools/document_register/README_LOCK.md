@@ -1,10 +1,10 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICT PRODUCTION FREEZE ACTIVE (`CP-096`)**  
+> **STRICT PRODUCTION FREEZE ACTIVE (`CP-099`)**  
 > **Status:** `LOCKED`  
-> **Sealed Milestone:** `CP-098` (Visual A4 Layout Studio 2-Column Redesign: 45% Left Settings Panel + 55% Right Live A4 Preview, Exclusive Auto-Collapse Minimize/Maximize Accordions, Uniform 36px Editable Form Controls, Click-to-Inspect Auto-Open, Zoom Bar, and Instant Live Auto-Sync to Main Receipt)  
-> **Rule 3 Policy:** Zero edits permitted inside `tools/document_register/` without explicit clickable confirmation via `ask_question` (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`).
+> **Milestone Target:** `CP-099` (Document Register Single 13-Doc Preset, Today's Date on Print, Remove Submit Receipt & Bottom Status Clutter, Footer Toaster Slot, Zero Native Prompts -> In-App Modals, Strict Studio Save Guard, Bold Dark Black Merged Values & Copy Colors + Print Studio 3-Column Light Overhaul)  
+> **Authorized Action:** Clickable `ask_question` approval (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`)  
 
 ---
 

@@ -296,6 +296,17 @@ export class DocumentRegisterUI {
     this.elBadgeValueSourceSelect = document.getElementById('docregBadgeValueSourceSelect');
     this.elInputStudentCopyLabel = document.getElementById('docregInputStudentCopyLabel');
     this.elInputCollegeCopyLabel = document.getElementById('docregInputCollegeCopyLabel');
+    this.elStudioInputStudentCopyColor = document.getElementById('studioInputStudentCopyColor');
+    this.elStudioInputCollegeCopyColor = document.getElementById('studioInputCollegeCopyColor');
+
+    // In-App Custom Prompt Modal (Replaces native window.prompt / tauri.localhost dialogs)
+    this.elCustomPromptModal = document.getElementById('docregCustomPromptModal');
+    this.elCustomPromptTitle = document.getElementById('docregCustomPromptTitle');
+    this.elCustomPromptLabel = document.getElementById('docregCustomPromptLabel');
+    this.elCustomPromptInput = document.getElementById('docregCustomPromptInput');
+    this.elCustomPromptConfirmBtn = document.getElementById('docregCustomPromptConfirmBtn');
+    this.elCustomPromptCancelBtn = document.getElementById('docregCustomPromptCancelBtn');
+    this.elCustomPromptCloseBtn = document.getElementById('docregCustomPromptCloseBtn');
     this.elBtnMasterAddHeaderLine = document.getElementById('docregBtnMasterAddHeaderLine');
     this.elMasterHeaderLinesList = document.getElementById('docregMasterHeaderLinesList');
     this.elTab3DeletedFieldsRestoreBar = document.getElementById('docregTab3DeletedFieldsRestoreBar');
@@ -1060,6 +1071,19 @@ export class DocumentRegisterUI {
     };
     bindCopyLabelInput(this.elInputStudentCopyLabel, 'studentCopyLabel', 'STUDENT COPY');
     bindCopyLabelInput(this.elInputCollegeCopyLabel, 'collegeCopyLabel', 'COLLEGE COPY');
+
+    const bindCopyColorInput = (el, key) => {
+      el?.addEventListener('input', (e) => {
+        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+        cur[key] = e.target.value;
+        this.engine.saveSettings({ copyOptions: cur });
+        this._renderCopyTogglesState();
+        this._renderLayoutStudioCanvas();
+        this._renderLiveReceiptPreview();
+      });
+    };
+    bindCopyColorInput(this.elStudioInputStudentCopyColor, 'studentCopyColor');
+    bindCopyColorInput(this.elStudioInputCollegeCopyColor, 'collegeCopyColor');
 
     this.elBtnMasterAddHeaderLine?.addEventListener('click', () => {
       const lines = [...(this.engine.settings.headerLines || [])];
@@ -2167,8 +2191,12 @@ export class DocumentRegisterUI {
     `).join('');
 
     this.elCustomColsPills.querySelectorAll('.btn-rename-custom-col').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const nextName = window.prompt('Rename column (synced with Receipt Field Label):', btn.dataset.label || '');
+      btn.addEventListener('click', async () => {
+        const nextName = await this._openInAppPromptModal({
+          title: 'Rename Custom Column',
+          label: 'Column & Receipt Field Label (syncs 2-way):',
+          value: btn.dataset.label || ''
+        });
         if (nextName && nextName.trim()) {
           this.engine.renameReceiptField(btn.dataset.key, nextName.trim());
           this._renderAll();
@@ -2334,11 +2362,15 @@ export class DocumentRegisterUI {
     `;
 
     this.elSpreadsheetTableHead.querySelectorAll('.btn-roster-col-rename').forEach(btn => {
-      btn.addEventListener('click', (e) => {
+      btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const key = btn.dataset.key;
         const current = btn.dataset.label || '';
-        const nextName = window.prompt('Rename column (syncs 2-way with Receipt Fields & Studio):', current);
+        const nextName = await this._openInAppPromptModal({
+          title: 'Rename Column',
+          label: 'Column Name (syncs 2-way with Receipt Fields & Studio):',
+          value: current
+        });
         if (nextName && nextName.trim() && nextName.trim() !== current) {
           this.engine.renameReceiptField(key, nextName.trim());
           this._renderAll();
@@ -2961,8 +2993,8 @@ export class DocumentRegisterUI {
     this.badgeShapeBtns.forEach(btn => {
       const btnShape = btn.id.replace('badgeShape', '').toLowerCase();
       btn.className = (btnShape === shape)
-        ? 'badge-shape-btn py-1.5 px-2 rounded border border-primary bg-primary/10 text-primary text-[11px] font-bold text-center cursor-pointer'
-        : 'badge-shape-btn py-1.5 px-2 rounded border border-outline-variant/40 hover:bg-surface-container text-secondary text-[11px] font-bold text-center cursor-pointer';
+        ? 'badge-shape-btn docreg-studio-btn border-primary bg-primary/10 text-primary text-center'
+        : 'badge-shape-btn docreg-studio-btn bg-surface text-secondary hover:bg-surface-container text-center';
     });
 
     if (this.elBadgeValueSourceSelect) {
@@ -2985,6 +3017,8 @@ export class DocumentRegisterUI {
     const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(s.copyOptions || {}) };
     if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
     if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
+    if (this.elStudioInputStudentCopyColor) this.elStudioInputStudentCopyColor.value = copyOpts.studentCopyColor || '#1d4ed8';
+    if (this.elStudioInputCollegeCopyColor) this.elStudioInputCollegeCopyColor.value = copyOpts.collegeCopyColor || '#be123c';
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
@@ -3446,9 +3480,13 @@ export class DocumentRegisterUI {
       });
 
       this.elReceiptFieldCheckboxes.querySelectorAll('.btn-edit-receipt-field').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const cur = btn.dataset.currentLabel || '';
-          const next = window.prompt('Rename field (syncs 2-way to Student List column & Receipt):', cur);
+          const next = await this._openInAppPromptModal({
+            title: 'Rename Receipt Field',
+            label: 'Field Label (syncs 2-way to Student List column & Receipt):',
+            value: cur
+          });
           if (next && next.trim()) {
             this.engine.renameReceiptField(btn.dataset.fieldKey, next.trim());
             this._renderAll();
@@ -3599,6 +3637,8 @@ export class DocumentRegisterUI {
     const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(s.copyOptions || {}) };
     if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
     if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
+    if (this.elStudioInputStudentCopyColor) this.elStudioInputStudentCopyColor.value = copyOpts.studentCopyColor || '#1d4ed8';
+    if (this.elStudioInputCollegeCopyColor) this.elStudioInputCollegeCopyColor.value = copyOpts.collegeCopyColor || '#be123c';
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
@@ -3626,8 +3666,58 @@ export class DocumentRegisterUI {
 
   // --- DEDICATED VISUAL A4 LAYOUT STUDIO CONTROLLER ---
 
+  _openInAppPromptModal({ title = 'Edit Value', label = 'Enter value:', value = '', confirmText = 'Save Changes' } = {}) {
+    if (!this.elCustomPromptModal || !this.elCustomPromptInput) {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      if (this.elCustomPromptTitle) this.elCustomPromptTitle.textContent = title;
+      if (this.elCustomPromptLabel) this.elCustomPromptLabel.textContent = label;
+      if (this.elCustomPromptConfirmBtn) this.elCustomPromptConfirmBtn.textContent = confirmText;
+      this.elCustomPromptInput.value = value || '';
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        this.elCustomPromptModal.classList.add('hidden');
+        this.elCustomPromptConfirmBtn?.removeEventListener('click', onConfirm);
+        this.elCustomPromptCancelBtn?.removeEventListener('click', onCancel);
+        this.elCustomPromptCloseBtn?.removeEventListener('click', onCancel);
+        this.elCustomPromptInput?.removeEventListener('keydown', onKeyDown);
+        resolve(result);
+      };
+      const onConfirm = () => finish(this.elCustomPromptInput.value);
+      const onCancel = () => finish(null);
+      const onKeyDown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onConfirm();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          onCancel();
+        }
+      };
+
+      this.elCustomPromptConfirmBtn?.addEventListener('click', onConfirm);
+      this.elCustomPromptCancelBtn?.addEventListener('click', onCancel);
+      this.elCustomPromptCloseBtn?.addEventListener('click', onCancel);
+      this.elCustomPromptInput?.addEventListener('keydown', onKeyDown);
+
+      this.elCustomPromptModal.classList.remove('hidden');
+      setTimeout(() => {
+        this.elCustomPromptInput?.focus();
+        this.elCustomPromptInput?.select();
+      }, 30);
+    });
+  }
+
   _openLayoutStudioModal() {
     if (!this.elLayoutStudioModal) return;
+    // Strict Explicit Save Guard: snapshot settings before opening Studio
+    this._studioBackupSnapshot = JSON.parse(JSON.stringify(this.engine.settings));
+    this._studioCommitted = false;
+
     if (!this.engine.settings.canvasTemplate?.useCustomLayout) {
       this.engine.saveSettings({
         canvasTemplate: {
@@ -3653,6 +3743,12 @@ export class DocumentRegisterUI {
 
   _closeLayoutStudioModal(lockTemplate = false) {
     if (!this.elLayoutStudioModal) return;
+    // Discard any unapplied Studio changes if user hits Close (×) / Esc / Cancel without clicking Lock & Apply
+    if (!this._studioCommitted && this._studioBackupSnapshot) {
+      this.engine.saveSettings(this._studioBackupSnapshot);
+      this._studioBackupSnapshot = null;
+      toast.info('Discarded unsaved Studio changes — Master Template unchanged');
+    }
     if (lockTemplate) {
       this.engine.setCanvasUnlocked(false);
     }
@@ -3661,6 +3757,8 @@ export class DocumentRegisterUI {
   }
 
   _lockAndApplyStudioLayout() {
+    this._studioCommitted = true;
+    this._studioBackupSnapshot = null;
     const canvas = this.engine.settings.canvasTemplate || {};
     this.engine.saveSettings({
       canvasTemplate: {
@@ -3809,14 +3907,15 @@ export class DocumentRegisterUI {
     if (elId && elId.startsWith('field_')) {
       const subKey = this.studioFieldStyleTarget === 'value' ? 'valueStyle' : 'labelStyle';
       const sub = elCfg[subKey] || {};
+      const isValueTarget = this.studioFieldStyleTarget === 'value';
       return {
-        fontSize: sub.fontSize ?? elCfg.fontSize ?? 11,
-        color: sub.color ?? elCfg.color ?? '#111111',
-        bold: sub.bold !== undefined ? Boolean(sub.bold) : Boolean(elCfg.bold),
+        fontSize: sub.fontSize ?? elCfg.fontSize ?? 12,
+        color: sub.color ?? (isValueTarget ? '#000000' : (elCfg.color ?? '#111111')),
+        bold: sub.bold !== undefined ? Boolean(sub.bold) : (isValueTarget ? true : Boolean(elCfg.bold)),
         italic: sub.italic !== undefined ? Boolean(sub.italic) : Boolean(elCfg.italic),
         underline: sub.underline !== undefined
           ? Boolean(sub.underline)
-          : (this.studioFieldStyleTarget === 'value' ? (this.engine.settings.showUnderline !== false) : false)
+          : (isValueTarget ? (this.engine.settings.showUnderline !== false) : false)
       };
     }
     return {
@@ -4298,13 +4397,18 @@ export class DocumentRegisterUI {
     // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column) + Bold Colored Copy Badge Below
     const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
     const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
+    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(settings.copyOptions || {}) };
+    const copyCustomColor = copyBadgeKey === 'college'
+      ? (copyOpts.collegeCopyColor || '#be123c')
+      : (copyOpts.studentCopyColor || '#1d4ed8');
+    const copyBadgeStyle = `color: ${copyCustomColor}; border-color: ${copyCustomColor}; background-color: ${copyCustomColor}14;`;
     parts.push(wrapEl('badge', `
       <div class="flex flex-col items-center gap-1.5">
         <div class="serial badge-shape-${badgeShape}">
           <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
           <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
         </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}" style="${copyBadgeStyle}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `));
 
@@ -4331,7 +4435,9 @@ export class DocumentRegisterUI {
       const lblStyleStr = `font-size:${lSt.fontSize || fCfg.fontSize || 12}px; color:${lSt.color || fCfg.color || '#111111'}; font-weight:${(lSt.bold ?? fCfg.bold) ? 'bold' : 'normal'}; font-style:${(lSt.italic ?? fCfg.italic) ? 'italic' : 'normal'}; ${lSt.underline ? 'text-decoration: underline;' : ''}`;
       const valHasUnderline = vSt.underline !== undefined ? Boolean(vSt.underline) : showUnderline;
       const valUnderlineCls = valHasUnderline ? `has-underline underline-${settings.underlineStyle || 'dotted'}` : '';
-      const valStyleStr = `min-width: 22mm; font-size:${vSt.fontSize || fCfg.fontSize || 12}px; color:${vSt.color || fCfg.color || '#111111'}; font-weight:${(vSt.bold ?? fCfg.bold) ? 'bold' : 'normal'}; font-style:${(vSt.italic ?? fCfg.italic) ? 'italic' : 'normal'};`;
+      const valIsBold = vSt.bold !== undefined ? Boolean(vSt.bold) : true;
+      const valColor = vSt.color || '#000000';
+      const valStyleStr = `min-width: 22mm; font-size:${vSt.fontSize || fCfg.fontSize || 12}px; color:${valColor}; font-weight:${valIsBold ? '700' : 'normal'}; font-style:${(vSt.italic ?? fCfg.italic) ? 'italic' : 'normal'};`;
 
       const labelText = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
       const valText = this._getStudentFieldDisplayValue(student, f.key);
@@ -4461,13 +4567,18 @@ export class DocumentRegisterUI {
     // Badge + Vibrant Copy Badge cleanly below NO. Box
     const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
     const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
+    const copyOptsClassic = { ...DEFAULT_SETTINGS.copyOptions, ...(settings.copyOptions || {}) };
+    const copyCustomColorClassic = copyBadgeKey === 'college'
+      ? (copyOptsClassic.collegeCopyColor || '#be123c')
+      : (copyOptsClassic.studentCopyColor || '#1d4ed8');
+    const copyBadgeStyleClassic = `color: ${copyCustomColorClassic}; border-color: ${copyCustomColorClassic}; background-color: ${copyCustomColorClassic}14;`;
     const serialBadgeHtml = `
       <div class="docreg-badge-wrap">
         <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
           <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
           <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
         </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}" style="${copyBadgeStyleClassic}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
       </div>
     `;
 
@@ -4504,14 +4615,13 @@ export class DocumentRegisterUI {
       ...allFieldDefs.map(f => f.key).filter(k => k !== 'name' && !(arr.order || []).includes(k))
     ];
     const themeLblColor = settings.sheetTheme?.fieldLabelColor || '';
-    const themeValColor = settings.sheetTheme?.fieldValueColor || '';
     const renderClassicFieldChip = (f) => {
       const lbl = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
       const val = this._getStudentFieldDisplayValue(student, f.key);
       return `
         <div class="inline-flex items-baseline gap-1 mb-1">
           <span class="tag" style="${themeLblColor ? `color:${themeLblColor};` : ''}">&bull; ${this._escapeHtml(lbl)} :-</span>
-          <span class="student-val ${underlineClass} ${f.key === 'name' ? 'font-bold uppercase' : 'font-semibold'}" style="min-width: ${f.key === 'name' ? '52mm' : '24mm'}; ${themeValColor ? `color:${themeValColor};` : ''}"><span>${val ? this._escapeHtml(val) : '&nbsp;'}</span></span>
+          <span class="student-val ${underlineClass} font-bold ${f.key === 'name' ? 'uppercase' : ''}" style="min-width: ${f.key === 'name' ? '52mm' : '24mm'}; color: #000000; font-weight: 700;"><span>${val ? this._escapeHtml(val) : '&nbsp;'}</span></span>
         </div>
       `;
     };
@@ -4591,7 +4701,7 @@ export class DocumentRegisterUI {
     this.elA4Page.querySelectorAll('.in-sheet-adm-date-input').forEach(input => {
       input.addEventListener('change', () => {
         const val = input.value.trim();
-        this.engine.updateStudent(student.id, { admissionDate: val });
+        this.engine.updateStudent(student.id, { admissionDate: val, _manualAdmDate: Boolean(val) });
         this._renderFooterControls();
         toast.success(`Admission date updated: ${val || 'Default Today'}`);
       });
@@ -5370,7 +5480,7 @@ export class DocumentRegisterUI {
   }
 
   async _executeSaveAndPrint() {
-    const student = this.engine.getActiveStudent();
+    let student = this.engine.getActiveStudent();
     if (!student) {
       toast.warning('No student selected to print');
       return;
@@ -5378,16 +5488,22 @@ export class DocumentRegisterUI {
     if (this.engine.settings.canvasTemplate?.unlocked) {
       this.engine.setCanvasUnlocked(false);
     }
+    // Stamp Today's current Date of Admission on Print unless explicitly customized inline
+    if (!student._manualAdmDate) {
+      const todayStr = formatDisplayDate(getTodayDateString());
+      this.engine.updateStudent(student.id, { admissionDate: todayStr });
+      student = this.engine.getActiveStudent();
+    }
     const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
     const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
     this._renderAll();
     const copyCount = this.engine.getActiveReceiptCopies().length;
-    toast.success(`Submitted Rev #${saved.revision} — Ready to Print (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
+    toast.success(`Printed Rev #${saved.revision} — Today's Date Applied (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
     await this._openPrintPreviewModal([student]);
   }
 
   async _executeBatchPrintSelected(explicitStudents = null) {
-    const students = Array.isArray(explicitStudents) && explicitStudents.length > 0
+    let students = Array.isArray(explicitStudents) && explicitStudents.length > 0
       ? explicitStudents
       : (this.engine.students || []).filter(s => this.selectedStudentIds.has(s.id));
 
@@ -5396,15 +5512,21 @@ export class DocumentRegisterUI {
       return;
     }
 
-    students.forEach(st => {
-      const rec = this.engine.getOrCreateStudentReceipt(st.id, this.engine.activePreset);
-      this.engine.saveStudentReceipt(st.id, this.engine.activePreset, rec.documents, false, true);
+    const todayStr = formatDisplayDate(getTodayDateString());
+    students = students.map(st => {
+      if (!st._manualAdmDate) {
+        this.engine.updateStudent(st.id, { admissionDate: todayStr });
+      }
+      const latestSt = this.engine.students.find(x => x.id === st.id) || st;
+      const rec = this.engine.getOrCreateStudentReceipt(latestSt.id, this.engine.activePreset);
+      this.engine.saveStudentReceipt(latestSt.id, this.engine.activePreset, rec.documents, false, true);
+      return latestSt;
     });
     this._renderAll();
 
     const copyCount = this.engine.getActiveReceiptCopies().length;
     const totalPages = students.length * (this.engine.settings.layoutMode === 'dual' ? 1 : copyCount);
-    toast.info(`Previewing ${students.length} student(s) (${totalPages} A4 sheet(s))`);
+    toast.info(`Previewing ${students.length} student(s) with Today's Date (${totalPages} A4 sheet(s))`);
     await this._openPrintPreviewModal(students);
   }
 
