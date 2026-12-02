@@ -186,7 +186,7 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.4.9</span>
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.0</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
 
@@ -267,7 +267,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.4.9</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.0</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
@@ -3613,6 +3613,14 @@
               <span class="material-symbols-outlined text-[15px]">chevron_right</span>
             </button>
           </div>
+
+          <!-- Date Column ON / OFF Toggle (Controls Visibility on Screen & PDF + Auto-Date on OK) -->
+          <button id="docregBtnToggleDateColumn" type="button"
+            class="px-2.5 py-0.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0 shadow-2xs"
+            title="Toggle Submission DATE column ON/OFF across Live Receipt & Downloaded PDF">
+            <span class="material-symbols-outlined text-[14px]">calendar_month</span>
+            <span id="docregToggleDateColLabel">Date Col: ON</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
@@ -3966,72 +3974,135 @@
         </div>
 
         <!-- ============================================== -->
-        <!-- TAB PANEL 2: DOCUMENT MASTER LIST             -->
+        <!-- TAB PANEL 2: DOCUMENT MASTER REGISTRY & PRESETS -->
         <!-- ============================================== -->
-        <div id="docregPanelPresets" class="hidden space-y-4">
-          <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
-            <div>
-              <span class="text-[13px] font-bold text-on-surface block">Document Presets &amp; Master Checklist</span>
-              <span class="text-[11px] text-secondary">Create unlimited presets (e.g. ANM Document Student), set Default Template, and drag rows smoothly using the grip handle (even from bottom straight to #1).</span>
+        <div id="docregPanelPresets" class="hidden space-y-3">
+          <!-- Exclusive Sub-View Toolbar: Master Registry (Home) vs Presets -->
+          <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="docregBtnTab2Home" type="button"
+                class="px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[16px]">home</span>
+                <span>Master Registry</span>
+                <span id="docregTab2MasterTotalBadge" class="px-1.5 py-0.2 rounded-full bg-blue-600 text-white font-mono-code text-[9.5px] font-extrabold">0</span>
+              </button>
+              <button id="docregBtnTab2Presets" type="button"
+                class="px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">playlist_check</span>
+                <span>Presets</span>
+              </button>
             </div>
+            <span class="text-[11px] text-secondary">Edit spellings &amp; Priority Badges (Necessary / Optional / N/A) once in <strong>Master Registry</strong> — auto-syncs across all Presets!</span>
+          </div>
 
-            <!-- Preset Selector & Manager Bar -->
-            <div class="flex flex-wrap items-center gap-2 p-2.5 bg-surface rounded-xl border border-outline-variant/40">
-              <span class="text-[11px] font-bold text-secondary uppercase">Editing Preset:</span>
-              <select id="docregMasterPresetSelect"
-                class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface-container border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
-                <!-- Dynamic Presets -->
+          <!-- SUB-VIEW 1 (DEFAULT): MASTER DOCUMENT REGISTRY (Unified Pool + Badges + Spelling Edit) -->
+          <div id="docregTab2MasterHomeView" class="space-y-3">
+            <div class="p-3.5 bg-surface-container rounded-xl border border-outline-variant/30 flex flex-wrap items-center gap-2">
+              <input id="docregGlobalNewMasterDocInput" type="text"
+                placeholder="Add unique document to Master Registry (e.g. ANTI-RAGGING AFFIDAVIT)..."
+                class="flex-1 min-w-[220px] px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
+              <select id="docregGlobalNewMasterBadgeSelect"
+                class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-surface border border-outline-variant/50 outline-none cursor-pointer">
+                <option value="">No Badge</option>
+                <option value="necessary">🟢 Necessary</option>
+                <option value="optional">🟡 Optional</option>
+                <option value="na">⚪ Not Applicable</option>
               </select>
-              <button id="docregBtnMasterSetDefaultPreset" type="button"
-                class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer flex items-center gap-1 transition-all"
-                title="Set selected preset as Default Template for new / un-generated students">
-                <span>★ Set Default</span>
-              </button>
-              <button id="docregBtnMasterNewPreset" type="button"
-                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1">
-                <span>+ New Preset</span>
-              </button>
-              <button id="docregBtnMasterSaveCurrentTable" type="button"
-                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1"
-                title="Save active student's current checklist rows into this preset">
-                <span>Save Active Table Here</span>
-              </button>
-              <button id="docregBtnMasterDeletePreset" type="button"
-                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
-                <span>Delete Preset</span>
+              <button id="docregBtnGlobalAddMasterDoc" type="button"
+                class="px-4 py-1.5 bg-primary hover:bg-primary-container text-white text-[12px] font-bold rounded-lg cursor-pointer shadow-xs">
+                <span>+ Add to Master List</span>
               </button>
             </div>
 
-            <!-- Add Document Input Row -->
-            <div class="flex items-center gap-2 pt-1">
-              <input id="docregMasterNewDocInput" type="text"
-                placeholder="Type new document name to add to selected preset (e.g. ANM MARKSHEET)..."
-                class="flex-1 px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
-              <button id="docregBtnAddMasterDoc" type="button"
-                class="px-4 py-1.5 bg-primary text-white text-[12px] font-bold rounded-lg hover:bg-primary-container cursor-pointer">
-                <span>+ Add Document</span>
-              </button>
+            <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
+              <div class="overflow-y-auto max-h-[450px]">
+                <table class="w-full text-left text-[12px] border-collapse">
+                  <thead class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[10.5px] border-b border-outline-variant/40 z-10">
+                    <tr>
+                      <th class="py-2 px-3 text-center w-12">Sr.</th>
+                      <th class="py-2 px-3">Master Document Title</th>
+                      <th class="py-2 px-3 w-44">Priority Badge</th>
+                      <th class="py-2 px-3">Used In Presets</th>
+                      <th class="py-2 px-3 text-center w-28">Edit / Delete</th>
+                    </tr>
+                  </thead>
+                  <tbody id="docregTab2GlobalRegistryBody" class="divide-y divide-outline-variant/20 bg-surface">
+                    <!-- Rendered dynamically by JS -->
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
-          <!-- Document List Reorderable Table (Supports Auto-Scroll on Edge Drag) -->
-          <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
-            <div id="docregMasterDocListScrollbox" class="overflow-y-auto max-h-[460px]">
-              <table class="w-full text-left text-[12px] border-collapse">
-                <thead
-                  class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[11px] border-b border-outline-variant/40 z-10">
-                  <tr>
-                    <th class="py-2 px-2 text-center w-12" title="Drag smoothly (auto-scrolls at top/bottom)">Drag</th>
-                    <th class="py-2 px-3 text-center w-12">Sr.</th>
-                    <th class="py-2 px-3">Document Title</th>
-                    <th class="py-2 px-3 text-center w-24">Reorder</th>
-                    <th class="py-2 px-3 text-center w-28">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="docregMasterDocListTableBody" class="divide-y divide-outline-variant/20 bg-surface">
-                  <!-- Rendered dynamically by JS -->
-                </tbody>
-              </table>
+          <!-- SUB-VIEW 2: PRESETS MANAGER (Reorder & Remove Only — Zero Duplicate Spellings) -->
+          <div id="docregTab2PresetsView" class="hidden space-y-3">
+            <div class="p-4 bg-surface-container rounded-xl border border-outline-variant/30 space-y-3">
+              <!-- Preset Selector & Manager Bar -->
+              <div class="flex flex-wrap items-center gap-2 p-2.5 bg-surface rounded-xl border border-outline-variant/40">
+                <span class="text-[11px] font-bold text-secondary uppercase">Editing Preset:</span>
+                <select id="docregMasterPresetSelect"
+                  class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface-container border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
+                  <!-- Dynamic Presets -->
+                </select>
+                <button id="docregBtnMasterSetDefaultPreset" type="button"
+                  class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer flex items-center gap-1 transition-all"
+                  title="Set selected preset as Default Template for new / un-generated students">
+                  <span>★ Set Default</span>
+                </button>
+                <button id="docregBtnMasterNewPreset" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1">
+                  <span>+ New Preset</span>
+                </button>
+                <button id="docregBtnMasterSaveCurrentTable" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1"
+                  title="Save active student's current checklist rows into this preset">
+                  <span>Save Active Table Here</span>
+                </button>
+                <button id="docregBtnMasterDeletePreset" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+                  <span>Delete Preset</span>
+                </button>
+              </div>
+
+              <!-- Pick from Master Registry OR Add & Sync to Master -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <select id="docregMasterPickFromPoolSelect"
+                  class="flex-1 min-w-[200px] px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none cursor-pointer">
+                  <!-- Unique Master Documents populated dynamically -->
+                </select>
+                <button id="docregBtnAddMasterDocFromPool" type="button"
+                  class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-bold rounded-lg cursor-pointer">
+                  <span>+ Add from Master</span>
+                </button>
+                <input id="docregMasterNewDocInput" type="text"
+                  placeholder="Or create new document..."
+                  class="w-52 px-3 py-1.5 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
+                <button id="docregBtnAddMasterDoc" type="button"
+                  class="px-3.5 py-1.5 bg-primary text-white text-[12px] font-bold rounded-lg hover:bg-primary-container cursor-pointer">
+                  <span>+ Add New</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Preset Document Reorderable Table (Drag / ▲▼ / Remove — no confusing spelling edit here) -->
+            <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
+              <div id="docregMasterDocListScrollbox" class="overflow-y-auto max-h-[420px]">
+                <table class="w-full text-left text-[12px] border-collapse">
+                  <thead
+                    class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[11px] border-b border-outline-variant/40 z-10">
+                    <tr>
+                      <th class="py-2 px-2 text-center w-12" title="Drag smoothly (auto-scrolls at top/bottom)">Drag</th>
+                      <th class="py-2 px-3 text-center w-12">Sr.</th>
+                      <th class="py-2 px-3">Document Title &amp; Master Badge</th>
+                      <th class="py-2 px-3 text-center w-24">Reorder</th>
+                      <th class="py-2 px-3 text-center w-24">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody id="docregMasterDocListTableBody" class="divide-y divide-outline-variant/20 bg-surface">
+                    <!-- Rendered dynamically by JS -->
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -4149,25 +4220,27 @@
               <!-- Rendered dynamically by JS: [x] Field Name [Edit] [Delete] -> [Display Label] -->
             </div>
 
-            <!-- Free-Hand Line Arrangement & Live Mini-Preview inside Section B -->
+            <!-- Free-Hand Draggable Cell Grid & Mirrored Live Mini-Preview inside Section B -->
             <div class="p-3 bg-white dark:bg-slate-950 rounded-xl border-2 border-dashed border-primary/30 space-y-2.5 shadow-2xs">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/25 pb-2">
                 <div class="flex items-center gap-2">
                   <span class="material-symbols-outlined text-[16px] text-primary">view_agenda</span>
-                  <span class="text-[11.5px] font-extrabold text-primary uppercase tracking-wide">Live Student Metadata Arrangement Preview</span>
+                  <div>
+                    <span class="text-[11.5px] font-extrabold text-primary uppercase tracking-wide block">Live Student Metadata Arrangement (Drag &amp; Lock Cells)</span>
+                    <span class="text-[9.5px] text-secondary">Line 1 reserved full-width for Student Name; drag remaining cells starting Line 2+ in 1 or 2 Columns.</span>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5 text-[10.5px]">
-                  <span class="font-bold text-secondary">Layout Rows:</span>
-                  <button type="button" class="btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border cursor-pointer" data-lines="1">1 Line</button>
-                  <button type="button" class="btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border cursor-pointer" data-lines="2">2 Lines</button>
-                  <button type="button" class="btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border cursor-pointer" data-lines="3">3 Lines</button>
+                  <span class="font-bold text-secondary">Layout Columns:</span>
+                  <button type="button" class="btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border cursor-pointer" data-lines="1">1 Column</button>
+                  <button type="button" class="btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border cursor-pointer" data-lines="2">2 Columns</button>
                 </div>
               </div>
               <div id="docregTab3FieldsArrangerRows" class="space-y-1.5">
-                <!-- Interactive Line 1 / Line 2 / Line 3 pill arranger with Left/Right/Line controls -->
+                <!-- Interactive Line 1 (Name) + Draggable Line 2+ Grid Cells -->
               </div>
               <div id="docregTab3FieldsLivePreview" class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-[11px] font-serif space-y-1">
-                <!-- Real-time compact preview showing ONLY enabled fields arranged neatly -->
+                <!-- Mirrored real-time preview showing exact Line 1 + 1/2 Column Grid layout -->
               </div>
             </div>
 
@@ -4459,13 +4532,31 @@
       </div>
 
       <div
-        class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-between gap-2 shrink-0">
-        <button id="docregBtnEditStudentDeleteReceipt" type="button"
-          class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1"
-          title="Delete only the generated receipt (move to Recycle Bin)">
-          <span class="material-symbols-outlined text-[15px]">receipt_long</span>
-          <span>Delete Receipt</span>
-        </button>
+        class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-center bg-surface rounded-lg border border-outline-variant/50 overflow-hidden shadow-2xs">
+            <button id="docregBtnEditStudentPrev" type="button"
+              class="px-2.5 py-1.5 text-[11px] font-bold text-on-surface hover:bg-primary hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors"
+              title="Save & Edit Previous Student">
+              <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+              <span>Prev</span>
+            </button>
+            <span id="docregEditStudentPosBadge"
+              class="px-2 py-1.5 text-[10.5px] font-mono-code font-extrabold text-primary border-x border-outline-variant/40 bg-surface-container">1/10</span>
+            <button id="docregBtnEditStudentNext" type="button"
+              class="px-2.5 py-1.5 text-[11px] font-bold text-on-surface hover:bg-primary hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors"
+              title="Save & Edit Next Student">
+              <span>Next</span>
+              <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+            </button>
+          </div>
+          <button id="docregBtnEditStudentDeleteReceipt" type="button"
+            class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1"
+            title="Delete only the generated receipt (move to Recycle Bin)">
+            <span class="material-symbols-outlined text-[15px]">receipt_long</span>
+            <span>Delete Receipt</span>
+          </button>
+        </div>
         <div class="flex items-center gap-2 ml-auto">
           <button id="docregBtnCancelEditStudent" type="button"
             class="px-4 py-1.5 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant/40 text-[12px] font-bold rounded-lg cursor-pointer">
@@ -5420,7 +5511,7 @@
                     Administrative Suite</span>
                 </div>
                 <span id="aboutInstalledVersionBadge"
-                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-089 (v1.4.9)</span>
+                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-090 (v1.5.0)</span>
               </div>
 
               <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -5431,7 +5522,7 @@
                       <span class="material-symbols-outlined text-[18px] text-primary">system_update_alt</span>
                       <span>Software Updates (GitHub Checkpoint Sync)</span>
                     </span>
-                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-089 (v1.4.9)</span>
+                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-090 (v1.5.0)</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="checkUpdatesSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors">

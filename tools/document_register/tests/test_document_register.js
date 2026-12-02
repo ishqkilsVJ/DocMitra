@@ -529,7 +529,53 @@ async function runTests() {
   assert.strictEqual(sep.files[1].fileName, '02_VIJAY_PUNVASI_YADAV.pdf');
   console.log('  ✓ V5.2 Footer Date order, 2-Way Field CRUD, Label/Value independent style & Smart PDF naming verified.');
 
-  console.log('\n🎉 ALL 26 UNIT TESTS PASSED 100%! (V5.2 Full Feature Verification)\n');
+  // --- Test 27: V5.3 Full-Palette 14 Themes, Line 1 Name + 1/2-Col, Symmetric Footer, Master Registry, Priority Badges & Date Col OFF ---
+  console.log('\nTest 27: V5.3 Theme Palettes, Symmetric Footer, Line-1 Name Lock, Master Registry Badges & Date Col Toggle');
+  assert.strictEqual(
+    PREMIUM_LAYOUT_TEMPLATES.every(t => t.sheetBg === '#ffffff' && Boolean(t.fieldLabelColor) && Boolean(t.fieldValueColor)),
+    true,
+    'All 14 White-Paper themes must define harmonized fieldLabelColor & fieldValueColor'
+  );
+  const emSettings = presetEngine.applyBuiltInPremiumTemplate('emerald-clinical');
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_course.labelStyle.color, '#047857');
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_course.valueStyle.color, '#064e3b');
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_name.xMm, 12);
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_name.yMm, 37);
+  assert.strictEqual(emSettings.canvasTemplate.elements.field_name.wMm, 158, 'Student Name must remain full-width on Line 1');
+
+  // Symmetric signature footer auto-placement (2 vs 3 enabled)
+  const sigTestEls = JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS));
+  presetEngine.syncSignatureFooterPositions(sigTestEls, {
+    clerk: { enabled: true }, student: { enabled: true }, principal: { enabled: false }
+  });
+  assert.strictEqual(sigTestEls.sigClerk.xMm, 14);
+  assert.strictEqual(sigTestEls.sigStudent.xMm, 138, 'When Principal is OFF, Candidate Signature moves symmetrically to Right');
+  presetEngine.syncSignatureFooterPositions(sigTestEls, {
+    clerk: { enabled: true }, student: { enabled: true }, principal: { enabled: true }
+  });
+  assert.strictEqual(sigTestEls.sigStudent.xMm, 79, 'When all 3 signatures enabled, Candidate sits Center');
+  assert.strictEqual(sigTestEls.sigPrincipal.xMm, 144);
+
+  // Master Document Registry + Duplicate Guard + Global Priority Badges
+  presetEngine.addMasterDocumentGlobal('ANTI RAGGING UNDERTAKING', 'optional');
+  assert.strictEqual(presetEngine.getDocumentBadge('anti ragging undertaking'), 'optional');
+  presetEngine.setDocumentBadgeGlobal('AADHAAR CARD', 'necessary');
+  assert.strictEqual(presetEngine.getDocumentBadge('AADHAAR CARD'), 'necessary');
+  assert.strictEqual(presetEngine.addDocumentToPreset('DEOMOGRA NURSING', 'AADHAAR CARD'), false, 'Preset duplicate doc must be blocked');
+  assert.strictEqual(presetEngine.renameMasterDocumentGlobal('ANTI RAGGING UNDERTAKING', 'ANTI-RAGGING AFFIDAVIT'), true);
+  assert.strictEqual(presetEngine.getDocumentBadge('ANTI-RAGGING AFFIDAVIT'), 'optional');
+
+  // Date Column OFF toggle skips auto-stamping date on OK toggle while setting SUBMITTED
+  const sDateOff = presetEngine.students[0];
+  presetEngine.saveSettings({ showDateColumn: false });
+  const toggledOffDoc = presetEngine.toggleDocumentStatus(sDateOff.id, presetEngine.activePreset, 0);
+  assert.strictEqual(toggledOffDoc.submitted, true);
+  assert.strictEqual(toggledOffDoc.remarks, 'SUBMITTED');
+  assert.strictEqual(toggledOffDoc.date, '', 'Date must stay empty when Date Col is OFF');
+  presetEngine.saveSettings({ showDateColumn: true });
+  console.log('  ✓ V5.3 Themes, Symmetric Signatures, Line-1 Name Lock, Master Registry Badges & Date Col OFF verified.');
+
+  console.log('\n🎉 ALL 27 UNIT TESTS PASSED 100%! (V5.3 Full Feature Verification)\n');
 }
 
 runTests().catch(err => {

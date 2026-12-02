@@ -948,36 +948,40 @@ body > #view-document-register.view-pane {
 .document-register-scope .sheet.is-pdf-export .doc-table th,
 .document-register-scope .sheet.is-pdf-export .doc-table td {
   height: auto !important;
-  padding: 2px 6px 7px 6px !important;
-  line-height: 1.22 !important;
-  vertical-align: top !important;
+  padding: 3.5px 6px 5.5px 6px !important;
+  line-height: 1.25 !important;
+  vertical-align: middle !important;
   border-top: 0 !important;
   border-left: 0 !important;
 }
 .document-register-scope .sheet.is-pdf-export .doc-table thead tr:first-child th {
   border-top: 1px solid var(--docreg-tbl-border, #111111) !important;
-  padding: 2px 6px 8px 6px !important;
+  padding: 3.5px 6px 5.5px 6px !important;
 }
 .document-register-scope .sheet.is-pdf-export .doc-table tr th:first-child,
 .document-register-scope .sheet.is-pdf-export .doc-table tr td:first-child {
   border-left: 1px solid var(--docreg-tbl-border, #111111) !important;
 }
 .document-register-scope .sheet.is-pdf-export .pdf-cell-text {
-  display: block;
-  width: 100%;
+  display: inline-block;
   font-size: inherit;
-  line-height: 1.22 !important;
+  line-height: 1.25 !important;
   color: inherit;
   word-break: break-word;
+  vertical-align: middle;
+}
+.document-register-scope .sheet.is-pdf-export .tag {
+  vertical-align: baseline !important;
+  line-height: 1.25 !important;
 }
 .document-register-scope .sheet.is-pdf-export .student-val {
   display: inline-block;
-  line-height: 1.15 !important;
-  vertical-align: top !important;
-  padding: 0 3px 4px 3px !important;
+  line-height: 1.25 !important;
+  vertical-align: baseline !important;
+  padding: 0 3px 2px 3px !important;
 }
 .document-register-scope .sheet.is-pdf-export .student-val.has-underline {
-  border-bottom: 1px dotted #475569 !important;
+  border-bottom: 1px dotted var(--docreg-underline-color, #475569) !important;
   text-decoration: none !important;
 }
 .document-register-scope .sheet.is-pdf-export .student-val.has-underline.underline-solid {
@@ -1030,6 +1034,71 @@ body > #view-document-register.view-pane {
 }
 .document-register-scope .sheet.has-studio-theme .bottom .sig-line {
   border-bottom-color: var(--docreg-accent-color, #111111) !important;
+}
+.document-register-scope .sheet.has-studio-theme .student-photo-box {
+  border-color: var(--docreg-photo-border, var(--docreg-border-color, #1e293b)) !important;
+}
+.document-register-scope .sheet.has-studio-theme .student-val.has-underline {
+  border-bottom-color: var(--docreg-underline-color, #475569) !important;
+}
+
+/* Center alignment for receipt table & Priority Badges on Live Preview + PDF */
+.document-register-scope .doc-table th,
+.document-register-scope .doc-table td {
+  vertical-align: middle;
+}
+.document-register-scope .doc-table th.col-sr,
+.document-register-scope .doc-table td.col-sr,
+.document-register-scope .doc-table th.col-ok,
+.document-register-scope .doc-table td.col-ok,
+.document-register-scope .doc-table th.col-date,
+.document-register-scope .doc-table td.col-date {
+  text-align: center;
+}
+.document-register-scope .in-sheet-doc-date-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #0f172a;
+  outline: none;
+  padding: 1px 2px;
+}
+.document-register-scope .in-sheet-doc-date-input:focus {
+  background: #eff6ff;
+  border-radius: 3px;
+}
+.document-register-scope .docreg-priority-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 7.5px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 5px;
+  line-height: 1.1;
+  vertical-align: middle;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.document-register-scope .docreg-priority-badge.is-necessary {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.document-register-scope .docreg-priority-badge.is-optional {
+  background-color: #fef9c3;
+  color: #854d0e;
+  border: 1px solid #fde047;
+}
+.document-register-scope .docreg-priority-badge.is-na {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
 
 .document-register-scope .sheet-header-themed {

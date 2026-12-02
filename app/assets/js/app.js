@@ -18903,6 +18903,10 @@ var Q = {
 		tableHeaderColor: "#0f172a",
 		tableStripeBg: "#ffffff",
 		tableBorderColor: "#1e293b",
+		fieldLabelColor: "#0d3859",
+		fieldValueColor: "#111827",
+		photoBorderColor: "#1e293b",
+		underlineColor: "#475569",
 		fontFamily: "serif",
 		tableStyle: "academic",
 		photoPosition: "right",
@@ -18924,6 +18928,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f8fafc",
 		tableBorderColor: "#93c5fd",
+		fieldLabelColor: "#1e3a8a",
+		fieldValueColor: "#0f172a",
+		photoBorderColor: "#1e40af",
+		underlineColor: "#60a5fa",
 		fontFamily: "sans",
 		tableStyle: "ledger",
 		photoPosition: "right",
@@ -18945,6 +18953,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f0fdf4",
 		tableBorderColor: "#6ee7b7",
+		fieldLabelColor: "#047857",
+		fieldValueColor: "#064e3b",
+		photoBorderColor: "#059669",
+		underlineColor: "#34d399",
 		fontFamily: "sans",
 		tableStyle: "bento",
 		photoPosition: "right",
@@ -18966,6 +18978,10 @@ var Q = {
 		tableHeaderColor: "#78350f",
 		tableStripeBg: "#ffffff",
 		tableBorderColor: "#d97706",
+		fieldLabelColor: "#92400e",
+		fieldValueColor: "#1c1917",
+		photoBorderColor: "#b45309",
+		underlineColor: "#d97706",
 		fontFamily: "serif",
 		tableStyle: "academic",
 		photoPosition: "right",
@@ -18987,6 +19003,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#fffafb",
 		tableBorderColor: "#fda4af",
+		fieldLabelColor: "#9f1239",
+		fieldValueColor: "#1f2937",
+		photoBorderColor: "#be123c",
+		underlineColor: "#fb7185",
 		fontFamily: "serif",
 		tableStyle: "ledger",
 		photoPosition: "right",
@@ -19008,6 +19028,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f8fafc",
 		tableBorderColor: "#cbd5e1",
+		fieldLabelColor: "#334155",
+		fieldValueColor: "#0f172a",
+		photoBorderColor: "#334155",
+		underlineColor: "#64748b",
 		fontFamily: "sans",
 		tableStyle: "bento",
 		photoPosition: "right",
@@ -19029,6 +19053,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f0fdfa",
 		tableBorderColor: "#5eead4",
+		fieldLabelColor: "#0f766e",
+		fieldValueColor: "#134e4a",
+		photoBorderColor: "#0d9488",
+		underlineColor: "#2dd4bf",
 		fontFamily: "sans",
 		tableStyle: "ledger",
 		photoPosition: "left",
@@ -19050,6 +19078,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#fffaf5",
 		tableBorderColor: "#fdba74",
+		fieldLabelColor: "#9a3412",
+		fieldValueColor: "#1e1b4b",
+		photoBorderColor: "#c2410c",
+		underlineColor: "#fb923c",
 		fontFamily: "serif",
 		tableStyle: "academic",
 		photoPosition: "right",
@@ -19071,6 +19103,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#faf5ff",
 		tableBorderColor: "#c4b5fd",
+		fieldLabelColor: "#5b21b6",
+		fieldValueColor: "#1e1b4b",
+		photoBorderColor: "#6d28d9",
+		underlineColor: "#a78bfa",
 		fontFamily: "sans",
 		tableStyle: "bento",
 		photoPosition: "right",
@@ -19092,6 +19128,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f9fafb",
 		tableBorderColor: "#374151",
+		fieldLabelColor: "#111827",
+		fieldValueColor: "#000000",
+		photoBorderColor: "#111827",
+		underlineColor: "#4b5563",
 		fontFamily: "sans",
 		tableStyle: "minimalist",
 		photoPosition: "right",
@@ -19113,6 +19153,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#fefce8",
 		tableBorderColor: "#1e3a8a",
+		fieldLabelColor: "#0d3859",
+		fieldValueColor: "#78350f",
+		photoBorderColor: "#b45309",
+		underlineColor: "#d97706",
 		fontFamily: "serif",
 		tableStyle: "ledger",
 		photoPosition: "right",
@@ -19134,6 +19178,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f7fee7",
 		tableBorderColor: "#bef264",
+		fieldLabelColor: "#3f6212",
+		fieldValueColor: "#1a2e05",
+		photoBorderColor: "#4d7c0f",
+		underlineColor: "#84cc16",
 		fontFamily: "serif",
 		tableStyle: "academic",
 		photoPosition: "right",
@@ -19155,6 +19203,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f8fafc",
 		tableBorderColor: "#94a3b8",
+		fieldLabelColor: "#334155",
+		fieldValueColor: "#0f172a",
+		photoBorderColor: "#475569",
+		underlineColor: "#64748b",
 		fontFamily: "sans",
 		tableStyle: "compact",
 		photoPosition: "right",
@@ -19176,6 +19228,10 @@ var Q = {
 		tableHeaderColor: "#ffffff",
 		tableStripeBg: "#f0f9ff",
 		tableBorderColor: "#7dd3fc",
+		fieldLabelColor: "#0369a1",
+		fieldValueColor: "#0f172a",
+		photoBorderColor: "#0284c7",
+		underlineColor: "#38bdf8",
 		fontFamily: "sans",
 		tableStyle: "bento",
 		photoPosition: "left",
@@ -19204,8 +19260,14 @@ var Q = {
 		tableHeaderColor: "#0f172a",
 		tableStripeBg: "#ffffff",
 		tableBorderColor: "#1e293b",
+		fieldLabelColor: "#0d3859",
+		fieldValueColor: "#111827",
+		photoBorderColor: "#1e293b",
+		underlineColor: "#475569",
 		fontFamily: "serif"
 	},
+	showDateColumn: !0,
+	documentBadges: {},
 	studentLabel: "NAME OF STUDENT",
 	rollLabel: "ROLL NO.",
 	aadharLabel: "AADHAAR CARD NO.",
@@ -19598,13 +19660,15 @@ var Td = class {
 					deletedBuiltInFields: Array.isArray(t.deletedBuiltInFields) ? t.deletedBuiltInFields : [],
 					fieldColumnLabels: { ...t.fieldColumnLabels || {} },
 					studentFieldsArrangement: {
-						linesCount: t.studentFieldsArrangement?.linesCount || $.studentFieldsArrangement.linesCount,
+						linesCount: Math.min(2, t.studentFieldsArrangement?.linesCount || $.studentFieldsArrangement.linesCount),
 						order: Array.isArray(t.studentFieldsArrangement?.order) ? t.studentFieldsArrangement.order : [...$.studentFieldsArrangement.order],
 						lines: {
 							...$.studentFieldsArrangement.lines,
 							...t.studentFieldsArrangement?.lines || {}
 						}
 					},
+					showDateColumn: t.showDateColumn === void 0 || !!t.showDateColumn,
+					documentBadges: { ...t.documentBadges || {} },
 					savedTemplatePresets: t.savedTemplatePresets || {},
 					badgeValueSource: t.badgeValueSource || $.badgeValueSource,
 					sheetTheme: {
@@ -20010,13 +20074,118 @@ var Td = class {
 			}
 		});
 	}
+	syncSignatureFooterPositions(e, t = this.settings.signatures) {
+		let n = t || $.signatures, r = [];
+		return n.clerk?.enabled !== !1 && r.push("sigClerk"), n.student?.enabled !== !1 && r.push("sigStudent"), n.principal?.enabled && r.push("sigPrincipal"), r.length === 3 ? (e.sigClerk &&= {
+			...e.sigClerk,
+			xMm: 14,
+			yMm: 248,
+			wMm: 52
+		}, e.sigStudent &&= {
+			...e.sigStudent,
+			xMm: 79,
+			yMm: 248,
+			wMm: 52
+		}, e.sigPrincipal &&= {
+			...e.sigPrincipal,
+			xMm: 144,
+			yMm: 248,
+			wMm: 52
+		}) : r.length === 2 ? (e[r[0]] = {
+			...e[r[0]] || _d[r[0]],
+			xMm: 14,
+			yMm: 248,
+			wMm: 58
+		}, e[r[1]] = {
+			...e[r[1]] || _d[r[1]],
+			xMm: 138,
+			yMm: 248,
+			wMm: 58
+		}) : r.length === 1 && (e[r[0]] = {
+			...e[r[0]] || _d[r[0]],
+			xMm: 14,
+			yMm: 248,
+			wMm: 58
+		}), e;
+	}
+	syncFieldArrangementToCanvas(e = null) {
+		let t = e === "1-col" || e === "2-col" ? e : this.settings.studentFieldsLayout === "2-col" ? "2-col" : "1-col", n = this.settings.visibleReceiptFields || {}, r = new Set(this.settings.deletedBuiltInFields || []), i = this.settings.studentFieldsArrangement || $.studentFieldsArrangement, a = [
+			"name",
+			"course",
+			"rollNo",
+			"aadhaarNo",
+			"dob",
+			"admissionNo",
+			"category",
+			"year",
+			...(this.settings.customColumns || []).map((e) => e.key)
+		].filter((e) => !r.has(e)), o = [...(i.order || []).filter((e) => e !== "name" && a.includes(e)), ...a.filter((e) => e !== "name" && !(i.order || []).includes(e))], s = JSON.parse(JSON.stringify(this.settings.canvasTemplate?.elements || _d));
+		s.field_name &&= {
+			...s.field_name,
+			xMm: 12,
+			yMm: 37,
+			wMm: 158
+		};
+		let c = o.filter((e) => !!n[e]), l = o.filter((e) => !n[e]), u = [...c, ...l], d = 44;
+		return u.forEach((e, r) => {
+			let i = `field_${e}`, a = s[i] || {
+				id: i,
+				label: `{${e}}`,
+				fontSize: 11,
+				bold: !1,
+				italic: !1,
+				color: "#111111",
+				align: "left"
+			}, o = t === "2-col" ? 44 + Math.floor(r / 2) * 7 : 44 + r * 6.5, c = t === "2-col" ? r % 2 == 0 ? 12 : 96 : 12, l = t === "2-col" ? r % 2 == 0 ? 82 : 74 : 158;
+			s[i] = {
+				...a,
+				xMm: c,
+				yMm: o,
+				wMm: l
+			}, n[e] && (d = Math.max(d, o + 7));
+		}), s.docTable &&= {
+			...s.docTable,
+			yMm: Math.max(66, Math.round(d + 1))
+		}, this.saveSettings({
+			studentFieldsLayout: t,
+			canvasTemplate: {
+				...this.settings.canvasTemplate || $.canvasTemplate,
+				elements: s
+			}
+		});
+	}
 	applyBuiltInPremiumTemplate(e) {
 		let t = vd.find((t) => t.id === e || t.name === e);
 		if (!t) return null;
 		let n = JSON.parse(JSON.stringify(this.settings.headerLines || $.headerLines));
 		n[0] && (n[0].color = t.accentColor);
 		let r = JSON.parse(JSON.stringify(this.settings.canvasTemplate?.elements || _d));
-		return r.collegeName && (r.collegeName.color = t.accentColor), r.docTable && (r.docTable.color = t.textColor), r.dateRow && (r.dateRow.color = t.accentColor), r.sigClerk && (r.sigClerk.color = t.accentColor), this.saveSettings({
+		r.collegeName && (r.collegeName.color = t.accentColor), r.headerSubtitles && (r.headerSubtitles.color = t.textColor), r.badge && (r.badge.color = t.accentColor), r.docTable && (r.docTable.color = t.textColor), r.dateRow && (r.dateRow.color = t.accentColor), r.sigClerk && (r.sigClerk.color = t.accentColor), r.sigStudent && (r.sigStudent.color = t.textColor), r.sigPrincipal && (r.sigPrincipal.color = t.accentColor);
+		let i = t.fieldLabelColor || t.accentColor || "#111827", a = t.fieldValueColor || t.textColor || "#0f172a";
+		Object.keys(r).forEach((e) => {
+			if (e.startsWith("field_")) {
+				let t = r[e];
+				r[e] = {
+					...t,
+					color: i,
+					labelStyle: {
+						...t.labelStyle || {},
+						color: i,
+						bold: !0,
+						italic: !1
+					},
+					valueStyle: {
+						...t.valueStyle || {},
+						color: a,
+						bold: e === "field_name",
+						italic: !1,
+						underline: this.settings.showUnderline !== !1
+					}
+				};
+			}
+		}), this.syncSignatureFooterPositions(r, this.settings.signatures);
+		let o = t.studentFieldsLayout === "2-col" ? "2-col" : "1-col";
+		return this.saveSettings({
 			sheetTheme: {
 				id: t.id,
 				sheetBg: "#ffffff",
@@ -20029,6 +20198,10 @@ var Td = class {
 				tableHeaderColor: t.tableHeaderColor || "#0f172a",
 				tableStripeBg: t.tableStripeBg || "#ffffff",
 				tableBorderColor: t.tableBorderColor || "#1e293b",
+				fieldLabelColor: i,
+				fieldValueColor: a,
+				photoBorderColor: t.photoBorderColor || t.borderColor || "#1e293b",
+				underlineColor: t.underlineColor || t.tableBorderColor || "#475569",
 				fontFamily: t.fontFamily
 			},
 			headerLines: n,
@@ -20036,13 +20209,13 @@ var Td = class {
 			photoPosition: t.photoPosition || this.settings.photoPosition,
 			showPhoto: t.photoPosition !== "none",
 			badgeShape: t.badgeShape || this.settings.badgeShape,
-			studentFieldsLayout: t.studentFieldsLayout || this.settings.studentFieldsLayout,
+			studentFieldsLayout: o,
 			canvasTemplate: {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				activeMasterTemplateName: t.name,
 				elements: r
 			}
-		});
+		}), this.syncFieldArrangementToCanvas(o);
 	}
 	applyMasterTemplatePreset(e) {
 		if (!e || e === "Deomogra Classic Flow") return this.resetCanvasLayout();
@@ -20160,9 +20333,98 @@ var Td = class {
 			n && n.presetName === t && !n.isSaved && (n.revision || 0) === 0 && delete this.records[e];
 		}), this.saveRecords());
 	}
+	getDocumentBadge(e) {
+		let t = String(e || "").trim().toUpperCase();
+		return (this.settings.documentBadges || {})[t] || "";
+	}
+	setDocumentBadgeGlobal(e, t) {
+		let n = String(e || "").trim().toUpperCase();
+		if (!n) return !1;
+		let r = [
+			"necessary",
+			"optional",
+			"na",
+			""
+		].includes(t) ? t : "", i = { ...this.settings.documentBadges || {} };
+		return r ? i[n] = r : delete i[n], this.saveSettings({ documentBadges: i }), !0;
+	}
+	getAllUniqueMasterDocuments() {
+		let e = /* @__PURE__ */ new Map(), t = this.settings.documentBadges || {};
+		return Object.entries(this.presets || {}).forEach(([n, r]) => {
+			(Array.isArray(r) ? r : []).forEach((r) => {
+				let i = String(r || "").trim().toUpperCase();
+				if (!i) return;
+				e.has(i) || e.set(i, {
+					title: i,
+					badge: t[i] || "",
+					presets: []
+				});
+				let a = e.get(i);
+				a.presets.includes(n) || a.presets.push(n);
+			});
+		}), (this.settings.masterDocsPool || []).forEach((n) => {
+			let r = String(n || "").trim().toUpperCase();
+			r && !e.has(r) && e.set(r, {
+				title: r,
+				badge: t[r] || "",
+				presets: []
+			});
+		}), Array.from(e.values()).sort((e, t) => e.title.localeCompare(t.title));
+	}
+	addMasterDocumentGlobal(e, t = "") {
+		let n = String(e || "").trim().toUpperCase();
+		if (!n) return !1;
+		let r = Array.isArray(this.settings.masterDocsPool) ? [...this.settings.masterDocsPool] : [];
+		r.some((e) => e.toUpperCase() === n) || r.push(n);
+		let i = { ...this.settings.documentBadges || {} };
+		return [
+			"necessary",
+			"optional",
+			"na"
+		].includes(t) && (i[n] = t), this.saveSettings({
+			masterDocsPool: r,
+			documentBadges: i
+		}), !0;
+	}
+	renameMasterDocumentGlobal(e, t) {
+		let n = String(e || "").trim().toUpperCase(), r = String(t || "").trim().toUpperCase();
+		if (!n || !r) return !1;
+		if (n === r) return !0;
+		let i = !1;
+		Object.keys(this.presets || {}).forEach((e) => {
+			let t = Array.isArray(this.presets[e]) ? this.presets[e] : [], a = [], o = /* @__PURE__ */ new Set();
+			t.forEach((e) => {
+				let t = String(e || "").trim().toUpperCase(), s = t === n ? r : t;
+				s && !o.has(s) && (o.add(s), a.push(s)), t === n && (i = !0);
+			}), this.presets[e] = a;
+		}), i && this.savePresets();
+		let a = (this.settings.masterDocsPool || []).map((e) => e.toUpperCase() === n ? r : e.toUpperCase()), o = Array.from(new Set(a)), s = { ...this.settings.documentBadges || {} };
+		return s[n] && (s[r] || (s[r] = s[n]), delete s[n]), this.saveSettings({
+			masterDocsPool: o,
+			documentBadges: s
+		}), Object.keys(this.records || {}).forEach((e) => {
+			let t = this.records[e];
+			t && Array.isArray(t.documents) && t.documents.forEach((e) => {
+				String(e.name || "").trim().toUpperCase() === n && (e.name = r);
+			});
+		}), this.saveRecords(), !0;
+	}
+	deleteMasterDocumentGlobal(e) {
+		let t = String(e || "").trim().toUpperCase();
+		if (!t) return !1;
+		Object.keys(this.presets || {}).forEach((e) => {
+			let n = Array.isArray(this.presets[e]) ? this.presets[e] : [];
+			this.presets[e] = n.filter((e) => String(e || "").trim().toUpperCase() !== t);
+		}), this.savePresets();
+		let n = (this.settings.masterDocsPool || []).filter((e) => e.toUpperCase() !== t), r = { ...this.settings.documentBadges || {} };
+		return delete r[t], this.saveSettings({
+			masterDocsPool: n,
+			documentBadges: r
+		}), !0;
+	}
 	addDocumentToPreset(e, t) {
 		let n = String(e || "").trim(), r = String(t || "").trim().toUpperCase();
-		return !n || !r ? !1 : (Array.isArray(this.presets[n]) || (this.presets[n] = []), this.presets[n].push(r), this.savePresets(), this._syncUnsavedRecordsForPreset(n), !0);
+		return !n || !r || (Array.isArray(this.presets[n]) || (this.presets[n] = []), this.presets[n].some((e) => String(e || "").trim().toUpperCase() === r)) ? !1 : (this.presets[n].push(r), this.savePresets(), this.addMasterDocumentGlobal(r), this._syncUnsavedRecordsForPreset(n), !0);
 	}
 	updateDocumentInPreset(e, t, n) {
 		let r = String(e || "").trim(), i = String(n || "").trim().toUpperCase(), a = this.presets[r];
@@ -20527,7 +20789,7 @@ var Td = class {
 		let r = this.getOrCreateStudentReceipt(e, t);
 		if (!r || !r.documents[n]) return null;
 		let i = r.documents[n], a = !i.submitted;
-		return i.submitted = a, i.status = a ? "✓" : "", a ? (i.date && i.date.trim() !== "" || (i.date = Cd()), i.remarks && i.remarks.trim() !== "" || (i.remarks = "SUBMITTED")) : (i.date = "", i.remarks === "SUBMITTED" && (i.remarks = "")), this.saveStudentReceipt(e, t, r.documents, !1), i;
+		return i.submitted = a, i.status = a ? "✓" : "", a ? (this.settings.showDateColumn === !1 || i.date && i.date.trim() !== "" || (i.date = Cd()), i.remarks && i.remarks.trim() !== "" || (i.remarks = "SUBMITTED")) : (i.date = "", i.remarks === "SUBMITTED" && (i.remarks = "")), this.saveStudentReceipt(e, t, r.documents, !1), i;
 	}
 	updateDocumentDate(e, t, n, r) {
 		let i = this.getOrCreateStudentReceipt(e, t);
@@ -24922,13 +25184,13 @@ var Td = class {
 	}));
 })))(), 1), Dd = 96 / 25.4, Od = class {
 	constructor() {
-		this.engine = new Td(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.editingStudentId = null, this.editingStudentTempPhoto = "", this.editingMasterDocIdx = null, this.activeDateEditIndex = null, this.selectedCanvasElementId = "field_name", this._isBatchPrinting = !1, this._isSystemPrinting = !1, this.masterEditPresetName = null, this.draggedDocIndex = -1, this.selectedStudentIds = /* @__PURE__ */ new Set(), this.unlockedStudentRows = /* @__PURE__ */ new Set(), this.deleteReceiptTargetStudentId = null, this.studioSelectedElId = "field_name", this.studioFieldStyleTarget = "label", this.studioZoom = .68, this.rosterSubView = "home", this.editingReceiptFieldKey = null, this.lastPdfCompletionInfo = null;
+		this.engine = new Td(), this.currentZoom = .72, this.isFitZoomMode = !0, this.sidebarSearchQuery = "", this.sidebarYearFilter = "all", this.activePhotoUploadStudentId = null, this.editingStudentId = null, this.editingStudentTempPhoto = "", this.editingMasterDocIdx = null, this.activeDateEditIndex = null, this.selectedCanvasElementId = "field_name", this._isBatchPrinting = !1, this._isSystemPrinting = !1, this.masterEditPresetName = null, this.draggedDocIndex = -1, this.selectedStudentIds = /* @__PURE__ */ new Set(), this.unlockedStudentRows = /* @__PURE__ */ new Set(), this.deleteReceiptTargetStudentId = null, this.studioSelectedElId = "field_name", this.studioFieldStyleTarget = "label", this.studioZoom = .68, this.rosterSubView = "home", this.tab2SubView = "home", this.editingReceiptFieldKey = null, this.lastPdfCompletionInfo = null;
 	}
 	init() {
 		this.engine.init(), this.masterEditPresetName = this.engine.activePreset, this._bindElements(), this._bindEvents(), this._renderAll(), requestAnimationFrame(() => this._applyAutoResponsiveZoom()), console.info("[DocMitra] Document Register Master Workstation V4 initialized successfully.");
 	}
 	_bindElements() {
-		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elBtnPrevStudent = document.getElementById("docregBtnPrevStudent"), this.elNavPositionLabel = document.getElementById("docregNavPositionLabel"), this.elBtnNextStudent = document.getElementById("docregBtnNextStudent"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elCurrentPresetDefaultStar = document.getElementById("docregCurrentPresetDefaultStar"), this.elBtnOpenSavePresetModal = document.getElementById("docregBtnOpenSavePresetModal"), this.elBtnMenuSaveAsPreset = document.getElementById("docregBtnMenuSaveAsPreset"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elChkSelectAllVisible = document.getElementById("docregChkSelectAllVisible"), this.elSidebarSelectedCount = document.getElementById("docregSidebarSelectedCount"), this.elBtnSelectGenerated = document.getElementById("docregBtnSelectGenerated"), this.elBtnGeneratePending = document.getElementById("docregBtnGeneratePending"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnToggleUnlockLayout = document.getElementById("docregBtnToggleUnlockLayout"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elCanvasToolbar = document.getElementById("docregCanvasToolbar"), this.elSelectedElBadge = document.getElementById("docregSelectedElBadge"), this.elElFontSize = document.getElementById("docregElFontSize"), this.elElColor = document.getElementById("docregElColor"), this.elElBtnBold = document.getElementById("docregElBtnBold"), this.elElBtnItalic = document.getElementById("docregElBtnItalic"), this.elAlignBtns = document.querySelectorAll(".docreg-el-align-btn"), this.elElWidthMm = document.getElementById("docregElWidthMm"), this.elBtnCanvasFit1Page = document.getElementById("docregBtnCanvasFit1Page"), this.elBtnCanvasResetLayout = document.getElementById("docregBtnCanvasResetLayout"), this.elBtnCanvasSaveMaster = document.getElementById("docregBtnCanvasSaveMaster"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elPdfExportStage = document.getElementById("docregPdfExportStage"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elGeneratedStatusGroup = document.getElementById("docregGeneratedStatusGroup"), this.elGeneratedDateBadge = document.getElementById("docregGeneratedDateBadge"), this.elBtnDeleteActiveReceipt = document.getElementById("docregBtnDeleteActiveReceipt"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBatchSelectedControls = document.getElementById("docregBatchSelectedControls"), this.elChkSeparateBatchPdfs = document.getElementById("docregChkSeparateBatchPdfs"), this.elBtnPrintSelected = document.getElementById("docregBtnPrintSelected"), this.elBtnPrintSelectedLabel = document.getElementById("docregBtnPrintSelectedLabel"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elPdfCompletionModal = document.getElementById("docregPdfCompletionModal"), this.elPdfCompletionTitle = document.getElementById("docregPdfCompletionTitle"), this.elPdfCompletionSubtitle = document.getElementById("docregPdfCompletionSubtitle"), this.elPdfCompletionFilesList = document.getElementById("docregPdfCompletionFilesList"), this.elPdfCompletionFolderPath = document.getElementById("docregPdfCompletionFolderPath"), this.elBtnCompletionOpenFolder = document.getElementById("docregBtnCompletionOpenFolder"), this.elBtnCompletionOpenFile = document.getElementById("docregBtnCompletionOpenFile"), this.elBtnCompletionDone = document.getElementById("docregBtnCompletionDone"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.elCustomColInput = document.getElementById("docregCustomColInput"), this.elBtnAddCustomCol = document.getElementById("docregBtnAddCustomCol"), this.elCustomColsPills = document.getElementById("docregCustomColsPills"), this.elBtnToggleRecycleBin = document.getElementById("docregBtnToggleRecycleBin"), this.elRecycleBinCountBadge = document.getElementById("docregRecycleBinCountBadge"), this.elRecycleBinDrawer = document.getElementById("docregRecycleBinDrawer"), this.elRecycleBinItemsList = document.getElementById("docregRecycleBinItemsList"), this.elBtnEmptyRecycleBin = document.getElementById("docregBtnEmptyRecycleBin"), this.elBtnCloseRecycleBinDrawer = document.getElementById("docregBtnCloseRecycleBinDrawer"), this.elSpreadsheetScrollContainer = document.getElementById("docregSpreadsheetScrollContainer"), this.elBtnRosterLockAll = document.getElementById("docregBtnRosterLockAll"), this.elBtnRosterScrollLeft = document.getElementById("docregBtnRosterScrollLeft"), this.elBtnRosterScrollRight = document.getElementById("docregBtnRosterScrollRight"), this.elSpreadsheetTableHead = document.getElementById("docregSpreadsheetTableHead"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elBtnRosterViewHome = document.getElementById("docregBtnRosterViewHome"), this.elRosterHomeView = document.getElementById("docregRosterHomeView"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadDefaultTemplate = document.getElementById("docregBtnDownloadDefaultTemplate"), this.elBtnExportYearWiseExcel = document.getElementById("docregBtnExportYearWiseExcel"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elEditStudentModal = document.getElementById("docregEditStudentModal"), this.elBtnCloseEditStudentModalTop = document.getElementById("docregBtnCloseEditStudentModalTop"), this.elBtnCancelEditStudent = document.getElementById("docregBtnCancelEditStudent"), this.elBtnSaveEditStudent = document.getElementById("docregBtnSaveEditStudent"), this.elBtnEditStudentDeleteReceipt = document.getElementById("docregBtnEditStudentDeleteReceipt"), this.elEditStudentPhotoPreview = document.getElementById("editStudentPhotoPreview"), this.elEditStudentInputName = document.getElementById("editStudentInputName"), this.elBtnEditStudentUploadPhoto = document.getElementById("docregBtnEditStudentUploadPhoto"), this.elBtnEditStudentClearPhoto = document.getElementById("docregBtnEditStudentClearPhoto"), this.elEditStudentInputYear = document.getElementById("editStudentInputYear"), this.elEditStudentInputCategory = document.getElementById("editStudentInputCategory"), this.elEditStudentInputAdmNo = document.getElementById("editStudentInputAdmNo"), this.elEditStudentInputRollNo = document.getElementById("editStudentInputRollNo"), this.elEditStudentInputCourse = document.getElementById("editStudentInputCourse"), this.elEditStudentInputAadhaar = document.getElementById("editStudentInputAadhaar"), this.elEditStudentInputDob = document.getElementById("editStudentInputDob"), this.elEditStudentInputMobile = document.getElementById("editStudentInputMobile"), this.elEditStudentCustomFieldsSection = document.getElementById("docregEditStudentCustomFieldsSection"), this.elEditStudentCustomFieldsContainer = document.getElementById("docregEditStudentCustomFieldsContainer"), this.elMasterPresetSelect = document.getElementById("docregMasterPresetSelect"), this.elBtnMasterSetDefaultPreset = document.getElementById("docregBtnMasterSetDefaultPreset"), this.elBtnMasterNewPreset = document.getElementById("docregBtnMasterNewPreset"), this.elBtnMasterSaveCurrentTable = document.getElementById("docregBtnMasterSaveCurrentTable"), this.elBtnMasterDeletePreset = document.getElementById("docregBtnMasterDeletePreset"), this.elMasterDocListScrollbox = document.getElementById("docregMasterDocListScrollbox"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elSavePresetModal = document.getElementById("docregSavePresetModal"), this.elSavePresetDocCount = document.getElementById("docregSavePresetDocCount"), this.elSavePresetNameInput = document.getElementById("docregSavePresetNameInput"), this.elChkSetAsDefaultTemplate = document.getElementById("docregChkSetAsDefaultTemplate"), this.elBtnCloseSavePresetTop = document.getElementById("docregBtnCloseSavePresetTop"), this.elBtnCancelSavePreset = document.getElementById("docregBtnCancelSavePreset"), this.elBtnConfirmSavePreset = document.getElementById("docregBtnConfirmSavePreset"), this.elDeleteReceiptModal = document.getElementById("docregDeleteReceiptModal"), this.elDeleteReceiptMeta = document.getElementById("docregDeleteReceiptMeta"), this.elBtnCloseDeleteReceiptTop = document.getElementById("docregBtnCloseDeleteReceiptTop"), this.elBtnCancelDeleteReceipt = document.getElementById("docregBtnCancelDeleteReceipt"), this.elBtnConfirmDeleteReceipt = document.getElementById("docregBtnConfirmDeleteReceipt"), this.elTab3HeaderLivePreview = document.getElementById("docregTab3HeaderLivePreview"), this.elTab3FooterLivePreview = document.getElementById("docregTab3FooterLivePreview"), this.elTab3NewFieldInput = document.getElementById("docregTab3NewFieldInput"), this.elBtnTab3AddCustomField = document.getElementById("docregBtnTab3AddCustomField"), this.elChkShowBatchLine = document.getElementById("chkShowBatchLine"), this.elMasterBatchYearInput = document.getElementById("docregMasterBatchYearInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBadgeValueSourceSelect = document.getElementById("docregBadgeValueSourceSelect"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.elTab3DeletedFieldsRestoreBar = document.getElementById("docregTab3DeletedFieldsRestoreBar"), this.elReceiptFieldCheckboxes = document.getElementById("docregReceiptFieldCheckboxes"), this.elTab3FieldsArrangerRows = document.getElementById("docregTab3FieldsArrangerRows"), this.elTab3FieldsLivePreview = document.getElementById("docregTab3FieldsLivePreview"), this.arrLinesBtns = document.querySelectorAll(".btn-tab3-arr-lines"), this.chkFooterClerkEnabled = document.getElementById("chkFooterClerkEnabled"), this.inputFooterClerkTitle = document.getElementById("inputFooterClerkTitle"), this.inputFooterClerkName = document.getElementById("inputFooterClerkName"), this.inputFooterClerkSubtitle = document.getElementById("inputFooterClerkSubtitle"), this.chkFooterStudentEnabled = document.getElementById("chkFooterStudentEnabled"), this.inputFooterStudentTitle = document.getElementById("inputFooterStudentTitle"), this.chkFooterStudentAutoName = document.getElementById("chkFooterStudentAutoName"), this.inputFooterStudentSubtitle = document.getElementById("inputFooterStudentSubtitle"), this.chkFooterPrincipalEnabled = document.getElementById("chkFooterPrincipalEnabled"), this.inputFooterPrincipalTitle = document.getElementById("inputFooterPrincipalTitle"), this.inputFooterPrincipalSubtitle = document.getElementById("inputFooterPrincipalSubtitle"), this.chkFooterDateEnabled = document.getElementById("chkFooterDateEnabled"), this.inputFooterDateLabel = document.getElementById("inputFooterDateLabel"), this.elModalActiveTemplateBadge = document.getElementById("docregModalActiveTemplateBadge"), this.elBtnModalUnlockDesigner = document.getElementById("docregBtnModalUnlockDesigner"), this.elBtnModalSaveMasterTpl = document.getElementById("docregBtnModalSaveMasterTpl"), this.elBtnModalResetCanvas = document.getElementById("docregBtnModalResetCanvas"), this.elMasterTemplateSelect = document.getElementById("docregMasterTemplateSelect"), this.elDynamicElementLabelInputs = document.getElementById("docregDynamicElementLabelInputs"), this.elElementsSyncCountBadge = document.getElementById("docregElementsSyncCountBadge"), this.elLayoutStudioModal = document.getElementById("docregLayoutStudioModal"), this.elStudioActiveThemeBadge = document.getElementById("docregStudioActiveThemeBadge"), this.elStudioCustomTplName = document.getElementById("docregStudioCustomTplName"), this.elBtnStudioSaveCustomTpl = document.getElementById("docregBtnStudioSaveCustomTpl"), this.elBtnStudioFit1Page = document.getElementById("docregBtnStudioFit1Page"), this.elBtnStudioResetLayout = document.getElementById("docregBtnStudioResetLayout"), this.elBtnStudioLockAndApply = document.getElementById("docregBtnStudioLockAndApply"), this.elBtnCloseLayoutStudio = document.getElementById("docregBtnCloseLayoutStudio"), this.elStudioBuiltInThemesGrid = document.getElementById("docregStudioBuiltInThemesGrid"), this.elStudioCustomThemesList = document.getElementById("docregStudioCustomThemesList"), this.elStudioInputBorderColor = document.getElementById("studioInputBorderColor"), this.elStudioLabelBorderColor = document.getElementById("studioLabelBorderColor"), this.elStudioInputHeaderBg = document.getElementById("studioInputHeaderBg"), this.elBtnStudioClearHeaderBg = document.getElementById("docregBtnStudioClearHeaderBg"), this.elStudioInputTableHeaderBg = document.getElementById("studioInputTableHeaderBg"), this.elStudioInputTableHeaderText = document.getElementById("studioInputTableHeaderText"), this.elStudioSliderRowHeight = document.getElementById("studioSliderRowHeight"), this.elStudioLabelRowHeight = document.getElementById("studioLabelRowHeight"), this.elStudioSliderTableFont = document.getElementById("studioSliderTableFont"), this.elStudioLabelTableFont = document.getElementById("studioLabelTableFont"), this.elStudioSelectBorderStyle = document.getElementById("studioSelectBorderStyle"), this.elStudioSelectTableStyle = document.getElementById("studioSelectTableStyle"), this.elStudioSelectFontFamily = document.getElementById("studioSelectFontFamily"), this.elStudioSelectPhotoPosition = document.getElementById("studioSelectPhotoPosition"), this.elStudioSelectFieldsLayout = document.getElementById("studioSelectFieldsLayout"), this.elStudioSelectedElBadge = document.getElementById("studioSelectedElBadge"), this.elStudioFieldStyleTargetTabs = document.getElementById("studioFieldStyleTargetTabs"), this.elStudioBtnTargetLabelStyle = document.getElementById("studioBtnTargetLabelStyle"), this.elStudioBtnTargetValueStyle = document.getElementById("studioBtnTargetValueStyle"), this.elStudioFieldRenameRow = document.getElementById("studioFieldRenameRow"), this.elStudioElRenameInput = document.getElementById("studioElRenameInput"), this.elStudioBtnDeleteField = document.getElementById("studioBtnDeleteField"), this.elStudioElFontSize = document.getElementById("studioElFontSize"), this.elStudioElWidthMm = document.getElementById("studioElWidthMm"), this.elStudioElColor = document.getElementById("studioElColor"), this.elStudioElPosX = document.getElementById("studioElPosX"), this.elStudioElPosY = document.getElementById("studioElPosY"), this.elStudioElBtnBold = document.getElementById("studioElBtnBold"), this.elStudioElBtnItalic = document.getElementById("studioElBtnItalic"), this.elStudioElBtnUnderline = document.getElementById("studioElBtnUnderline"), this.studioAlignBtns = document.querySelectorAll(".studio-el-align-btn"), this.elStudioFieldsChecklist = document.getElementById("docregStudioFieldsChecklist"), this.elStudioClerkNameInput = document.getElementById("studioClerkNameInput"), this.elStudioClerkSubInput = document.getElementById("studioClerkSubInput"), this.elStudioCanvasStage = document.getElementById("docregStudioCanvasStage"), this.elStudioCanvasWrapper = document.getElementById("docregStudioCanvasWrapper"), this.elStudioA4Page = document.getElementById("docregStudioA4Page"), this.chkShowUnderline = document.getElementById("chkShowUnderline"), this.underlineRadios = document.querySelectorAll("input[name=\"underlineStyleRadio\"]"), this.elPhotoPositionSelect = document.getElementById("docregPhotoPositionSelect"), this.elBtnModalFit1Page = document.getElementById("docregBtnModalFit1Page"), this.modalTableStyleOptions = document.querySelectorAll(".table-style-option"), this.modalTableStyleRadios = document.querySelectorAll("input[name=\"modalTableStyleRadio\"]"), this.sliderRowHeightModal = document.getElementById("sliderRowHeightModal"), this.labelRowHeightModal = document.getElementById("labelRowHeightModal"), this.sliderFontSizeModal = document.getElementById("sliderFontSizeModal"), this.labelFontSizeModal = document.getElementById("labelFontSizeModal"), this.sliderSigGapModal = document.getElementById("sliderSigGapModal"), this.labelSigGapModal = document.getElementById("labelSigGapModal"), this.sliderSideMarginModal = document.getElementById("sliderSideMarginModal"), this.labelSideMarginModal = document.getElementById("labelSideMarginModal"), this.elHiddenDatePickerInput = document.getElementById("docregHiddenDatePickerInput");
+		this.elActiveStudentPill = document.getElementById("docregActiveStudentPill"), this.elStudentAvatarMini = document.getElementById("docregStudentAvatarMini"), this.elActiveStudentName = document.getElementById("docregActiveStudentName"), this.elActiveStudentBadge = document.getElementById("docregActiveStudentBadge"), this.elActiveStudentMeta = document.getElementById("docregActiveStudentMeta"), this.elBtnPrevStudent = document.getElementById("docregBtnPrevStudent"), this.elNavPositionLabel = document.getElementById("docregNavPositionLabel"), this.elBtnNextStudent = document.getElementById("docregBtnNextStudent"), this.elStudentDropdownSelect = document.getElementById("docregStudentDropdownSelect"), this.elInputSchoolNo = document.getElementById("docregInputSchoolNo"), this.elInputAcademicYear = document.getElementById("docregInputAcademicYear"), this.elBtnPresetDropdown = document.getElementById("docregBtnPresetDropdown"), this.elCurrentPresetLabel = document.getElementById("docregCurrentPresetLabel"), this.elCurrentPresetDefaultStar = document.getElementById("docregCurrentPresetDefaultStar"), this.elBtnOpenSavePresetModal = document.getElementById("docregBtnOpenSavePresetModal"), this.elBtnMenuSaveAsPreset = document.getElementById("docregBtnMenuSaveAsPreset"), this.elPresetFloatingMenu = document.getElementById("docregPresetFloatingMenu"), this.elPresetMenuItems = document.getElementById("docregPresetMenuItems"), this.elBtnImportRenameToolPresets = document.getElementById("docregBtnImportRenameToolPresets"), this.elBtnLayoutSingle = document.getElementById("docregBtnLayoutSingle"), this.elBtnLayoutDual = document.getElementById("docregBtnLayoutDual"), this.elBtnZoomIn = document.getElementById("docregBtnZoomIn"), this.elBtnZoomOut = document.getElementById("docregBtnZoomOut"), this.elBtnZoomFit = document.getElementById("docregBtnZoomFit"), this.elZoomLabel = document.getElementById("docregZoomLabel"), this.elLeftSidebar = document.getElementById("docregLeftSidebar"), this.elSidebarTotalCount = document.getElementById("docregSidebarTotalCount"), this.elBtnSidebarAddStudent = document.getElementById("docregBtnSidebarAddStudent"), this.elSidebarSearchInput = document.getElementById("docregSidebarSearchInput"), this.elBtnSidebarClearSearch = document.getElementById("docregBtnSidebarClearSearch"), this.elSidebarYearFilters = document.getElementById("docregSidebarYearFilters"), this.elChkSelectAllVisible = document.getElementById("docregChkSelectAllVisible"), this.elSidebarSelectedCount = document.getElementById("docregSidebarSelectedCount"), this.elBtnSelectGenerated = document.getElementById("docregBtnSelectGenerated"), this.elBtnGeneratePending = document.getElementById("docregBtnGeneratePending"), this.elSidebarStudentList = document.getElementById("docregSidebarStudentList"), this.elBtnToggleDateColumn = document.getElementById("docregBtnToggleDateColumn"), this.elToggleDateColLabel = document.getElementById("docregToggleDateColLabel"), this.elBtnToggleUnlockLayout = document.getElementById("docregBtnToggleUnlockLayout"), this.elBtnOpenMasterSettings = document.getElementById("docregBtnOpenMasterSettings"), this.elCanvasToolbar = document.getElementById("docregCanvasToolbar"), this.elSelectedElBadge = document.getElementById("docregSelectedElBadge"), this.elElFontSize = document.getElementById("docregElFontSize"), this.elElColor = document.getElementById("docregElColor"), this.elElBtnBold = document.getElementById("docregElBtnBold"), this.elElBtnItalic = document.getElementById("docregElBtnItalic"), this.elAlignBtns = document.querySelectorAll(".docreg-el-align-btn"), this.elElWidthMm = document.getElementById("docregElWidthMm"), this.elBtnCanvasFit1Page = document.getElementById("docregBtnCanvasFit1Page"), this.elBtnCanvasResetLayout = document.getElementById("docregBtnCanvasResetLayout"), this.elBtnCanvasSaveMaster = document.getElementById("docregBtnCanvasSaveMaster"), this.elMainStage = document.getElementById("docregMainStage"), this.elPreviewViewport = document.getElementById("docregPreviewViewport"), this.elA4Page = document.getElementById("docregA4Page"), this.elPdfExportStage = document.getElementById("docregPdfExportStage"), this.elStageDocCountBadge = document.getElementById("docregStageDocCountBadge"), this.elChecklistStatsBadge = document.getElementById("docregChecklistStatsBadge"), this.elTableStyleBadge = document.getElementById("docregTableStyleBadge"), this.elBottomBar = document.getElementById("docregBottomBar"), this.elFooterStudentName = document.getElementById("docregFooterStudentName"), this.elFooterDocsStatus = document.getElementById("docregFooterDocsStatus"), this.elFooterRevisionText = document.getElementById("docregFooterRevisionText"), this.elGeneratedStatusGroup = document.getElementById("docregGeneratedStatusGroup"), this.elGeneratedDateBadge = document.getElementById("docregGeneratedDateBadge"), this.elBtnDeleteActiveReceipt = document.getElementById("docregBtnDeleteActiveReceipt"), this.elBtnSaveDraft = document.getElementById("docregBtnSaveDraft"), this.elBatchSelectedControls = document.getElementById("docregBatchSelectedControls"), this.elChkSeparateBatchPdfs = document.getElementById("docregChkSeparateBatchPdfs"), this.elBtnPrintSelected = document.getElementById("docregBtnPrintSelected"), this.elBtnPrintSelectedLabel = document.getElementById("docregBtnPrintSelectedLabel"), this.elBtnSaveAndPrint = document.getElementById("docregBtnSaveAndPrint"), this.elPdfCompletionModal = document.getElementById("docregPdfCompletionModal"), this.elPdfCompletionTitle = document.getElementById("docregPdfCompletionTitle"), this.elPdfCompletionSubtitle = document.getElementById("docregPdfCompletionSubtitle"), this.elPdfCompletionFilesList = document.getElementById("docregPdfCompletionFilesList"), this.elPdfCompletionFolderPath = document.getElementById("docregPdfCompletionFolderPath"), this.elBtnCompletionOpenFolder = document.getElementById("docregBtnCompletionOpenFolder"), this.elBtnCompletionOpenFile = document.getElementById("docregBtnCompletionOpenFile"), this.elBtnCompletionDone = document.getElementById("docregBtnCompletionDone"), this.elMasterSettingsModal = document.getElementById("docregMasterSettingsModal"), this.elBtnCloseMasterSettingsModalTop = document.getElementById("docregBtnCloseMasterSettingsModalTop"), this.elBtnCloseMasterSettingsModalFooter = document.getElementById("docregBtnCloseMasterSettingsModalFooter"), this.masterTabBtns = document.querySelectorAll(".master-tab-btn"), this.elCustomColInput = document.getElementById("docregCustomColInput"), this.elBtnAddCustomCol = document.getElementById("docregBtnAddCustomCol"), this.elCustomColsPills = document.getElementById("docregCustomColsPills"), this.elBtnToggleRecycleBin = document.getElementById("docregBtnToggleRecycleBin"), this.elRecycleBinCountBadge = document.getElementById("docregRecycleBinCountBadge"), this.elRecycleBinDrawer = document.getElementById("docregRecycleBinDrawer"), this.elRecycleBinItemsList = document.getElementById("docregRecycleBinItemsList"), this.elBtnEmptyRecycleBin = document.getElementById("docregBtnEmptyRecycleBin"), this.elBtnCloseRecycleBinDrawer = document.getElementById("docregBtnCloseRecycleBinDrawer"), this.elSpreadsheetScrollContainer = document.getElementById("docregSpreadsheetScrollContainer"), this.elBtnRosterLockAll = document.getElementById("docregBtnRosterLockAll"), this.elBtnRosterScrollLeft = document.getElementById("docregBtnRosterScrollLeft"), this.elBtnRosterScrollRight = document.getElementById("docregBtnRosterScrollRight"), this.elSpreadsheetTableHead = document.getElementById("docregSpreadsheetTableHead"), this.elSpreadsheetTableBody = document.getElementById("docregSpreadsheetTableBody"), this.elMasterRosterCountBadge = document.getElementById("docregMasterRosterCountBadge"), this.elBtnAddStudentRow = document.getElementById("docregBtnAddStudentRow"), this.elBtnToggleQuickPaste = document.getElementById("docregBtnToggleQuickPaste"), this.elBtnRosterViewHome = document.getElementById("docregBtnRosterViewHome"), this.elRosterHomeView = document.getElementById("docregRosterHomeView"), this.elQuickPasteDrawer = document.getElementById("docregQuickPasteDrawer"), this.elBtnCloseQuickPasteDrawer = document.getElementById("docregBtnCloseQuickPasteDrawer"), this.elQuickPasteDrawerTextarea = document.getElementById("docregQuickPasteDrawerTextarea"), this.elBtnProcessDrawerPaste = document.getElementById("docregBtnProcessDrawerPaste"), this.elBtnReset10Dummies = document.getElementById("docregBtnReset10Dummies"), this.elBtnDownloadDefaultTemplate = document.getElementById("docregBtnDownloadDefaultTemplate"), this.elBtnExportYearWiseExcel = document.getElementById("docregBtnExportYearWiseExcel"), this.elBtnTriggerRosterCsvImport = document.getElementById("docregBtnTriggerRosterCsvImport"), this.elFileInputRosterCsv = document.getElementById("docregFileInputRosterCsv"), this.elHiddenRosterPhotoInput = document.getElementById("docregHiddenRosterPhotoInput"), this.elEditStudentModal = document.getElementById("docregEditStudentModal"), this.elBtnCloseEditStudentModalTop = document.getElementById("docregBtnCloseEditStudentModalTop"), this.elBtnCancelEditStudent = document.getElementById("docregBtnCancelEditStudent"), this.elBtnSaveEditStudent = document.getElementById("docregBtnSaveEditStudent"), this.elBtnEditStudentPrev = document.getElementById("docregBtnEditStudentPrev"), this.elBtnEditStudentNext = document.getElementById("docregBtnEditStudentNext"), this.elEditStudentPosBadge = document.getElementById("docregEditStudentPosBadge"), this.elBtnEditStudentDeleteReceipt = document.getElementById("docregBtnEditStudentDeleteReceipt"), this.elEditStudentPhotoPreview = document.getElementById("editStudentPhotoPreview"), this.elEditStudentInputName = document.getElementById("editStudentInputName"), this.elBtnEditStudentUploadPhoto = document.getElementById("docregBtnEditStudentUploadPhoto"), this.elBtnEditStudentClearPhoto = document.getElementById("docregBtnEditStudentClearPhoto"), this.elEditStudentInputYear = document.getElementById("editStudentInputYear"), this.elEditStudentInputCategory = document.getElementById("editStudentInputCategory"), this.elEditStudentInputAdmNo = document.getElementById("editStudentInputAdmNo"), this.elEditStudentInputRollNo = document.getElementById("editStudentInputRollNo"), this.elEditStudentInputCourse = document.getElementById("editStudentInputCourse"), this.elEditStudentInputAadhaar = document.getElementById("editStudentInputAadhaar"), this.elEditStudentInputDob = document.getElementById("editStudentInputDob"), this.elEditStudentInputMobile = document.getElementById("editStudentInputMobile"), this.elEditStudentCustomFieldsSection = document.getElementById("docregEditStudentCustomFieldsSection"), this.elEditStudentCustomFieldsContainer = document.getElementById("docregEditStudentCustomFieldsContainer"), this.elBtnTab2Home = document.getElementById("docregBtnTab2Home"), this.elBtnTab2Presets = document.getElementById("docregBtnTab2Presets"), this.elTab2MasterTotalBadge = document.getElementById("docregTab2MasterTotalBadge"), this.elTab2MasterHomeView = document.getElementById("docregTab2MasterHomeView"), this.elTab2PresetsView = document.getElementById("docregTab2PresetsView"), this.elGlobalNewMasterDocInput = document.getElementById("docregGlobalNewMasterDocInput"), this.elGlobalNewMasterBadgeSelect = document.getElementById("docregGlobalNewMasterBadgeSelect"), this.elBtnGlobalAddMasterDoc = document.getElementById("docregBtnGlobalAddMasterDoc"), this.elTab2GlobalRegistryBody = document.getElementById("docregTab2GlobalRegistryBody"), this.elMasterPickFromPoolSelect = document.getElementById("docregMasterPickFromPoolSelect"), this.elBtnAddMasterDocFromPool = document.getElementById("docregBtnAddMasterDocFromPool"), this.elMasterPresetSelect = document.getElementById("docregMasterPresetSelect"), this.elBtnMasterSetDefaultPreset = document.getElementById("docregBtnMasterSetDefaultPreset"), this.elBtnMasterNewPreset = document.getElementById("docregBtnMasterNewPreset"), this.elBtnMasterSaveCurrentTable = document.getElementById("docregBtnMasterSaveCurrentTable"), this.elBtnMasterDeletePreset = document.getElementById("docregBtnMasterDeletePreset"), this.elMasterDocListScrollbox = document.getElementById("docregMasterDocListScrollbox"), this.elMasterDocListTableBody = document.getElementById("docregMasterDocListTableBody"), this.elMasterNewDocInput = document.getElementById("docregMasterNewDocInput"), this.elBtnAddMasterDoc = document.getElementById("docregBtnAddMasterDoc"), this.elSavePresetModal = document.getElementById("docregSavePresetModal"), this.elSavePresetDocCount = document.getElementById("docregSavePresetDocCount"), this.elSavePresetNameInput = document.getElementById("docregSavePresetNameInput"), this.elChkSetAsDefaultTemplate = document.getElementById("docregChkSetAsDefaultTemplate"), this.elBtnCloseSavePresetTop = document.getElementById("docregBtnCloseSavePresetTop"), this.elBtnCancelSavePreset = document.getElementById("docregBtnCancelSavePreset"), this.elBtnConfirmSavePreset = document.getElementById("docregBtnConfirmSavePreset"), this.elDeleteReceiptModal = document.getElementById("docregDeleteReceiptModal"), this.elDeleteReceiptMeta = document.getElementById("docregDeleteReceiptMeta"), this.elBtnCloseDeleteReceiptTop = document.getElementById("docregBtnCloseDeleteReceiptTop"), this.elBtnCancelDeleteReceipt = document.getElementById("docregBtnCancelDeleteReceipt"), this.elBtnConfirmDeleteReceipt = document.getElementById("docregBtnConfirmDeleteReceipt"), this.elTab3HeaderLivePreview = document.getElementById("docregTab3HeaderLivePreview"), this.elTab3FooterLivePreview = document.getElementById("docregTab3FooterLivePreview"), this.elTab3NewFieldInput = document.getElementById("docregTab3NewFieldInput"), this.elBtnTab3AddCustomField = document.getElementById("docregBtnTab3AddCustomField"), this.elChkShowBatchLine = document.getElementById("chkShowBatchLine"), this.elMasterBatchYearInput = document.getElementById("docregMasterBatchYearInput"), this.elMasterLogoPreview = document.getElementById("docregMasterLogoPreview"), this.elBtnMasterUploadLogo = document.getElementById("docregBtnMasterUploadLogo"), this.elBtnMasterRemoveLogo = document.getElementById("docregBtnMasterRemoveLogo"), this.elHiddenLogoInput = document.getElementById("docregHiddenLogoInput"), this.badgeShapeBtns = document.querySelectorAll(".badge-shape-btn"), this.elMasterBadgeLabel = document.getElementById("docregMasterBadgeLabel"), this.elBadgeValueSourceSelect = document.getElementById("docregBadgeValueSourceSelect"), this.elBtnMasterAddHeaderLine = document.getElementById("docregBtnMasterAddHeaderLine"), this.elMasterHeaderLinesList = document.getElementById("docregMasterHeaderLinesList"), this.elTab3DeletedFieldsRestoreBar = document.getElementById("docregTab3DeletedFieldsRestoreBar"), this.elReceiptFieldCheckboxes = document.getElementById("docregReceiptFieldCheckboxes"), this.elTab3FieldsArrangerRows = document.getElementById("docregTab3FieldsArrangerRows"), this.elTab3FieldsLivePreview = document.getElementById("docregTab3FieldsLivePreview"), this.arrLinesBtns = document.querySelectorAll(".btn-tab3-arr-lines"), this.chkFooterClerkEnabled = document.getElementById("chkFooterClerkEnabled"), this.inputFooterClerkTitle = document.getElementById("inputFooterClerkTitle"), this.inputFooterClerkName = document.getElementById("inputFooterClerkName"), this.inputFooterClerkSubtitle = document.getElementById("inputFooterClerkSubtitle"), this.chkFooterStudentEnabled = document.getElementById("chkFooterStudentEnabled"), this.inputFooterStudentTitle = document.getElementById("inputFooterStudentTitle"), this.chkFooterStudentAutoName = document.getElementById("chkFooterStudentAutoName"), this.inputFooterStudentSubtitle = document.getElementById("inputFooterStudentSubtitle"), this.chkFooterPrincipalEnabled = document.getElementById("chkFooterPrincipalEnabled"), this.inputFooterPrincipalTitle = document.getElementById("inputFooterPrincipalTitle"), this.inputFooterPrincipalSubtitle = document.getElementById("inputFooterPrincipalSubtitle"), this.chkFooterDateEnabled = document.getElementById("chkFooterDateEnabled"), this.inputFooterDateLabel = document.getElementById("inputFooterDateLabel"), this.elModalActiveTemplateBadge = document.getElementById("docregModalActiveTemplateBadge"), this.elBtnModalUnlockDesigner = document.getElementById("docregBtnModalUnlockDesigner"), this.elBtnModalSaveMasterTpl = document.getElementById("docregBtnModalSaveMasterTpl"), this.elBtnModalResetCanvas = document.getElementById("docregBtnModalResetCanvas"), this.elMasterTemplateSelect = document.getElementById("docregMasterTemplateSelect"), this.elDynamicElementLabelInputs = document.getElementById("docregDynamicElementLabelInputs"), this.elElementsSyncCountBadge = document.getElementById("docregElementsSyncCountBadge"), this.elLayoutStudioModal = document.getElementById("docregLayoutStudioModal"), this.elStudioActiveThemeBadge = document.getElementById("docregStudioActiveThemeBadge"), this.elStudioCustomTplName = document.getElementById("docregStudioCustomTplName"), this.elBtnStudioSaveCustomTpl = document.getElementById("docregBtnStudioSaveCustomTpl"), this.elBtnStudioFit1Page = document.getElementById("docregBtnStudioFit1Page"), this.elBtnStudioResetLayout = document.getElementById("docregBtnStudioResetLayout"), this.elBtnStudioLockAndApply = document.getElementById("docregBtnStudioLockAndApply"), this.elBtnCloseLayoutStudio = document.getElementById("docregBtnCloseLayoutStudio"), this.elStudioBuiltInThemesGrid = document.getElementById("docregStudioBuiltInThemesGrid"), this.elStudioCustomThemesList = document.getElementById("docregStudioCustomThemesList"), this.elStudioInputBorderColor = document.getElementById("studioInputBorderColor"), this.elStudioLabelBorderColor = document.getElementById("studioLabelBorderColor"), this.elStudioInputHeaderBg = document.getElementById("studioInputHeaderBg"), this.elBtnStudioClearHeaderBg = document.getElementById("docregBtnStudioClearHeaderBg"), this.elStudioInputTableHeaderBg = document.getElementById("studioInputTableHeaderBg"), this.elStudioInputTableHeaderText = document.getElementById("studioInputTableHeaderText"), this.elStudioSliderRowHeight = document.getElementById("studioSliderRowHeight"), this.elStudioLabelRowHeight = document.getElementById("studioLabelRowHeight"), this.elStudioSliderTableFont = document.getElementById("studioSliderTableFont"), this.elStudioLabelTableFont = document.getElementById("studioLabelTableFont"), this.elStudioSelectBorderStyle = document.getElementById("studioSelectBorderStyle"), this.elStudioSelectTableStyle = document.getElementById("studioSelectTableStyle"), this.elStudioSelectFontFamily = document.getElementById("studioSelectFontFamily"), this.elStudioSelectPhotoPosition = document.getElementById("studioSelectPhotoPosition"), this.elStudioSelectFieldsLayout = document.getElementById("studioSelectFieldsLayout"), this.elStudioSelectedElBadge = document.getElementById("studioSelectedElBadge"), this.elStudioFieldStyleTargetTabs = document.getElementById("studioFieldStyleTargetTabs"), this.elStudioBtnTargetLabelStyle = document.getElementById("studioBtnTargetLabelStyle"), this.elStudioBtnTargetValueStyle = document.getElementById("studioBtnTargetValueStyle"), this.elStudioFieldRenameRow = document.getElementById("studioFieldRenameRow"), this.elStudioElRenameInput = document.getElementById("studioElRenameInput"), this.elStudioBtnDeleteField = document.getElementById("studioBtnDeleteField"), this.elStudioElFontSize = document.getElementById("studioElFontSize"), this.elStudioElWidthMm = document.getElementById("studioElWidthMm"), this.elStudioElColor = document.getElementById("studioElColor"), this.elStudioElPosX = document.getElementById("studioElPosX"), this.elStudioElPosY = document.getElementById("studioElPosY"), this.elStudioElBtnBold = document.getElementById("studioElBtnBold"), this.elStudioElBtnItalic = document.getElementById("studioElBtnItalic"), this.elStudioElBtnUnderline = document.getElementById("studioElBtnUnderline"), this.studioAlignBtns = document.querySelectorAll(".studio-el-align-btn"), this.elStudioFieldsChecklist = document.getElementById("docregStudioFieldsChecklist"), this.elStudioClerkNameInput = document.getElementById("studioClerkNameInput"), this.elStudioClerkSubInput = document.getElementById("studioClerkSubInput"), this.elStudioCanvasStage = document.getElementById("docregStudioCanvasStage"), this.elStudioCanvasWrapper = document.getElementById("docregStudioCanvasWrapper"), this.elStudioA4Page = document.getElementById("docregStudioA4Page"), this.chkShowUnderline = document.getElementById("chkShowUnderline"), this.underlineRadios = document.querySelectorAll("input[name=\"underlineStyleRadio\"]"), this.elPhotoPositionSelect = document.getElementById("docregPhotoPositionSelect"), this.elBtnModalFit1Page = document.getElementById("docregBtnModalFit1Page"), this.modalTableStyleOptions = document.querySelectorAll(".table-style-option"), this.modalTableStyleRadios = document.querySelectorAll("input[name=\"modalTableStyleRadio\"]"), this.sliderRowHeightModal = document.getElementById("sliderRowHeightModal"), this.labelRowHeightModal = document.getElementById("labelRowHeightModal"), this.sliderFontSizeModal = document.getElementById("sliderFontSizeModal"), this.labelFontSizeModal = document.getElementById("labelFontSizeModal"), this.sliderSigGapModal = document.getElementById("sliderSigGapModal"), this.labelSigGapModal = document.getElementById("labelSigGapModal"), this.sliderSideMarginModal = document.getElementById("sliderSideMarginModal"), this.labelSideMarginModal = document.getElementById("labelSideMarginModal"), this.elHiddenDatePickerInput = document.getElementById("docregHiddenDatePickerInput");
 	}
 	_bindEvents() {
 		this.elStudentDropdownSelect?.addEventListener("change", (e) => {
@@ -25112,11 +25374,31 @@ var Td = class {
 				}
 				e.target.value = "";
 			}
-		}), this.elBtnCloseEditStudentModalTop?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnCancelEditStudent?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnSaveEditStudent?.addEventListener("click", () => this._saveEditStudentModal()), this.elBtnEditStudentUploadPhoto?.addEventListener("click", () => this.elHiddenRosterPhotoInput?.click()), this.elBtnEditStudentClearPhoto?.addEventListener("click", () => {
+		}), this.elBtnCloseEditStudentModalTop?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnCancelEditStudent?.addEventListener("click", () => this._closeEditStudentModal()), this.elBtnSaveEditStudent?.addEventListener("click", () => this._saveEditStudentModal(!1)), this.elBtnEditStudentPrev?.addEventListener("click", () => this._navigateEditStudentModal(-1)), this.elBtnEditStudentNext?.addEventListener("click", () => this._navigateEditStudentModal(1)), this.elBtnEditStudentUploadPhoto?.addEventListener("click", () => this.elHiddenRosterPhotoInput?.click()), this.elBtnToggleDateColumn?.addEventListener("click", () => {
+			let e = this.engine.settings.showDateColumn === !1;
+			this.engine.saveSettings({ showDateColumn: e }), this._renderDateColumnToggleButton(), this._renderLiveReceiptPreview(), f.info(e ? "Date Column ON (Shows Date & auto-stamps today on OK ✓)" : "Date Column OFF (Hidden on Receipt & PDF)");
+		}), this.elBtnEditStudentClearPhoto?.addEventListener("click", () => {
 			this.editingStudentTempPhoto = "", this._renderEditModalPhotoPreview("");
 		}), this.elBtnEditStudentDeleteReceipt?.addEventListener("click", () => {
 			let e = this.editingStudentId;
 			this._closeEditStudentModal(), e && this._openDeleteReceiptModal(e);
+		}), this.elBtnTab2Home?.addEventListener("click", () => this._setTab2SubView("home")), this.elBtnTab2Presets?.addEventListener("click", () => this._setTab2SubView("presets"));
+		let e = () => {
+			let e = (this.elGlobalNewMasterDocInput?.value || "").trim();
+			if (!e) {
+				f.warning("Enter a document title (e.g. ANTI-RAGGING AFFIDAVIT)"), this.elGlobalNewMasterDocInput?.focus();
+				return;
+			}
+			let t = this.elGlobalNewMasterBadgeSelect?.value || "";
+			this.engine.addMasterDocumentGlobal(e, t), this.elGlobalNewMasterDocInput && (this.elGlobalNewMasterDocInput.value = ""), this._renderMasterDocList(), this._renderLiveReceiptPreview(), f.success(`Added "${e.toUpperCase()}" to Master Registry!`);
+		};
+		this.elBtnGlobalAddMasterDoc?.addEventListener("click", e), this.elGlobalNewMasterDocInput?.addEventListener("keydown", (t) => {
+			t.key === "Enter" && (t.preventDefault(), e());
+		}), this.elBtnAddMasterDocFromPool?.addEventListener("click", () => {
+			let e = this.masterEditPresetName || this.engine.activePreset, t = (this.elMasterPickFromPoolSelect?.value || "").trim();
+			if (!t) return;
+			let n = this.engine.addDocumentToPreset(e, t);
+			this._renderPresetsDropdown(), this._renderMasterDocList(), this._renderLiveReceiptPreview(), n ? f.success(`Added "${t}" to ${e}`) : f.info(`"${t}" is already inside ${e}`);
 		}), this.elMasterPresetSelect?.addEventListener("change", (e) => {
 			this.masterEditPresetName = e.target.value, this.editingMasterDocIdx = null, this._renderMasterDocList();
 		}), this.elBtnMasterSetDefaultPreset?.addEventListener("click", () => {
@@ -25167,7 +25449,7 @@ var Td = class {
 				enabled: !0
 			}), this.engine.saveSettings({ headerLines: e }), this._renderHeaderLinesRepeater(), this._renderTab3LivePreviews(), this._renderLiveReceiptPreview();
 		});
-		let e = () => {
+		let t = () => {
 			let e = (this.elTab3NewFieldInput?.value || "").trim();
 			if (!e) {
 				f.warning("Enter a new column/field name (e.g. Blood Group)"), this.elTab3NewFieldInput?.focus();
@@ -25176,15 +25458,15 @@ var Td = class {
 			let t = this.engine.addCustomColumn(e);
 			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), this._renderAll(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
 		};
-		this.elBtnTab3AddCustomField?.addEventListener("click", e), this.elTab3NewFieldInput?.addEventListener("keydown", (t) => {
-			t.key === "Enter" && (t.preventDefault(), e());
+		this.elBtnTab3AddCustomField?.addEventListener("click", t), this.elTab3NewFieldInput?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), t());
 		}), this.arrLinesBtns?.forEach((e) => {
 			e.addEventListener("click", () => {
-				let t = parseInt(e.dataset.lines, 10) || 2;
-				this._autoDistributeFieldsIntoLines(t), this._renderHeaderAndFooterTab(), this._renderLiveReceiptPreview(), f.info(`Arranged enabled fields across ${t} line${t > 1 ? "s" : ""}`);
+				let t = parseInt(e.dataset.lines, 10) === 2 ? 2 : 1, n = t === 2 ? "2-col" : "1-col";
+				this.engine.setFieldArrangement({ linesCount: t }), this.engine.syncFieldArrangementToCanvas(n), this._renderHeaderAndFooterTab(), this._renderLiveReceiptPreview(), f.info(`Switched metadata grid to ${t} Column${t > 1 ? "s" : ""} (Student Name alone on Line 1)`);
 			});
 		});
-		let t = () => {
+		let n = () => {
 			let e = this.engine.settings, t = {
 				clerk: {
 					...e.signatures.clerk,
@@ -25212,10 +25494,14 @@ var Td = class {
 			}, n = {
 				enabled: this.chkFooterDateEnabled?.checked ?? !0,
 				label: this.inputFooterDateLabel?.value || "DATE OF ADMISSION :"
-			};
-			this.engine.saveSettings({
+			}, r = JSON.parse(JSON.stringify(e.canvasTemplate?.elements || _d));
+			this.engine.syncSignatureFooterPositions(r, t), this.engine.saveSettings({
 				signatures: t,
-				dateBlock: n
+				dateBlock: n,
+				canvasTemplate: {
+					...e.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate,
+					elements: r
+				}
 			}), this._renderTab3LivePreviews(), this._renderLiveReceiptPreview();
 		};
 		[
@@ -25234,8 +25520,8 @@ var Td = class {
 			this.inputFooterDateLabel
 		].forEach((e) => {
 			if (!e) return;
-			let n = e.type === "checkbox" ? "change" : "input";
-			e.addEventListener(n, t);
+			let t = e.type === "checkbox" ? "change" : "input";
+			e.addEventListener(t, n);
 		}), this.elBtnModalUnlockDesigner?.addEventListener("click", () => {
 			this._openLayoutStudioModal();
 		}), this.elBtnModalSaveMasterTpl?.addEventListener("click", () => this._handleSaveMasterTemplate()), this.elBtnCanvasSaveMaster?.addEventListener("click", () => this._handleSaveMasterTemplate()), this.elBtnModalResetCanvas?.addEventListener("click", () => {
@@ -25248,7 +25534,7 @@ var Td = class {
 			let e = (this.elStudioCustomTplName?.value || "").trim();
 			e ? (this.engine.saveMasterTemplate(e), this.elStudioCustomTplName && (this.elStudioCustomTplName.value = ""), this._renderLayoutStudioModal(), this._renderDesignerTab(), f.success(`Saved Custom Layout Template "${e}"!`)) : (f.warning("Enter a Template Name (e.g. Royal Nursing Blue)"), this.elStudioCustomTplName?.focus());
 		});
-		let n = (e) => {
+		let r = (e) => {
 			let t = {
 				...this.engine.settings.sheetTheme || {},
 				sheetBg: "#ffffff",
@@ -25256,25 +25542,25 @@ var Td = class {
 			};
 			this.engine.saveSettings({ sheetTheme: t }), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioInputBorderColor?.addEventListener("input", (e) => n({
+		this.elStudioInputBorderColor?.addEventListener("input", (e) => r({
 			id: "custom-studio",
 			borderColor: e.target.value
-		})), this.elStudioInputHeaderBg?.addEventListener("input", (e) => n({
+		})), this.elStudioInputHeaderBg?.addEventListener("input", (e) => r({
 			id: "custom-studio",
 			headerBg: e.target.value
-		})), this.elBtnStudioClearHeaderBg?.addEventListener("click", () => n({
+		})), this.elBtnStudioClearHeaderBg?.addEventListener("click", () => r({
 			id: "custom-studio",
 			headerBg: "transparent"
-		})), this.elStudioInputTableHeaderBg?.addEventListener("input", (e) => n({
+		})), this.elStudioInputTableHeaderBg?.addEventListener("input", (e) => r({
 			id: "custom-studio",
 			tableHeaderBg: e.target.value
-		})), this.elStudioInputTableHeaderText?.addEventListener("input", (e) => n({
+		})), this.elStudioInputTableHeaderText?.addEventListener("input", (e) => r({
 			id: "custom-studio",
 			tableHeaderColor: e.target.value
-		})), this.elStudioSelectBorderStyle?.addEventListener("change", (e) => n({
+		})), this.elStudioSelectBorderStyle?.addEventListener("change", (e) => r({
 			id: "custom-studio",
 			borderStyle: e.target.value
-		})), this.elStudioSelectFontFamily?.addEventListener("change", (e) => n({
+		})), this.elStudioSelectFontFamily?.addEventListener("change", (e) => r({
 			id: "custom-studio",
 			fontFamily: e.target.value
 		})), this.elStudioSliderRowHeight?.addEventListener("input", (e) => {
@@ -25296,29 +25582,30 @@ var Td = class {
 				visibleReceiptFields: n
 			}), this._renderLayoutStudioFieldsChecklist(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioSelectFieldsLayout?.addEventListener("change", (e) => {
-			this.engine.saveSettings({ studentFieldsLayout: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			let t = e.target.value === "2-col" ? "2-col" : "1-col";
+			this.engine.setFieldArrangement({ linesCount: t === "2-col" ? 2 : 1 }), this.engine.syncFieldArrangementToCanvas(t), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		});
-		let r = () => !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), i = (e) => {
-			this.studioSelectedElId && (r() ? this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, e) : this.engine.updateCanvasElement(this.studioSelectedElId, e));
+		let i = () => !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), a = (e) => {
+			this.studioSelectedElId && (i() ? this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, e) : this.engine.updateCanvasElement(this.studioSelectedElId, e));
 		};
 		this.elStudioBtnTargetLabelStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "label", this._renderStudioInspectorState();
 		}), this.elStudioBtnTargetValueStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "value", this._renderStudioInspectorState();
 		}), this.elStudioElRenameInput?.addEventListener("input", (e) => {
-			if (!r()) return;
+			if (!i()) return;
 			let t = this.studioSelectedElId.replace(/^field_/, ""), n = e.target.value;
 			n.trim() && (this.engine.renameReceiptField(t, n.trim()), this._renderLayoutStudioCanvas(), this._renderSpreadsheetRoster(), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview());
 		}), this.elStudioBtnDeleteField?.addEventListener("click", () => {
-			if (!r()) return;
+			if (!i()) return;
 			let e = this.studioSelectedElId.replace(/^field_/, "");
 			this.engine.deleteReceiptField(e) && (this.studioSelectedElId = "collegeName", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
 		}), this.elStudioElFontSize?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (i({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas());
+			this.studioSelectedElId && (a({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElWidthMm?.addEventListener("input", (e) => {
 			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElColor?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (i({ color: e.target.value }), this._renderLayoutStudioCanvas());
+			this.studioSelectedElId && (a({ color: e.target.value }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElPosX?.addEventListener("input", (e) => {
 			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas());
 		}), this.elStudioElPosY?.addEventListener("input", (e) => {
@@ -25326,21 +25613,21 @@ var Td = class {
 		}), this.elStudioElBtnBold?.addEventListener("click", () => {
 			if (!this.studioSelectedElId) return;
 			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-			i({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+			a({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
 		}), this.elStudioElBtnItalic?.addEventListener("click", () => {
 			if (!this.studioSelectedElId) return;
 			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-			i({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+			a({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
 		}), this.elStudioElBtnUnderline?.addEventListener("click", () => {
 			if (!this.studioSelectedElId) return;
 			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-			i({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
+			a({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas();
 		}), this.studioAlignBtns.forEach((e) => {
 			e.addEventListener("click", () => {
 				this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas());
 			});
 		});
-		let a = () => {
+		let o = () => {
 			let e = this.engine.settings, t = {
 				...e.signatures,
 				clerk: {
@@ -25351,7 +25638,7 @@ var Td = class {
 			};
 			this.engine.saveSettings({ signatures: t }), this._renderFooterControls(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioClerkNameInput?.addEventListener("input", a), this.elStudioClerkSubInput?.addEventListener("input", a), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
+		this.elStudioClerkNameInput?.addEventListener("input", o), this.elStudioClerkSubInput?.addEventListener("input", o), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
 			this.engine.resetCanvasLayout(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), f.info("Layout positions reset to default");
 		}), this.elMasterTemplateSelect?.addEventListener("change", (e) => {
 			let t = e.target.value;
@@ -25560,7 +25847,11 @@ var Td = class {
 		this.engine.saveMasterTemplate(t), this._renderCanvasToolbarState(), this._renderDesignerTab(), this._renderLiveReceiptPreview(), f.success(`Saved & Applied Master Template "${t}" to all students!`);
 	}
 	_renderAll() {
-		this._renderActiveStudentPill(), this._renderStudentDropdown(), this._renderLeftSidebar(), this._renderPresetsDropdown(), this._updateLayoutButtons(), this._renderCustomColumnsPills(), this._renderRecycleBin(), this._renderSpreadsheetRoster(), this._renderMasterDocList(), this._renderHeaderAndFooterTab(), this._renderDesignerTab(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), this._updateFooterTelemetry();
+		this._renderActiveStudentPill(), this._renderStudentDropdown(), this._renderLeftSidebar(), this._renderPresetsDropdown(), this._updateLayoutButtons(), this._renderDateColumnToggleButton(), this._renderCustomColumnsPills(), this._renderRecycleBin(), this._renderSpreadsheetRoster(), this._renderMasterDocList(), this._renderHeaderAndFooterTab(), this._renderDesignerTab(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), this._updateFooterTelemetry();
+	}
+	_renderDateColumnToggleButton() {
+		let e = this.engine.settings.showDateColumn !== !1;
+		this.elToggleDateColLabel && (this.elToggleDateColLabel.textContent = e ? "Date Col: ON" : "Date Col: OFF"), this.elBtnToggleDateColumn && (this.elBtnToggleDateColumn.className = e ? "px-2.5 py-0.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0 shadow-2xs" : "px-2.5 py-0.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-600 hover:bg-slate-200 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-all shrink-0");
 	}
 	_getInitials(e) {
 		let t = String(e || "S").trim().split(/\s+/).filter(Boolean);
@@ -25850,7 +26141,17 @@ var Td = class {
               <input type="text" class="edit-student-custom-input w-full px-3 py-1.5 font-semibold rounded-lg bg-surface border border-outline-variant/50" data-custom-key="${e.key}" value="${this._escapeHtml(n)}">
             </div>
           `;
-		}).join("")) : (this.elEditStudentCustomFieldsSection.classList.add("hidden"), this.elEditStudentCustomFieldsContainer.innerHTML = "")), this.elEditStudentModal.classList.remove("hidden"), this.elEditStudentInputName?.focus();
+		}).join("")) : (this.elEditStudentCustomFieldsSection.classList.add("hidden"), this.elEditStudentCustomFieldsContainer.innerHTML = ""));
+		let i = this.engine.students || [], a = i.findIndex((t) => t.id === e);
+		this.elEditStudentPosBadge && (this.elEditStudentPosBadge.textContent = i.length > 0 ? `${a + 1}/${i.length}` : "0/0"), this.elBtnEditStudentPrev && (this.elBtnEditStudentPrev.disabled = i.length <= 1 || a <= 0), this.elBtnEditStudentNext && (this.elBtnEditStudentNext.disabled = i.length <= 1 || a === -1 || a >= i.length - 1), this.elEditStudentModal.classList.remove("hidden"), this.elEditStudentInputName?.focus();
+	}
+	_navigateEditStudentModal(e) {
+		if (!this.editingStudentId) return;
+		let t = this.engine.students || [], n = t.findIndex((e) => e.id === this.editingStudentId), r = n + e;
+		if (n === -1 || r < 0 || r >= t.length) return;
+		this._saveEditStudentModal(!0);
+		let i = t[r];
+		i && (this.engine.setActiveStudent(i.id), this._openEditStudentModal(i.id));
 	}
 	_renderEditModalPhotoPreview(e) {
 		this.elEditStudentPhotoPreview && (e ? this.elEditStudentPhotoPreview.innerHTML = `<img src="${e}" class="w-full h-full object-cover">` : this.elEditStudentPhotoPreview.innerHTML = "PHOTO");
@@ -25858,11 +26159,11 @@ var Td = class {
 	_closeEditStudentModal() {
 		this.editingStudentId = null, this.elEditStudentModal?.classList.add("hidden");
 	}
-	_saveEditStudentModal() {
+	_saveEditStudentModal(e = !1) {
 		if (!this.editingStudentId) return;
-		let e = {};
-		this.elEditStudentCustomFieldsContainer?.querySelectorAll(".edit-student-custom-input").forEach((t) => {
-			e[t.dataset.customKey] = t.value.trim();
+		let t = {};
+		this.elEditStudentCustomFieldsContainer?.querySelectorAll(".edit-student-custom-input").forEach((e) => {
+			t[e.dataset.customKey] = e.value.trim();
 		}), this.engine.updateStudent(this.editingStudentId, {
 			name: (this.elEditStudentInputName?.value || "").trim().toUpperCase(),
 			year: this.elEditStudentInputYear?.value || "1st Year",
@@ -25874,18 +26175,78 @@ var Td = class {
 			dob: (this.elEditStudentInputDob?.value || "").trim(),
 			mobile: (this.elEditStudentInputMobile?.value || "").trim(),
 			photoDataUrl: this.editingStudentTempPhoto || "",
-			customFields: e
-		}), this._closeEditStudentModal(), this._renderAll(), f.success("Student details saved successfully!");
+			customFields: t
+		}), e || this._closeEditStudentModal(), this._renderAll(), e || f.success("Student details saved successfully!");
+	}
+	_renderPriorityBadgeHtml(e) {
+		let t = this.engine.getDocumentBadge(e);
+		return t === "necessary" ? "<span class=\"docreg-priority-badge is-necessary\">Necessary</span>" : t === "optional" ? "<span class=\"docreg-priority-badge is-optional\">Optional</span>" : t === "na" ? "<span class=\"docreg-priority-badge is-na\">N/A</span>" : "";
+	}
+	_setTab2SubView(e = "home") {
+		this.tab2SubView = e, this.elTab2MasterHomeView && this.elTab2MasterHomeView.classList.toggle("hidden", e !== "home"), this.elTab2PresetsView && this.elTab2PresetsView.classList.toggle("hidden", e !== "presets"), this.elBtnTab2Home && (this.elBtnTab2Home.className = e === "home" ? "px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs" : "px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"), this.elBtnTab2Presets && (this.elBtnTab2Presets.className = e === "presets" ? "px-3.5 py-1.5 bg-primary text-white border border-primary rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs" : "px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"), this._renderMasterDocList();
+	}
+	_renderTab2GlobalMasterRegistry() {
+		let e = this.engine.getAllUniqueMasterDocuments();
+		this.elTab2MasterTotalBadge && (this.elTab2MasterTotalBadge.textContent = String(e.length)), this.elTab2GlobalRegistryBody && (e.length === 0 ? this.elTab2GlobalRegistryBody.innerHTML = "<tr><td colspan=\"5\" class=\"py-8 text-center text-secondary\">No documents in Master Registry yet. Add documents above!</td></tr>" : (this.elTab2GlobalRegistryBody.innerHTML = e.map((e, t) => `
+      <tr class="hover:bg-surface-container-low">
+        <td class="py-2 px-3 text-center font-mono-code text-[11px] text-secondary">${t + 1}</td>
+        <td class="py-2 px-3 font-bold text-on-surface">${this._escapeHtml(e.title)}</td>
+        <td class="py-2 px-3">
+          <select class="sel-global-doc-badge w-full px-2 py-1 text-[11px] font-bold rounded bg-surface-container border border-outline-variant/40 cursor-pointer" data-title="${this._escapeHtml(e.title)}">
+            <option value="" ${e.badge === "" ? "selected" : ""}>None (Standard)</option>
+            <option value="necessary" ${e.badge === "necessary" ? "selected" : ""}>🟢 Necessary</option>
+            <option value="optional" ${e.badge === "optional" ? "selected" : ""}>🟡 Optional</option>
+            <option value="na" ${e.badge === "na" ? "selected" : ""}>⚪ Not Applicable</option>
+          </select>
+        </td>
+        <td class="py-2 px-3">
+          <div class="flex flex-wrap gap-1">
+            ${e.presets.length > 0 ? e.presets.map((e) => `<span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200 border border-blue-200 text-[9.5px] font-bold">${this._escapeHtml(e)}</span>`).join("") : "<span class=\"text-[10px] text-secondary italic\">Master Pool Only</span>"}
+          </div>
+        </td>
+        <td class="py-2 px-3 text-center">
+          <div class="flex items-center justify-center gap-1">
+            <button type="button" class="btn-global-edit-doc p-1 text-amber-600 hover:bg-amber-50 rounded cursor-pointer" data-title="${this._escapeHtml(e.title)}" title="Edit Spelling Globally (updates all Presets & Badges)">
+              <span class="material-symbols-outlined text-[16px]">edit</span>
+            </button>
+            <button type="button" class="btn-global-del-doc p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-title="${this._escapeHtml(e.title)}" title="Delete globally from all Presets">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join(""), this.elTab2GlobalRegistryBody.querySelectorAll(".sel-global-doc-badge").forEach((e) => {
+			e.addEventListener("change", () => {
+				this.engine.setDocumentBadgeGlobal(e.dataset.title, e.value), this._renderMasterDocList(), this._renderLiveReceiptPreview(), f.success(`Updated badge for "${e.dataset.title}"`);
+			});
+		}), this.elTab2GlobalRegistryBody.querySelectorAll(".btn-global-edit-doc").forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = e.dataset.title || "", n = window.prompt("Edit Master Document Title (syncs across all Presets & Receipts):", t);
+				n && n.trim() && n.trim().toUpperCase() !== t && (this.engine.renameMasterDocumentGlobal(t, n.trim()), this._renderPresetsDropdown(), this._renderMasterDocList(), this._renderLiveReceiptPreview(), f.success(`Renamed "${t}" -> "${n.trim().toUpperCase()}" everywhere!`));
+			});
+		}), this.elTab2GlobalRegistryBody.querySelectorAll(".btn-global-del-doc").forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = e.dataset.title || "";
+				this.engine.deleteMasterDocumentGlobal(t), this._renderPresetsDropdown(), this._renderMasterDocList(), this._renderLiveReceiptPreview(), f.info(`Deleted "${t}" from Master Registry & Presets.`);
+			});
+		})));
 	}
 	_renderMasterDocList() {
-		if (!this.elMasterDocListTableBody) return;
+		if (this._renderTab2GlobalMasterRegistry(), !this.elMasterDocListTableBody) return;
 		let e = this.engine.presets || {}, t = Object.keys(e);
 		this.masterEditPresetName && e[this.masterEditPresetName] || (this.masterEditPresetName = this.engine.activePreset);
 		let n = this.masterEditPresetName, r = this.engine.getDefaultPresetName();
 		if (this.elMasterPresetSelect && (this.elMasterPresetSelect.innerHTML = t.map((t) => {
 			let i = t === r;
 			return `<option value="${this._escapeHtml(t)}" ${t === n ? "selected" : ""}>${this._escapeHtml(t)}${i ? " ★ Default" : ""} (${e[t]?.length || 0})</option>`;
-		}).join("")), this.elBtnMasterSetDefaultPreset) {
+		}).join("")), this.elMasterPickFromPoolSelect) {
+			let t = this.engine.getAllUniqueMasterDocuments(), r = new Set((e[n] || []).map((e) => e.toUpperCase()));
+			this.elMasterPickFromPoolSelect.innerHTML = t.map((e) => {
+				let t = r.has(e.title);
+				return `<option value="${this._escapeHtml(e.title)}" ${t ? "disabled" : ""}>${this._escapeHtml(e.title)}${t ? " (Already in Preset)" : ""}</option>`;
+			}).join("");
+		}
+		if (this.elBtnMasterSetDefaultPreset) {
 			let e = n === r;
 			this.elBtnMasterSetDefaultPreset.className = e ? "px-2.5 py-1 rounded-lg border border-amber-400 bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold cursor-pointer flex items-center gap-1" : "px-2.5 py-1 rounded-lg border border-outline-variant/50 bg-surface-container text-secondary hover:text-amber-600 text-[11px] font-bold cursor-pointer flex items-center gap-1", this.elBtnMasterSetDefaultPreset.innerHTML = e ? "<span>★ Default Active</span>" : "<span>☆ Set Default</span>";
 		}
@@ -25893,24 +26254,20 @@ var Td = class {
 		if (i.length === 0) {
 			this.elMasterDocListTableBody.innerHTML = `
         <tr>
-          <td colspan="5" class="py-8 text-center text-secondary text-[12px]">No documents in "${this._escapeHtml(n)}" yet. Add documents above!</td>
+          <td colspan="5" class="py-8 text-center text-secondary text-[12px]">No documents in "${this._escapeHtml(n)}" yet. Pick from Master Registry above!</td>
         </tr>
       `;
 			return;
 		}
 		if (this.elMasterDocListTableBody.innerHTML = i.map((e, t) => {
-			let n = this.editingMasterDocIdx === t ? `<div class="flex items-center gap-1.5">
-             <input id="docregMasterInlineEditInput_${t}" class="master-doc-inline-edit-input flex-1 px-2 py-1 font-bold text-on-surface bg-amber-50/70 dark:bg-slate-800 border border-primary rounded outline-none" data-idx="${t}" value="${this._escapeHtml(e)}">
-             <button type="button" class="btn-master-save-doc px-2 py-1 bg-emerald-600 text-white rounded text-[11px] font-bold cursor-pointer" data-idx="${t}" title="Save">✓</button>
-             <button type="button" class="btn-master-cancel-doc px-2 py-1 bg-surface-container text-secondary rounded text-[11px] font-bold cursor-pointer" data-idx="${t}" title="Cancel">×</button>
-           </div>` : `<span class="font-bold text-on-surface">${this._escapeHtml(e)}</span>`;
+			let n = this._renderPriorityBadgeHtml(e);
 			return `
         <tr class="docreg-master-row hover:bg-surface-container-low" data-idx="${t}">
           <td class="py-2 px-2 text-center select-none">
             <span class="docreg-drag-handle material-symbols-outlined text-[18px] inline-flex items-center justify-center p-0.5 rounded hover:bg-surface-container" data-idx="${t}" title="Drag up/down cleanly straight to #1">drag_indicator</span>
           </td>
           <td class="py-2 px-3 text-center font-mono-code text-[11px] text-secondary">${t + 1}</td>
-          <td class="py-2 px-3">${n}</td>
+          <td class="py-2 px-3"><span class="font-bold text-on-surface">${this._escapeHtml(e)}</span>${n}</td>
           <td class="py-2 px-3 text-center">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="btn-master-move-up p-1 hover:bg-surface-container rounded text-secondary ${t === 0 ? "opacity-30 pointer-events-none" : "cursor-pointer"}" data-idx="${t}" title="Move Up">▲</button>
@@ -25918,14 +26275,9 @@ var Td = class {
             </div>
           </td>
           <td class="py-2 px-3 text-center">
-            <div class="flex items-center justify-center gap-1">
-              <button type="button" class="btn-master-edit-doc p-1 text-amber-600 hover:bg-amber-50 rounded cursor-pointer" data-idx="${t}" title="Edit Document Title">
-                <span class="material-symbols-outlined text-[16px]">edit</span>
-              </button>
-              <button type="button" class="btn-master-del-doc p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-idx="${t}" title="Delete document">
-                <span class="material-symbols-outlined text-[16px]">delete</span>
-              </button>
-            </div>
+            <button type="button" class="btn-master-del-doc p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" data-idx="${t}" title="Remove from Preset (keeps in Master Registry)">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+            </button>
           </td>
         </tr>
       `;
@@ -26225,64 +26577,85 @@ var Td = class {
 			linesCount: 2,
 			order: [],
 			lines: {}
-		}, n = Math.max(1, Math.min(3, Number(t.linesCount || 2))), r = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), i = new Map(r.map((e) => [e.key, e])), a = e.visibleReceiptFields || {}, o = e.labels || {}, s = this.engine.getActiveStudent() || this.engine.students[0];
+		}, n = e.studentFieldsLayout === "2-col" ? "2-col" : "1-col", r = n === "2-col" ? 2 : 1, i = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), a = new Map(i.map((e) => [e.key, e])), o = e.visibleReceiptFields || {}, s = e.labels || {}, c = this.engine.getActiveStudent() || this.engine.students[0];
 		this.arrLinesBtns?.forEach((e) => {
-			e.className = parseInt(e.dataset.lines, 10) === n ? "btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-primary bg-primary text-white cursor-pointer" : "btn-tab3-arr-lines px-2 py-0.5 rounded font-bold border border-outline-variant/40 bg-surface text-secondary hover:bg-surface-container cursor-pointer";
+			e.className = parseInt(e.dataset.lines, 10) === r ? "btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border border-primary bg-primary text-white cursor-pointer" : "btn-tab3-arr-lines px-2.5 py-0.5 rounded font-bold border border-outline-variant/40 bg-surface text-secondary hover:bg-surface-container cursor-pointer";
 		});
-		let c = [...(t.order || []).filter((e) => i.has(e) && a[e]), ...r.map((e) => e.key).filter((e) => a[e] && !(t.order || []).includes(e))];
+		let l = [...(t.order || []).filter((e) => e !== "name" && a.has(e) && o[e]), ...i.map((e) => e.key).filter((e) => e !== "name" && o[e] && !(t.order || []).includes(e))], u = !!(o.name && a.has("name"));
 		if (this.elTab3FieldsArrangerRows) {
-			if (c.length === 0) this.elTab3FieldsArrangerRows.innerHTML = "<div class=\"text-[10.5px] text-secondary italic py-1\">No student fields enabled yet. Tick fields above to arrange & preview.</div>";
+			if (!u && l.length === 0) this.elTab3FieldsArrangerRows.innerHTML = "<div class=\"text-[10.5px] text-secondary italic py-1\">No student fields enabled yet. Tick fields above to arrange & preview.</div>";
 			else {
-				let e = [];
-				for (let r = 1; r <= n; r++) {
-					let a = c.filter((e) => Math.min(n, Number(t.lines?.[e] || 1)) === r);
-					e.push(`
-            <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-[10px]">
-              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono-code font-bold shrink-0">Line ${r}</span>
-              ${a.length === 0 ? "<span class=\"text-secondary italic px-1\">Empty line (assign chips with L1/L2/L3 buttons)</span>" : ""}
-              ${a.map((e) => {
-						let t = i.get(e);
-						return `
-                  <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-primary/40 shadow-2xs font-bold text-on-surface">
-                    <span>${this._escapeHtml(t.label)}</span>
-                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="-1" title="Move Left / Earlier">◀</button>
-                    <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="1" title="Move Right / Later">▶</button>
-                    ${n > 1 ? `<button type="button" class="btn-arr-cycle-line px-1 rounded bg-blue-50 text-blue-700 font-mono-code font-extrabold cursor-pointer" data-key="${e}" title="Move to next Line">L${r}↻</button>` : ""}
+				let e = u ? `
+          <div class="flex items-center gap-2 p-1.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-[10px]">
+            <span class="px-1.5 py-0.5 rounded bg-primary text-white font-mono-code font-bold shrink-0">Line 1 (Full)</span>
+            <div class="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-800 border border-primary/40 font-extrabold text-on-surface flex items-center justify-between">
+              <span>${this._escapeHtml(a.get("name").label)}</span>
+              <span class="text-[9px] text-primary font-mono-code">Pinned Full-Width Line 1</span>
+            </div>
+          </div>
+        ` : "", o = l.length > 0 ? `
+          <div class="p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/30 space-y-1">
+            <div class="flex items-center justify-between text-[9.5px] text-secondary font-bold px-0.5">
+              <span>Line 2+ Grid (${r === 2 ? "2 Columns — Drag any cell to swap & lock" : "1 Column — Drag vertically to reorder"})</span>
+            </div>
+            <div class="grid ${r === 2 ? "grid-cols-2" : "grid-cols-1"} gap-1.5">
+              ${l.map((e, t) => {
+					let n = a.get(e);
+					return `
+                  <div class="arr-drag-cell flex items-center justify-between gap-1 px-2 py-1 rounded-md bg-white dark:bg-slate-800 border border-primary/40 shadow-2xs text-[10.5px] font-bold text-on-surface cursor-grab active:cursor-grabbing" draggable="true" data-key="${e}" data-idx="${t}">
+                    <div class="flex items-center gap-1 min-w-0">
+                      <span class="material-symbols-outlined text-[13px] text-slate-400">drag_indicator</span>
+                      <span class="truncate">${this._escapeHtml(n.label)}</span>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="-1" title="Move Earlier">◀</button>
+                      <button type="button" class="btn-arr-move px-1 text-slate-500 hover:text-primary cursor-pointer" data-key="${e}" data-dir="1" title="Move Later">▶</button>
+                    </div>
                   </div>
                 `;
-					}).join("")}
+				}).join("")}
             </div>
-          `);
-				}
-				this.elTab3FieldsArrangerRows.innerHTML = e.join(""), this.elTab3FieldsArrangerRows.querySelectorAll(".btn-arr-move").forEach((e) => {
-					e.addEventListener("click", () => {
-						let n = e.dataset.key, o = parseInt(e.dataset.dir, 10), s = [...(t.order || []).filter((e) => i.has(e)), ...r.map((e) => e.key).filter((e) => !(t.order || []).includes(e))], c = s.filter((e) => a[e]), l = c.indexOf(n), u = l + o;
-						if (l === -1 || u < 0 || u >= c.length) return;
-						let d = c[u], f = s.indexOf(n), p = s.indexOf(d);
-						[s[f], s[p]] = [s[p], s[f]], this.engine.setFieldArrangement({ order: s }), this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview();
+          </div>
+        ` : "";
+				this.elTab3FieldsArrangerRows.innerHTML = e + o;
+				let s = (e, r) => {
+					if (!e || !r || e === r) return;
+					let o = [...(t.order || []).filter((e) => a.has(e)), ...i.map((e) => e.key).filter((e) => !(t.order || []).includes(e))], s = o.indexOf(e), c = o.indexOf(r);
+					s !== -1 && c !== -1 && ([o[s], o[c]] = [o[c], o[s]], this.engine.setFieldArrangement({ order: o }), this.engine.syncFieldArrangementToCanvas(n), this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview());
+				};
+				this.elTab3FieldsArrangerRows.querySelectorAll(".btn-arr-move").forEach((e) => {
+					e.addEventListener("click", (t) => {
+						t.stopPropagation();
+						let n = e.dataset.key, r = parseInt(e.dataset.dir, 10), i = l.indexOf(n), a = i + r;
+						i === -1 || a < 0 || a >= l.length || s(n, l[a]);
 					});
-				}), this.elTab3FieldsArrangerRows.querySelectorAll(".btn-arr-cycle-line").forEach((e) => {
-					e.addEventListener("click", () => {
-						let r = e.dataset.key, i = Math.min(n, Number(t.lines?.[r] || 1)) % n + 1;
-						this.engine.setFieldArrangement({ lines: { [r]: i } }), this._renderSectionBFieldsArranger(), this._renderLiveReceiptPreview();
+				});
+				let c = null;
+				this.elTab3FieldsArrangerRows.querySelectorAll(".arr-drag-cell").forEach((e) => {
+					e.addEventListener("dragstart", (t) => {
+						c = e.dataset.key, e.classList.add("opacity-50"), t.dataTransfer && (t.dataTransfer.effectAllowed = "move");
+					}), e.addEventListener("dragend", () => {
+						e.classList.remove("opacity-50"), c = null;
+					}), e.addEventListener("dragover", (t) => {
+						t.preventDefault(), e.classList.add("ring-2", "ring-primary");
+					}), e.addEventListener("dragleave", () => {
+						e.classList.remove("ring-2", "ring-primary");
+					}), e.addEventListener("drop", (t) => {
+						t.preventDefault(), e.classList.remove("ring-2", "ring-primary");
+						let n = e.dataset.key;
+						c && n && c !== n && (s(c, n), f.success("Swapped & locked cell position!"));
 					});
 				});
 			}
 		}
 		if (this.elTab3FieldsLivePreview) {
-			if (c.length === 0) this.elTab3FieldsLivePreview.innerHTML = "<span class=\"text-slate-400 italic\">No enabled fields selected.</span>";
+			if (!u && l.length === 0) this.elTab3FieldsLivePreview.innerHTML = "<span class=\"text-slate-400 italic\">No enabled fields selected.</span>";
 			else {
-				let e = [];
-				for (let r = 1; r <= n; r++) {
-					let a = c.filter((e) => Math.min(n, Number(t.lines?.[e] || 1)) === r);
-					if (a.length === 0) continue;
-					let l = a.map((e) => {
-						let t = i.get(e), n = o[e] || (e === "name" ? o.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(s, e) || "Sample Value";
-						return `<span><strong>&bull; ${this._escapeHtml(n)} :-</strong> <span class="underline decoration-dotted font-semibold">${this._escapeHtml(r)}</span></span>`;
-					}).join("");
-					e.push(`<div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">${l}</div>`);
-				}
-				this.elTab3FieldsLivePreview.innerHTML = e.join("") || "<span class=\"text-slate-400 italic\">Enable fields above to preview.</span>";
+				let e = (e) => {
+					let t = a.get(e), n = s[e] || (e === "name" ? s.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(c, e) || "Sample Value";
+					return `<div class="truncate"><strong>&bull; ${this._escapeHtml(n)} :-</strong> <span class="underline decoration-dotted font-semibold">${this._escapeHtml(r)}</span></div>`;
+				}, t = u ? `<div class="mb-1">${e("name")}</div>` : "", n = l.length > 0 ? `<div class="grid ${r === 2 ? "grid-cols-2" : "grid-cols-1"} gap-x-4 gap-y-1">${l.map(e).join("")}</div>` : "";
+				this.elTab3FieldsLivePreview.innerHTML = t + n;
 			}
 		}
 	}
@@ -26661,7 +27034,7 @@ var Td = class {
 	_applySheetThemeVariables(e, t = this.engine.settings) {
 		if (!e) return;
 		let n = t.sheetTheme || {}, r = !!(n.headerBg && n.headerBg !== "transparent" || n.borderColor && n.borderColor !== "#111827" || n.borderStyle && n.borderStyle !== "double" || n.tableHeaderBg && n.tableHeaderBg !== "#e2e8f0" || n.fontFamily && n.fontFamily !== "serif");
-		e.classList.toggle("has-studio-theme", r || !!(n.id && n.id !== "deomogra-classic")), e.style.setProperty("--docreg-sheet-bg", "#ffffff"), e.style.setProperty("--docreg-header-bg", n.headerBg || "transparent"), e.style.setProperty("--docreg-border-color", n.borderColor || "#111827"), e.style.setProperty("--docreg-border-style", n.borderStyle || "double"), e.style.setProperty("--docreg-border-width", n.borderStyle === "none" ? "0px" : n.borderStyle === "double" ? "3px" : "1.8px"), e.style.setProperty("--docreg-text-color", n.textColor || "#111827"), e.style.setProperty("--docreg-accent-color", n.accentColor || "#0d3859"), e.style.setProperty("--docreg-tbl-hdr-bg", n.tableHeaderBg || "#e2e8f0"), e.style.setProperty("--docreg-tbl-hdr-color", n.tableHeaderColor || "#0f172a"), e.style.setProperty("--docreg-tbl-stripe", n.tableStripeBg || "#ffffff"), e.style.setProperty("--docreg-tbl-border", n.tableBorderColor || "#1e293b"), e.style.setProperty("--docreg-font-family", n.fontFamily === "sans" ? "\"Inter\", \"Segoe UI\", Arial, sans-serif" : "\"Times New Roman\", Georgia, serif");
+		e.classList.toggle("has-studio-theme", r || !!(n.id && n.id !== "deomogra-classic")), e.style.setProperty("--docreg-sheet-bg", "#ffffff"), e.style.setProperty("--docreg-header-bg", n.headerBg || "transparent"), e.style.setProperty("--docreg-border-color", n.borderColor || "#111827"), e.style.setProperty("--docreg-border-style", n.borderStyle || "double"), e.style.setProperty("--docreg-border-width", n.borderStyle === "none" ? "0px" : n.borderStyle === "double" ? "3px" : "1.8px"), e.style.setProperty("--docreg-text-color", n.textColor || "#111827"), e.style.setProperty("--docreg-accent-color", n.accentColor || "#0d3859"), e.style.setProperty("--docreg-tbl-hdr-bg", n.tableHeaderBg || "#e2e8f0"), e.style.setProperty("--docreg-tbl-hdr-color", n.tableHeaderColor || "#0f172a"), e.style.setProperty("--docreg-tbl-stripe", n.tableStripeBg || "#ffffff"), e.style.setProperty("--docreg-tbl-border", n.tableBorderColor || "#1e293b"), e.style.setProperty("--docreg-photo-border", n.photoBorderColor || n.borderColor || "#1e293b"), e.style.setProperty("--docreg-underline-color", n.underlineColor || n.tableBorderColor || "#475569"), e.style.setProperty("--docreg-font-family", n.fontFamily === "sans" ? "\"Inter\", \"Segoe UI\", Arial, sans-serif" : "\"Times New Roman\", Georgia, serif");
 	}
 	_renderCanvasToolbarState() {
 		let e = this.engine.settings.canvasTemplate || {}, t = !!e.unlocked;
@@ -26702,8 +27075,8 @@ var Td = class {
 		return t.startsWith("custom_") ? e.customFields?.[t] || "" : t === "name" ? e.name || "" : t === "course" ? e.course || "GNM Nursing" : t === "rollNo" ? e.rollNo || "N/A" : t === "aadhaarNo" ? e.aadhaarNo || "" : t === "admissionNo" ? e.admissionNo || "" : t === "dob" ? e.dob || "" : t === "category" ? e.category || "" : t === "year" && e.year || "";
 	}
 	_buildTableMarkup(e, t, n = !1) {
-		let r = e.map((e, t) => {
-			let r = e.submitted, i = e.date ? wd(e.date) : "", a = n ? `<span class="pdf-cell-text" style="font-weight: bold; position: relative; top: -1.5px;">${this._escapeHtml(e.name)}</span>` : `<input class="cell-input in-sheet-doc-name" data-idx="${t}" value="${this._escapeHtml(e.name)}" style="font-weight: bold;">`, o = n ? `<span style="font-weight: bold; color: #111111; position: relative; top: -1.5px;">${r ? "✓" : "✗"}</span>` : `<button type="button" class="btn-ok-toggle ${r ? "is-ok" : "is-pending"}" data-idx="${t}" title="Click to toggle Submitted (✓ / ✗)">${r ? "✓" : "✗"}</button>`, s = n ? `<span class="in-sheet-doc-date font-mono-code text-[11px]" style="position: relative; top: -1.5px;">${i}</span>` : `<span class="in-sheet-doc-date font-mono-code text-[11px]">${i}</span><button type="button" class="btn-row-date-picker no-print" data-idx="${t}" title="Change Submission Date">📅</button>`, c = n ? `<span class="pdf-cell-text" style="position: relative; top: -1.5px;">${this._escapeHtml(e.remarks || "")}</span>` : `<input class="cell-input in-sheet-doc-remark" data-idx="${t}" value="${this._escapeHtml(e.remarks || "")}" placeholder="">`, l = n ? "" : `
+		let r = t.showDateColumn !== !1, i = e.map((e, t) => {
+			let i = e.submitted, a = e.date ? wd(e.date) : "", o = this._renderPriorityBadgeHtml(e.name), s = n ? `<span class="pdf-cell-text" style="font-weight: bold;">${this._escapeHtml(e.name)}</span>${o}` : `<div class="flex items-center gap-1 min-w-0"><input class="cell-input in-sheet-doc-name flex-1 min-w-0" data-idx="${t}" value="${this._escapeHtml(e.name)}" style="font-weight: bold;">${o}</div>`, c = n ? `<span class="pdf-cell-text" style="font-weight: bold; color: #111111;">${i ? "✓" : "✗"}</span>` : `<button type="button" class="btn-ok-toggle ${i ? "is-ok" : "is-pending"}" data-idx="${t}" title="Click to toggle Submitted (✓ / ✗)">${i ? "✓" : "✗"}</button>`, l = r ? n ? `<td class="col-date" style="white-space: nowrap;"><span class="pdf-cell-text in-sheet-doc-date font-mono-code text-[11px]">${a}</span></td>` : `<td class="col-date" style="white-space: nowrap;"><input type="text" class="in-sheet-doc-date-input" data-idx="${t}" value="${this._escapeHtml(a)}" placeholder="DD/MM/YYYY" title="Type submission date directly (DD/MM/YYYY)"></td>` : "", u = n ? `<span class="pdf-cell-text">${this._escapeHtml(e.remarks || "")}</span>` : `<input class="cell-input in-sheet-doc-remark" data-idx="${t}" value="${this._escapeHtml(e.remarks || "")}" placeholder="">`, d = n ? "" : `
           <td class="col-action action-col remove-col no-print">
             <div class="flex items-center justify-center gap-1">
               <button type="button" class="row-action-btn btn-insert-row" data-idx="${t}" title="Insert new document row below">＋</button>
@@ -26714,30 +27087,36 @@ var Td = class {
 			return `
         <tr ${n ? "" : "draggable=\"true\""} data-idx="${t}" class="doc-item-row">
           <td class="col-sr cell-sr" style="font-weight: bold;">
-            <span style="${n ? "position: relative; top: -1.5px;" : ""}">${t + 1}</span>
+            <span class="pdf-cell-text">${t + 1}</span>
           </td>
-          <td class="col-name">${a}</td>
-          <td class="col-ok">${o}</td>
-          <td class="col-date" style="white-space: nowrap;">${s}</td>
-          <td class="col-remark">${c}</td>
+          <td class="col-name">${s}</td>
+          <td class="col-ok">${c}</td>
           ${l}
+          <td class="col-remark">${u}</td>
+          ${d}
         </tr>
       `;
-		}).join(""), i = n ? "" : `
+		}).join(""), a = n ? [] : this.engine.getAllUniqueMasterDocuments(), o = new Set(e.map((e) => String(e.name || "").trim().toUpperCase())), s = n ? "" : `
       <tr class="add-row no-print">
         <td class="col-sr" style="font-weight: bold; color: #64748b;">${e.length + 1}</td>
         <td class="col-name">
-          <input id="quickAddDocName" class="cell-input" placeholder="＋ Type new document title here & press Enter...">
+          <select id="quickAddDocSelect" class="w-full px-1.5 py-0.5 rounded bg-slate-50 border border-dashed border-slate-400 text-[10.5px] font-semibold text-slate-800 outline-none cursor-pointer" title="Pick from verified Master Document Registry (prevents spelling errors)">
+            <option value="">＋ Select from Master Document List...</option>
+            ${a.map((e) => {
+			let t = o.has(e.title);
+			return `<option value="${this._escapeHtml(e.title)}" ${t ? "disabled" : ""}>${this._escapeHtml(e.title)}${t ? " (In Receipt)" : ""}</option>`;
+		}).join("")}
+          </select>
         </td>
         <td class="col-ok">
           <input id="quickAddDocOk" class="cell-input ok-input" placeholder="✓ / ✗" style="width: 24px; text-align: center; margin: 0 auto;">
         </td>
-        <td class="col-date" style="color: #94a3b8; font-size: 10px;">Auto Today</td>
+        ${r ? "<td class=\"col-date\" style=\"color: #94a3b8; font-size: 10px;\">Auto Today</td>" : ""}
         <td class="col-remark">
           <input id="quickAddDocRemark" class="cell-input" placeholder="Remark...">
         </td>
         <td class="col-action action-col remove-col no-print">
-          <button id="btnQuickAddSubmit" type="button" class="row-action-btn btn-insert-row font-bold px-2" title="Add document">＋ Add</button>
+          <button id="btnQuickAddSubmit" type="button" class="row-action-btn btn-insert-row font-bold px-2" title="Add selected document">＋ Add</button>
         </td>
       </tr>
     `;
@@ -26748,14 +27127,14 @@ var Td = class {
             <th class="col-sr">SR.NO</th>
             <th class="col-name">NAME OF DOCUMENT</th>
             <th class="col-ok">OK</th>
-            <th class="col-date">DATE</th>
+            ${r ? "<th class=\"col-date\">DATE</th>" : ""}
             <th class="col-remark">Remark</th>
             ${n ? "" : "<th class=\"col-action action-col remove-col no-print\">Action</th>"}
           </tr>
         </thead>
         <tbody>
-          ${r}
           ${i}
+          ${s}
         </tbody>
       </table>
     `;
@@ -26798,13 +27177,13 @@ var Td = class {
 		let C = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), w = 64;
 		C.forEach((t) => {
 			if (!s[t.key]) return;
-			let n = `field_${t.key}`, a = o[n] || {};
-			typeof a.yMm == "number" && (w = Math.max(w, a.yMm + 7));
-			let l = a.labelStyle || {}, u = a.valueStyle || {}, f = `font-size:${l.fontSize || a.fontSize || 11}px; color:${l.color || a.color || "#111111"}; font-weight:${l.bold ?? a.bold ? "bold" : "normal"}; font-style:${l.italic ?? a.italic ? "italic" : "normal"}; ${l.underline ? "text-decoration: underline;" : ""}`, p = (u.underline === void 0 ? d : u.underline) ? `has-underline underline-${r.underlineStyle || "dotted"}` : "", m = `min-width: 22mm; font-size:${u.fontSize || a.fontSize || 11}px; color:${u.color || a.color || "#111111"}; font-weight:${u.bold ?? a.bold ? "bold" : "normal"}; font-style:${u.italic ?? a.italic ? "italic" : "normal"};`, h = c[t.key] || (t.key === "name" ? c.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), v = this._getStudentFieldDisplayValue(e, t.key);
+			let n = `field_${t.key}`, i = o[n] || {};
+			typeof i.yMm == "number" && (w = Math.max(w, i.yMm + 7));
+			let a = i.labelStyle || {}, l = i.valueStyle || {}, u = `font-size:${a.fontSize || i.fontSize || 11}px; color:${a.color || i.color || "#111111"}; font-weight:${a.bold ?? i.bold ? "bold" : "normal"}; font-style:${a.italic ?? i.italic ? "italic" : "normal"}; ${a.underline ? "text-decoration: underline;" : ""}`, f = (l.underline === void 0 ? d : l.underline) ? `has-underline underline-${r.underlineStyle || "dotted"}` : "", p = `min-width: 22mm; font-size:${l.fontSize || i.fontSize || 11}px; color:${l.color || i.color || "#111111"}; font-weight:${l.bold ?? i.bold ? "bold" : "normal"}; font-style:${l.italic ?? i.italic ? "italic" : "normal"};`, m = c[t.key] || (t.key === "name" ? c.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), h = this._getStudentFieldDisplayValue(e, t.key);
 			_.push(g(n, `
         <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
-          <span class="tag docreg-field-tag" style="${f}">&bull; ${this._escapeHtml(h)} :-</span>
-          <span class="student-val docreg-field-val ${p}" style="${m}"><span style="position: relative; top: ${i ? "-2px" : "0"};">${v ? this._escapeHtml(v) : "&nbsp;"}</span></span>
+          <span class="tag docreg-field-tag" style="${u}">&bull; ${this._escapeHtml(m)} :-</span>
+          <span class="student-val docreg-field-val ${f}" style="${p}"><span>${h ? this._escapeHtml(h) : "&nbsp;"}</span></span>
         </div>
       `));
 		});
@@ -26890,28 +27269,18 @@ var Td = class {
 			linesCount: 2,
 			order: [],
 			lines: {}
-		}, C = Math.max(1, Math.min(3, Number(S.linesCount || 2))), w = [...(S.order || []).filter((e) => x.has(e)), ...b.map((e) => e.key).filter((e) => !(S.order || []).includes(e))], T = (t) => {
+		}, C = r.studentFieldsLayout === "2-col" ? "2-col" : "1-col", w = [...(S.order || []).filter((e) => e !== "name" && x.has(e)), ...b.map((e) => e.key).filter((e) => e !== "name" && !(S.order || []).includes(e))], T = r.sheetTheme?.fieldLabelColor || "", E = r.sheetTheme?.fieldValueColor || "", D = (t) => {
 			let n = l[t.key] || (t.key === "name" ? l.studentName || "NAME OF STUDENT" : t.label.toUpperCase()), r = this._getStudentFieldDisplayValue(e, t.key);
 			return `
-        <div class="inline-flex items-baseline gap-1 mr-4 mb-1">
-          <span class="tag">&bull; ${this._escapeHtml(n)} :-</span>
-          <span class="student-val ${p} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"};"><span style="position: relative; top: ${a ? "-2px" : "0"};">${r ? this._escapeHtml(r) : "&nbsp;"}</span></span>
+        <div class="inline-flex items-baseline gap-1 mb-1">
+          <span class="tag" style="${T ? `color:${T};` : ""}">&bull; ${this._escapeHtml(n)} :-</span>
+          <span class="student-val ${p} ${t.key === "name" ? "font-bold uppercase" : "font-semibold"}" style="min-width: ${t.key === "name" ? "52mm" : "24mm"}; ${E ? `color:${E};` : ""}"><span>${r ? this._escapeHtml(r) : "&nbsp;"}</span></span>
         </div>
       `;
-		}, E = "";
-		if (r.studentFieldsLayout === "2-col") E = w.map((e) => T(x.get(e))).join("");
-		else {
-			let e = [];
-			for (let t = 1; t <= C; t++) {
-				let n = w.filter((e) => Math.min(C, Number(S.lines?.[e] || 1)) === t);
-				n.length > 0 && e.push(`<div class="flex flex-wrap items-baseline">${n.map((e) => T(x.get(e))).join("")}</div>`);
-			}
-			E = e.join("");
-		}
-		let D = [];
+		}, O = (x.has("name") ? `<div class="w-full">${D(x.get("name"))}</div>` : "") + (w.length > 0 ? `<div style="${C === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : "display: flex; flex-direction: column;"}">${w.map((e) => D(x.get(e))).join("")}</div>` : ""), k = [];
 		if (d.clerk?.enabled !== !1) {
 			let e = d.clerk?.title || d.clerk?.label || "Dealing Clerk / Receiver", t = d.clerk?.clerkName || "", n = d.clerk?.subtitle || "";
-			D.push(`
+			k.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -26922,7 +27291,7 @@ var Td = class {
 		}
 		if (d.student?.enabled !== !1) {
 			let t = d.student?.title || d.student?.label || "Candidate's Signature", n = d.student?.autoSyncName === !1 ? d.student?.subtitle || "" : e.name || "";
-			D.push(`
+			k.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(t)}</div>
@@ -26932,7 +27301,7 @@ var Td = class {
 		}
 		if (d.principal?.enabled) {
 			let e = d.principal?.title || d.principal?.label || "Principal / Competent Authority", t = d.principal?.subtitle || "SEAL & SIGN";
-			D.push(`
+			k.push(`
         <div class="sig">
           <div class="sig-line"></div>
           <div>${this._escapeHtml(e)}</div>
@@ -26940,7 +27309,7 @@ var Td = class {
         </div>
       `);
 		}
-		let O = e.admissionDate || wd(Cd()), k = f.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(f.label || "DATE OF ADMISSION :")} ${this._escapeHtml(O)}</div>`;
+		let A = e.admissionDate || wd(Cd()), j = f.enabled === !1 ? "" : `<div class="date-row">${this._escapeHtml(f.label || "DATE OF ADMISSION :")} ${this._escapeHtml(A)}</div>`;
 		return `
       <div class="header sheet-header-themed">
         ${m}
@@ -26948,13 +27317,13 @@ var Td = class {
         ${g}
       </div>
       <div class="student-info-band ${y}">
-        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${E}</div>
+        <div class="details" style="${r.studentFieldsLayout === "2-col" ? "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px;" : ""}">${O}</div>
         ${_ ? `<div class="student-photo-slot">${v}</div>` : ""}
       </div>
       ${this._buildTableMarkup(n, r, a)}
       <div class="receipt-footer-anchor">
-        ${D.length > 0 ? `<div class="bottom">${D.join("")}</div>` : ""}
-        ${k ? `<div class="mt-2">${k}</div>` : ""}
+        ${k.length > 0 ? `<div class="bottom">${k.join("")}</div>` : ""}
+        ${j ? `<div class="mt-2">${j}</div>` : ""}
       </div>
     `;
 	}
@@ -26966,13 +27335,10 @@ var Td = class {
 				let r = parseInt(t.dataset.idx, 10);
 				this.engine.toggleDocumentStatus(e.id, this.engine.activePreset, r), this._renderLiveReceiptPreview(), this._renderLeftSidebar(), this._updateFooterTelemetry();
 			});
-		}), this.elA4Page.querySelectorAll(".btn-row-date-picker").forEach((e) => {
-			e.addEventListener("click", (n) => {
-				n.stopPropagation();
-				let r = parseInt(e.dataset.idx, 10);
-				this.activeDateEditIndex = r;
-				let i = t.documents[r];
-				this.elHiddenDatePickerInput && (this.elHiddenDatePickerInput.value = i.date || Cd(), this.elHiddenDatePickerInput.showPicker?.() || this.elHiddenDatePickerInput.click());
+		}), this.elA4Page.querySelectorAll(".in-sheet-doc-date-input").forEach((t) => {
+			t.addEventListener("change", () => {
+				let n = parseInt(t.dataset.idx, 10), r = t.value.trim();
+				this.engine.updateDocumentDate(e.id, this.engine.activePreset, n, r), this._renderLiveReceiptPreview(), r && f.success(`Submission date saved: ${r}`);
 			});
 		}), this.elA4Page.querySelectorAll(".in-sheet-doc-name").forEach((n) => {
 			n.addEventListener("change", () => {
@@ -27012,20 +27378,21 @@ var Td = class {
 				this.draggedDocIndex !== -1 && this.draggedDocIndex !== r && (this.engine.reorderDocument(e.id, this.engine.activePreset, this.draggedDocIndex, r), this._renderLiveReceiptPreview());
 			});
 		});
-		let n = this.elA4Page.querySelector("#quickAddDocName"), r = this.elA4Page.querySelector("#quickAddDocRemark"), i = this.elA4Page.querySelector("#btnQuickAddSubmit"), a = () => {
+		let n = this.elA4Page.querySelector("#quickAddDocSelect"), r = this.elA4Page.querySelector("#quickAddDocRemark"), i = this.elA4Page.querySelector("#btnQuickAddSubmit"), a = () => {
 			let i = n?.value.trim();
-			if (!i) return;
+			if (!i) {
+				f.info("Select a document from the Master Document List dropdown."), n?.focus();
+				return;
+			}
 			let a = r?.value.trim() || "";
 			this.engine.insertDocumentAt(e.id, this.engine.activePreset, t.documents.length - 1, {
 				name: i,
 				submitted: !1,
 				remarks: a
-			}), this._renderLiveReceiptPreview();
-			let o = this.elA4Page.querySelector("#quickAddDocName");
-			o && o.focus();
+			}), this._renderLiveReceiptPreview(), f.success(`Added "${i}" to receipt`);
 		};
-		n?.addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), a());
+		n?.addEventListener("change", () => {
+			n.value && a();
 		}), i?.addEventListener("click", a);
 	}
 	_openMasterSettingsModal(e = "docregPanelStudents") {
@@ -27317,9 +27684,9 @@ function kd() {
 }
 // src/core/build-info.js
 var Ad = {
-	version: "1.4.9",
-	checkpoint: "CP-089",
-	checkpointNumber: 89,
+	version: "1.5.0",
+	checkpoint: "CP-090",
+	checkpointNumber: 90,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, jd = Ad.version, Md = Ad.checkpoint, Nd = Ad.repo, Pd = `https://api.github.com/repos/${Nd}/releases?per_page=1`;

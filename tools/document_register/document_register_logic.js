@@ -207,6 +207,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#0f172a",
     tableStripeBg: "#ffffff",
     tableBorderColor: "#1e293b",
+    fieldLabelColor: "#0d3859",
+    fieldValueColor: "#111827",
+    photoBorderColor: "#1e293b",
+    underlineColor: "#475569",
     fontFamily: "serif",
     tableStyle: "academic",
     photoPosition: "right",
@@ -228,6 +232,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f8fafc",
     tableBorderColor: "#93c5fd",
+    fieldLabelColor: "#1e3a8a",
+    fieldValueColor: "#0f172a",
+    photoBorderColor: "#1e40af",
+    underlineColor: "#60a5fa",
     fontFamily: "sans",
     tableStyle: "ledger",
     photoPosition: "right",
@@ -249,6 +257,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f0fdf4",
     tableBorderColor: "#6ee7b7",
+    fieldLabelColor: "#047857",
+    fieldValueColor: "#064e3b",
+    photoBorderColor: "#059669",
+    underlineColor: "#34d399",
     fontFamily: "sans",
     tableStyle: "bento",
     photoPosition: "right",
@@ -270,6 +282,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#78350f",
     tableStripeBg: "#ffffff",
     tableBorderColor: "#d97706",
+    fieldLabelColor: "#92400e",
+    fieldValueColor: "#1c1917",
+    photoBorderColor: "#b45309",
+    underlineColor: "#d97706",
     fontFamily: "serif",
     tableStyle: "academic",
     photoPosition: "right",
@@ -291,6 +307,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#fffafb",
     tableBorderColor: "#fda4af",
+    fieldLabelColor: "#9f1239",
+    fieldValueColor: "#1f2937",
+    photoBorderColor: "#be123c",
+    underlineColor: "#fb7185",
     fontFamily: "serif",
     tableStyle: "ledger",
     photoPosition: "right",
@@ -312,6 +332,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f8fafc",
     tableBorderColor: "#cbd5e1",
+    fieldLabelColor: "#334155",
+    fieldValueColor: "#0f172a",
+    photoBorderColor: "#334155",
+    underlineColor: "#64748b",
     fontFamily: "sans",
     tableStyle: "bento",
     photoPosition: "right",
@@ -333,6 +357,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f0fdfa",
     tableBorderColor: "#5eead4",
+    fieldLabelColor: "#0f766e",
+    fieldValueColor: "#134e4a",
+    photoBorderColor: "#0d9488",
+    underlineColor: "#2dd4bf",
     fontFamily: "sans",
     tableStyle: "ledger",
     photoPosition: "left",
@@ -354,6 +382,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#fffaf5",
     tableBorderColor: "#fdba74",
+    fieldLabelColor: "#9a3412",
+    fieldValueColor: "#1e1b4b",
+    photoBorderColor: "#c2410c",
+    underlineColor: "#fb923c",
     fontFamily: "serif",
     tableStyle: "academic",
     photoPosition: "right",
@@ -375,6 +407,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#faf5ff",
     tableBorderColor: "#c4b5fd",
+    fieldLabelColor: "#5b21b6",
+    fieldValueColor: "#1e1b4b",
+    photoBorderColor: "#6d28d9",
+    underlineColor: "#a78bfa",
     fontFamily: "sans",
     tableStyle: "bento",
     photoPosition: "right",
@@ -396,6 +432,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f9fafb",
     tableBorderColor: "#374151",
+    fieldLabelColor: "#111827",
+    fieldValueColor: "#000000",
+    photoBorderColor: "#111827",
+    underlineColor: "#4b5563",
     fontFamily: "sans",
     tableStyle: "minimalist",
     photoPosition: "right",
@@ -417,6 +457,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#fefce8",
     tableBorderColor: "#1e3a8a",
+    fieldLabelColor: "#0d3859",
+    fieldValueColor: "#78350f",
+    photoBorderColor: "#b45309",
+    underlineColor: "#d97706",
     fontFamily: "serif",
     tableStyle: "ledger",
     photoPosition: "right",
@@ -438,6 +482,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f7fee7",
     tableBorderColor: "#bef264",
+    fieldLabelColor: "#3f6212",
+    fieldValueColor: "#1a2e05",
+    photoBorderColor: "#4d7c0f",
+    underlineColor: "#84cc16",
     fontFamily: "serif",
     tableStyle: "academic",
     photoPosition: "right",
@@ -459,6 +507,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f8fafc",
     tableBorderColor: "#94a3b8",
+    fieldLabelColor: "#334155",
+    fieldValueColor: "#0f172a",
+    photoBorderColor: "#475569",
+    underlineColor: "#64748b",
     fontFamily: "sans",
     tableStyle: "compact",
     photoPosition: "right",
@@ -480,6 +532,10 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableHeaderColor: "#ffffff",
     tableStripeBg: "#f0f9ff",
     tableBorderColor: "#7dd3fc",
+    fieldLabelColor: "#0369a1",
+    fieldValueColor: "#0f172a",
+    photoBorderColor: "#0284c7",
+    underlineColor: "#38bdf8",
     fontFamily: "sans",
     tableStyle: "bento",
     photoPosition: "left",
@@ -511,8 +567,14 @@ export const DEFAULT_SETTINGS = {
     tableHeaderColor: "#0f172a",
     tableStripeBg: "#ffffff",
     tableBorderColor: "#1e293b",
+    fieldLabelColor: "#0d3859",
+    fieldValueColor: "#111827",
+    photoBorderColor: "#1e293b",
+    underlineColor: "#475569",
     fontFamily: "serif"
   },
+  showDateColumn: true, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & PDF
+  documentBadges: {},   // Global Priority Badges: { [CANONICAL_UPPER_TITLE]: 'necessary' | 'optional' | 'na' | '' }
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
@@ -864,7 +926,7 @@ export class DocumentRegisterEngine {
           deletedBuiltInFields: Array.isArray(parsed.deletedBuiltInFields) ? parsed.deletedBuiltInFields : [],
           fieldColumnLabels: { ...(parsed.fieldColumnLabels || {}) },
           studentFieldsArrangement: {
-            linesCount: parsed.studentFieldsArrangement?.linesCount || DEFAULT_SETTINGS.studentFieldsArrangement.linesCount,
+            linesCount: Math.min(2, parsed.studentFieldsArrangement?.linesCount || DEFAULT_SETTINGS.studentFieldsArrangement.linesCount),
             order: Array.isArray(parsed.studentFieldsArrangement?.order)
               ? parsed.studentFieldsArrangement.order
               : [...DEFAULT_SETTINGS.studentFieldsArrangement.order],
@@ -873,6 +935,8 @@ export class DocumentRegisterEngine {
               ...(parsed.studentFieldsArrangement?.lines || {})
             }
           },
+          showDateColumn: parsed.showDateColumn !== undefined ? Boolean(parsed.showDateColumn) : true,
+          documentBadges: { ...(parsed.documentBadges || {}) },
           savedTemplatePresets: parsed.savedTemplatePresets || {},
           badgeValueSource: parsed.badgeValueSource || DEFAULT_SETTINGS.badgeValueSource,
           sheetTheme: { ...DEFAULT_SETTINGS.sheetTheme, ...(parsed.sheetTheme || {}) },
@@ -1370,6 +1434,85 @@ export class DocumentRegisterEngine {
     });
   }
 
+  /**
+   * Symmetric Signature Footer Auto-Placement:
+   * - 3 enabled: Clerk Left (14mm), Candidate Center (79mm), Principal Right (144mm)
+   * - 2 enabled: Left (14mm) + Right (140mm) with balanced center gap
+   * - 1 enabled: Left (14mm)
+   */
+  syncSignatureFooterPositions(canvasEls, sigObj = this.settings.signatures) {
+    const sig = sigObj || DEFAULT_SETTINGS.signatures;
+    const enabledKeys = [];
+    if (sig.clerk?.enabled !== false) enabledKeys.push('sigClerk');
+    if (sig.student?.enabled !== false) enabledKeys.push('sigStudent');
+    if (sig.principal?.enabled) enabledKeys.push('sigPrincipal');
+
+    if (enabledKeys.length === 3) {
+      if (canvasEls.sigClerk) canvasEls.sigClerk = { ...canvasEls.sigClerk, xMm: 14, yMm: 248, wMm: 52 };
+      if (canvasEls.sigStudent) canvasEls.sigStudent = { ...canvasEls.sigStudent, xMm: 79, yMm: 248, wMm: 52 };
+      if (canvasEls.sigPrincipal) canvasEls.sigPrincipal = { ...canvasEls.sigPrincipal, xMm: 144, yMm: 248, wMm: 52 };
+    } else if (enabledKeys.length === 2) {
+      canvasEls[enabledKeys[0]] = { ...(canvasEls[enabledKeys[0]] || DEFAULT_CANVAS_ELEMENTS[enabledKeys[0]]), xMm: 14, yMm: 248, wMm: 58 };
+      canvasEls[enabledKeys[1]] = { ...(canvasEls[enabledKeys[1]] || DEFAULT_CANVAS_ELEMENTS[enabledKeys[1]]), xMm: 138, yMm: 248, wMm: 58 };
+    } else if (enabledKeys.length === 1) {
+      canvasEls[enabledKeys[0]] = { ...(canvasEls[enabledKeys[0]] || DEFAULT_CANVAS_ELEMENTS[enabledKeys[0]]), xMm: 14, yMm: 248, wMm: 58 };
+    }
+    return canvasEls;
+  }
+
+  /**
+   * Synchronize Line 1 (Student Name full-width alone) + Line 2+ (1-Col or 2-Col ordered cells) to Canvas
+   */
+  syncFieldArrangementToCanvas(layoutMode = null) {
+    const colsMode = layoutMode === '1-col' || layoutMode === '2-col'
+      ? layoutMode
+      : (this.settings.studentFieldsLayout === '2-col' ? '2-col' : '1-col');
+    const visible = this.settings.visibleReceiptFields || {};
+    const deletedSet = new Set(this.settings.deletedBuiltInFields || []);
+    const arr = this.settings.studentFieldsArrangement || DEFAULT_SETTINGS.studentFieldsArrangement;
+    const allKeys = [
+      'name', 'course', 'rollNo', 'aadhaarNo', 'dob', 'admissionNo', 'category', 'year',
+      ...(this.settings.customColumns || []).map(c => c.key)
+    ].filter(k => !deletedSet.has(k));
+
+    const otherOrdered = [
+      ...(arr.order || []).filter(k => k !== 'name' && allKeys.includes(k)),
+      ...allKeys.filter(k => k !== 'name' && !(arr.order || []).includes(k))
+    ];
+
+    const canvasEls = JSON.parse(JSON.stringify(this.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS));
+    if (canvasEls.field_name) {
+      canvasEls.field_name = { ...canvasEls.field_name, xMm: 12, yMm: 37, wMm: 158 };
+    }
+
+    const visibleOthers = otherOrdered.filter(k => Boolean(visible[k]));
+    const hiddenOthers = otherOrdered.filter(k => !visible[k]);
+    const orderedForCoords = [...visibleOthers, ...hiddenOthers];
+    let maxY = 44;
+
+    orderedForCoords.forEach((k, idx) => {
+      const elId = `field_${k}`;
+      const existing = canvasEls[elId] || { id: elId, label: `{${k}}`, fontSize: 11, bold: false, italic: false, color: '#111111', align: 'left' };
+      const yMm = colsMode === '2-col' ? 44 + Math.floor(idx / 2) * 7 : 44 + idx * 6.5;
+      const xMm = colsMode === '2-col' ? (idx % 2 === 0 ? 12 : 96) : 12;
+      const wMm = colsMode === '2-col' ? (idx % 2 === 0 ? 82 : 74) : 158;
+      canvasEls[elId] = { ...existing, xMm, yMm, wMm };
+      if (visible[k]) maxY = Math.max(maxY, yMm + 7);
+    });
+
+    if (canvasEls.docTable) {
+      canvasEls.docTable = { ...canvasEls.docTable, yMm: Math.max(66, Math.round(maxY + 1)) };
+    }
+
+    return this.saveSettings({
+      studentFieldsLayout: colsMode,
+      canvasTemplate: {
+        ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
+        elements: canvasEls
+      }
+    });
+  }
+
   applyBuiltInPremiumTemplate(templateId) {
     const tpl = PREMIUM_LAYOUT_TEMPLATES.find(t => t.id === templateId || t.name === templateId);
     if (!tpl) return null;
@@ -1379,11 +1522,45 @@ export class DocumentRegisterEngine {
 
     const currentEls = JSON.parse(JSON.stringify(this.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS));
     if (currentEls.collegeName) currentEls.collegeName.color = tpl.accentColor;
+    if (currentEls.headerSubtitles) currentEls.headerSubtitles.color = tpl.textColor;
+    if (currentEls.badge) currentEls.badge.color = tpl.accentColor;
     if (currentEls.docTable) currentEls.docTable.color = tpl.textColor;
     if (currentEls.dateRow) currentEls.dateRow.color = tpl.accentColor;
     if (currentEls.sigClerk) currentEls.sigClerk.color = tpl.accentColor;
+    if (currentEls.sigStudent) currentEls.sigStudent.color = tpl.textColor;
+    if (currentEls.sigPrincipal) currentEls.sigPrincipal.color = tpl.accentColor;
 
-    return this.saveSettings({
+    // Style ALL Mail-Merge Student Field Labels & Merged Data Values coherently with Theme
+    const lblColor = tpl.fieldLabelColor || tpl.accentColor || '#111827';
+    const valColor = tpl.fieldValueColor || tpl.textColor || '#0f172a';
+    Object.keys(currentEls).forEach(elId => {
+      if (elId.startsWith('field_')) {
+        const el = currentEls[elId];
+        currentEls[elId] = {
+          ...el,
+          color: lblColor,
+          labelStyle: {
+            ...(el.labelStyle || {}),
+            color: lblColor,
+            bold: true,
+            italic: false
+          },
+          valueStyle: {
+            ...(el.valueStyle || {}),
+            color: valColor,
+            bold: elId === 'field_name',
+            italic: false,
+            underline: this.settings.showUnderline !== false
+          }
+        };
+      }
+    });
+
+    this.syncSignatureFooterPositions(currentEls, this.settings.signatures);
+
+    const safeLayoutMode = tpl.studentFieldsLayout === '2-col' ? '2-col' : '1-col';
+
+    this.saveSettings({
       sheetTheme: {
         id: tpl.id,
         sheetBg: '#ffffff',
@@ -1396,6 +1573,10 @@ export class DocumentRegisterEngine {
         tableHeaderColor: tpl.tableHeaderColor || '#0f172a',
         tableStripeBg: tpl.tableStripeBg || '#ffffff',
         tableBorderColor: tpl.tableBorderColor || '#1e293b',
+        fieldLabelColor: lblColor,
+        fieldValueColor: valColor,
+        photoBorderColor: tpl.photoBorderColor || tpl.borderColor || '#1e293b',
+        underlineColor: tpl.underlineColor || tpl.tableBorderColor || '#475569',
         fontFamily: tpl.fontFamily
       },
       headerLines: nextHeaders,
@@ -1403,13 +1584,15 @@ export class DocumentRegisterEngine {
       photoPosition: tpl.photoPosition || this.settings.photoPosition,
       showPhoto: tpl.photoPosition !== 'none',
       badgeShape: tpl.badgeShape || this.settings.badgeShape,
-      studentFieldsLayout: tpl.studentFieldsLayout || this.settings.studentFieldsLayout,
+      studentFieldsLayout: safeLayoutMode,
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
         activeMasterTemplateName: tpl.name,
         elements: currentEls
       }
     });
+
+    return this.syncFieldArrangementToCanvas(safeLayoutMode);
   }
 
   applyMasterTemplatePreset(presetName) {
@@ -1590,13 +1773,138 @@ export class DocumentRegisterEngine {
     this.saveRecords();
   }
 
+  // --- MASTER DOCUMENT REGISTRY & PRIORITY BADGES (Global Deduplicated Pool) ---
+
+  getDocumentBadge(docTitle) {
+    const key = String(docTitle || '').trim().toUpperCase();
+    return (this.settings.documentBadges || {})[key] || '';
+  }
+
+  setDocumentBadgeGlobal(docTitle, badge) {
+    const key = String(docTitle || '').trim().toUpperCase();
+    if (!key) return false;
+    const valid = ['necessary', 'optional', 'na', ''].includes(badge) ? badge : '';
+    const nextBadges = { ...(this.settings.documentBadges || {}) };
+    if (valid) nextBadges[key] = valid;
+    else delete nextBadges[key];
+    this.saveSettings({ documentBadges: nextBadges });
+    return true;
+  }
+
+  getAllUniqueMasterDocuments() {
+    const map = new Map();
+    const badges = this.settings.documentBadges || {};
+    Object.entries(this.presets || {}).forEach(([presetName, docs]) => {
+      (Array.isArray(docs) ? docs : []).forEach(rawTitle => {
+        const clean = String(rawTitle || '').trim().toUpperCase();
+        if (!clean) return;
+        if (!map.has(clean)) {
+          map.set(clean, { title: clean, badge: badges[clean] || '', presets: [] });
+        }
+        const entry = map.get(clean);
+        if (!entry.presets.includes(presetName)) entry.presets.push(presetName);
+      });
+    });
+    // Include standalone master registry docs stored in documentBadges / settings.masterDocsPool
+    (this.settings.masterDocsPool || []).forEach(rawTitle => {
+      const clean = String(rawTitle || '').trim().toUpperCase();
+      if (clean && !map.has(clean)) {
+        map.set(clean, { title: clean, badge: badges[clean] || '', presets: [] });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  addMasterDocumentGlobal(docTitle, badge = '') {
+    const clean = String(docTitle || '').trim().toUpperCase();
+    if (!clean) return false;
+    const pool = Array.isArray(this.settings.masterDocsPool) ? [...this.settings.masterDocsPool] : [];
+    if (!pool.some(d => d.toUpperCase() === clean)) {
+      pool.push(clean);
+    }
+    const nextBadges = { ...(this.settings.documentBadges || {}) };
+    if (['necessary', 'optional', 'na'].includes(badge)) {
+      nextBadges[clean] = badge;
+    }
+    this.saveSettings({ masterDocsPool: pool, documentBadges: nextBadges });
+    return true;
+  }
+
+  renameMasterDocumentGlobal(oldTitle, newTitle) {
+    const oldClean = String(oldTitle || '').trim().toUpperCase();
+    const newClean = String(newTitle || '').trim().toUpperCase();
+    if (!oldClean || !newClean) return false;
+    if (oldClean === newClean) return true;
+
+    let changed = false;
+    Object.keys(this.presets || {}).forEach(presetName => {
+      const list = Array.isArray(this.presets[presetName]) ? this.presets[presetName] : [];
+      const mapped = [];
+      const seen = new Set();
+      list.forEach(item => {
+        const up = String(item || '').trim().toUpperCase();
+        const nextVal = up === oldClean ? newClean : up;
+        if (nextVal && !seen.has(nextVal)) {
+          seen.add(nextVal);
+          mapped.push(nextVal);
+        }
+        if (up === oldClean) changed = true;
+      });
+      this.presets[presetName] = mapped;
+    });
+    if (changed) this.savePresets();
+
+    const pool = (this.settings.masterDocsPool || []).map(d => d.toUpperCase() === oldClean ? newClean : d.toUpperCase());
+    const nextPool = Array.from(new Set(pool));
+    const nextBadges = { ...(this.settings.documentBadges || {}) };
+    if (nextBadges[oldClean]) {
+      if (!nextBadges[newClean]) nextBadges[newClean] = nextBadges[oldClean];
+      delete nextBadges[oldClean];
+    }
+    this.saveSettings({ masterDocsPool: nextPool, documentBadges: nextBadges });
+
+    // Also update unsaved or active receipt rows so spelling syncs everywhere cleanly
+    Object.keys(this.records || {}).forEach(recKey => {
+      const rec = this.records[recKey];
+      if (!rec || !Array.isArray(rec.documents)) return;
+      rec.documents.forEach(d => {
+        if (String(d.name || '').trim().toUpperCase() === oldClean) {
+          d.name = newClean;
+        }
+      });
+    });
+    this.saveRecords();
+    return true;
+  }
+
+  deleteMasterDocumentGlobal(docTitle) {
+    const clean = String(docTitle || '').trim().toUpperCase();
+    if (!clean) return false;
+
+    Object.keys(this.presets || {}).forEach(presetName => {
+      const list = Array.isArray(this.presets[presetName]) ? this.presets[presetName] : [];
+      this.presets[presetName] = list.filter(d => String(d || '').trim().toUpperCase() !== clean);
+    });
+    this.savePresets();
+
+    const nextPool = (this.settings.masterDocsPool || []).filter(d => d.toUpperCase() !== clean);
+    const nextBadges = { ...(this.settings.documentBadges || {}) };
+    delete nextBadges[clean];
+    this.saveSettings({ masterDocsPool: nextPool, documentBadges: nextBadges });
+    return true;
+  }
+
   addDocumentToPreset(presetName, docTitle) {
     const cleanPreset = String(presetName || '').trim();
     const cleanDoc = String(docTitle || '').trim().toUpperCase();
     if (!cleanPreset || !cleanDoc) return false;
     if (!Array.isArray(this.presets[cleanPreset])) this.presets[cleanPreset] = [];
+    if (this.presets[cleanPreset].some(d => String(d || '').trim().toUpperCase() === cleanDoc)) {
+      return false; // Duplicate guard
+    }
     this.presets[cleanPreset].push(cleanDoc);
     this.savePresets();
+    this.addMasterDocumentGlobal(cleanDoc);
     this._syncUnsavedRecordsForPreset(cleanPreset);
     return true;
   }
@@ -2221,7 +2529,7 @@ export class DocumentRegisterEngine {
     doc.status = newStatus ? '✓' : '';
 
     if (newStatus) {
-      if (!doc.date || doc.date.trim() === '') {
+      if (this.settings.showDateColumn !== false && (!doc.date || doc.date.trim() === '')) {
         doc.date = getTodayDateString();
       }
       if (!doc.remarks || doc.remarks.trim() === '') {
