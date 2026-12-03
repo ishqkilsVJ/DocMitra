@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
 > [!IMPORTANT]
-> **UNLOCKED FOR IMPLEMENTATION (`CP-110`)**  
-> **Status:** `UNLOCKED` (Authorized via clickable `ask_question` + `Proceed` on `implementation_plan.md` for `DocMitraDropdown` DPI unification)  
-> **Milestone Tag:** `CP-110`  
+> **STRICTLY LOCKED & SEALED UNDER CHECKPOINT `CP-111`**  
+> **Status:** **`LOCKED`** (Re-sealed after `DocMitraDropdown` `#pdfJpgDpiSelect` Unification & Dual-MCP QA Verification)  
+> **Milestone Tag:** `CP-111`  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
 > No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF_STUDIO`).
