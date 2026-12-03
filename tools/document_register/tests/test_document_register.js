@@ -761,7 +761,37 @@ async function runTests() {
   assert.strictEqual(s32.badgeStyle.borderColor, '#15803d');
   console.log('  ✓ V5.8 Genericized Defaults, CET APP/AIR NO, Corner Badge Style & Copy Pill Options verified.');
 
-  console.log('\n🎉 ALL 32 UNIT TESTS PASSED 100%! (Document Register Full Verification)\n');
+  // --- Test 33: Unified Document Linking Auto-OK & VIA Remarks in Receipt Toggle ---
+  console.log('\nTest 33: Document Register Auto-OK & VIA Remarks Propagation via Linked Rules');
+  const linkStu = v58.students[0];
+  v58.addCustomPreset('LINK_CHECK_PRESET', [
+    '10TH MARKSHEET CERTIFICATE',
+    '10TH PASSING CERTIFICATE',
+    '10TH MARKSHEET AND PASSING CERTIFICATE',
+    'DOMICILE CERTIFICATE'
+  ]);
+  const r33 = v58.getOrCreateStudentReceipt(linkStu.id, 'LINK_CHECK_PRESET');
+  assert.strictEqual(r33.documents.length, 4);
+
+  // Tick Combined doc (index 2: 10TH MARKSHEET AND PASSING CERTIFICATE)
+  v58.toggleDocumentStatus(linkStu.id, 'LINK_CHECK_PRESET', 2);
+  const afterCombOn = v58.getOrCreateStudentReceipt(linkStu.id, 'LINK_CHECK_PRESET').documents;
+  assert.strictEqual(afterCombOn[0].submitted, true);
+  assert.strictEqual(afterCombOn[1].submitted, true);
+  assert.ok(afterCombOn[0].remarks.startsWith('VIA '), `Expected VIA remark on Part 1, got: ${afterCombOn[0].remarks}`);
+  assert.ok(afterCombOn[1].remarks.startsWith('VIA '), `Expected VIA remark on Part 2, got: ${afterCombOn[1].remarks}`);
+  assert.strictEqual(afterCombOn[3].submitted, false, 'Unlinked doc must remain untouched');
+
+  // Un-tick Combined -> auto-marked siblings untick cleanly (preserving manual remarks if set)
+  afterCombOn[1].remarks = 'MANUAL ORIGINAL VERIFIED';
+  v58.saveStudentReceipt(linkStu.id, 'LINK_CHECK_PRESET', afterCombOn, false);
+  v58.toggleDocumentStatus(linkStu.id, 'LINK_CHECK_PRESET', 2);
+  const afterCombOff = v58.getOrCreateStudentReceipt(linkStu.id, 'LINK_CHECK_PRESET').documents;
+  assert.strictEqual(afterCombOff[0].submitted, false, 'Auto-marked VIA sibling must untick cleanly');
+  assert.strictEqual(afterCombOff[1].submitted, true, 'Manually remarked sibling must stay intact');
+  console.log('  ✓ Document Register Unified Linking Auto-OK & VIA Remarks verified.');
+
+  console.log('\n🎉 ALL 33 UNIT TESTS PASSED 100%! (Document Register Full Verification)\n');
 }
 
 runTests().catch(err => {

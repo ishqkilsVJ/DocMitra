@@ -2621,10 +2621,36 @@ export class DocumentRegisterEngine {
       }
     } else {
       doc.date = '';
-      if (doc.remarks === 'SUBMITTED') {
+      if (doc.remarks === 'SUBMITTED' || (doc.remarks && doc.remarks.startsWith('VIA '))) {
         doc.remarks = '';
       }
     }
+
+    // Bi-Directional Unified Document Linking propagation (Choice A3)
+    const allTitles = receipt.documents.map(d => d.name);
+    const submittedTitles = receipt.documents.filter(d => d.submitted).map(d => d.name);
+    const linkedPlan = masterRegistry.computeLinkedChecklistUpdates(doc.name, newStatus, allTitles, submittedTitles);
+    (linkedPlan.targets || []).forEach(target => {
+      const sibling = receipt.documents.find((d, i) =>
+        i !== docIdx && masterRegistry.resolveCanonicalDocName(d.name) === target.canonicalName
+      );
+      if (!sibling) return;
+      if (newStatus) {
+        sibling.submitted = true;
+        sibling.status = '✓';
+        if (this.settings.showDateColumn !== false && (!sibling.date || sibling.date.trim() === '')) {
+          sibling.date = getTodayDateString();
+        }
+        if (!sibling.remarks || sibling.remarks.trim() === '' || sibling.remarks === 'SUBMITTED' || sibling.remarks.startsWith('VIA ')) {
+          sibling.remarks = target.reason || 'SUBMITTED';
+        }
+      } else if (sibling.remarks && sibling.remarks.startsWith('VIA ')) {
+        sibling.submitted = false;
+        sibling.status = '';
+        sibling.date = '';
+        sibling.remarks = '';
+      }
+    });
 
     this.saveStudentReceipt(studentId, presetName, receipt.documents, false);
     return doc;

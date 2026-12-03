@@ -4359,94 +4359,9 @@ export class RenamerUIManager {
       }
     }
 
-    // 7. Load Linked / Combined Document Rules from localStorage or seed defaults
-    try {
-      const storedLinked = localStorage.getItem('docmitra_rename_linked_rules');
-      if (storedLinked) {
-        this.state.linkedRules = JSON.parse(storedLinked);
-      }
-    } catch (e) {
-      console.warn('[DocMitra Renamer] Failed to parse linked rules:', e);
-    }
-    const DEFAULT_CANONICAL_LINKS = [
-      {
-        id: "link_10th",
-        combined: "10TH MARKSHEET AND PASSING CERTIFICATE",
-        part1: "10TH MARKSHEET",
-        part2: "10TH PASSING CERTIFICATE"
-      },
-      {
-        id: "link_12th",
-        combined: "12TH MARKSHEET AND PASSING CERTIFICATE",
-        part1: "12TH MARKSHEET",
-        part2: "12TH PASSING CERTIFICATE"
-      },
-      {
-        id: "link_nat_dom",
-        combined: "NATIONALITY AND DOMICILE CERTIFICATE",
-        part1: "DOMICILE CERTIFICATE",
-        part2: "NATIONALITY CERTIFICATE"
-      }
-    ];
-
-    if (!Array.isArray(this.state.linkedRules) || this.state.linkedRules.length === 0) {
-      this.state.linkedRules = JSON.parse(JSON.stringify(DEFAULT_CANONICAL_LINKS));
-      this.saveLinkedRules();
-    } else {
-      // Auto-heal and canonicalize existing linked rules, fixing user typos from screenshot & storage
-      this.state.linkedRules = this.state.linkedRules.map(rule => {
-        let comb = getCanonicalDocumentUpper(rule.combined);
-        let p1 = getCanonicalDocumentUpper(rule.part1);
-        let p2 = getCanonicalDocumentUpper(rule.part2);
-
-        // Auto-heal Nationality & Domicile rule
-        if ((comb.includes('DOMICILE') && comb.includes('NATIONALITY')) ||
-            (p1 === 'DOMICILE CERTIFICATE' && (p2.includes('DOMICILE') || p2.includes('DOMOCILE') || p2.includes('NATIONALITY')))) {
-          comb = 'NATIONALITY AND DOMICILE CERTIFICATE';
-          p1 = 'DOMICILE CERTIFICATE';
-          p2 = 'NATIONALITY CERTIFICATE';
-        }
-
-        // Auto-heal 10th and 12th rules
-        if (comb.includes('10TH') && comb.includes('MARKSHEET') && comb.includes('PASSING')) {
-          comb = '10TH MARKSHEET AND PASSING CERTIFICATE';
-          p1 = '10TH MARKSHEET';
-          p2 = '10TH PASSING CERTIFICATE';
-        }
-        if (comb.includes('12TH') && comb.includes('MARKSHEET') && comb.includes('PASSING')) {
-          comb = '12TH MARKSHEET AND PASSING CERTIFICATE';
-          p1 = '12TH MARKSHEET';
-          p2 = '12TH PASSING CERTIFICATE';
-        }
-
-        return {
-          id: rule.id || `link_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-          combined: comb,
-          part1: p1,
-          part2: p2
-        };
-      });
-
-      // Deduplicate rules by combined document
-      const seenCombines = new Set();
-      this.state.linkedRules = this.state.linkedRules.filter(r => {
-        const c = getCanonicalDocumentUpper(r.combined);
-        if (seenCombines.has(c)) return false;
-        seenCombines.add(c);
-        return true;
-      });
-
-      // Ensure all 3 core standard link rules are present
-      for (const defRule of DEFAULT_CANONICAL_LINKS) {
-        const defCanon = getCanonicalDocumentUpper(defRule.combined);
-        if (!seenCombines.has(defCanon)) {
-          this.state.linkedRules.push(JSON.parse(JSON.stringify(defRule)));
-          seenCombines.add(defCanon);
-        }
-      }
-      this.saveLinkedRules();
-      this.updateLinkedRulesCountBadge();
-    }
+    // 7. Load Unified Linked / Combined Document Rules from Master Registry
+    this.state.linkedRules = masterRegistry.getLinkedRules();
+    this.updateLinkedRulesCountBadge();
   }
 
   _bindMasterRegistrySync() {
@@ -4517,7 +4432,13 @@ export class RenamerUIManager {
       if (this._suppressMasterEmit) return;
       this._syncFromMasterRegistry();
       this._renderMasterStudentSelector();
-      if (ev?.detail?.scope === 'docs' || ev?.detail?.scope === 'presets' || ev?.detail?.scope === 'all') {
+      const sc = ev?.detail?.scope;
+      if (sc === 'links' || sc === 'all') {
+        this.renderLinkedRulesTable();
+        this.updateLinkedRulesCountBadge();
+        this.updateTelemetry();
+      }
+      if (sc === 'docs' || sc === 'presets' || sc === 'all') {
         this._recalculateTargetNames(true);
         this.renderQueue();
         this.renderCurrentPreview();
@@ -4602,6 +4523,13 @@ export class RenamerUIManager {
         this.state.activePreset = masterActive;
       }
     }
+
+    // 3. Sync Unified Document Linking Rules from Master Registry
+    const masterLinks = masterRegistry.getLinkedRules();
+    if (Array.isArray(masterLinks) && masterLinks.length > 0) {
+      this.state.linkedRules = masterLinks;
+      this.updateLinkedRulesCountBadge();
+    }
   }
 
   savePresetsAndSettings() {
@@ -4643,12 +4571,15 @@ export class RenamerUIManager {
   }
 
   saveLinkedRules() {
+    this._suppressMasterEmit = true;
     try {
       if (Array.isArray(this.state.linkedRules)) {
-        localStorage.setItem('docmitra_rename_linked_rules', JSON.stringify(this.state.linkedRules));
+        this.state.linkedRules = masterRegistry.setLinkedRules(this.state.linkedRules, true);
       }
     } catch (e) {
       console.warn('[DocMitra Renamer] Failed to save linked rules:', e);
+    } finally {
+      this._suppressMasterEmit = false;
     }
     this.updateLinkedRulesCountBadge();
   }
@@ -4665,26 +4596,7 @@ export class RenamerUIManager {
     if (Array.isArray(this.state.linkedRules) && this.state.linkedRules.length > 0) {
       return this.state.linkedRules;
     }
-    return [
-      {
-        id: "link_10th",
-        combined: "10TH MARKSHEET AND PASSING CERTIFICATE",
-        part1: "10TH MARKSHEET",
-        part2: "10TH PASSING CERTIFICATE"
-      },
-      {
-        id: "link_12th",
-        combined: "12TH MARKSHEET AND PASSING CERTIFICATE",
-        part1: "12TH MARKSHEET",
-        part2: "12TH PASSING CERTIFICATE"
-      },
-      {
-        id: "link_nat_dom",
-        combined: "NATIONALITY AND DOMICILE CERTIFICATE",
-        part1: "DOMICILE CERTIFICATE",
-        part2: "NATIONALITY CERTIFICATE"
-      }
-    ];
+    return masterRegistry.getLinkedRules();
   }
 
   /**
@@ -4720,6 +4632,7 @@ export class RenamerUIManager {
     }
 
     if (canonPresentSet.has(canonRule)) return true;
+    if (masterRegistry.resolveSatisfiedDocInfo(cleanRule, canonPresentSet).satisfied) return true;
 
     const links = this.getLinkedRules();
     for (const link of links) {

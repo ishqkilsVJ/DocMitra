@@ -13,11 +13,43 @@ export const MASTER_STORAGE_KEYS = {
   STUDENTS: 'docmitra_master_students',
   ACTIVE_STUDENT_ID: 'docmitra_master_active_student_id',
   CUSTOM_COLUMNS: 'docmitra_master_custom_columns',
+  LINKED_RULES: 'docmitra_master_linked_rules',
   MIGRATED_VERSION: 'docmitra_master_version'
 };
 
-export const MASTER_SCHEMA_VERSION = 'v1.7.0';
+export const MASTER_SCHEMA_VERSION = 'v1.7.1';
 export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION STANDARD';
+
+export const DEFAULT_MASTER_LINKED_RULES = [
+  {
+    id: '10th-marksheet-passing-link',
+    part1: '10TH MARKSHEET CERTIFICATE',
+    part2: '10TH PASSING CERTIFICATE',
+    combined: '10TH MARKSHEET AND PASSING CERTIFICATE',
+    type: 'combined'
+  },
+  {
+    id: '12th-marksheet-passing-link',
+    part1: '12TH MARKSHEET CERTIFICATE',
+    part2: '12TH PASSING CUM CERTIFICATE',
+    combined: '12TH MARKSHEET AND PASSING CERTIFICATE',
+    type: 'combined'
+  },
+  {
+    id: 'domicile-nationality-link',
+    part1: 'DOMICILE CERTIFICATE',
+    part2: 'NATIONALITY CERTIFICATE',
+    combined: 'DOMICILE AND NATIONALITY CERTIFICATE',
+    type: 'combined'
+  },
+  {
+    id: 'lc-tc-alias',
+    part1: '12TH LEAVING CERTIFICATE',
+    part2: '12TH TC',
+    combined: '12TH LEAVING CERTIFICATE',
+    type: 'alias'
+  }
+];
 
 const LEGACY_CLUTTER_PRESETS = new Set([
   'MAHA DBT FORM', 'MH CET FORM', 'SWAYAM FORM', 'SWAYAM / DEEN DAYAL SCHEME',
@@ -139,6 +171,7 @@ export class DocMitraMasterRegistry {
     this.students = [];
     this.activeStudentId = '';
     this.customColumns = [];
+    this.linkedRules = [];
     this._initialized = false;
   }
 
@@ -228,6 +261,16 @@ export class DocMitraMasterRegistry {
     }
 
     this.activeStudentId = storedActiveStudent || readStorageStr('docmitra_docreg_active_student_id', '');
+
+    // 5. Unified Document Linking Rules (Bi-directional Part1 + Part2 <-> Combined & Aliases)
+    const storedLinks = readStorageJson(MASTER_STORAGE_KEYS.LINKED_RULES, null);
+    if (Array.isArray(storedLinks) && storedLinks.length > 0) {
+      this.linkedRules = storedLinks.map(r => this._normalizeLinkedRule(r)).filter(Boolean);
+    } else {
+      this.linkedRules = this._migrateLegacyLinkedRules();
+      this._persistLinkedRulesAndMirror();
+    }
+
     writeStorageStr(MASTER_STORAGE_KEYS.MIGRATED_VERSION, MASTER_SCHEMA_VERSION);
   }
 
@@ -487,6 +530,19 @@ export class DocMitraMasterRegistry {
       });
       if (changed) writeStorageJson('docmitra_print_set_configs', setCfg);
     }
+
+    // Cascade doc rename cleanly into Unified Document Linking rules
+    let linksChanged = false;
+    this.linkedRules = (this.linkedRules || []).map(rule => {
+      const next = { ...rule };
+      if (cleanDocUpper(next.part1) === oldUp) { next.part1 = newUp; linksChanged = true; }
+      if (cleanDocUpper(next.part2) === oldUp) { next.part2 = newUp; linksChanged = true; }
+      if (cleanDocUpper(next.combined) === oldUp) { next.combined = newUp; linksChanged = true; }
+      return next;
+    });
+    if (linksChanged) {
+      this._persistLinkedRulesAndMirror();
+    }
   }
 
   _persistDocsAndMirror() {
@@ -713,6 +769,261 @@ export class DocMitraMasterRegistry {
       }
     }
     return bestStudent;
+  }
+
+  // =========================================================================
+  // UNIFIED DOCUMENT LINKING ENGINE (Part1 + Part2 <-> Combined & Aliases)
+  // =========================================================================
+
+  _normalizeLinkedRule(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const type = raw.type === 'alias' ? 'alias' : 'combined';
+    const part1 = this._resolveDocFromList(raw.part1);
+    const part2 = this._resolveDocFromList(raw.part2);
+    const combinedRaw = type === 'alias' ? (raw.combined || part1) : raw.combined;
+    const combined = this._resolveDocFromList(combinedRaw);
+    if (!part1 || !part2) return null;
+    if (part1 === part2) return null;
+    if (type === 'combined') {
+      if (!combined || combined === part1 || combined === part2) return null;
+    }
+    const id = String(raw.id || `link_${part1}_${part2}_${combined}`.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    return { id, part1, part2, combined: combined || part1, type };
+  }
+
+  _migrateLegacyLinkedRules() {
+    const base = DEFAULT_MASTER_LINKED_RULES.map(r => this._normalizeLinkedRule(r)).filter(Boolean);
+    const seenSig = new Set(base.map(r => `${r.type}|${r.part1}|${r.part2}|${r.combined}`));
+
+    const legacy = readStorageJson('docmitra_rename_linked_rules', []);
+    if (Array.isArray(legacy)) {
+      legacy.forEach(item => {
+        const norm = this._normalizeLinkedRule(item);
+        if (!norm) return;
+        const sig = `${norm.type}|${norm.part1}|${norm.part2}|${norm.combined}`;
+        if (!seenSig.has(sig)) {
+          seenSig.add(sig);
+          base.push(norm);
+        }
+      });
+    }
+    return base;
+  }
+
+  _persistLinkedRulesAndMirror() {
+    writeStorageJson(MASTER_STORAGE_KEYS.LINKED_RULES, this.linkedRules);
+    writeStorageJson('docmitra_rename_linked_rules', this.linkedRules);
+  }
+
+  getLinkedRules() {
+    this.init();
+    return (this.linkedRules || []).map(r => ({ ...r }));
+  }
+
+  setLinkedRules(rulesList = [], emit = true) {
+    this.init();
+    const seen = new Set();
+    const normalized = [];
+    (Array.isArray(rulesList) ? rulesList : []).forEach(r => {
+      const n = this._normalizeLinkedRule(r);
+      if (!n) return;
+      const sig = `${n.type}|${n.part1}|${n.part2}|${n.combined}`;
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        normalized.push(n);
+      }
+    });
+    this.linkedRules = normalized;
+    this._persistLinkedRulesAndMirror();
+    if (emit) this._emitChange('links', { count: normalized.length });
+    return this.getLinkedRules();
+  }
+
+  upsertLinkedRule({ id = '', part1, part2, combined, type = 'combined' } = {}) {
+    this.init();
+    const norm = this._normalizeLinkedRule({ id, part1, part2, combined, type });
+    if (!norm) return null;
+
+    // Auto-register any referenced custom doc name cleanly in Master Pool
+    let poolUpdated = false;
+    [norm.part1, norm.part2, norm.combined].forEach(docTitle => {
+      if (docTitle && !this.docs.some(d => d.officialName === docTitle)) {
+        this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
+        poolUpdated = true;
+      }
+    });
+    if (poolUpdated) this._persistDocsAndMirror();
+
+    const idx = this.linkedRules.findIndex(r =>
+      (id && r.id === id) ||
+      (r.type === norm.type && r.part1 === norm.part1 && r.part2 === norm.part2 && r.combined === norm.combined)
+    );
+    if (idx !== -1) {
+      this.linkedRules[idx] = { ...norm, id: this.linkedRules[idx].id };
+    } else {
+      this.linkedRules.push(norm);
+    }
+    this._persistLinkedRulesAndMirror();
+    this._emitChange('links', { rule: norm });
+    return norm;
+  }
+
+  deleteLinkedRule(ruleId) {
+    this.init();
+    const before = this.linkedRules.length;
+    this.linkedRules = this.linkedRules.filter(r => r.id !== ruleId);
+    if (this.linkedRules.length === before) return false;
+    this._persistLinkedRulesAndMirror();
+    this._emitChange('links', { deletedId: ruleId });
+    return true;
+  }
+
+  /**
+   * Checks whether `targetDocName` is satisfied either directly OR bi-directionally via Linking Rules.
+   */
+  resolveSatisfiedDocInfo(targetDocName, presentDocsInput = []) {
+    this.init();
+    const canonTarget = this._resolveDocFromList(targetDocName);
+    if (!canonTarget) {
+      return { satisfied: false, viaLinked: false, matchType: 'none', viaDoc: '', reason: '' };
+    }
+
+    const presentArr = Array.isArray(presentDocsInput)
+      ? presentDocsInput
+      : (presentDocsInput instanceof Set ? Array.from(presentDocsInput) : []);
+
+    const canonPresent = new Set();
+    presentArr.forEach(item => {
+      const raw = typeof item === 'string' ? item : (item?.docType || item?.name || item?.officialName || '');
+      const resolved = this._resolveDocFromList(raw);
+      if (resolved) canonPresent.add(resolved);
+      const rawUp = cleanDocUpper(raw);
+      if (rawUp) canonPresent.add(rawUp);
+    });
+
+    const hasDoc = (docName) => {
+      const canon = this._resolveDocFromList(docName);
+      if (canon && canonPresent.has(canon)) return true;
+      const up = cleanDocUpper(docName);
+      if (up && canonPresent.has(up)) return true;
+      const meta = this.docs.find(d => d.officialName === canon);
+      if (meta && meta.aliases.some(al => canonPresent.has(al))) return true;
+      return false;
+    };
+
+    if (hasDoc(canonTarget)) {
+      return { satisfied: true, viaLinked: false, matchType: 'exact', viaDoc: canonTarget, reason: '' };
+    }
+
+    for (const rule of (this.linkedRules || [])) {
+      const p1 = this._resolveDocFromList(rule.part1);
+      const p2 = this._resolveDocFromList(rule.part2);
+      const comb = this._resolveDocFromList(rule.combined);
+
+      if (rule.type === 'combined') {
+        // Case A: Preset/Checklist asks for Part 1 or Part 2, and Combined file is present
+        if ((canonTarget === p1 || canonTarget === p2) && comb && hasDoc(comb)) {
+          return {
+            satisfied: true,
+            viaLinked: true,
+            matchType: 'combined-covers-part',
+            viaDoc: comb,
+            reason: `Via ${comb}`
+          };
+        }
+        // Case B: Preset/Checklist asks for Combined, and BOTH Part 1 & Part 2 are present
+        if (canonTarget === comb && p1 && p2 && hasDoc(p1) && hasDoc(p2)) {
+          return {
+            satisfied: true,
+            viaLinked: true,
+            matchType: 'parts-cover-combined',
+            viaDoc: `${p1} + ${p2}`,
+            reason: `Via ${p1} + ${p2}`
+          };
+        }
+      } else if (rule.type === 'alias') {
+        if (canonTarget === p1 && p2 && hasDoc(p2)) {
+          return { satisfied: true, viaLinked: true, matchType: 'alias', viaDoc: p2, reason: `Via ${p2}` };
+        }
+        if (canonTarget === p2 && p1 && hasDoc(p1)) {
+          return { satisfied: true, viaLinked: true, matchType: 'alias', viaDoc: p1, reason: `Via ${p1}` };
+        }
+      }
+    }
+
+    return { satisfied: false, viaLinked: false, matchType: 'none', viaDoc: '', reason: '' };
+  }
+
+  /**
+   * Computes auto-checked/unchecked sibling targets for Document Register receipts.
+   */
+  computeLinkedChecklistUpdates(toggledDocName, isSubmitted, allDocTitles = [], submittedDocsInput = []) {
+    this.init();
+    const canonToggled = this._resolveDocFromList(toggledDocName);
+    if (!canonToggled) return { action: isSubmitted ? 'check' : 'uncheck', targets: [] };
+
+    const titleByCanon = new Map();
+    (Array.isArray(allDocTitles) ? allDocTitles : []).forEach(raw => {
+      const clean = cleanDocUpper(raw);
+      const canon = this._resolveDocFromList(clean);
+      if (canon && !titleByCanon.has(canon)) titleByCanon.set(canon, clean);
+    });
+
+    const submittedCanonSet = new Set(
+      (Array.isArray(submittedDocsInput) ? submittedDocsInput : Array.from(submittedDocsInput || []))
+        .map(x => this._resolveDocFromList(x))
+        .filter(Boolean)
+    );
+    if (isSubmitted) submittedCanonSet.add(canonToggled);
+    else submittedCanonSet.delete(canonToggled);
+
+    const shortLabel = (docTitle) => {
+      const meta = this.docs.find(d => d.officialName === docTitle);
+      return meta?.shortCode || docTitle;
+    };
+
+    const targets = [];
+    const seenTarget = new Set();
+    const pushTarget = (canonDoc, reason) => {
+      if (!canonDoc || canonDoc === canonToggled || seenTarget.has(canonDoc)) return;
+      if (!titleByCanon.has(canonDoc)) return;
+      seenTarget.add(canonDoc);
+      targets.push({ docName: titleByCanon.get(canonDoc), canonicalName: canonDoc, reason });
+    };
+
+    for (const rule of (this.linkedRules || [])) {
+      const p1 = this._resolveDocFromList(rule.part1);
+      const p2 = this._resolveDocFromList(rule.part2);
+      const comb = this._resolveDocFromList(rule.combined);
+
+      if (rule.type === 'combined') {
+        if (isSubmitted) {
+          if (canonToggled === comb) {
+            const via = `VIA ${shortLabel(comb)}`;
+            pushTarget(p1, via);
+            pushTarget(p2, via);
+          } else if (canonToggled === p1 && submittedCanonSet.has(p2)) {
+            pushTarget(comb, `VIA ${shortLabel(p1)}+${shortLabel(p2)}`);
+          } else if (canonToggled === p2 && submittedCanonSet.has(p1)) {
+            pushTarget(comb, `VIA ${shortLabel(p1)}+${shortLabel(p2)}`);
+          }
+        } else {
+          if (canonToggled === comb) {
+            pushTarget(p1, '');
+            pushTarget(p2, '');
+          } else if (canonToggled === p1 || canonToggled === p2) {
+            pushTarget(comb, '');
+          }
+        }
+      } else if (rule.type === 'alias') {
+        const peer = canonToggled === p1 ? p2 : (canonToggled === p2 ? p1 : '');
+        if (peer) {
+          pushTarget(peer, isSubmitted ? `VIA ${shortLabel(canonToggled)}` : '');
+        }
+      }
+    }
+
+    return { action: isSubmitted ? 'check' : 'uncheck', targets };
   }
 }
 

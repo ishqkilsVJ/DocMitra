@@ -83,7 +83,49 @@ function runTests() {
   assert.strictEqual(reg.findStudentByFolderName('Unknown_Folder_XYZ'), null);
   console.log('  ✓ Folder name -> Master Student matching verified.');
 
-  console.log('\n🎉 ALL 3 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 4: Unified Document Linking Rules, Rename Cascade & Bi-Directional Resolution
+  console.log('\nTest 4: Unified Document Linking Rules, Rename Cascade & Bi-Directional Satisfaction');
+  const linkedDefaults = reg.getLinkedRules();
+  assert.ok(linkedDefaults.length >= 4, 'Default linking rules should seed automatically');
+
+  // Case A: Combined document fulfills Part 1 & Part 2
+  const part1Sat = reg.resolveSatisfiedDocInfo('10TH MARKSHEET CERTIFICATE', ['10TH MARKSHEET AND PASSING CERTIFICATE']);
+  assert.strictEqual(part1Sat.satisfied, true);
+  assert.strictEqual(part1Sat.viaLinked, true);
+  assert.strictEqual(part1Sat.matchType, 'combined-covers-part');
+
+  // Case B: Both Part 1 + Part 2 fulfill Combined document (single part alone does NOT)
+  const combPartial = reg.resolveSatisfiedDocInfo('DOMICILE AND NATIONALITY CERTIFICATE', ['DOMICILE CERTIFICATE']);
+  assert.strictEqual(combPartial.satisfied, false);
+  const combBoth = reg.resolveSatisfiedDocInfo('DOMICILE AND NATIONALITY CERTIFICATE', ['DOMICILE CERTIFICATE', 'NATIONALITY CERTIFICATE']);
+  assert.strictEqual(combBoth.satisfied, true);
+  assert.strictEqual(combBoth.viaLinked, true);
+  assert.strictEqual(combBoth.matchType, 'parts-cover-combined');
+
+  // Add custom link rule & verify rename cascade + checklist propagation
+  reg.upsertLinkedRule({
+    id: 'custom_college_clearance',
+    part1: 'FEE RECEIPT',
+    part2: 'BONAFIDE CERTIFICATE',
+    combined: 'COLLEGE CLEARANCE SET',
+    type: 'combined'
+  });
+  const ckUpdates = reg.computeLinkedChecklistUpdates(
+    'COLLEGE CLEARANCE SET',
+    true,
+    ['FEE RECEIPT', 'BONAFIDE CERTIFICATE', 'COLLEGE CLEARANCE SET']
+  );
+  assert.strictEqual(ckUpdates.targets.length, 2);
+  assert.ok(ckUpdates.targets.some(t => t.docName === 'FEE RECEIPT' && t.reason.startsWith('VIA ')));
+  assert.ok(ckUpdates.targets.some(t => t.docName === 'BONAFIDE CERTIFICATE' && t.reason.startsWith('VIA ')));
+
+  reg.upsertDocument({ oldName: 'FEE RECEIPT', officialName: 'ADMISSION TUITION RECEIPT', shortCode: 'ATR' });
+  const customRuleAfterRename = reg.getLinkedRules().find(r => r.id === 'custom_college_clearance');
+  assert.strictEqual(customRuleAfterRename.part1, 'ADMISSION TUITION RECEIPT');
+  assert.strictEqual(reg.deleteLinkedRule('custom_college_clearance'), true);
+  console.log('  ✓ Unified Linking CRUD, Bi-Directional satisfaction, Checklist auto-updates & Rename cascade verified.');
+
+  console.log('\n🎉 ALL 4 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests();

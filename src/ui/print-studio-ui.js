@@ -862,6 +862,26 @@ export class PrintStudioUIManager {
     }
 
     analysis.displaySlots.forEach((slot) => {
+      if (slot.isLinkedOk) {
+        const linkedRow = createEl(
+          'div',
+          'print-queue-linked-ok flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border border-dashed border-emerald-400 bg-emerald-50/70 select-none'
+        );
+        linkedRow.title = `${slot.docType} satisfied via linked document (${slot.viaDoc}) — not printed redundantly`;
+
+        const lLeft = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
+        lLeft.appendChild(createEl('span', 'w-5 h-5 rounded bg-emerald-100 text-emerald-700 font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0', '✓'));
+        lLeft.appendChild(createEl('span', 'px-1.5 py-0.5 rounded bg-emerald-600 text-white font-mono-code text-[8.5px] font-extrabold shrink-0', 'LINKED OK'));
+        const lText = createEl('div', 'min-w-0 flex-1');
+        lText.appendChild(createEl('div', 'text-[11px] font-bold text-emerald-950 truncate', slot.docType));
+        lText.appendChild(createEl('div', 'text-[9.5px] font-medium text-emerald-700 truncate', slot.reason || `Via ${slot.viaDoc}`));
+        lLeft.appendChild(lText);
+        linkedRow.appendChild(lLeft);
+
+        list.appendChild(linkedRow);
+        return;
+      }
+
       if (slot.isMissingDummy) {
         const dummyRow = createEl(
           'div',
@@ -1087,6 +1107,24 @@ export class PrintStudioUIManager {
       col.appendChild(createEl('div', 'text-[10px] text-emerald-700', `Every required doc from "${info.presetName}" is present.`));
       doneCard.appendChild(col);
       host.appendChild(doneCard);
+    }
+
+    (info.linkedSatisfiedRules || []).forEach((lk) => {
+      const lCard = createEl(
+        'div',
+        'print-linked-ok-card flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/70'
+      );
+      const lLeft = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
+      lLeft.appendChild(createEl('span', 'material-symbols-outlined text-[16px] text-emerald-600 shrink-0', 'link'));
+      const lCol = createEl('div', 'min-w-0 flex-1');
+      lCol.appendChild(createEl('div', 'text-[10.5px] font-extrabold text-emerald-950 truncate', lk.ruleName));
+      lCol.appendChild(createEl('div', 'text-[9px] font-mono-code font-bold text-emerald-700 truncate', `LINKED OK • ${lk.reason || `Via ${lk.viaDoc}`}`));
+      lLeft.appendChild(lCol);
+      lCard.appendChild(lLeft);
+      host.appendChild(lCard);
+    });
+
+    if (missingCount === 0) {
       return;
     }
 

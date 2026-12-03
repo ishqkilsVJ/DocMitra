@@ -1595,8 +1595,10 @@ export class PrintStudioEngine {
         presetRules,
         loadedStates: [],
         matchedCount: 0,
+        linkedCount: 0,
         extraCount: 0,
         missingRules: [],
+        linkedSatisfiedRules: [],
         displaySlots: []
       };
     }
@@ -1619,49 +1621,93 @@ export class PrintStudioEngine {
       };
     });
 
+    const loadedTitles = safeDocs.map(doc => doc?.docType || doc?.name || '').filter(Boolean);
+    const linkedRuleMap = new Map();
+    const contributingLinkedDocs = new Set();
     const missingRules = [];
     presetRules.forEach((ruleName, idx) => {
       if (!matchedRuleSet.has(idx)) {
-        missingRules.push({ ruleName, presetIndex: idx });
+        const linkInfo = masterRegistry.resolveSatisfiedDocInfo(ruleName, loadedTitles);
+        if (linkInfo.satisfied) {
+          linkedRuleMap.set(idx, {
+            ruleName,
+            presetIndex: idx,
+            viaDoc: linkInfo.viaDoc,
+            reason: linkInfo.reason
+          });
+          // Mark any loaded combined/part doc contributing to this link as fulfilling preset (not red EXTRA)
+          safeDocs.forEach(d => {
+            const cDoc = masterRegistry.resolveCanonicalDocName(d?.docType || d?.name || '');
+            if (cDoc && (linkInfo.viaDoc === cDoc || linkInfo.viaDoc.split(' + ').includes(cDoc))) {
+              contributingLinkedDocs.add(cDoc);
+            }
+          });
+        } else {
+          missingRules.push({ ruleName, presetIndex: idx });
+        }
       }
     });
 
-    const emittedMissing = new Set();
+    loadedStates.forEach((st, idx) => {
+      if (!st.inPreset) {
+        const cDoc = masterRegistry.resolveCanonicalDocName(safeDocs[idx]?.docType || safeDocs[idx]?.name || '');
+        if (cDoc && contributingLinkedDocs.has(cDoc)) {
+          st.inPreset = true;
+          st.viaLinkedContributor = true;
+        }
+      }
+    });
+
+    const emittedSlots = new Set();
     const displaySlots = [];
     let ruleCursor = 0;
+
+    const pushGapSlot = (m) => {
+      if (linkedRuleMap.has(m)) {
+        const lInfo = linkedRuleMap.get(m);
+        displaySlots.push({
+          isMissingDummy: false,
+          isLinkedOk: true,
+          docType: presetRules[m],
+          presetIndex: m,
+          viaDoc: lInfo.viaDoc,
+          reason: lInfo.reason
+        });
+      } else {
+        displaySlots.push({
+          isMissingDummy: true,
+          isLinkedOk: false,
+          docType: presetRules[m],
+          presetIndex: m
+        });
+      }
+    };
 
     safeDocs.forEach((doc, idx) => {
       const rIdx = docMatchRuleIdx[idx];
       if (rIdx !== -1 && rIdx >= ruleCursor) {
         for (let m = ruleCursor; m < rIdx; m++) {
-          if (!matchedRuleSet.has(m) && !emittedMissing.has(m)) {
-            emittedMissing.add(m);
-            displaySlots.push({
-              isMissingDummy: true,
-              docType: presetRules[m],
-              presetIndex: m
-            });
+          if (!matchedRuleSet.has(m) && !emittedSlots.has(m)) {
+            emittedSlots.add(m);
+            pushGapSlot(m);
           }
         }
         ruleCursor = rIdx + 1;
       }
       displaySlots.push({
         isMissingDummy: false,
+        isLinkedOk: false,
         docIdx: idx,
         doc,
-        inPreset: rIdx !== -1,
+        inPreset: Boolean(loadedStates[idx]?.inPreset),
         presetRuleIndex: rIdx
       });
     });
 
     for (let m = 0; m < presetRules.length; m++) {
-      if (!matchedRuleSet.has(m) && !emittedMissing.has(m)) {
-        emittedMissing.add(m);
-        displaySlots.push({
-          isMissingDummy: true,
-          docType: presetRules[m],
-          presetIndex: m
-        });
+      if (!matchedRuleSet.has(m) && !emittedSlots.has(m)) {
+        emittedSlots.add(m);
+        pushGapSlot(m);
       }
     }
 
@@ -1670,8 +1716,10 @@ export class PrintStudioEngine {
       presetRules,
       loadedStates,
       matchedCount: matchedRuleSet.size,
+      linkedCount: linkedRuleMap.size,
       extraCount: loadedStates.filter(s => !s.inPreset).length,
       missingRules,
+      linkedSatisfiedRules: Array.from(linkedRuleMap.values()),
       displaySlots
     };
   }

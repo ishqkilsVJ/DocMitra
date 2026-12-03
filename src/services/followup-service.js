@@ -100,8 +100,9 @@ export function resolveFollowUp(folderName, documentName) {
   list.forEach(item => {
     if (
       item.folderName.trim().toLowerCase() === cleanFolder &&
-      item.documentName.trim().toUpperCase() === cleanDoc &&
-      item.status === 'pending'
+      item.status === 'pending' &&
+      (item.documentName.trim().toUpperCase() === cleanDoc ||
+        masterRegistry.resolveSatisfiedDocInfo(item.documentName, [cleanDoc]).satisfied)
     ) {
       item.status = 'resolved';
       item.resolvedAt = Date.now();

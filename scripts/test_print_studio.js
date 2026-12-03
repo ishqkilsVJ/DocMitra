@@ -241,7 +241,30 @@ function runTests() {
   assert.deepStrictEqual(reloaded.getPresetSetConfig('SAMPLE 5 2').sets[1].excludedDocs, ['BANK PASSBOOK']);
   console.log('  ✓ Inline Missing Placeholders, Green/Red Border States, Direct Preset Update & Auto-Numbered Multi-Set Presets verified.');
 
-  console.log('\n🎉 ALL 9 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  // Test 10: Unified Document Linking Suppresses False Missing Slots (Non-Printable LINKED OK)
+  console.log('\nTest 10: Print Studio Linked Document Fulfillment (Combined Clears Part1 & Part2)');
+  engine.createPreset('LINKED ADMISSION', [
+    'AADHAAR CARD',
+    '10TH MARKSHEET CERTIFICATE',
+    '10TH PASSING CERTIFICATE',
+    'DOMICILE CERTIFICATE',
+    'NATIONALITY CERTIFICATE'
+  ]);
+  const linkedFolderQueue = [
+    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf' },
+    { docType: '10TH MARKSHEET AND PASSING CERTIFICATE', name: '10th_combined.pdf' },
+    { docType: 'DOMICILE AND NATIONALITY CERTIFICATE', name: 'domnat.pdf' }
+  ];
+  const linkedAnalysis = engine.analyzeQueueAgainstPreset(linkedFolderQueue, 'LINKED ADMISSION');
+  assert.strictEqual(linkedAnalysis.missingRules.length, 0, 'Combined docs must clear Part 1 & Part 2 from Missing Alerts');
+  assert.strictEqual(linkedAnalysis.extraCount, 0, 'Combined docs fulfilling preset links must NOT show red EXTRA');
+  assert.strictEqual(linkedAnalysis.linkedCount, 4, 'All 4 separate parts should resolve as LINKED OK');
+  const linkedOkSlots = linkedAnalysis.displaySlots.filter(s => s.isLinkedOk);
+  assert.strictEqual(linkedOkSlots.length, 4);
+  assert.strictEqual(linkedAnalysis.displaySlots.filter(s => s.isMissingDummy).length, 0);
+  console.log('  ✓ Print Studio LINKED OK suppression verified with zero duplicate printable rows.');
+
+  console.log('\n🎉 ALL 10 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();

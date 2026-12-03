@@ -16,10 +16,11 @@ function el(tag, className = '', text = null) {
 
 export class MasterHubUIManager {
   constructor() {
-    this.activeTab = 'students'; // 'students' | 'docs' | 'presets'
+    this.activeTab = 'students'; // 'students' | 'docs' | 'presets' | 'links'
     this.editingStudentId = null;
     this.editingDocId = null;
     this.editingDocOldName = '';
+    this.editingLinkId = null;
     this.studentPhotoDraft = '';
     this.selectedPreset = '';
   }
@@ -31,6 +32,7 @@ export class MasterHubUIManager {
     this._bindStudentTab();
     this._bindDocTab();
     this._bindPresetTab();
+    this._bindLinkTab();
 
     window.addEventListener('docmitra:master-changed', () => {
       const modal = document.getElementById('docmitraMasterHubModal');
@@ -90,7 +92,7 @@ export class MasterHubUIManager {
         : 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5';
     });
 
-    ['students', 'docs', 'presets'].forEach(key => {
+    ['students', 'docs', 'presets', 'links'].forEach(key => {
       const pane = document.getElementById(`masterHubPane_${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tab);
     });
@@ -102,15 +104,18 @@ export class MasterHubUIManager {
     if (this.activeTab === 'students') this._renderStudentsTab();
     else if (this.activeTab === 'docs') this._renderDocsTab();
     else if (this.activeTab === 'presets') this._renderPresetsTab();
+    else if (this.activeTab === 'links') this._renderLinksTab();
   }
 
   _updateHeaderCounts() {
     const sCount = document.getElementById('masterHubCountStudents');
     const dCount = document.getElementById('masterHubCountDocs');
     const pCount = document.getElementById('masterHubCountPresets');
+    const lCount = document.getElementById('masterHubCountLinks');
     if (sCount) sCount.textContent = String(masterRegistry.getStudents().length);
     if (dCount) dCount.textContent = String(masterRegistry.getDocuments().length);
     if (pCount) pCount.textContent = String(Object.keys(masterRegistry.getPresetsMap()).length);
+    if (lCount) lCount.textContent = String(masterRegistry.getLinkedRules().length);
   }
 
   // =========================================================================
@@ -636,6 +641,145 @@ export class MasterHubUIManager {
       right.appendChild(btnRm);
       row.appendChild(right);
       listHost.appendChild(row);
+    });
+  }
+
+  // =========================================================================
+  // TAB 4: UNIFIED DOCUMENT LINKING RULES
+  // =========================================================================
+
+  _bindLinkTab() {
+    document.getElementById('btnMasterAddLinkRule')?.addEventListener('click', () => this._openLinkForm(null));
+    document.getElementById('btnCancelMasterLinkForm')?.addEventListener('click', () => {
+      document.getElementById('masterLinkFormCard')?.classList.add('hidden');
+      this.editingLinkId = null;
+    });
+    document.getElementById('masterLinkType')?.addEventListener('change', (e) => {
+      const combSel = document.getElementById('masterLinkCombined');
+      if (combSel) combSel.disabled = e.target.value === 'alias';
+    });
+    document.getElementById('btnSaveMasterLinkRule')?.addEventListener('click', () => this._saveLinkForm());
+  }
+
+  _populateLinkDocSelects() {
+    const docs = masterRegistry.getDocuments();
+    ['masterLinkPart1', 'masterLinkPart2', 'masterLinkCombined'].forEach(selId => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.textContent = '';
+      docs.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.officialName;
+        opt.textContent = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
+        sel.appendChild(opt);
+      });
+      if (prev && docs.some(d => d.officialName === prev)) sel.value = prev;
+    });
+  }
+
+  _openLinkForm(rule = null) {
+    this._populateLinkDocSelects();
+    this.editingLinkId = rule?.id || null;
+    const card = document.getElementById('masterLinkFormCard');
+    const p1 = document.getElementById('masterLinkPart1');
+    const p2 = document.getElementById('masterLinkPart2');
+    const comb = document.getElementById('masterLinkCombined');
+    const typeSel = document.getElementById('masterLinkType');
+    if (rule) {
+      if (p1) p1.value = rule.part1;
+      if (p2) p2.value = rule.part2;
+      if (comb) comb.value = rule.combined;
+      if (typeSel) typeSel.value = rule.type || 'combined';
+    } else {
+      if (typeSel) typeSel.value = 'combined';
+    }
+    if (comb && typeSel) comb.disabled = typeSel.value === 'alias';
+    card?.classList.remove('hidden');
+  }
+
+  _saveLinkForm() {
+    const part1 = document.getElementById('masterLinkPart1')?.value || '';
+    const part2 = document.getElementById('masterLinkPart2')?.value || '';
+    const combined = document.getElementById('masterLinkCombined')?.value || '';
+    const type = document.getElementById('masterLinkType')?.value || 'combined';
+
+    if (!part1 || !part2 || part1 === part2) {
+      toast.show('Select Different Docs', 'Please select two distinct documents for Doc 1 and Doc 2.', 'warning');
+      return;
+    }
+    if (type === 'combined' && (!combined || combined === part1 || combined === part2)) {
+      toast.show('Invalid Combined Doc', 'Combined document must be different from Doc 1 and Doc 2.', 'warning');
+      return;
+    }
+
+    const saved = masterRegistry.upsertLinkedRule({
+      id: this.editingLinkId || '',
+      part1,
+      part2,
+      combined: type === 'alias' ? part1 : combined,
+      type
+    });
+    if (!saved) {
+      toast.show('Rule Not Saved', 'Check document selections and try again.', 'error');
+      return;
+    }
+    this.editingLinkId = null;
+    document.getElementById('masterLinkFormCard')?.classList.add('hidden');
+    this._renderLinksTab();
+    toast.show('Link Saved Everywhere', `${saved.part1} + ${saved.part2} synced across all tools.`, 'success');
+  }
+
+  _renderLinksTab() {
+    this._populateLinkDocSelects();
+    const tbody = document.getElementById('masterLinksTableBody');
+    if (!tbody) return;
+    tbody.textContent = '';
+
+    const rules = masterRegistry.getLinkedRules();
+    if (rules.length === 0) {
+      const tr = el('tr');
+      const td = el('td', 'px-3 py-6 text-center text-secondary italic', 'No linking rules configured yet.');
+      td.colSpan = 5;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    rules.forEach(rule => {
+      const tr = el('tr', 'hover:bg-surface-container-low/70');
+      const tdType = el('td', 'px-3 py-2');
+      tdType.appendChild(
+        el(
+          'span',
+          `px-2 py-0.5 rounded text-[10px] font-bold uppercase ${rule.type === 'alias' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}`,
+          rule.type === 'alias' ? 'ALIAS' : 'COMBINED'
+        )
+      );
+      const tdComb = el('td', 'px-3 py-2 font-extrabold text-primary', rule.combined || rule.part1);
+      const tdP1 = el('td', 'px-3 py-2 font-semibold text-on-surface', rule.part1);
+      const tdP2 = el('td', 'px-3 py-2 font-semibold text-on-surface', rule.part2);
+
+      const tdAct = el('td', 'px-3 py-2 text-right space-x-1 whitespace-nowrap');
+      const btnEdit = el('button', 'px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold cursor-pointer', 'Edit');
+      btnEdit.type = 'button';
+      btnEdit.addEventListener('click', () => this._openLinkForm(rule));
+      const btnDel = el('button', 'px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
+      btnDel.type = 'button';
+      btnDel.addEventListener('click', () => {
+        masterRegistry.deleteLinkedRule(rule.id);
+        this._renderLinksTab();
+        toast.show('Link Removed', 'Document linking rule removed everywhere.', 'info');
+      });
+      tdAct.appendChild(btnEdit);
+      tdAct.appendChild(btnDel);
+
+      tr.appendChild(tdType);
+      tr.appendChild(tdComb);
+      tr.appendChild(tdP1);
+      tr.appendChild(tdP2);
+      tr.appendChild(tdAct);
+      tbody.appendChild(tr);
     });
   }
 }
