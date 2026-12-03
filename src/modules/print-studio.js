@@ -6,7 +6,7 @@
 import { DEFAULT_SPELLING_RULES } from '../core/constants.js';
 import { evaluateMatch } from '../libraries/document-matcher.js';
 import { showToast } from '../ui/ui-library.js';
-import { masterRegistry, DEFAULT_MASTER_PRESET_NAME } from '../core/master-registry.js';
+import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME } from '../core/master-registry.js';
 
 export const PRINT_STORAGE_KEYS = {
   PRESETS: 'docmitra_print_presets',
@@ -17,38 +17,16 @@ export const PRINT_STORAGE_KEYS = {
 
 export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
 
-export const DEFAULT_PRINT_DOC_POOL = [
-  { id: 'aadhaar-card', outputName: 'AADHAAR CARD', shortcut: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adr'] },
-  { id: '10th-marksheet', outputName: '10TH MARKSHEET CERTIFICATE', shortcut: '10MC', keywords: ['10th marksheet certificate', '10th marksheet', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m', '10mc'] },
-  { id: '10th-passing', outputName: '10TH PASSING CERTIFICATE', shortcut: '10P', keywords: ['10th passing certificate', '10th passing', 'ssc passing', '10 passing', '10p'] },
-  { id: '12th-marksheet', outputName: '12TH MARKSHEET CERTIFICATE', shortcut: '12MC', keywords: ['12th marksheet certificate', '12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12th marksheet cum certificate', '12m', '12mc'] },
-  { id: '12th-passing-cum', outputName: '12TH PASSING CUM CERTIFICATE', shortcut: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12pc', '12p'] },
-  { id: '12th-lc', outputName: '12TH LEAVING CERTIFICATE', shortcut: '12LC', keywords: ['12th leaving certificate', '12th lc', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'transfer certificate', '12lc'] },
-  { id: 'caste-certificate', outputName: 'CASTE CERTIFICATE', shortcut: 'CST', keywords: ['caste certificate', 'caste', 'cast certificate', 'cast', 'jati', 'cst'] },
-  { id: 'validity-certificate', outputName: 'CASTE VALIDITY CERTIFICATE', shortcut: 'VLD', keywords: ['caste validity certificate', 'caste validity', 'validity certificate', 'validity', 'cvc', 'vld', 'val', 'tribe validity'] },
-  { id: 'domicile-nationality', outputName: 'DOMICILE AND NATIONALITY CERTIFICATE', shortcut: 'DM', keywords: ['domicile and nationality certificate', 'domicile and nationality', 'domicile nationality', 'nationality and domicile', 'nationality domicile', 'domicile certificate', 'nationality certificate', 'domnat', 'natdom', 'dm'] },
-  { id: 'income-certificate', outputName: 'INCOME CERTIFICATE', shortcut: 'INC', keywords: ['income certificate', 'tahsildar income', 'income', 'utpann', 'inc'] },
-  { id: 'cet-application-form', outputName: 'CET APPLICATION FORM', shortcut: 'CETAF', keywords: ['cet application form', 'cet application', 'cet admit card', 'application confirmation form', 'cetaf'] },
-  { id: 'apaar-id', outputName: 'APAAR ID', shortcut: 'APR', keywords: ['apaar id', 'apaar', 'abc id', 'apr'] },
-  { id: 'cet-allotment', outputName: 'CET ALLOTMENT LETTER', shortcut: 'CETA', keywords: ['cet allotment letter', 'cet allotment', 'cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'ceta', 'cap'] }
-];
+export const DEFAULT_PRINT_DOC_POOL = DEFAULT_MASTER_DOCS.map(d => ({
+  id: d.id,
+  outputName: d.officialName,
+  shortcut: d.shortCode,
+  keywords: [...d.keywords]
+}));
 
 export const BUILTIN_PRINT_PRESETS_EXTENDED = {
-  [DEFAULT_MASTER_PRESET_NAME]: [
-    "AADHAAR CARD",
-    "10TH MARKSHEET CERTIFICATE",
-    "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET CERTIFICATE",
-    "12TH PASSING CUM CERTIFICATE",
-    "12TH LEAVING CERTIFICATE",
-    "CASTE CERTIFICATE",
-    "CASTE VALIDITY CERTIFICATE",
-    "DOMICILE AND NATIONALITY CERTIFICATE",
-    "INCOME CERTIFICATE",
-    "CET APPLICATION FORM",
-    "APAAR ID",
-    "CET ALLOTMENT LETTER"
-  ]
+  ADMISSION: [...DEFAULT_MASTER_PRESETS.ADMISSION],
+  EXTRA: [...DEFAULT_MASTER_PRESETS.EXTRA]
 };
 
 const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
@@ -71,11 +49,13 @@ const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
   'GNM BATCH 2026',
   'GNM NURSING 2026',
   'GENERAL DOCUMENTS',
-  '10TH ADMISSION'
+  '10TH ADMISSION',
+  'ADMISSION STANDARD'
 ]);
 
 const DEFAULT_PRINT_PRESETS = {
-  [DEFAULT_MASTER_PRESET_NAME]: [...BUILTIN_PRINT_PRESETS_EXTENDED[DEFAULT_MASTER_PRESET_NAME]]
+  ADMISSION: [...BUILTIN_PRINT_PRESETS_EXTENDED.ADMISSION],
+  EXTRA: [...BUILTIN_PRINT_PRESETS_EXTENDED.EXTRA]
 };
 
 // Print Studio State
@@ -83,7 +63,10 @@ let printDocs = [];
 let dragSrcIndex = null;
 let filterMode = 'strict'; // 'strict' | 'free'
 let activePresetKey = DEFAULT_MASTER_PRESET_NAME;
-let presets = { [DEFAULT_MASTER_PRESET_NAME]: [...BUILTIN_PRINT_PRESETS_EXTENDED[DEFAULT_MASTER_PRESET_NAME]] };
+let presets = {
+  ADMISSION: [...BUILTIN_PRINT_PRESETS_EXTENDED.ADMISSION],
+  EXTRA: [...BUILTIN_PRINT_PRESETS_EXTENDED.EXTRA]
+};
 
 let printSettings = {
   sets: 1,
@@ -996,21 +979,25 @@ const DOC_SYNONYM_MAP = {
   'CASTE VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
   'CASTE VALIDITY': 'VALIDITY CERTIFICATE',
   'VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
-  'DOMICILE & NATIONALITY': 'DOMICILE AND NATIONALITY CERTIFICATE',
-  'DOMICILE AND NATIONALITY': 'DOMICILE AND NATIONALITY CERTIFICATE',
-  'NATIONALITY AND DOMICILE CERTIFICATE': 'DOMICILE AND NATIONALITY CERTIFICATE',
-  'DOMICILE AND NATIONALITY CERTIFICATE': 'DOMICILE AND NATIONALITY CERTIFICATE',
-  '10TH MARKSHEET CERTIFICATE': '10TH MARKSHEET',
-  '10TH MARKSHEET': '10TH MARKSHEET',
-  '12TH MARKSHEET CUM CERTIFICATE': '12TH MARKSHEET',
-  '12TH MARKSHEET': '12TH MARKSHEET',
-  '12TH LEAVING CERTIFICATE': '12TH LC',
-  'LEAVING CERTIFICATE': '12TH LC',
-  '12TH LC': '12TH LC',
+  'DOMICILE & NATIONALITY': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'DOMICILE AND NATIONALITY': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'DOMICILE AND NATIONALITY CERTIFICATE': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'NATIONALITY AND DOMICILE CERTIFICATE': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  '10TH MARKSHEET CERTIFICATE': '10TH MARKSHEET CERTIFICATE',
+  '10TH MARKSHEET': '10TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET CERTIFICATE': '12TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET': '12TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET CUM CERTIFICATE': '12TH MARKSHEET CUM CERTIFICATE',
+  '12TH MARKSHEET AND PASSING CERTIFICATE': '12TH MARKSHEET CUM CERTIFICATE',
+  '10TH MARKSHEET CUM CERTIFICATE': '10TH MARKSHEET CUM CERTIFICATE',
+  '10TH MARKSHEET AND PASSING CERTIFICATE': '10TH MARKSHEET CUM CERTIFICATE',
+  '12TH LEAVING CERTIFICATE': '12TH LEAVING CERTIFICATE',
+  'LEAVING CERTIFICATE': '12TH LEAVING CERTIFICATE',
+  '12TH LC': '12TH LEAVING CERTIFICATE',
   '10TH PASSING': '10TH PASSING CERTIFICATE',
-  '12TH PASSING CUM CERTIFICATE': '12TH PASSING CUM CERTIFICATE',
-  '12TH PASSING CERTIFICATE': '12TH PASSING CUM CERTIFICATE',
-  '12TH PASSING': '12TH PASSING CUM CERTIFICATE',
+  '12TH PASSING CUM CERTIFICATE': '12TH PASSING CERTIFICATE',
+  '12TH PASSING CERTIFICATE': '12TH PASSING CERTIFICATE',
+  '12TH PASSING': '12TH PASSING CERTIFICATE',
   'CET ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
   'CAP ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
   'CAP ALLOTMENT': 'CET ALLOTMENT LETTER',

@@ -4798,6 +4798,11 @@ export class RenamerUIManager {
   }
 
   handleOpenSettingsModal(tab = 'presets') {
+    if (typeof window !== 'undefined' && window.masterHubUI) {
+      const targetTab = tab === 'linked' ? 'links' : (tab === 'shortcuts' ? 'docs' : 'presets');
+      window.masterHubUI.open(targetTab);
+      return;
+    }
     const modal = document.getElementById('modalRenameSettings');
     if (!modal) return;
     modal.classList.remove('hidden');

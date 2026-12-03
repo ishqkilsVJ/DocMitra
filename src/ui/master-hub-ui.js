@@ -58,6 +58,15 @@ export class MasterHubUIManager {
     if (modal) modal.classList.add('hidden');
   }
 
+  _triggerModalShake() {
+    const card = document.querySelector('#docmitraMasterHubModal > div');
+    if (!card) return;
+    card.classList.remove('docmitra-shake');
+    void card.offsetWidth; // trigger reflow for repeated shakes
+    card.classList.add('docmitra-shake');
+    setTimeout(() => card.classList.remove('docmitra-shake'), 500);
+  }
+
   _bindOpenClose() {
     document.getElementById('btnOpenMasterHub')?.addEventListener('click', () => this.open('students'));
     document.getElementById('btnCloseMasterHub')?.addEventListener('click', () => this.close());
@@ -457,10 +466,18 @@ export class MasterHubUIManager {
       const btnDel = el('button', 'px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
-        masterRegistry.deleteDocument(doc.id);
+        const res = masterRegistry.deleteDocument(doc.id);
         this._renderDocsTab();
         this._updateHeaderCounts();
-        toast.show('Document Deleted', `Removed "${doc.officialName}" from Master Registry.`, 'info');
+        if (res && (res.removedFromPresets?.length > 0 || res.unlinkedRules?.length > 0)) {
+          this._triggerModalShake();
+          const parts = [`Deleted "${doc.officialName}"`];
+          if (res.removedFromPresets.length > 0) parts.push(`Removed from Presets: ${res.removedFromPresets.join(', ')}`);
+          if (res.unlinkedRules.length > 0) parts.push(`Unlinked ${res.unlinkedRules.length} Link Rule(s)`);
+          toast.show('Cascade Delete Warning', parts.join(' • '), 'warning');
+        } else {
+          toast.show('Document Deleted', `Removed "${doc.officialName}" from Master Registry.`, 'info');
+        }
       });
       actTd.appendChild(btnEdit);
       actTd.appendChild(btnDel);
@@ -642,6 +659,36 @@ export class MasterHubUIManager {
       row.appendChild(right);
       listHost.appendChild(row);
     });
+
+    // Render full resolved Set 1 / Set 2 / Set 3 document sequences inside Master Hub
+    const setsHost = document.getElementById('masterPresetSetsPreview');
+    if (setsHost) {
+      while (setsHost.firstChild) setsHost.removeChild(setsHost.firstChild);
+      const resolvedSets = masterRegistry.getPresetResolvedSets(this.selectedPreset);
+      resolvedSets.forEach((setInfo, sIdx) => {
+        const card = el('div', 'p-3 rounded-xl bg-surface-container-low border border-indigo-200/70 space-y-2');
+        const head = el('div', 'flex items-center justify-between gap-2');
+        head.appendChild(el('span', 'text-[12px] font-extrabold text-indigo-950', `Set ${sIdx + 1}: ${setInfo.label}`));
+        head.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Docs`));
+        card.appendChild(head);
+
+        if (setInfo.excludedDocs.length > 0) {
+          card.appendChild(el('div', 'text-[10.5px] font-semibold text-rose-700', `Skipped: ${setInfo.excludedDocs.join(', ')}`));
+        }
+
+        const ol = el('div', 'flex flex-wrap gap-1');
+        setInfo.docs.forEach((dTitle, dIdx) => {
+          const meta = docMap.get(dTitle);
+          const chipText = meta?.shortCode ? `${dIdx + 1}. ${dTitle} [${meta.shortCode}]` : `${dIdx + 1}. ${dTitle}`;
+          ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700', chipText));
+        });
+        if (setInfo.docs.length === 0) {
+          ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents in this Set.'));
+        }
+        card.appendChild(ol);
+        setsHost.appendChild(card);
+      });
+    }
   }
 
   // =========================================================================
@@ -654,6 +701,8 @@ export class MasterHubUIManager {
       document.getElementById('masterLinkFormCard')?.classList.add('hidden');
       this.editingLinkId = null;
     });
+    document.getElementById('masterLinkPart1')?.addEventListener('change', () => this._populateLinkDocSelects('part1'));
+    document.getElementById('masterLinkPart2')?.addEventListener('change', () => this._populateLinkDocSelects('part2'));
     document.getElementById('masterLinkType')?.addEventListener('change', (e) => {
       const combSel = document.getElementById('masterLinkCombined');
       if (combSel) combSel.disabled = e.target.value === 'alias';
@@ -661,21 +710,45 @@ export class MasterHubUIManager {
     document.getElementById('btnSaveMasterLinkRule')?.addEventListener('click', () => this._saveLinkForm());
   }
 
-  _populateLinkDocSelects() {
+  /**
+   * Smart Cascading Dropdown Exclusion:
+   * - Doc 2 hides whichever Doc 1 is currently selected
+   * - Combined Doc hides BOTH Doc 1 and Doc 2 so duplicate selection is impossible
+   */
+  _populateLinkDocSelects(changedStage = '') {
     const docs = masterRegistry.getDocuments();
-    ['masterLinkPart1', 'masterLinkPart2', 'masterLinkCombined'].forEach(selId => {
-      const sel = document.getElementById(selId);
-      if (!sel) return;
+    const p1 = document.getElementById('masterLinkPart1');
+    const p2 = document.getElementById('masterLinkPart2');
+    const comb = document.getElementById('masterLinkCombined');
+    if (!p1 || !p2 || !comb) return;
+
+    const fillSelect = (sel, excludedNames = new Set()) => {
       const prev = sel.value;
       sel.textContent = '';
-      docs.forEach(d => {
+      const allowed = docs.filter(d => !excludedNames.has(d.officialName));
+      allowed.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d.officialName;
         opt.textContent = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
         sel.appendChild(opt);
       });
-      if (prev && docs.some(d => d.officialName === prev)) sel.value = prev;
-    });
+      if (prev && allowed.some(d => d.officialName === prev)) {
+        sel.value = prev;
+      } else if (allowed.length > 0) {
+        sel.value = allowed[0].officialName;
+      }
+    };
+
+    if (!changedStage) {
+      fillSelect(p1, new Set());
+    }
+    const p1Val = p1.value;
+    fillSelect(p2, new Set(p1Val ? [p1Val] : []));
+    const p2Val = p2.value;
+    const combEx = new Set();
+    if (p1Val) combEx.add(p1Val);
+    if (p2Val) combEx.add(p2Val);
+    fillSelect(comb, combEx);
   }
 
   _openLinkForm(rule = null) {
@@ -761,17 +834,14 @@ export class MasterHubUIManager {
       const tdP2 = el('td', 'px-3 py-2 font-semibold text-on-surface', rule.part2);
 
       const tdAct = el('td', 'px-3 py-2 text-right space-x-1 whitespace-nowrap');
-      const btnEdit = el('button', 'px-2 py-1 rounded bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-bold cursor-pointer', 'Edit');
-      btnEdit.type = 'button';
-      btnEdit.addEventListener('click', () => this._openLinkForm(rule));
-      const btnDel = el('button', 'px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
+      const btnDel = el('button', 'px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
         masterRegistry.deleteLinkedRule(rule.id);
         this._renderLinksTab();
+        this._updateHeaderCounts();
         toast.show('Link Removed', 'Document linking rule removed everywhere.', 'info');
       });
-      tdAct.appendChild(btnEdit);
       tdAct.appendChild(btnDel);
 
       tr.appendChild(tdType);

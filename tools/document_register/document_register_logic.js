@@ -25,17 +25,17 @@ export const STORAGE_KEYS = {
   ACADEMIC_YEAR: 'docmitra_docreg_academic_year'
 };
 
-// Official 13-Document Checklist Sequence (User Standard Batch Master List)
+// Official 13-Document Checklist Sequence (Final Canonical ADMISSION List)
 export const DEOMOGRA_DEFAULT_DOCS = [
   ['AADHAAR CARD', '✓', ''],
   ['10TH MARKSHEET CERTIFICATE', '✓', ''],
   ['10TH PASSING CERTIFICATE', '✓', ''],
   ['12TH MARKSHEET CERTIFICATE', '✓', ''],
-  ['12TH PASSING CUM CERTIFICATE', '✓', ''],
+  ['12TH PASSING CERTIFICATE', '✓', ''],
   ['12TH LEAVING CERTIFICATE', '✓', ''],
   ['CASTE CERTIFICATE', '✓', ''],
-  ['CASTE VALIDITY CERTIFICATE', '✓', ''],
-  ['DOMICILE AND NATIONALITY CERTIFICATE', '✓', ''],
+  ['VALIDITY CERTIFICATE', '✓', ''],
+  ['NATIONALITY AND DOMICILE CERTIFICATE', '✓', ''],
   ['INCOME CERTIFICATE', '✓', ''],
   ['CET APPLICATION FORM', '', ''],
   ['APAAR ID', '', ''],
@@ -45,24 +45,43 @@ export const DEOMOGRA_DEFAULT_DOCS = [
 export const DEFAULT_DOCUMENT_BADGES = {
   'AADHAAR CARD': 'necessary',
   '10TH MARKSHEET CERTIFICATE': 'necessary',
-  '10TH MARKSHEET': 'necessary',
   '10TH PASSING CERTIFICATE': 'necessary',
   '12TH MARKSHEET CERTIFICATE': 'necessary',
-  '12TH MARKSHEET': 'necessary',
-  '12TH PASSING CUM CERTIFICATE': 'necessary',
+  '12TH PASSING CERTIFICATE': 'necessary',
   '12TH LEAVING CERTIFICATE': 'necessary',
   'CASTE CERTIFICATE': 'necessary',
-  'CASTE VALIDITY CERTIFICATE': 'necessary',
-  'DOMICILE AND NATIONALITY CERTIFICATE': 'necessary',
+  'VALIDITY CERTIFICATE': 'necessary',
+  'NATIONALITY AND DOMICILE CERTIFICATE': 'necessary',
   'INCOME CERTIFICATE': 'necessary',
   'CET APPLICATION FORM': 'optional',
   'APAAR ID': 'optional',
   'CET ALLOTMENT LETTER': 'optional'
 };
 
-// Single Clean Default Built-in Preset (Users can create extra presets anytime)
+// Strictly 2 Canonical Built-in Presets (ADMISSION + EXTRA)
 export const BUILTIN_PRESETS = {
-  "ADMISSION STANDARD": DEOMOGRA_DEFAULT_DOCS.map(d => d[0])
+  "ADMISSION": DEOMOGRA_DEFAULT_DOCS.map(d => d[0]),
+  "EXTRA": [
+    '10TH MARKSHEET CUM CERTIFICATE',
+    '12TH MARKSHEET CUM CERTIFICATE',
+    '1ST YEAR MARKSHEET',
+    '2ND YEAR MARKSHEET',
+    '3RD YEAR MARKSHEET',
+    '4TH YEAR MARKSHEET',
+    'ATTEMPT CERTIFICATE',
+    'BANK PASSBOOK',
+    'BONAFIDE CERTIFICATE',
+    'DEGREE CERTIFICATE',
+    'DOMICILE CERTIFICATE',
+    'GAP CERTIFICATE',
+    'MEDICAL FITNESS CERTIFICATE',
+    'NATIONALITY CERTIFICATE',
+    'PARENT DECLARATION',
+    'PASSING CERTIFICATE',
+    'PHOTO',
+    'REGISTRATION CERTIFICATE',
+    'SELF DECLARATION'
+  ]
 };
 
 export const DEFAULT_CANVAS_ELEMENTS = {
@@ -605,7 +624,7 @@ export const DEFAULT_SETTINGS = {
   },
   savedTemplatePresets: {},
   showSealBox: true,
-  defaultPresetName: "ADMISSION STANDARD",
+  defaultPresetName: "ADMISSION",
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
 
@@ -811,11 +830,14 @@ export class DocumentRegisterEngine {
   constructor() {
     this.students = [];
     this.settings = { ...DEFAULT_SETTINGS };
-    this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
+    this.presets = {
+      "ADMISSION": [...BUILTIN_PRESETS["ADMISSION"]],
+      "EXTRA": [...BUILTIN_PRESETS["EXTRA"]]
+    };
     this.records = {}; // studentId_preset -> ReceiptRecord
     this.recycleBin = []; // Array of { binId, type, studentId, studentName, presetName, deletedAt, receiptData?, studentData?, relatedRecords? }
     this.activeStudentId = null;
-    this.activePreset = "ADMISSION STANDARD";
+    this.activePreset = "ADMISSION";
     this.schoolNo = "45";
     this.academicYear = "2026-27";
     this._suppressMasterEmit = false;
@@ -1695,7 +1717,7 @@ export class DocumentRegisterEngine {
       'MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL ADMISSION',
       'ST CATEGORY', 'OBC CATEGORY', 'OPEN CATEGORY',
       'GNM BATCH 2026', 'GNM NURSING 2026', 'MH CET', 'GENERAL DOCUMENTS',
-      '10TH ADMISSION'
+      '10TH ADMISSION', 'ADMISSION STANDARD'
     ]);
     try {
       const data = localStorage.getItem(STORAGE_KEYS.PRESETS);
@@ -1707,20 +1729,28 @@ export class DocumentRegisterEngine {
             cleaned[k] = v;
           }
         });
-        // Keep ADMISSION STANDARD synced to latest clean 13-doc list if untouched or empty
         this.presets = {
-          ...cleaned,
-          "ADMISSION STANDARD": Array.isArray(cleaned["ADMISSION STANDARD"]) && cleaned["ADMISSION STANDARD"].length > 0 && cleaned["ADMISSION STANDARD"].length <= 13
-            ? cleaned["ADMISSION STANDARD"]
-            : [...BUILTIN_PRESETS["ADMISSION STANDARD"]]
+          "ADMISSION": Array.isArray(cleaned["ADMISSION"]) && cleaned["ADMISSION"].length > 0
+            ? cleaned["ADMISSION"]
+            : [...BUILTIN_PRESETS["ADMISSION"]],
+          "EXTRA": Array.isArray(cleaned["EXTRA"]) && cleaned["EXTRA"].length > 0
+            ? cleaned["EXTRA"]
+            : [...BUILTIN_PRESETS["EXTRA"]],
+          ...cleaned
         };
         this.savePresets();
       } else {
-        this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
+        this.presets = {
+          "ADMISSION": [...BUILTIN_PRESETS["ADMISSION"]],
+          "EXTRA": [...BUILTIN_PRESETS["EXTRA"]]
+        };
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load presets:', e);
-      this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
+      this.presets = {
+        "ADMISSION": [...BUILTIN_PRESETS["ADMISSION"]],
+        "EXTRA": [...BUILTIN_PRESETS["EXTRA"]]
+      };
     }
   }
 
@@ -1756,7 +1786,7 @@ export class DocumentRegisterEngine {
     const def = this.settings.defaultPresetName;
     if (def && this.presets[def]) return def;
     const first = Object.keys(this.presets)[0];
-    return first || "ADMISSION STANDARD";
+    return first || "ADMISSION";
   }
 
   setDefaultPreset(presetName) {

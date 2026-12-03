@@ -1,7 +1,7 @@
 /**
  * Unit Tests for DocMitra Unified Single-Source Master Registry
  * Verifies legacy migration, 2-way doc/code rename cascading across Print Studio & Document Register,
- * shared Preset isolation from Print Set rules, and Student folder matching.
+ * shared Preset isolation from Print Set rules, Unified Linking, Cascade Delete & Student matching.
  */
 
 import assert from 'assert';
@@ -60,8 +60,13 @@ function runTests() {
     badge: 'optional'
   });
 
-  // Verify Master Preset, Print Studio & Doc Register all see the updated official name
+  // Verify Master Preset, Print Studio Sets & Doc Register all see the updated official name
   assert.ok(reg.getPresetsMap()[DEFAULT_MASTER_PRESET_NAME].includes('ABC / APAAR STUDENT ID'));
+  const resolvedSets = reg.getPresetResolvedSets(DEFAULT_MASTER_PRESET_NAME);
+  assert.strictEqual(resolvedSets.length, 2);
+  assert.ok(!resolvedSets[0].docs.includes('ABC / APAAR STUDENT ID'));
+  assert.ok(resolvedSets[1].docs.includes('ABC / APAAR STUDENT ID'));
+
   const printAfter = new PrintStudioEngine().init();
   assert.ok(printAfter.getPresetDocs(DEFAULT_MASTER_PRESET_NAME).includes('ABC / APAAR STUDENT ID'));
   assert.strictEqual(printAfter.getPresetSetConfig(DEFAULT_MASTER_PRESET_NAME).sets[0].excludedDocs[0], 'ABC / APAAR STUDENT ID');
@@ -83,29 +88,30 @@ function runTests() {
   assert.strictEqual(reg.findStudentByFolderName('Unknown_Folder_XYZ'), null);
   console.log('  ✓ Folder name -> Master Student matching verified.');
 
-  // Test 4: Unified Document Linking Rules, Rename Cascade & Bi-Directional Resolution
-  console.log('\nTest 4: Unified Document Linking Rules, Rename Cascade & Bi-Directional Satisfaction');
+  // Test 4: Unified Document Linking Rules, Cascade Delete & Bi-Directional Satisfaction
+  console.log('\nTest 4: Unified Document Linking Rules, Cascade Delete & Bi-Directional Satisfaction');
+  assert.strictEqual(reg.getDocuments().length, 33, '32 canonical docs + 1 migrated NSP custom shortcut');
   const linkedDefaults = reg.getLinkedRules();
-  assert.ok(linkedDefaults.length >= 4, 'Default linking rules should seed automatically');
+  assert.strictEqual(linkedDefaults.length, 3, 'Exact 3 default linking rules should seed automatically');
 
   // Case A: Combined document fulfills Part 1 & Part 2
-  const part1Sat = reg.resolveSatisfiedDocInfo('10TH MARKSHEET CERTIFICATE', ['10TH MARKSHEET AND PASSING CERTIFICATE']);
+  const part1Sat = reg.resolveSatisfiedDocInfo('10TH MARKSHEET CERTIFICATE', ['10TH MARKSHEET CUM CERTIFICATE']);
   assert.strictEqual(part1Sat.satisfied, true);
   assert.strictEqual(part1Sat.viaLinked, true);
   assert.strictEqual(part1Sat.matchType, 'combined-covers-part');
 
   // Case B: Both Part 1 + Part 2 fulfill Combined document (single part alone does NOT)
-  const combPartial = reg.resolveSatisfiedDocInfo('DOMICILE AND NATIONALITY CERTIFICATE', ['DOMICILE CERTIFICATE']);
+  const combPartial = reg.resolveSatisfiedDocInfo('NATIONALITY AND DOMICILE CERTIFICATE', ['DOMICILE CERTIFICATE']);
   assert.strictEqual(combPartial.satisfied, false);
-  const combBoth = reg.resolveSatisfiedDocInfo('DOMICILE AND NATIONALITY CERTIFICATE', ['DOMICILE CERTIFICATE', 'NATIONALITY CERTIFICATE']);
+  const combBoth = reg.resolveSatisfiedDocInfo('NATIONALITY AND DOMICILE CERTIFICATE', ['DOMICILE CERTIFICATE', 'NATIONALITY CERTIFICATE']);
   assert.strictEqual(combBoth.satisfied, true);
   assert.strictEqual(combBoth.viaLinked, true);
   assert.strictEqual(combBoth.matchType, 'parts-cover-combined');
 
-  // Add custom link rule & verify rename cascade + checklist propagation
+  // Add custom link rule & verify checklist propagation
   reg.upsertLinkedRule({
     id: 'custom_college_clearance',
-    part1: 'FEE RECEIPT',
+    part1: 'BANK PASSBOOK',
     part2: 'BONAFIDE CERTIFICATE',
     combined: 'COLLEGE CLEARANCE SET',
     type: 'combined'
@@ -113,17 +119,26 @@ function runTests() {
   const ckUpdates = reg.computeLinkedChecklistUpdates(
     'COLLEGE CLEARANCE SET',
     true,
-    ['FEE RECEIPT', 'BONAFIDE CERTIFICATE', 'COLLEGE CLEARANCE SET']
+    ['BANK PASSBOOK', 'BONAFIDE CERTIFICATE', 'COLLEGE CLEARANCE SET']
   );
   assert.strictEqual(ckUpdates.targets.length, 2);
-  assert.ok(ckUpdates.targets.some(t => t.docName === 'FEE RECEIPT' && t.reason.startsWith('VIA ')));
+  assert.ok(ckUpdates.targets.some(t => t.docName === 'BANK PASSBOOK' && t.reason.startsWith('VIA ')));
   assert.ok(ckUpdates.targets.some(t => t.docName === 'BONAFIDE CERTIFICATE' && t.reason.startsWith('VIA ')));
 
-  reg.upsertDocument({ oldName: 'FEE RECEIPT', officialName: 'ADMISSION TUITION RECEIPT', shortCode: 'ATR' });
-  const customRuleAfterRename = reg.getLinkedRules().find(r => r.id === 'custom_college_clearance');
-  assert.strictEqual(customRuleAfterRename.part1, 'ADMISSION TUITION RECEIPT');
+  // Cascade delete test: deleting DOMICILE CERTIFICATE removes from EXTRA & unlinks DOM+NAT rule
+  const delRes = reg.deleteDocument('DOMICILE CERTIFICATE');
+  assert.strictEqual(delRes.deleted, true);
+  assert.ok(delRes.removedFromPresets.includes('EXTRA'), 'Deleted doc must cascade out of EXTRA preset');
+  assert.strictEqual(delRes.unlinkedRules.length, 1, 'Deleted linked doc must auto-unlink broken rule');
   assert.strictEqual(reg.deleteLinkedRule('custom_college_clearance'), true);
-  console.log('  ✓ Unified Linking CRUD, Bi-Directional satisfaction, Checklist auto-updates & Rename cascade verified.');
+
+  // Verify v1.7.0 -> v1.8.0 clean upgrade prunes old clutter into exact 32 docs + 2 presets + 3 links
+  localStorage.setItem('docmitra_master_version', 'v1.7.0');
+  const upgraded = new DocMitraMasterRegistry().init(true);
+  assert.strictEqual(upgraded.getDocuments().length, 32, 'Upgrade must leave exact 32 final docs');
+  assert.deepStrictEqual(Object.keys(upgraded.getPresetsMap()), ['ADMISSION', 'EXTRA']);
+  assert.strictEqual(upgraded.getLinkedRules().length, 3);
+  console.log('  ✓ Unified Linking, Cascade Delete, v1.8.0 Migration & Bi-Directional satisfaction verified.');
 
   console.log('\n🎉 ALL 4 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }

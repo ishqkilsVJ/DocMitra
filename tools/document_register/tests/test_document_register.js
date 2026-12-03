@@ -41,12 +41,14 @@ async function runTests() {
   const engine = new DocumentRegisterEngine();
   engine.init();
 
-  assert.ok(engine.presets['ADMISSION STANDARD'], 'ADMISSION STANDARD preset should exist');
-  assert.strictEqual(Object.keys(engine.presets).length, 1, 'Only single Default Preset ADMISSION STANDARD should exist initially');
-  assert.strictEqual(engine.presets['ADMISSION STANDARD'].length, 13, 'Default preset must contain exact 13 official documents');
-  assert.strictEqual(engine.presets['ADMISSION STANDARD'][1], '10TH MARKSHEET CERTIFICATE');
-  assert.strictEqual(engine.presets['ADMISSION STANDARD'][3], '12TH MARKSHEET CERTIFICATE');
-  assert.strictEqual(engine.presets['ADMISSION STANDARD'][5], '12TH LEAVING CERTIFICATE');
+  assert.ok(engine.presets['ADMISSION'], 'ADMISSION preset should exist');
+  assert.ok(engine.presets['EXTRA'], 'EXTRA preset should exist');
+  assert.strictEqual(Object.keys(engine.presets).length, 2, 'Only ADMISSION & EXTRA built-in presets should exist initially');
+  assert.strictEqual(engine.presets['ADMISSION'].length, 13, 'ADMISSION preset must contain exact 13 official documents');
+  assert.strictEqual(engine.presets['EXTRA'].length, 19, 'EXTRA preset must contain exact 19 official documents');
+  assert.strictEqual(engine.presets['ADMISSION'][1], '10TH MARKSHEET CERTIFICATE');
+  assert.strictEqual(engine.presets['ADMISSION'][3], '12TH MARKSHEET CERTIFICATE');
+  assert.strictEqual(engine.presets['ADMISSION'][5], '12TH LEAVING CERTIFICATE');
   assert.strictEqual(engine.settings.collegeName, DEFAULT_SETTINGS.collegeName);
   assert.strictEqual(engine.schoolNo, '45');
   assert.strictEqual(engine.academicYear, '2026-27');
@@ -125,11 +127,11 @@ async function runTests() {
   // --- Test 9: Standard Preset Receipt & Revision Counter ---
   console.log('\nTest 9: Standard Preset Receipt State & Revision Increments');
   const student = engine.students[0];
-  const receipt = engine.getOrCreateStudentReceipt(student.id, 'ADMISSION STANDARD');
+  const receipt = engine.getOrCreateStudentReceipt(student.id, 'ADMISSION');
   assert.strictEqual(receipt.documents.length, 13);
   assert.strictEqual(receipt.documents[0].name, 'AADHAAR CARD');
 
-  const saved = engine.saveStudentReceipt(student.id, 'ADMISSION STANDARD', receipt.documents, true);
+  const saved = engine.saveStudentReceipt(student.id, 'ADMISSION', receipt.documents, true);
   assert.strictEqual(saved.revision, 1);
   console.log('  ✓ Standard Preset receipt state & revision counter verified.');
 
@@ -150,24 +152,24 @@ async function runTests() {
   console.log('\nTest 11: 1-Click OK Toggle & Submission Date Stamping');
   engine.saveSettings({ showDateColumn: true });
   const studentForToggle = engine.students[0];
-  const rBefore = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION STANDARD');
+  const rBefore = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION');
   rBefore.documents[2].submitted = false;
   rBefore.documents[2].remarks = '';
   rBefore.documents[2].date = '';
 
   // Toggle OFF -> ON
-  const toggledOn = engine.toggleDocumentStatus(studentForToggle.id, 'ADMISSION STANDARD', 2);
+  const toggledOn = engine.toggleDocumentStatus(studentForToggle.id, 'ADMISSION', 2);
   assert.strictEqual(toggledOn.submitted, true);
   assert.strictEqual(toggledOn.remarks, 'SUBMITTED');
   assert.strictEqual(toggledOn.date, getTodayDateString(), 'Must auto-stamp today date');
 
   // Custom Date Edit via updateDocumentDate
-  engine.updateDocumentDate(studentForToggle.id, 'ADMISSION STANDARD', 2, '2026-11-15');
-  const rUpdated = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION STANDARD');
+  engine.updateDocumentDate(studentForToggle.id, 'ADMISSION', 2, '2026-11-15');
+  const rUpdated = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION');
   assert.strictEqual(rUpdated.documents[2].date, '2026-11-15', 'Date must be customized to 2026-11-15');
 
   // Toggle ON -> OFF
-  const toggledOff = engine.toggleDocumentStatus(studentForToggle.id, 'ADMISSION STANDARD', 2);
+  const toggledOff = engine.toggleDocumentStatus(studentForToggle.id, 'ADMISSION', 2);
   assert.strictEqual(toggledOff.submitted, false);
   assert.strictEqual(toggledOff.remarks, '');
   assert.strictEqual(toggledOff.date, '');
@@ -176,14 +178,14 @@ async function runTests() {
 
   // --- Test 12: In-Row Insert & Delete ---
   console.log('\nTest 12: In-Row Insert & Delete');
-  const countBefore = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION STANDARD').documents.length;
-  engine.insertDocumentAt(studentForToggle.id, 'ADMISSION STANDARD', 2, 'DOMICILE CERTIFICATE (REVISED)');
-  const docsAfter = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION STANDARD').documents;
+  const countBefore = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION').documents.length;
+  engine.insertDocumentAt(studentForToggle.id, 'ADMISSION', 2, 'DOMICILE CERTIFICATE (REVISED)');
+  const docsAfter = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION').documents;
   assert.strictEqual(docsAfter.length, countBefore + 1);
   assert.strictEqual(docsAfter[3].name, 'DOMICILE CERTIFICATE (REVISED)');
 
-  engine.deleteDocumentAt(studentForToggle.id, 'ADMISSION STANDARD', 3);
-  const docsFinal = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION STANDARD').documents;
+  engine.deleteDocumentAt(studentForToggle.id, 'ADMISSION', 3);
+  const docsFinal = engine.getOrCreateStudentReceipt(studentForToggle.id, 'ADMISSION').documents;
   assert.strictEqual(docsFinal.length, countBefore);
   console.log('  ✓ In-Row Insert & Delete verified.');
 
@@ -221,30 +223,30 @@ async function runTests() {
   // --- Test 15: Live Receipt Status Badges (Pending -> Partial/Rev -> Done) ---
   console.log('\nTest 15: Save-Triggered Receipt Status Badges (Choice 2-A)');
   const testStudent = yearEngine.students[0];
-  const pendingStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION STANDARD');
+  const pendingStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION');
   assert.strictEqual(pendingStatus.state, 'pending', 'Unsaved student must report pending');
   assert.strictEqual(pendingStatus.label, 'Pending');
 
   // Calling getOrCreateStudentReceipt without saving must still remain Pending
-  const rDraftOnly = yearEngine.getOrCreateStudentReceipt(testStudent.id, 'ADMISSION STANDARD');
-  assert.strictEqual(yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION STANDARD').state, 'pending', 'Unsaved preview visit must remain pending');
+  const rDraftOnly = yearEngine.getOrCreateStudentReceipt(testStudent.id, 'ADMISSION');
+  assert.strictEqual(yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION').state, 'pending', 'Unsaved preview visit must remain pending');
 
   // Explicit Save Draft with partial docs
-  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION STANDARD', rDraftOnly.documents, false, true);
-  const partialDraftStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION STANDARD');
+  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION', rDraftOnly.documents, false, true);
+  const partialDraftStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION');
   assert.strictEqual(partialDraftStatus.state, 'partial');
   assert.ok(partialDraftStatus.label.includes('/13 • Saved'));
 
   // Save & Print increments revision
-  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION STANDARD', rDraftOnly.documents, true, true);
-  const revStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION STANDARD');
+  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION', rDraftOnly.documents, true, true);
+  const revStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION');
   assert.strictEqual(revStatus.state, 'partial');
   assert.ok(revStatus.label.includes('• Rev #1'));
 
   // Mark all documents submitted and save
   const allDoneDocs = rDraftOnly.documents.map(d => ({ ...d, submitted: true, status: '✓' }));
-  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION STANDARD', allDoneDocs, false, true);
-  const doneStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION STANDARD');
+  yearEngine.saveStudentReceipt(testStudent.id, 'ADMISSION', allDoneDocs, false, true);
+  const doneStatus = yearEngine.getStudentReceiptStatus(testStudent.id, 'ADMISSION');
   assert.strictEqual(doneStatus.state, 'done');
   assert.strictEqual(doneStatus.label, '13/13 Done');
   console.log('  ✓ Live Receipt Status Badges verified across Pending, Partial, Rev #1, and Done.');
@@ -413,7 +415,7 @@ async function runTests() {
   localStorage.clear();
   presetEngine.init();
   const sFresh = presetEngine.students[0];
-  const rFresh = presetEngine.getOrCreateStudentReceipt(sFresh.id, 'ADMISSION STANDARD');
+  const rFresh = presetEngine.getOrCreateStudentReceipt(sFresh.id, 'ADMISSION');
   assert.strictEqual(rFresh.documents.every(d => !d.submitted && !d.date && !d.remarks), true, 'Un-generated student must have 0 pre-checked docs or sample remarks');
 
   const saveRes = presetEngine.saveTableAsPreset('ANM Document Student', ['AADHAAR CARD', 'ANM MARKSHEET', 'INC REGISTRATION'], true);
@@ -565,7 +567,7 @@ async function runTests() {
   assert.strictEqual(presetEngine.getDocumentBadge('anti ragging undertaking'), 'optional');
   presetEngine.setDocumentBadgeGlobal('AADHAAR CARD', 'necessary');
   assert.strictEqual(presetEngine.getDocumentBadge('AADHAAR CARD'), 'necessary');
-  assert.strictEqual(presetEngine.addDocumentToPreset('ADMISSION STANDARD', 'AADHAAR CARD'), false, 'Preset duplicate doc must be blocked');
+  assert.strictEqual(presetEngine.addDocumentToPreset('ADMISSION', 'AADHAAR CARD'), false, 'Preset duplicate doc must be blocked');
   assert.strictEqual(presetEngine.renameMasterDocumentGlobal('ANTI RAGGING UNDERTAKING', 'ANTI-RAGGING AFFIDAVIT'), true);
   assert.strictEqual(presetEngine.getDocumentBadge('ANTI-RAGGING AFFIDAVIT'), 'optional');
 
@@ -674,12 +676,12 @@ async function runTests() {
   assert.strictEqual(v57Engine.getDocumentBadge('CET APPLICATION FORM'), 'optional');
 
   // Modal API: Add + Update
-  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ newTitle: 'DOMICILE & NATIONALITY CERT V2', badge: 'necessary', targetPreset: 'ADMISSION STANDARD' }), true);
-  assert.ok(v57Engine.presets['ADMISSION STANDARD'].includes('DOMICILE & NATIONALITY CERT V2'));
+  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ newTitle: 'DOMICILE & NATIONALITY CERT V2', badge: 'necessary', targetPreset: 'ADMISSION' }), true);
+  assert.ok(v57Engine.presets['ADMISSION'].includes('DOMICILE & NATIONALITY CERT V2'));
   assert.strictEqual(v57Engine.getDocumentBadge('DOMICILE & NATIONALITY CERT V2'), 'necessary');
 
-  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ oldTitle: 'DOMICILE & NATIONALITY CERT V2', newTitle: 'BOND AFFIDAVIT', badge: 'optional', targetPreset: 'ADMISSION STANDARD' }), true);
-  assert.ok(v57Engine.presets['ADMISSION STANDARD'].includes('BOND AFFIDAVIT'));
+  assert.strictEqual(v57Engine.addOrUpdateDocumentWithPreset({ oldTitle: 'DOMICILE & NATIONALITY CERT V2', newTitle: 'BOND AFFIDAVIT', badge: 'optional', targetPreset: 'ADMISSION' }), true);
+  assert.ok(v57Engine.presets['ADMISSION'].includes('BOND AFFIDAVIT'));
   assert.strictEqual(v57Engine.getDocumentBadge('BOND AFFIDAVIT'), 'optional');
 
   // Column Header Rename & Delete + Restore 2-way Sync
@@ -697,14 +699,15 @@ async function runTests() {
   localStorage.setItem('docmitra_docreg_presets', JSON.stringify({
     'MAHA DBT': ['OLD DOC'],
     'GNM BATCH 2026': ['OLD DOC 2'],
-    'ADMISSION STANDARD': ['STALE1', 'STALE2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'],
+    'ADMISSION': ['STALE1', 'STALE2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14'],
     'MY CUSTOM PRESET': ['AADHAAR CARD']
   }));
   const cp99 = new DocumentRegisterEngine();
   cp99.init();
   assert.strictEqual(cp99.presets['MAHA DBT'], undefined, 'Legacy MAHA DBT clutter preset must be pruned');
   assert.strictEqual(cp99.presets['GNM BATCH 2026'], undefined, 'Legacy GNM BATCH 2026 clutter preset must be pruned');
-  assert.strictEqual(cp99.presets['ADMISSION STANDARD'].length, 13, 'ADMISSION STANDARD must have exact 13 official docs');
+  assert.strictEqual(cp99.presets['ADMISSION'].length, 13, 'ADMISSION must have exact 13 official docs');
+  assert.strictEqual(cp99.presets['EXTRA'].length, 19, 'EXTRA must have exact 19 official docs');
   assert.ok(cp99.presets['MY CUSTOM PRESET'], 'Custom user presets must be preserved');
   assert.strictEqual(cp99.settings.sheetTheme.id, 'heritage-gold', 'Default theme must be Imperial Gold Diploma');
   cp99.saveSettings({

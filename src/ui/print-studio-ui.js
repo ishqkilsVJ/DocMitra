@@ -1500,6 +1500,11 @@ export class PrintStudioUIManager {
   }
 
   openSettingsModal() {
+    if (window.masterHubUI) {
+      window.masterHubUI.selectedPreset = this.engine.activePreset;
+      window.masterHubUI.open('presets');
+      return;
+    }
     this.settingsEditPresetName = this.engine.activePreset;
     document.getElementById('printStudioSettingsModal')?.classList.remove('hidden');
     this._renderSettingsModal();
