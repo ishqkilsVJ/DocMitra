@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **UNLOCKED FOR IMPLEMENTATION (`CP-104`)**  
-> **Milestone Target:** `CP-104` (Document Register Visual A4 Layout Studio — Single-Source 6-Partition Refactor, Direct A4 Click Routing, Copy Badge Fill/Border Colors, Custom Column Badge Sources & Active Theme Inheritance)  
-> **Status:** `LOCKED` (Production Sealed — `CP-108`)  
+> **STRICT PRODUCTION FREEZE ACTIVE (`CP-109`)**  
+> **Milestone Target:** `CP-109` (Document Register Visual A4 Layout Studio — 6-Partition Single-Source Architecture, Direct A4 Click Routing, Copy Badge Text/Fill/Border Colors, Custom Column Badge Sources & Active Theme Inheritance — Dual-MCP Verified)  
+> **Status:** `LOCKED` (Production Sealed — `CP-109`)  
 > **Authorized Action:** Clickable `ask_question` approval (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`)  
 
 ---

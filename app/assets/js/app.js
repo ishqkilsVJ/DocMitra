@@ -22722,7 +22722,7 @@ var tf = class {
 				...this.settings.visibleReceiptFields || {},
 				[a.key]: !0
 			};
-			return this.saveSettings({ visibleReceiptFields: e }), a;
+			return this.saveSettings({ visibleReceiptFields: e }), this.syncFieldArrangementToCanvas(this.settings.studentFieldsLayout), a;
 		}
 		let o = `custom_${r}`, s = 2;
 		for (; i.some((e) => e.key === o);) o = `custom_${r}_${s++}`;
@@ -22796,7 +22796,7 @@ var tf = class {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				elements: m
 			}
-		}), c;
+		}), this.syncFieldArrangementToCanvas(this.settings.studentFieldsLayout), c;
 	}
 	updateCustomColumnLabel(e, t) {
 		let n = String(t || "").trim();
@@ -28433,7 +28433,7 @@ var tf = class {
 			e.forEach((e) => {
 				this.engine.getStudentReceiptStatus(e.id, this.engine.activePreset).isGenerated || (this.selectedStudentIds.add(e.id), t++);
 			}), this._renderLeftSidebar(), t > 0 ? f.info(`Selected ${t} pending student(s) in current filter.`) : f.info("All students in the current filter already have generated receipts.");
-		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("docregPanelDesigner")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnToggleUnlockLayout?.addEventListener("click", () => {
+		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("docregPanelStudents")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnToggleUnlockLayout?.addEventListener("click", () => {
 			let e = !!this.engine.settings.canvasTemplate?.unlocked;
 			this._setCanvasUnlockedState(!e);
 		}), this.masterTabBtns.forEach((e) => {
@@ -28679,7 +28679,7 @@ var tf = class {
 				return;
 			}
 			let t = this.engine.addCustomColumn(e);
-			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), t?.key && (this.studioSelectedFieldElId = `field_${t.key}`, this.studioSelectedElId = this.studioSelectedFieldElId), this._renderAll(), this._renderHeaderAndFooterTab(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
+			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), this._renderAll(), this._renderHeaderAndFooterTab(), this._renderLayoutStudioCanvas(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
 		};
 		this.elBtnTab3AddCustomField?.addEventListener("click", c), this.elTab3NewFieldInput?.addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), c());
@@ -28813,42 +28813,46 @@ var tf = class {
 				}
 			}), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		});
-		let m = () => this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name", h = (e) => {
-			let t = m();
-			this.engine.updateCanvasFieldStyle(t, this.studioFieldStyleTarget, e);
+		let m = () => !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), h = (e) => {
+			this.studioSelectedElId && (m() ? this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, e) : this.engine.updateCanvasElement(this.studioSelectedElId, e));
 		};
 		this.elStudioBtnTargetLabelStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "label", this._renderStudioInspectorState();
 		}), this.elStudioBtnTargetValueStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "value", this._renderStudioInspectorState();
 		}), this.elStudioElRenameInput?.addEventListener("input", (e) => {
-			let t = m().replace(/^field_/, ""), n = e.target.value;
+			if (!m()) return;
+			let t = this.studioSelectedElId.replace(/^field_/, ""), n = e.target.value;
 			n.trim() && (this.engine.renameReceiptField(t, n.trim()), this._renderLayoutStudioCanvas(), this._renderSpreadsheetRoster(), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview());
 		}), this.elStudioBtnDeleteField?.addEventListener("click", () => {
-			let e = m().replace(/^field_/, "");
-			this.engine.deleteReceiptField(e) && (this.studioSelectedFieldElId = "field_name", this.studioSelectedElId = "field_name", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
+			if (!m()) return;
+			let e = this.studioSelectedElId.replace(/^field_/, "");
+			this.engine.deleteReceiptField(e) && (this.studioSelectedElId = "collegeName", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
 		}), this.elStudioElFontSize?.addEventListener("input", (e) => {
-			h({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.studioSelectedElId && (h({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		}), this.elStudioElWidthMm?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(m(), { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		}), this.elStudioElColor?.addEventListener("input", (e) => {
-			h({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.studioSelectedElId && (h({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		}), this.elStudioElPosX?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(m(), { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		}), this.elStudioElPosY?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(m(), { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		}), this.elStudioElBtnBold?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(m());
+			if (!this.studioSelectedElId) return;
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
 			h({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnItalic?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(m());
+			if (!this.studioSelectedElId) return;
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
 			h({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnUnderline?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(m());
+			if (!this.studioSelectedElId) return;
+			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
 			h({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.studioAlignBtns.forEach((e) => {
 			e.addEventListener("click", () => {
-				this.engine.updateCanvasElement(m(), { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+				this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 			});
 		});
 		let g = (e, t) => {
@@ -29827,8 +29831,8 @@ var tf = class {
 	_renderTab3LivePreviews() {
 		let e = this.engine.settings, t = this.engine.getActiveStudent() || this.engine.students[0];
 		if (this.elTab3HeaderLivePreview) {
-			let n = e.logoDataUrl ? `<img src="${e.logoDataUrl}" class="w-16 h-16 object-contain shrink-0">` : "<div class=\"w-14 h-14 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0\">SEAL</div>", r = this.engine.getBadgeDisplayValue(t), i = e.badgeShape === "stamp" ? "rounded-md border-2 border-dashed px-2.5 py-1" : e.badgeShape === "box" ? "rounded-sm border-2 px-2.5 py-1" : "w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center", a = e.sheetTheme?.headerBg && e.sheetTheme.headerBg !== "transparent" ? e.sheetTheme.headerBg : "transparent", o = (e.headerLines || []).filter((e) => e.enabled !== !1).map((t, n) => `
-        <div style="font-size: ${Math.max(11, Math.min(18, t.size || 14))}px; font-weight: ${t.bold ? "bold" : "normal"}; font-style: ${t.italic ? "italic" : "normal"}; color: ${t.color || "#111"}; line-height: 1.25;">${this._escapeHtml(n === 0 && e.collegeName || t.text)}</div>
+			let n = e.logoDataUrl ? `<img src="${e.logoDataUrl}" class="w-16 h-16 object-contain shrink-0">` : "<div class=\"w-14 h-14 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0\">SEAL</div>", r = this.engine.getBadgeDisplayValue(t), i = e.badgeShape === "stamp" ? "rounded-md border-2 border-dashed px-2.5 py-1" : e.badgeShape === "box" ? "rounded-sm border-2 px-2.5 py-1" : "w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center", a = e.sheetTheme?.headerBg && e.sheetTheme.headerBg !== "transparent" ? e.sheetTheme.headerBg : "transparent", o = (e.headerLines || []).filter((t) => !(t.enabled === !1 || e.showBatchLine === !1 && String(t.text || "").toUpperCase().includes("BATCH"))).map((t, n) => `
+        <div style="font-size: ${Math.max(11, Math.min(18, t.size || 14))}px; font-weight: ${t.bold ? "bold" : "normal"}; color: ${t.color || "#111"}; line-height: 1.25;">${this._escapeHtml(n === 0 && e.collegeName || t.text)}</div>
       `).join(""), s = this.engine.getActiveReceiptCopies(e)[0]?.label || "";
 			this.elTab3HeaderLivePreview.innerHTML = `
         ${n}
@@ -29906,7 +29910,7 @@ var tf = class {
     `).join("");
 		let t = () => {
 			let t = this.engine.settings, n = JSON.parse(JSON.stringify(t.canvasTemplate?.elements || qd));
-			return e[0] && n.collegeName && (n.collegeName.fontSize = e[0].size || 20, n.collegeName.color = e[0].color || "#0d3859", n.collegeName.bold = e[0].bold !== !1, n.collegeName.italic = !!e[0].italic), e[1] && n.headerSubtitles && (n.headerSubtitles.fontSize = e[1].size || 18, n.headerSubtitles.color = e[1].color || "#111111"), {
+			return e[0] && n.collegeName && (n.collegeName.fontSize = e[0].size || 20, n.collegeName.color = e[0].color || "#0d3859", n.collegeName.bold = e[0].bold !== !1), e[1] && n.headerSubtitles && (n.headerSubtitles.fontSize = e[1].size || 18, n.headerSubtitles.color = e[1].color || "#111111"), {
 				...t.canvasTemplate || $.canvasTemplate,
 				elements: n
 			};
@@ -30203,12 +30207,7 @@ var tf = class {
         `;
 		}).join(""), this.elReceiptFieldCheckboxes.querySelectorAll(".chk-receipt-field-toggle").forEach((e) => {
 			e.addEventListener("change", () => {
-				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), e.dataset.fieldKey && e.dataset.fieldKey !== "photo" && (this.studioSelectedFieldElId = `field_${e.dataset.fieldKey}`, this.studioSelectedElId = this.studioSelectedFieldElId, this._renderStudioInspectorState()), this._renderReceiptFieldToggles(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
-			});
-		}), this.elReceiptFieldCheckboxes.querySelectorAll(".input-receipt-field-label").forEach((e) => {
-			e.addEventListener("focus", () => {
-				let t = e.dataset.fieldKey;
-				t && t !== "photo" && (this.studioSelectedFieldElId = `field_${t}`, this.studioSelectedElId = this.studioSelectedFieldElId, this._renderStudioInspectorState(), this._renderLayoutStudioCanvas());
+				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), this._renderReceiptFieldToggles(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 			});
 		}), this.elReceiptFieldCheckboxes.querySelectorAll(".btn-edit-receipt-field").forEach((e) => {
 			e.addEventListener("click", async () => {
@@ -30394,29 +30393,7 @@ var tf = class {
 	}
 	_renderLayoutStudioModal() {
 		let e = this.engine.settings, t = e.sheetTheme || {}, n = e.canvasTemplate || {};
-		this.elStudioActiveThemeBadge && (this.elStudioActiveThemeBadge.textContent = n.activeMasterTemplateName || "Imperial Gold Diploma"), this.elStudioInputBorderColor && (this.elStudioInputBorderColor.value = t.borderColor || "#111827"), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this.elStudioInputHeaderBg && t.headerBg && t.headerBg !== "transparent" && (this.elStudioInputHeaderBg.value = t.headerBg), this.elStudioInputTableHeaderBg && (this.elStudioInputTableHeaderBg.value = t.tableHeaderBg || "#e2e8f0"), this.elStudioInputTableHeaderText && (this.elStudioInputTableHeaderText.value = t.tableHeaderColor || "#0f172a"), this.elStudioSliderRowHeight && (this.elStudioSliderRowHeight.value = e.rowHeight || 9), this.elStudioInputRowHeightMm && (this.elStudioInputRowHeightMm.value = (e.rowHeight || 9).toFixed(1)), this.elStudioLabelRowHeight && (this.elStudioLabelRowHeight.textContent = `${(e.rowHeight || 9).toFixed(1)}mm`), this.elStudioSliderTableFont && (this.elStudioSliderTableFont.value = e.tableFontSize || 12.5), this.elStudioInputTableFontPx && (this.elStudioInputTableFontPx.value = e.tableFontSize || 12.5), this.elStudioLabelTableFont && (this.elStudioLabelTableFont.textContent = `${e.tableFontSize || 12.5}px`), this.elStudioSelectBorderStyle && (this.elStudioSelectBorderStyle.value = t.borderStyle || "double"), this.elStudioSelectTableStyle && (this.elStudioSelectTableStyle.value = e.tableStyle || "academic"), this.elStudioSelectFontFamily && (this.elStudioSelectFontFamily.value = t.fontFamily || "serif"), this.elStudioSelectPhotoPosition && (this.elStudioSelectPhotoPosition.value = e.photoPosition || "right"), this._renderHeaderAndFooterTab(), this._renderLayoutStudioThemesGrid(), this._renderLayoutStudioCustomThemesList(), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), requestAnimationFrame(() => this._fitStudioCanvasZoom());
-	}
-	_routeCanvasElementToAccordion(e) {
-		e && (e === "collegeName" || e === "headerSubtitles" ? (this.studioHdrTargetId = e, this._setStudioActiveAccordion("header")) : e === "logo" || e === "badge" ? this._setStudioActiveAccordion("logo") : e === "photo" || e.startsWith("field_") ? (e.startsWith("field_") && (this.studioSelectedFieldElId = e), this._setStudioActiveAccordion("fields"), e.startsWith("field_") && this.elStudioInlineFieldEditorCard?.scrollIntoView({
-			block: "nearest",
-			behavior: "smooth"
-		})) : e === "docTable" ? this._setStudioActiveAccordion("table") : (e === "sigClerk" || e === "sigStudent" || e === "sigPrincipal" || e === "dateRow") && (this.elStudioFooterTargetSelect && (this.elStudioFooterTargetSelect.value = e), this._setStudioActiveAccordion("footer")), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState());
-	}
-	_renderStudioSectionGeometryState() {
-		let e = this.engine.settings.canvasTemplate?.elements || qd, t = this.engine.settings.sheetTheme || {}, n = this.studioHdrTargetId || "collegeName", r = e[n] || qd.collegeName;
-		this.studioHdrTargetBtns?.forEach((e) => {
-			e.className = e.dataset.elId === n ? "studio-hdr-target-btn px-2 py-0.5 rounded bg-primary text-white cursor-pointer" : "studio-hdr-target-btn px-2 py-0.5 rounded text-secondary cursor-pointer";
-		}), this.elStudioHdrPosX && (this.elStudioHdrPosX.value = Math.round((r.xMm ?? 42) * 2) / 2), this.elStudioHdrPosY && (this.elStudioHdrPosY.value = Math.round((r.yMm ?? 11) * 2) / 2), this.elStudioHdrWidthMm && (this.elStudioHdrWidthMm.value = Math.round(r.wMm ?? 132)), this.elStudioHdrAlign && (this.elStudioHdrAlign.value = r.align || "center");
-		let i = e.logo || qd.logo;
-		this.elStudioLogoPosX && (this.elStudioLogoPosX.value = Math.round((i.xMm ?? 12) * 2) / 2), this.elStudioLogoPosY && (this.elStudioLogoPosY.value = Math.round((i.yMm ?? 10) * 2) / 2), this.elStudioLogoWidthMm && (this.elStudioLogoWidthMm.value = Math.round(i.wMm ?? 24));
-		let a = e.badge || qd.badge;
-		this.elStudioBadgePosX && (this.elStudioBadgePosX.value = Math.round((a.xMm ?? 182) * 2) / 2), this.elStudioBadgePosY && (this.elStudioBadgePosY.value = Math.round((a.yMm ?? 11) * 2) / 2), this.elStudioBadgeWidthMm && (this.elStudioBadgeWidthMm.value = Math.round(a.wMm ?? 16));
-		let o = e.photo || qd.photo;
-		this.elStudioPhotoPosX && (this.elStudioPhotoPosX.value = Math.round((o.xMm ?? 176) * 2) / 2), this.elStudioPhotoPosY && (this.elStudioPhotoPosY.value = Math.round((o.yMm ?? 35.5) * 2) / 2), this.elStudioPhotoWidthMm && (this.elStudioPhotoWidthMm.value = Math.round(o.wMm ?? 24)), this.elStudioPhotoBorderColor && (this.elStudioPhotoBorderColor.value = t.photoBorderColor || t.borderColor || "#b45309");
-		let s = e.docTable || qd.docTable;
-		this.elStudioTablePosX && (this.elStudioTablePosX.value = Math.round((s.xMm ?? 12) * 2) / 2), this.elStudioTablePosY && (this.elStudioTablePosY.value = Math.round((s.yMm ?? 66) * 2) / 2), this.elStudioTableWidthMm && (this.elStudioTableWidthMm.value = Math.round(s.wMm ?? 186));
-		let c = this.elStudioFooterTargetSelect?.value || "sigClerk", l = e[c] || qd[c] || qd.sigClerk;
-		this.elStudioFtrFontSize && (this.elStudioFtrFontSize.value = l.fontSize || 11), this.elStudioFtrColor && (this.elStudioFtrColor.value = l.color || "#78350f"), this.elStudioFtrPosX && (this.elStudioFtrPosX.value = Math.round((l.xMm ?? 14) * 2) / 2), this.elStudioFtrPosY && (this.elStudioFtrPosY.value = Math.round((l.yMm ?? 248) * 2) / 2), this.elStudioFtrWidthMm && (this.elStudioFtrWidthMm.value = Math.round(l.wMm ?? 52)), this.elStudioFtrBtnBold && (this.elStudioFtrBtnBold.className = l.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioFtrBtnItalic && (this.elStudioFtrBtnItalic.className = l.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif");
+		this.elStudioActiveThemeBadge && (this.elStudioActiveThemeBadge.textContent = n.activeMasterTemplateName || "Imperial Gold Diploma"), this.elStudioInputBorderColor && (this.elStudioInputBorderColor.value = t.borderColor || "#111827"), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this.elStudioInputHeaderBg && t.headerBg && t.headerBg !== "transparent" && (this.elStudioInputHeaderBg.value = t.headerBg), this.elStudioInputTableHeaderBg && (this.elStudioInputTableHeaderBg.value = t.tableHeaderBg || "#e2e8f0"), this.elStudioInputTableHeaderText && (this.elStudioInputTableHeaderText.value = t.tableHeaderColor || "#0f172a"), this.elStudioSliderRowHeight && (this.elStudioSliderRowHeight.value = e.rowHeight || 9), this.elStudioInputRowHeightMm && (this.elStudioInputRowHeightMm.value = (e.rowHeight || 9).toFixed(1)), this.elStudioLabelRowHeight && (this.elStudioLabelRowHeight.textContent = `${(e.rowHeight || 9).toFixed(1)}mm`), this.elStudioSliderTableFont && (this.elStudioSliderTableFont.value = e.tableFontSize || 12.5), this.elStudioInputTableFontPx && (this.elStudioInputTableFontPx.value = e.tableFontSize || 12.5), this.elStudioLabelTableFont && (this.elStudioLabelTableFont.textContent = `${e.tableFontSize || 12.5}px`), this.elStudioSelectBorderStyle && (this.elStudioSelectBorderStyle.value = t.borderStyle || "double"), this.elStudioSelectTableStyle && (this.elStudioSelectTableStyle.value = e.tableStyle || "academic"), this.elStudioSelectFontFamily && (this.elStudioSelectFontFamily.value = t.fontFamily || "serif"), this.elStudioSelectPhotoPosition && (this.elStudioSelectPhotoPosition.value = e.photoPosition || "right"), this.elStudioSelectFieldsLayout && (this.elStudioSelectFieldsLayout.value = e.studentFieldsLayout || "2-col"), this._renderHeaderAndFooterTab(), this._renderLayoutStudioThemesGrid(), this._renderLayoutStudioCustomThemesList(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), requestAnimationFrame(() => this._fitStudioCanvasZoom());
 	}
 	_renderLayoutStudioThemesGrid() {
 		if (!this.elStudioBuiltInThemesGrid) return;
@@ -30499,20 +30476,18 @@ var tf = class {
 		};
 	}
 	_renderStudioInspectorState() {
-		let e = this.engine.settings.canvasTemplate?.elements || qd, t = this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name";
-		this.studioSelectedFieldElId = t;
-		let n = e[t] || e.field_name, r = t.replace(/^field_/, "");
-		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = n ? n.label || t : "Select field"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.remove("hidden"), this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors")), this.elStudioFieldRenameRow) {
-			if (this.elStudioFieldRenameRow.classList.remove("hidden"), this.elStudioElRenameInput) {
+		let e = (this.engine.settings.canvasTemplate?.elements || qd)[this.studioSelectedElId], t = !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), n = t ? this.studioSelectedElId.replace(/^field_/, "") : "";
+		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = e ? e.label || this.studioSelectedElId : "Click element"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.toggle("hidden", !t), t && (this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"))), this.elStudioFieldRenameRow) {
+			if (this.elStudioFieldRenameRow.classList.toggle("hidden", !t), t && this.elStudioElRenameInput) {
 				let e = this.engine.settings.labels || {};
-				this.elStudioElRenameInput.value = e[r] || (r === "name" ? e.studentName || "NAME OF STUDENT" : r.toUpperCase());
+				this.elStudioElRenameInput.value = e[n] || (n === "name" ? e.studentName || "NAME OF STUDENT" : n.toUpperCase());
 			}
-			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = r === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", r === "name"));
+			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = n === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", n === "name"));
 		}
-		if (!n) return;
-		let i = this._getEffectiveInspectorStyle(t);
-		this.elStudioElFontSize && (this.elStudioElFontSize.value = i.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(n.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = i.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((n.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((n.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = i.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = i.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = i.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((e) => {
-			e.className = (n.align || "left") === e.dataset.align ? "studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary" : "studio-el-align-btn docreg-studio-btn bg-surface text-on-surface";
+		if (!e) return;
+		let r = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+		this.elStudioElFontSize && (this.elStudioElFontSize.value = r.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(e.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = r.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((e.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((e.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = r.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = r.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = r.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((t) => {
+			t.className = (e.align || "left") === t.dataset.align ? "studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary" : "studio-el-align-btn docreg-studio-btn bg-surface text-on-surface";
 		});
 	}
 	_setStudioZoom(e) {
@@ -30538,7 +30513,7 @@ var tf = class {
 			e.addEventListener("pointerdown", (t) => {
 				t.preventDefault(), t.stopPropagation();
 				let n = e.dataset.elId;
-				this.studioSelectedElId = n, n && n.startsWith("field_") && (t.target.closest(".docreg-field-val") ? this.studioFieldStyleTarget = "value" : t.target.closest(".docreg-field-tag") && (this.studioFieldStyleTarget = "label")), this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._routeCanvasElementToAccordion(n);
+				this.studioSelectedElId = n, n && n.startsWith("field_") && (t.target.closest(".docreg-field-val") ? this.studioFieldStyleTarget = "value" : t.target.closest(".docreg-field-tag") && (this.studioFieldStyleTarget = "label")), this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._setStudioActiveAccordion("inspector"), this._renderStudioInspectorState();
 				let r = t.clientX, i = t.clientY, a = parseFloat(e.style.left) || 12, o = parseFloat(e.style.top) || 12, s = a, c = o, l = (this.studioZoom || .7) * rf, u = (t) => {
 					let n = (t.clientX - r) / l, u = (t.clientY - i) / l;
 					s = Math.round(Math.max(4, Math.min(198, a + n)) * 2) / 2, c = Math.round(Math.max(4, Math.min(285, o + u)) * 2) / 2, e.style.left = `${s}mm`, e.style.top = `${c}mm`, this.elStudioElPosX && (this.elStudioElPosX.value = s), this.elStudioElPosY && (this.elStudioElPosY.value = c);
@@ -30546,7 +30521,7 @@ var tf = class {
 					window.removeEventListener("pointermove", u), window.removeEventListener("pointerup", d), (s !== a || c !== o) && (this.engine.updateCanvasElement(n, {
 						xMm: s,
 						yMm: c
-					}), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState(), this._renderLiveReceiptPreview());
+					}), this._renderStudioInspectorState(), this._renderLiveReceiptPreview());
 				};
 				window.addEventListener("pointermove", u), window.addEventListener("pointerup", d);
 			});
@@ -30681,11 +30656,11 @@ var tf = class {
 				align: "left"
 			};
 			return `<div class="docreg-canvas-el ${m === e ? "is-selected" : ""}" data-el-id="${e}" style="${`left: ${r.xMm}mm; top: ${r.yMm}mm; width: ${r.wMm}mm; font-size: ${r.fontSize || 11}px; color: ${r.color || "#111111"}; font-weight: ${r.bold ? "bold" : "normal"}; font-style: ${r.italic ? "italic" : "normal"}; text-align: ${r.align || "left"}; ${n}`}">${t}</div>`;
-		}, g = [], _ = c.logo?.wMm || 24, v = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: ${_}mm; height: ${_}mm; object-fit: contain;" alt="Logo">` : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: ${_}mm; height: ${_}mm;">SEAL</div>`;
-		g.push(h("logo", v));
-		let y = r.sheetTheme?.headerBg, b = y && y !== "transparent" ? `background-color: ${y}; padding: 3px 6px; border-radius: 4px;` : "";
-		g.push(h("collegeName", `<div>${this._escapeHtml(r.collegeName || "SUNRISE INSTITUTE OF NURSING, PUNE")}</div>`, b));
-		let x = (r.headerLines || []).slice(1).filter((e) => e.enabled !== !1).map((e) => `<div style="font-size:${e.size || 18}px; font-weight:${e.bold ? "bold" : "normal"}; font-style:${e.italic ? "italic" : "normal"}; color:${e.color || "#111111"}; line-height:1.25;">${this._escapeHtml(e.text)}</div>`).join("");
+		}, g = [], _ = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>";
+		g.push(h("logo", _));
+		let v = r.sheetTheme?.headerBg, y = v && v !== "transparent" ? `background-color: ${v}; padding: 3px 6px; border-radius: 4px;` : "";
+		g.push(h("collegeName", `<div>${this._escapeHtml(r.collegeName || "SUNRISE INSTITUTE OF NURSING, PUNE")}</div>`, y));
+		let b = (r.headerLines || []).slice(1).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))), x = b.map((e) => `<div style="font-size:${e.size || 18}px; font-weight:${e.bold ? "bold" : "normal"}; color:${e.color || "#111111"}; line-height:1.25;">${this._escapeHtml(e.text)}</div>`).join("") + (r.showBatchLine !== !1 && !b.some((e) => String(e.text || "").toUpperCase().includes("BATCH")) ? `<div style="font-size:18px;">BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : "");
 		g.push(h("headerSubtitles", x));
 		let S = this._buildCornerBadgeHtml(e, r), C = this._buildCopyPillHtml(o, s, r);
 		if (g.push(h("badge", `
@@ -30694,8 +30669,8 @@ var tf = class {
         ${C}
       </div>
     `)), l.photo !== !1 && r.photoPosition !== "none") {
-			let t = c.photo?.wMm || 24, n = Math.round(t * 1.16 * 2) / 2, r = e.photoDataUrl ? `<div class="student-photo-box" style="width:${t}mm; height:${n}mm;"><img src="${e.photoDataUrl}" alt=""></div>` : `<div class="student-photo-box" style="width:${t}mm; height:${n}mm;"><span style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
-			g.push(h("photo", r));
+			let t = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>";
+			g.push(h("photo", t));
 		}
 		let w = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), T = 64;
 		w.forEach((t) => {
@@ -30781,9 +30756,9 @@ var tf = class {
         ${this._buildCornerBadgeHtml(e, r)}
         ${this._buildCopyPillHtml(o, s, r)}
       </div>
-    `, h = (r.headerLines || []).filter((e) => e.enabled !== !1).map((e, t) => {
+    `, h = (r.headerLines || []).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))).map((e, t) => {
 			let n = t === 0 && r.collegeName || e.text;
-			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; font-style: ${e.italic ? "italic" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
+			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
 		}).join("");
 		h ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
 		let g = l.photo !== !1 && r.photoPosition !== "none", _ = "";
@@ -30948,10 +30923,7 @@ var tf = class {
 			}
 		].forEach((t) => {
 			let n = document.getElementById(t.id), r = document.getElementById(t.tab), i = t.id === e;
-			if (n && (i ? n.classList.remove("hidden") : n.classList.add("hidden")), r) {
-				let e = t.tab === "docregTabBtnStudents" || t.tab === "docregTabBtnPresets";
-				r.className = i ? "master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors" : "master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors", e && r.classList.add("hidden");
-			}
+			n && (i ? n.classList.remove("hidden") : n.classList.add("hidden")), r && (r.className = i ? "master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors" : "master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors");
 		}), e === "docregPanelStudents" && (this._renderCustomColumnsPills(), this._renderSpreadsheetRoster()), e === "docregPanelPresets" && this._renderMasterDocList(), e === "docregPanelDesigner" && this._renderDesignerTab();
 	}
 	_setZoom(e) {
@@ -31336,9 +31308,9 @@ function of() {
 }
 // src/core/build-info.js
 var sf = {
-	version: "1.8.1",
-	checkpoint: "CP-108",
-	checkpointNumber: 108,
+	version: "1.8.2",
+	checkpoint: "CP-109",
+	checkpointNumber: 109,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, cf = sf.version, lf = sf.checkpoint, uf = sf.repo, df = `https://api.github.com/repos/${uf}/releases?per_page=1`;

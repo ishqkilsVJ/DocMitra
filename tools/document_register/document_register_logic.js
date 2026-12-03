@@ -1052,9 +1052,10 @@ export class DocumentRegisterEngine {
     const cols = Array.isArray(this.settings.customColumns) ? [...this.settings.customColumns] : [];
     const existing = cols.find(c => c.label.toLowerCase() === cleanLabel.toLowerCase());
     if (existing) {
-      // Ensure it is visible on receipt & arranged if user tried adding it again
+      // Ensure it is visible on receipt & arranged cleanly if user tried adding it again
       const nextVisible = { ...(this.settings.visibleReceiptFields || {}), [existing.key]: true };
       this.saveSettings({ visibleReceiptFields: nextVisible });
+      this.syncFieldArrangementToCanvas(this.settings.studentFieldsLayout);
       return existing;
     }
 
@@ -1136,6 +1137,7 @@ export class DocumentRegisterEngine {
         elements: canvasEls
       }
     });
+    this.syncFieldArrangementToCanvas(this.settings.studentFieldsLayout);
 
     return col;
   }

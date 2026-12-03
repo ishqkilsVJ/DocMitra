@@ -5207,11 +5207,9 @@ export class DocumentRegisterUI {
       }
 
       if (tabEl) {
-        const isDeprecatedTab = p.tab === 'docregTabBtnStudents' || p.tab === 'docregTabBtnPresets';
         tabEl.className = isTarget
           ? 'master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors'
           : 'master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors';
-        if (isDeprecatedTab) tabEl.classList.add('hidden');
       }
     });
 
