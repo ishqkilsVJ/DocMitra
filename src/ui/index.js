@@ -8,6 +8,8 @@ import { NavigationManager } from './navigation.js';
 import { SettingsModalManager } from './modal.js';
 import { wirePlaceholderActions } from './placeholders.js';
 import { toast } from './toast.js';
+import { masterRegistry } from '../core/master-registry.js';
+import { initMasterHubUI } from './master-hub-ui.js';
 import { initRenamerUI } from '../../tools/rename_tool/rename_tool_ui.js';
 import { initSettingsUI } from './settings-ui.js';
 import { initPdfStudioUI } from '../../tools/pdf_studio/pdf_studio_ui.js';
@@ -18,6 +20,12 @@ import { initDocumentRegisterUI } from '../../tools/document_register/document_r
 import { updaterService } from '../services/updater-service.js';
 
 export function initAppShell() {
+  // Initialize Single-Source Master Registry FIRST before any module loads
+  masterRegistry.init();
+  if (typeof window !== 'undefined') {
+    window.masterRegistry = masterRegistry;
+  }
+
   // Initialize View Navigation
   const nav = new NavigationManager();
   nav.init();
@@ -26,6 +34,7 @@ export function initAppShell() {
   const modal = new SettingsModalManager();
   modal.init();
   const settingsUI = initSettingsUI();
+  const masterHubUI = initMasterHubUI();
 
   // Initialize Bulk Renamer UI
   const renamerUI = initRenamerUI();

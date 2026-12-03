@@ -23,6 +23,7 @@
  */
 
 import { toast } from '../../shared/toast.js';
+import { masterRegistry, cleanDocUpper } from '../../src/core/master-registry.js';
 import {
   selectNativeFolder,
   selectNativeFiles,
@@ -287,6 +288,8 @@ export class RenamerUIManager {
     this._bindDOM();
     this._bindKeyboardShortcuts();
     this._startBackgroundWatcher();
+    this._bindMasterRegistrySync();
+    this._renderMasterStudentSelector();
 
     // Listen for external settings updates from Settings modal
     window.addEventListener('storage', (e) => {
@@ -1517,7 +1520,14 @@ export class RenamerUIManager {
       nativePath: folderPath,
       isBatchFolder
     };
+
+    const matchedMasterStudent = masterRegistry.findStudentByFolderName(guessedStudent || cleanFolderName);
+    if (matchedMasterStudent) {
+      guessedStudent = matchedMasterStudent.name;
+      masterRegistry.setActiveStudentId(matchedMasterStudent.id, false);
+    }
     this.state.studentName = guessedStudent;
+    this._renderMasterStudentSelector(matchedMasterStudent?.id || '');
 
     const displayFolder = document.getElementById('displayFolderName');
     if (displayFolder) {
@@ -4339,6 +4349,7 @@ export class RenamerUIManager {
     this.syncPresetsToShortcuts();
 
     // 6. Synchronize canonical names and document patterns to matching engine
+    this._syncFromMasterRegistry();
     const allInitialDocs = this.getAllPresetDocuments();
     syncCanonicalNames(allInitialDocs);
     for (const d of allInitialDocs) {
@@ -4438,7 +4449,163 @@ export class RenamerUIManager {
     }
   }
 
+  _bindMasterRegistrySync() {
+    const sel = document.getElementById('renamerMasterStudentSelect');
+    if (sel) {
+      sel.addEventListener('change', (e) => {
+        const stuId = e.target.value;
+        if (!stuId) return;
+        const found = masterRegistry.getStudents().find(s => s.id === stuId);
+        if (!found) return;
+        this.state.studentName = found.name;
+        masterRegistry.setActiveStudentId(found.id, false);
+        const displayFolder = document.getElementById('displayFolderName');
+        if (displayFolder) {
+          displayFolder.textContent = found.name;
+          displayFolder.title = `${found.name}${found.admissionNo ? ` (${found.admissionNo})` : ''}`;
+        }
+        const inputEdit = document.getElementById('inputEditFolderName');
+        if (inputEdit) inputEdit.value = found.name;
+        this._recalculateTargetNames(true);
+        this.renderQueue();
+        this.renderCurrentPreview();
+        toast.show('Master Student Linked', `Renaming files for "${found.name}".`, 'success');
+      });
+    }
+
+    const btnSave = document.getElementById('btnRenamerSaveToMasterStudent');
+    if (btnSave) {
+      btnSave.addEventListener('click', () => {
+        const cleanName = cleanDocUpper(this.state.studentName || this.state.folder?.name || '');
+        if (!cleanName) {
+          toast.show('No Folder Student', 'Open or type a Student Name first.', 'warning');
+          return;
+        }
+        const existing = masterRegistry.findStudentByFolderName(cleanName);
+        if (existing) {
+          masterRegistry.setActiveStudentId(existing.id, true);
+          this._renderMasterStudentSelector(existing.id);
+          toast.show('Already in Master', `"${existing.name}" is already in Master Students.`, 'info');
+          return;
+        }
+        const students = masterRegistry.getStudents();
+        const newId = `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        students.unshift({
+          id: newId,
+          name: cleanName,
+          admissionNo: '',
+          rollNo: '',
+          year: '1st Year',
+          aadhaarNo: '',
+          category: 'OPEN',
+          course: 'GNM Nursing',
+          dob: '',
+          admissionDate: '',
+          clerkName: '',
+          photoDataUrl: '',
+          customFields: {},
+          createdAt: new Date().toISOString()
+        });
+        masterRegistry.setActiveStudentId(newId, false);
+        masterRegistry.setStudents(students, true);
+        this._renderMasterStudentSelector(newId);
+        toast.show('Saved to Master Students', `"${cleanName}" added to Master Directory & Document Register.`, 'success');
+      });
+    }
+
+    window.addEventListener('docmitra:master-changed', (ev) => {
+      if (this._suppressMasterEmit) return;
+      this._syncFromMasterRegistry();
+      this._renderMasterStudentSelector();
+      if (ev?.detail?.scope === 'docs' || ev?.detail?.scope === 'presets' || ev?.detail?.scope === 'all') {
+        this._recalculateTargetNames(true);
+        this.renderQueue();
+        this.renderCurrentPreview();
+        this.updateTelemetry();
+      }
+    });
+  }
+
+  _renderMasterStudentSelector(explicitId = '') {
+    const sel = document.getElementById('renamerMasterStudentSelect');
+    if (!sel) return;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.textContent = 'Master Student: Auto';
+    sel.appendChild(defOpt);
+
+    const students = masterRegistry.getStudents();
+    const targetId = explicitId || masterRegistry.findStudentByFolderName(this.state.studentName || '')?.id || '';
+    students.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `${s.name}${s.rollNo ? ` (${s.rollNo})` : ''}`;
+      if (s.id === targetId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  _syncFromMasterRegistry() {
+    masterRegistry.init();
+    const masterDocs = masterRegistry.getDocuments();
+    const docByTitle = new Map(masterDocs.map(d => [d.officialName, d]));
+
+    // 1. Merge Master Docs into Renamer shortcuts & matching engine
+    masterDocs.forEach(md => {
+      const code = md.shortCode || md.officialName.slice(0, 6).replace(/\s+/g, '');
+      const existingIdx = this.shortcuts21.findIndex(s =>
+        cleanDocUpper(s.canonical) === md.officialName ||
+        (md.shortCode && cleanDocUpper(s.code) === md.shortCode)
+      );
+      const entry = {
+        code,
+        codes: Array.from(new Set([code, ...(md.shortCode ? [md.shortCode] : [])])).filter(Boolean),
+        label: md.officialName,
+        canonical: md.officialName,
+        keywords: Array.isArray(md.keywords) ? [...md.keywords] : []
+      };
+      if (existingIdx !== -1) {
+        this.shortcuts21[existingIdx] = {
+          ...this.shortcuts21[existingIdx],
+          ...entry,
+          codes: Array.from(new Set([...(this.shortcuts21[existingIdx].codes || []), ...entry.codes]))
+        };
+      } else {
+        this.shortcuts21.push(entry);
+      }
+      updateCanonicalName(md.officialName, md.officialName);
+      (md.aliases || []).forEach(al => updateCanonicalName(al, md.officialName));
+      updateDocumentPattern(code, md.officialName, entry.keywords);
+    });
+
+    // 2. Merge Unified Master Presets into Renamer documentPresets
+    const masterPresets = masterRegistry.getPresetsMap();
+    if (!this.state.documentPresets || typeof this.state.documentPresets !== 'object') {
+      this.state.documentPresets = {};
+    }
+    Object.entries(masterPresets).forEach(([pName, titles]) => {
+      this.state.documentPresets[pName] = titles.map(t => {
+        const meta = docByTitle.get(cleanDocUpper(t));
+        return {
+          name: t,
+          code: meta?.shortCode || '',
+          keywords: meta?.keywords ? [...meta.keywords] : []
+        };
+      });
+    });
+
+    const masterActive = masterRegistry.getActivePresetName();
+    if (masterActive && this.state.documentPresets[masterActive]) {
+      if (!this.state.activePreset || !this.state.documentPresets[this.state.activePreset]) {
+        this.state.activePreset = masterActive;
+      }
+    }
+  }
+
   savePresetsAndSettings() {
+    this._suppressMasterEmit = true;
     try {
       localStorage.setItem('docmitra_rename_presets', JSON.stringify(this.state.documentPresets));
       localStorage.setItem('docmitra_active_preset', this.state.activePreset);
@@ -4452,10 +4619,26 @@ export class RenamerUIManager {
       }
       if (this.state.customShortcuts) {
         localStorage.setItem('docmitra_custom_shortcuts', JSON.stringify(this.state.customShortcuts));
+        (this.state.customShortcuts || []).forEach(cs => {
+          if (cs?.code && (cs.canonical || cs.label)) {
+            masterRegistry.upsertDocument({
+              officialName: cs.canonical || cs.label,
+              shortCode: cs.code,
+              keywords: cs.keywords || []
+            });
+          }
+        });
       }
+      Object.entries(this.state.documentPresets || {}).forEach(([pName, list]) => {
+        if (Array.isArray(list)) {
+          masterRegistry.upsertPreset(pName, list.map(d => (typeof d === 'string' ? d : d?.name)).filter(Boolean), false);
+        }
+      });
       saveDocumentPresets({ forms: this.state.documentPresets }).catch(() => { });
     } catch (e) {
       console.warn('[DocMitra Renamer] Failed to persist presets and settings:', e);
+    } finally {
+      this._suppressMasterEmit = false;
     }
   }
 

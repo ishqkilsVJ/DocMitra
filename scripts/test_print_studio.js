@@ -34,40 +34,27 @@ function runTests() {
   assert.strictEqual(normalizeFilenameForMatch('10th_marskheet-Amisha.pdf'), '10th marksheet amisha');
   console.log('  ✓ Printable filters & spelling normalizer verified.');
 
-  // Test 2: Engine Init, Single Official Preset & Legacy Clutter Pruning
-  console.log('\nTest 2: PrintStudioEngine Initialization, Single Official Preset & Pruning');
+  // Test 2: Engine Init, Unified Master Pool & ADMISSION STANDARD Preset
+  console.log('\nTest 2: PrintStudioEngine Initialization, Unified Master Preset & Pool');
   localStorage.clear();
-  localStorage.setItem('docmitra_print_presets', JSON.stringify({
-    'MAHA DBT FORM': ['PHOTO', 'AADHAAR CARD'],
-    'MH CET FORM': ['PHOTO'],
-    'SWAYAM FORM': ['PHOTO'],
-    'SWAYAM / DEEN DAYAL SCHEME': ['PHOTO'],
-    'CET CELL': ['PHOTO'],
-    'EDUCATIONAL DOCUMENTS': ['10TH MARKSHEET'],
-    'MSBNPE': ['PHOTO'],
-    'DEOMOGRA NURSING': ['AADHAAR CARD', 'ATTEMPT CERTIFICATE', 'MEDICAL FITNESS CERTIFICATE', 'CAP ALLOTMENT LETTER'],
-    'CUSTOM COLLEGE LIST': ['PHOTO', 'INCOME CERTIFICATE']
-  }));
   const engine = new PrintStudioEngine().init();
-  assert.deepStrictEqual(engine.getPresetNames(), ['DEOMOGRA NURSING', 'CUSTOM COLLEGE LIST']);
-  assert.strictEqual(engine.activePreset, 'DEOMOGRA NURSING');
-  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING').length, 13);
-  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[4], '12TH PASSING CUM CERTIFICATE');
-  assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[12], 'CET ALLOTMENT LETTER');
-  assert.ok(!engine.getPresetNames().includes('MAHA DBT FORM'));
-  assert.ok(!engine.getPresetNames().includes('SWAYAM / DEEN DAYAL SCHEME'));
-  assert.ok(!engine.getPresetNames().includes('CET CELL'));
-  assert.ok(!engine.getPresetNames().includes('MSBNPE'));
-  assert.strictEqual(engine.docPool.length, 13, 'Document pool should stay cleanly scoped to 13 official docs');
+  assert.deepStrictEqual(engine.getPresetNames(), ['ADMISSION STANDARD']);
+  assert.strictEqual(engine.activePreset, 'ADMISSION STANDARD');
+  assert.strictEqual(engine.getPresetDocs('ADMISSION STANDARD').length, 13);
+  assert.strictEqual(engine.getPresetDocs('ADMISSION STANDARD')[1], '10TH MARKSHEET CERTIFICATE');
+  assert.strictEqual(engine.getPresetDocs('ADMISSION STANDARD')[3], '12TH MARKSHEET CERTIFICATE');
+  assert.strictEqual(engine.getPresetDocs('ADMISSION STANDARD')[4], '12TH PASSING CUM CERTIFICATE');
+  assert.strictEqual(engine.getPresetDocs('ADMISSION STANDARD')[12], 'CET ALLOTMENT LETTER');
+  assert.ok(engine.docPool.length >= 13, 'Unified Master document pool loaded cleanly');
   assert.ok(engine.docPool.some(d => d.outputName === '12TH PASSING CUM CERTIFICATE'));
-  console.log(`  ✓ Initialized ${engine.getPresetNames().length} presets cleanly with 13-doc DEOMOGRA NURSING, clean 13-doc pool & pruned legacy presets.`);
+  console.log(`  ✓ Initialized ${engine.getPresetNames().length} Unified Preset cleanly with 13-doc ADMISSION STANDARD & Unified Master Pool (${engine.docPool.length} docs).`);
 
   // Test 3: Smart Preset Folder Filtering & Strict Sequence Ordering
   console.log('\nTest 3: Smart Preset Folder Match, Non-Preset Skip & Exact Sequence');
-  engine.setActivePreset('DEOMOGRA NURSING');
+  engine.setActivePreset('ADMISSION STANDARD');
   const messyFolder = [
     { name: 'notes_readme.txt', path: 'C:/docs/notes_readme.txt' },
-    { name: 'fee_receipt_amisha.pdf', path: 'C:/docs/fee_receipt_amisha.pdf' }, // NOT in DEOMOGRA NURSING
+    { name: 'fee_receipt_amisha.pdf', path: 'C:/docs/fee_receipt_amisha.pdf' }, // NOT in ADMISSION STANDARD
     { name: 'cet_allotment_letter_amisha.pdf', path: 'C:/docs/cet_allotment_letter_amisha.pdf' }, // #13
     { name: '12th_pasing_amisha.jpg', path: 'C:/docs/12th_pasing_amisha.jpg' }, // #5 (12TH PASSING CUM CERTIFICATE)
     { name: '10th_marskheet_amisha.pdf', path: 'C:/docs/10th_marskheet_amisha.pdf' }, // #2
@@ -78,33 +65,33 @@ function runTests() {
     { name: 'roster_sheet.xlsx', path: 'C:/docs/roster_sheet.xlsx' }
   ];
 
-  const filtered = engine.filterAndSequenceFiles(messyFolder, 'DEOMOGRA NURSING');
+  const filtered = engine.filterAndSequenceFiles(messyFolder, 'ADMISSION STANDARD');
   assert.strictEqual(filtered.totalScanned, 8, 'Only 8 PDF/JPG/PNG files should be scanned');
-  assert.strictEqual(filtered.matchedEntries.length, 6, 'Only 6 files belong to DEOMOGRA NURSING preset');
+  assert.strictEqual(filtered.matchedEntries.length, 6, 'Only 6 files belong to ADMISSION STANDARD preset');
   assert.strictEqual(filtered.skippedFiles.length, 2, 'FEE RECEIPT & Pankaj_Profile must be skipped cleanly');
   assert.deepStrictEqual(
     filtered.matchedEntries.map(e => e.presetLabel),
     [
       'AADHAAR CARD',
-      '10TH MARKSHEET',
+      '10TH MARKSHEET CERTIFICATE',
       '12TH PASSING CUM CERTIFICATE',
       '12TH LEAVING CERTIFICATE',
       'CASTE VALIDITY CERTIFICATE',
       'CET ALLOTMENT LETTER'
     ],
-    'Matched PDF/JPG/PNG files must be ordered strictly in DEOMOGRA NURSING preset sequence!'
+    'Matched PDF/JPG/PNG files must be ordered strictly in ADMISSION STANDARD preset sequence!'
   );
-  console.log('  ✓ Messy 10-file folder filtered to exact 6 preset docs in strict DEOMOGRA NURSING #1..#13 order.');
+  console.log('  ✓ Messy 10-file folder filtered to exact 6 preset docs in strict ADMISSION STANDARD #1..#13 order.');
 
   // Test 4: 10th vs 12th Standard Guard & Synonym Equivalence
   console.log('\nTest 4: Standard Guard (10th vs 12th) & Synonyms');
   const m10 = engine.resolveDocumentMatch('10m_Gavit.pdf');
   const m12 = engine.resolveDocumentMatch('12m_Gavit.pdf');
-  assert.strictEqual(m10.matchedDocType, '10TH MARKSHEET');
-  assert.strictEqual(m12.matchedDocType, '12TH MARKSHEET');
+  assert.strictEqual(m10.matchedDocType, '10TH MARKSHEET CERTIFICATE');
+  assert.strictEqual(m12.matchedDocType, '12TH MARKSHEET CERTIFICATE');
   assert.strictEqual(isPresetRuleMatch('PASSBOOK BANK', 'BANK PASSBOOK'), true);
   assert.strictEqual(isPresetRuleMatch('CASTE VALIDITY CERTIFICATE', 'VALIDITY CERTIFICATE'), true);
-  assert.strictEqual(isPresetRuleMatch('10TH MARKSHEET', '12TH MARKSHEET'), false);
+  assert.strictEqual(isPresetRuleMatch('10TH MARKSHEET CERTIFICATE', '12TH MARKSHEET CERTIFICATE'), false);
   console.log('  ✓ 10th vs 12th isolation and Indian admin synonyms verified.');
 
   // Test 5: Preset CRUD (Create, Copy, Rename, Add/Remove/Reorder Docs, Delete)
@@ -151,7 +138,7 @@ function runTests() {
   ];
 
   // Presets always initialize clean at Sets: 1 (no permanent Multi-Set persistence in Presets)
-  assert.strictEqual(engine.getPresetSetConfig('DEOMOGRA NURSING').setCount, 1);
+  assert.strictEqual(engine.getPresetSetConfig('ADMISSION STANDARD').setCount, 1);
 
   const sessionCfg = engine.normalizeSetConfig({
     setCount: 2,
@@ -206,29 +193,29 @@ function runTests() {
     { name: 'ADR_copy_2.jpg', path: 'C:/docs/ADR_copy_2.jpg' },
     { name: '10th_marksheet.pdf', path: 'C:/docs/10th_marksheet.pdf' }
   ];
-  const dedupRes = engine.filterAndSequenceFiles(dupFolder, 'DEOMOGRA NURSING');
+  const dedupRes = engine.filterAndSequenceFiles(dupFolder, 'ADMISSION STANDARD');
   assert.strictEqual(dedupRes.matchedEntries.length, 2, 'Duplicate Aadhaar file skipped cleanly');
   assert.strictEqual(dedupRes.skippedFiles.length, 1);
   console.log('  ✓ Per-row Copy Expansion (1-5) & Duplicate Document Filtering verified.');
 
   // Test 9: Missing Docs Inline Sequence + Green/Red Borders + Direct Update + Auto-Numbered Set Preset
   console.log('\nTest 9: Missing Docs Analyzer, Direct Update & Auto-Numbered Multi-Set Preset (2, 3...)');
-  engine.createPreset('SAMPLE 5', ['AADHAAR CARD', '10TH MARKSHEET', '12TH MARKSHEET', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
+  engine.createPreset('SAMPLE 5', ['AADHAAR CARD', '10TH MARKSHEET CERTIFICATE', '12TH MARKSHEET CERTIFICATE', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
   const partialQueue = [
     { docType: 'AADHAAR CARD', name: 'aadhaar.pdf' },
-    { docType: '12TH MARKSHEET', name: '12th.pdf' },
+    { docType: '12TH MARKSHEET CERTIFICATE', name: '12th.pdf' },
     { docType: 'BANK PASSBOOK', name: 'bank.pdf' } // Extra manual doc NOT in SAMPLE 5
   ];
   const analysis = engine.analyzeQueueAgainstPreset(partialQueue, 'SAMPLE 5');
   assert.strictEqual(analysis.matchedCount, 2);
   assert.strictEqual(analysis.extraCount, 1);
   assert.deepStrictEqual(analysis.loadedStates.map(s => s.inPreset), [true, true, false]);
-  assert.deepStrictEqual(analysis.missingRules.map(m => m.ruleName), ['10TH MARKSHEET', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
+  assert.deepStrictEqual(analysis.missingRules.map(m => m.ruleName), ['10TH MARKSHEET CERTIFICATE', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
   assert.strictEqual(analysis.displaySlots[1].isMissingDummy, true);
-  assert.strictEqual(analysis.displaySlots[1].docType, '10TH MARKSHEET');
+  assert.strictEqual(analysis.displaySlots[1].docType, '10TH MARKSHEET CERTIFICATE');
 
   // Direct Save into Existing Preset updates docs without adding Sets
-  engine.updatePresetDocs('SAMPLE 5', ['AADHAAR CARD', '12TH MARKSHEET', 'BANK PASSBOOK']);
+  engine.updatePresetDocs('SAMPLE 5', ['AADHAAR CARD', '12TH MARKSHEET CERTIFICATE', 'BANK PASSBOOK']);
   const afterDirectSave = engine.analyzeQueueAgainstPreset(partialQueue, 'SAMPLE 5');
   assert.strictEqual(afterDirectSave.extraCount, 0);
   assert.strictEqual(afterDirectSave.missingRules.length, 0);

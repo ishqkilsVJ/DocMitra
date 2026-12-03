@@ -8,6 +8,7 @@
  */
 
 import { DEFAULT_CHECKLISTS_DATA } from '../rename_tool/rename_tool_logic.js';
+import { masterRegistry } from '../../src/core/master-registry.js';
 import writeXlsxFile from 'write-excel-file/universal';
 import readXlsxFile from 'read-excel-file/universal';
 
@@ -817,17 +818,24 @@ export class DocumentRegisterEngine {
     this.activePreset = "ADMISSION STANDARD";
     this.schoolNo = "45";
     this.academicYear = "2026-27";
+    this._suppressMasterEmit = false;
   }
 
   /**
    * Initializes and loads all data from LocalStorage
    */
   init() {
-    this.loadSettings();
-    this.loadPresets();
-    this.loadStudents();
-    this.loadRecords();
-    this.loadRecycleBin();
+    this._suppressMasterEmit = true;
+    try {
+      masterRegistry.init(true);
+      this.loadSettings();
+      this.loadPresets();
+      this.loadStudents();
+      this.loadRecords();
+      this.loadRecycleBin();
+    } finally {
+      this._suppressMasterEmit = false;
+    }
 
     const savedSchoolNo = localStorage.getItem(STORAGE_KEYS.SCHOOL_NO);
     if (savedSchoolNo) this.schoolNo = savedSchoolNo;
@@ -934,6 +942,14 @@ export class DocumentRegisterEngine {
         }
       } else {
         this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        masterRegistry.setCustomColumns(this.settings.customColumns || [], false);
+      }
+      const masterBadges = masterRegistry.getDocumentBadgeMap();
+      if (masterBadges && Object.keys(masterBadges).length > 0) {
+        this.settings.documentBadges = {
+          ...(this.settings.documentBadges || {}),
+          ...masterBadges
+        };
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load settings:', e);
@@ -961,6 +977,14 @@ export class DocumentRegisterEngine {
 
     try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(this.settings));
+      if (newSettings.customColumns !== undefined) {
+        masterRegistry.setCustomColumns(this.settings.customColumns, !this._suppressMasterEmit);
+      }
+      if (newSettings.documentBadges !== undefined) {
+        Object.entries(newSettings.documentBadges || {}).forEach(([title, b]) => {
+          masterRegistry.upsertDocument({ officialName: title, badge: b });
+        });
+      }
     } catch (e) {
       console.error('[DocRegister] Failed to save settings:', e);
     }
@@ -1703,6 +1727,11 @@ export class DocumentRegisterEngine {
   savePresets() {
     try {
       localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(this.presets));
+      if (!this._suppressMasterEmit) {
+        Object.entries(this.presets || {}).forEach(([k, v]) => {
+          if (Array.isArray(v)) masterRegistry.upsertPreset(k, v, false);
+        });
+      }
     } catch (e) {
       console.error('[DocRegister] Failed to save presets:', e);
     }
@@ -1761,6 +1790,7 @@ export class DocumentRegisterEngine {
     const docs = [...this.presets[oldKey]];
     delete this.presets[oldKey];
     this.presets[newKey] = docs;
+    if (!this._suppressMasterEmit) masterRegistry.renamePreset(oldKey, newKey);
     this.savePresets();
     if (this.activePreset === oldKey) {
       this.setActivePreset(newKey);
@@ -1874,6 +1904,7 @@ export class DocumentRegisterEngine {
     const newClean = String(newTitle || '').trim().toUpperCase();
     if (!oldClean || !newClean) return false;
     if (oldClean === newClean) return true;
+    masterRegistry.upsertDocument({ oldName: oldClean, officialName: newClean });
 
     let changed = false;
     Object.keys(this.presets || {}).forEach(presetName => {
@@ -1984,6 +2015,7 @@ export class DocumentRegisterEngine {
     if (this.presets[presetName]) {
       delete this.presets[presetName];
       this.savePresets();
+      if (!this._suppressMasterEmit) masterRegistry.deletePreset(presetName);
       if (this.activePreset === presetName) {
         this.activePreset = Object.keys(this.presets)[0] || "ADMISSION STANDARD";
         localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
@@ -2064,6 +2096,7 @@ export class DocumentRegisterEngine {
   saveStudents() {
     try {
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(this.students));
+      masterRegistry.setStudents(this.students, !this._suppressMasterEmit);
     } catch (e) {
       console.error('[DocRegister] Failed to save students:', e);
     }

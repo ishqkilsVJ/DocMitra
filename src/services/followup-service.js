@@ -3,6 +3,8 @@
    (Tracks promised submission dates, overdue alerts, and document imports)
    ========================================================================== */
 
+import { masterRegistry } from '../core/master-registry.js';
+
 const STORAGE_KEY = 'studentDocumentFollowUps';
 let memoryStore = [];
 
@@ -45,8 +47,10 @@ export function saveFollowUps(list) {
 export function addOrUpdateFollowUp({ folderName, studentName, documentName, promisedDate, note = '' }) {
   const list = loadFollowUps();
   const cleanFolder = (folderName || '').trim();
-  const cleanDoc = (documentName || '').trim().toUpperCase();
-  const cleanStudent = (studentName || folderName || '').trim();
+  const resolvedDoc = masterRegistry.resolveCanonicalDocName(documentName) || (documentName || '').trim().toUpperCase();
+  const matchedMaster = masterRegistry.findStudentByFolderName(studentName || cleanFolder);
+  const cleanDoc = resolvedDoc;
+  const cleanStudent = matchedMaster?.name || (studentName || folderName || '').trim();
 
   // Check if an entry already exists for this student & document
   const existingIdx = list.findIndex(
@@ -90,7 +94,7 @@ export function addOrUpdateFollowUp({ folderName, studentName, documentName, pro
 export function resolveFollowUp(folderName, documentName) {
   const list = loadFollowUps();
   const cleanFolder = (folderName || '').trim().toLowerCase();
-  const cleanDoc = (documentName || '').trim().toUpperCase();
+  const cleanDoc = (masterRegistry.resolveCanonicalDocName(documentName) || documentName || '').trim().toUpperCase();
 
   let modified = false;
   list.forEach(item => {

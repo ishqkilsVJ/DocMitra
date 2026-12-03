@@ -12,6 +12,7 @@
  */
 
 import { toast } from './toast.js';
+import { masterRegistry } from '../core/master-registry.js';
 import {
   selectNativeFolder,
   selectNativeFiles,
@@ -57,11 +58,27 @@ export class PrintStudioUIManager {
     this._bindPrintPreviewModal();
     this._bindKeyboardShortcuts();
     this.renderPresetSelector();
+    this.renderStudentSelector();
     this._updateMultiSetButtonBadge();
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
-    console.info('[DocMitra Print Studio] Print Studio V3.3 Workstation initialized.');
+
+    window.addEventListener('docmitra:master-changed', () => {
+      this.engine.loadDocPool();
+      this.engine.loadPresets();
+      this.engine.loadSetConfigs();
+      this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
+      this.renderPresetSelector();
+      this.renderStudentSelector();
+      this._updateMultiSetButtonBadge();
+      this.renderDocumentList();
+      const sModal = document.getElementById('printStudioSettingsModal');
+      if (sModal && !sModal.classList.contains('hidden')) {
+        this._renderSettingsModal();
+      }
+    });
+    console.info('[DocMitra Print Studio] Print Studio V3.4 Master-Synced Workstation initialized.');
   }
 
   /* ========================================================================
@@ -163,6 +180,26 @@ export class PrintStudioUIManager {
     document.getElementById('primaryPrintBtn')?.addEventListener('click', () => this.handlePrint());
     document.getElementById('printMultiSetBtn')?.addEventListener('click', () => this.openMultiSetModal());
     document.getElementById('printSettingsBtn')?.addEventListener('click', () => this.openSettingsModal());
+    document.getElementById('printActiveStudentSelect')?.addEventListener('change', (e) => {
+      masterRegistry.setActiveStudentId(e.target.value || '', true);
+    });
+  }
+
+  renderStudentSelector() {
+    const sel = document.getElementById('printActiveStudentSelect');
+    if (!sel) return;
+    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    const placeholder = createEl('option', '', '— Pick Master Student (Optional) —');
+    placeholder.value = '';
+    sel.appendChild(placeholder);
+
+    const activeId = masterRegistry.getActiveStudentId();
+    masterRegistry.getStudents().forEach(s => {
+      const opt = createEl('option', '', `${s.name}${s.rollNo ? ` • Roll ${s.rollNo}` : ''}`);
+      opt.value = s.id;
+      if (s.id === activeId) opt.selected = true;
+      sel.appendChild(opt);
+    });
   }
 
   _bindKeyboardShortcuts() {
@@ -1808,21 +1845,16 @@ export class PrintStudioUIManager {
     });
 
     document.getElementById('printBtnSaveMultiSetPreset')?.addEventListener('click', () => {
-      const targetDocs = this._getMultiSetTargetDocTitles();
-      const createdName = this.engine.createAutoNumberedSetPreset(
+      this.activeSetConfig = this.engine.savePresetSetConfig(
         this.engine.activePreset,
-        targetDocs,
         this.draftSetConfig
       );
-      this.settingsEditPresetName = createdName;
-      this.activeSetConfig = this.engine.getPresetSetConfig(createdName);
-      this.renderPresetSelector();
       this._updateMultiSetButtonBadge();
       this.renderDocumentList();
       this.closeMultiSetModal();
       toast.show(
-        'Saved Multi-Set Preset',
-        `Created "${createdName}" with ${this.activeSetConfig.setCount} saved Set(s). Rename anytime in Settings.`,
+        'Saved Print Sets',
+        `Saved ${this.activeSetConfig.setCount} Set(s) as sub-rule under "${this.engine.activePreset}" (Master Preset untouched).`,
         'success'
       );
     });

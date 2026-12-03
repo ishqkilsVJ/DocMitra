@@ -6,6 +6,7 @@
 import { DEFAULT_SPELLING_RULES } from '../core/constants.js';
 import { evaluateMatch } from '../libraries/document-matcher.js';
 import { showToast } from '../ui/ui-library.js';
+import { masterRegistry, DEFAULT_MASTER_PRESET_NAME } from '../core/master-registry.js';
 
 export const PRINT_STORAGE_KEYS = {
   PRESETS: 'docmitra_print_presets',
@@ -18,9 +19,9 @@ export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
 
 export const DEFAULT_PRINT_DOC_POOL = [
   { id: 'aadhaar-card', outputName: 'AADHAAR CARD', shortcut: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adr'] },
-  { id: '10th-marksheet', outputName: '10TH MARKSHEET', shortcut: '10M', keywords: ['10th marksheet', '10th marksheet certificate', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m'] },
+  { id: '10th-marksheet', outputName: '10TH MARKSHEET CERTIFICATE', shortcut: '10MC', keywords: ['10th marksheet certificate', '10th marksheet', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m', '10mc'] },
   { id: '10th-passing', outputName: '10TH PASSING CERTIFICATE', shortcut: '10P', keywords: ['10th passing certificate', '10th passing', 'ssc passing', '10 passing', '10p'] },
-  { id: '12th-marksheet', outputName: '12TH MARKSHEET', shortcut: '12M', keywords: ['12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12th marksheet cum certificate', '12m'] },
+  { id: '12th-marksheet', outputName: '12TH MARKSHEET CERTIFICATE', shortcut: '12MC', keywords: ['12th marksheet certificate', '12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12th marksheet cum certificate', '12m', '12mc'] },
   { id: '12th-passing-cum', outputName: '12TH PASSING CUM CERTIFICATE', shortcut: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12pc', '12p'] },
   { id: '12th-lc', outputName: '12TH LEAVING CERTIFICATE', shortcut: '12LC', keywords: ['12th leaving certificate', '12th lc', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'transfer certificate', '12lc'] },
   { id: 'caste-certificate', outputName: 'CASTE CERTIFICATE', shortcut: 'CST', keywords: ['caste certificate', 'caste', 'cast certificate', 'cast', 'jati', 'cst'] },
@@ -33,11 +34,11 @@ export const DEFAULT_PRINT_DOC_POOL = [
 ];
 
 export const BUILTIN_PRINT_PRESETS_EXTENDED = {
-  "DEOMOGRA NURSING": [
+  [DEFAULT_MASTER_PRESET_NAME]: [
     "AADHAAR CARD",
-    "10TH MARKSHEET",
+    "10TH MARKSHEET CERTIFICATE",
     "10TH PASSING CERTIFICATE",
-    "12TH MARKSHEET",
+    "12TH MARKSHEET CERTIFICATE",
     "12TH PASSING CUM CERTIFICATE",
     "12TH LEAVING CERTIFICATE",
     "CASTE CERTIFICATE",
@@ -74,15 +75,15 @@ const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
 ]);
 
 const DEFAULT_PRINT_PRESETS = {
-  "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]]
+  [DEFAULT_MASTER_PRESET_NAME]: [...BUILTIN_PRINT_PRESETS_EXTENDED[DEFAULT_MASTER_PRESET_NAME]]
 };
 
 // Print Studio State
 let printDocs = [];
 let dragSrcIndex = null;
 let filterMode = 'strict'; // 'strict' | 'free'
-let activePresetKey = 'DEOMOGRA NURSING';
-let presets = { "DEOMOGRA NURSING": [...BUILTIN_PRINT_PRESETS_EXTENDED["DEOMOGRA NURSING"]] };
+let activePresetKey = DEFAULT_MASTER_PRESET_NAME;
+let presets = { [DEFAULT_MASTER_PRESET_NAME]: [...BUILTIN_PRINT_PRESETS_EXTENDED[DEFAULT_MASTER_PRESET_NAME]] };
 
 let printSettings = {
   sets: 1,
@@ -1044,7 +1045,8 @@ export function canonicalizeDocKey(docName = '') {
     .replace(/&/g, ' AND ')
     .replace(/\s+/g, ' ')
     .trim();
-  return DOC_SYNONYM_MAP[upper] || upper;
+  const mapped = DOC_SYNONYM_MAP[upper] || upper;
+  return masterRegistry.resolveCanonicalDocName(mapped) || mapped;
 }
 
 function escapeRegex(str) {
@@ -1086,12 +1088,13 @@ export function isPresetRuleMatch(presetDocName, candidateDocName) {
 export class PrintStudioEngine {
   constructor() {
     this.presets = {};
-    this.activePreset = 'DEOMOGRA NURSING';
+    this.activePreset = DEFAULT_MASTER_PRESET_NAME;
     this.docPool = [];
     this.setConfigs = {};
   }
 
   init() {
+    masterRegistry.init(true);
     this.loadDocPool();
     this.loadPresets();
     this.loadSetConfigs();
@@ -1099,44 +1102,13 @@ export class PrintStudioEngine {
   }
 
   loadDocPool() {
-    let loaded = null;
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.DOC_POOL);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) loaded = parsed;
-        }
-      } catch (e) {
-        console.warn('[PrintStudio] Failed loading doc pool:', e);
-      }
-    }
-
-    // Keep clean canonical 13 official documents + any user-created custom documents (`id` starting with 'doc_')
-    const basePool = JSON.parse(JSON.stringify(DEFAULT_PRINT_DOC_POOL));
-    const canonicalById = new Map(basePool.map(d => [d.id, d]));
-    const seenName = new Set(basePool.map(d => String(d.outputName || '').toUpperCase().trim()));
-
-    if (loaded) {
-      for (const item of loaded) {
-        if (!item || !item.outputName) continue;
-        const cleanOut = String(item.outputName).toUpperCase().trim();
-        if (canonicalById.has(item.id)) {
-          // Preserve user edits to canonical entries cleanly
-          const target = canonicalById.get(item.id);
-          target.outputName = cleanOut;
-          if (Array.isArray(item.keywords) && item.keywords.length > 0) {
-            target.keywords = item.keywords;
-          }
-          seenName.add(cleanOut);
-        } else if (String(item.id || '').startsWith('doc_') && !seenName.has(cleanOut)) {
-          basePool.push(item);
-          seenName.add(cleanOut);
-        }
-      }
-    }
-
-    this.docPool = basePool;
+    masterRegistry.init();
+    this.docPool = masterRegistry.getDocuments().map(d => ({
+      id: d.id,
+      outputName: d.officialName,
+      shortcut: d.shortCode || '',
+      keywords: Array.from(new Set([...(d.keywords || []), ...(d.aliases || []).map(a => a.toLowerCase())]))
+    }));
     this.saveDocPool();
     return this.docPool;
   }
@@ -1151,46 +1123,20 @@ export class PrintStudioEngine {
   }
 
   loadPresets() {
-    let merged = JSON.parse(JSON.stringify(BUILTIN_PRINT_PRESETS_EXTENDED));
-
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(PRINT_STORAGE_KEYS.PRESETS);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
-            merged = {};
-            for (const [k, v] of Object.entries(parsed)) {
-              const cleanName = String(k).toUpperCase().trim();
-              if (!cleanName || LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
-              if (Array.isArray(v)) merged[cleanName] = [...v];
-            }
-            const cachedDeo = merged['DEOMOGRA NURSING'];
-            const hasStale14DocCache = Array.isArray(cachedDeo) && (
-              cachedDeo.includes('ATTEMPT CERTIFICATE') ||
-              cachedDeo.includes('MEDICAL FITNESS CERTIFICATE') ||
-              cachedDeo.includes('CAP ALLOTMENT LETTER')
-            );
-            if (!cachedDeo || hasStale14DocCache) {
-              merged['DEOMOGRA NURSING'] = [...BUILTIN_PRINT_PRESETS_EXTENDED['DEOMOGRA NURSING']];
-            }
-          }
-        }
-
-        const savedActive = localStorage.getItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET);
-        if (savedActive && merged[savedActive]) {
-          this.activePreset = savedActive;
-        } else {
-          this.activePreset = merged['DEOMOGRA NURSING'] ? 'DEOMOGRA NURSING' : (Object.keys(merged)[0] || 'DEOMOGRA NURSING');
-        }
-      } catch (e) {
-        console.warn('[PrintStudio] Failed reading presets:', e);
-      }
-    }
-
-    this.presets = merged;
-    if (!this.presets[this.activePreset]) {
-      this.activePreset = this.presets['DEOMOGRA NURSING'] ? 'DEOMOGRA NURSING' : (Object.keys(this.presets)[0] || 'DEOMOGRA NURSING');
+    masterRegistry.init();
+    this.presets = masterRegistry.getPresetsMap();
+    const names = Object.keys(this.presets);
+    const savedActive = typeof localStorage !== 'undefined'
+      ? localStorage.getItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET)
+      : '';
+    if (savedActive && this.presets[savedActive]) {
+      this.activePreset = savedActive;
+    } else if (this.presets[masterRegistry.getActivePresetName()]) {
+      this.activePreset = masterRegistry.getActivePresetName();
+    } else {
+      this.activePreset = this.presets[DEFAULT_MASTER_PRESET_NAME]
+        ? DEFAULT_MASTER_PRESET_NAME
+        : (names[0] || DEFAULT_MASTER_PRESET_NAME);
     }
     this.savePresets();
     return this.presets;
@@ -1253,6 +1199,8 @@ export class PrintStudioEngine {
   syncExternalPresets() {
     const before = Object.keys(this.presets).length;
     this._mergeExternalPresetsInto(this.presets);
+    Object.entries(this.presets).forEach(([k, v]) => masterRegistry.upsertPreset(k, v, false));
+    this.presets = masterRegistry.getPresetsMap();
     this.savePresets();
     return Object.keys(this.presets).length - before;
   }
@@ -1278,6 +1226,7 @@ export class PrintStudioEngine {
   setActivePreset(presetName) {
     if (!this.presets[presetName]) return false;
     this.activePreset = presetName;
+    masterRegistry.setActivePreset(presetName);
     this.savePresets();
     return true;
   }
@@ -1285,8 +1234,11 @@ export class PrintStudioEngine {
   createPreset(name, docs = []) {
     const clean = String(name || '').toUpperCase().trim();
     if (!clean || this.presets[clean]) return false;
-    this.presets[clean] = Array.from(new Set(docs.map(d => String(d).toUpperCase().trim()).filter(Boolean)));
+    const uniqueDocs = Array.from(new Set(docs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    masterRegistry.upsertPreset(clean, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
     this.activePreset = clean;
+    this.loadDocPool();
     this.savePresets();
     return clean;
   }
@@ -1294,9 +1246,11 @@ export class PrintStudioEngine {
   updatePresetDocs(presetName = this.activePreset, docs = []) {
     const cleanName = String(presetName || '').toUpperCase().trim();
     if (!cleanName) return false;
-    const uniqueDocs = Array.from(new Set((docs || []).map(d => String(d || '').toUpperCase().trim()).filter(Boolean)));
-    this.presets[cleanName] = uniqueDocs;
+    const uniqueDocs = Array.from(new Set((docs || []).map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    masterRegistry.upsertPreset(cleanName, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
     this.activePreset = cleanName;
+    this.loadDocPool();
     this.savePresets();
     return true;
   }
@@ -1315,9 +1269,10 @@ export class PrintStudioEngine {
     const fallbackDocs = (Array.isArray(docs) && docs.length > 0)
       ? docs
       : (this.presets[rawBase] || []);
-    const uniqueDocs = Array.from(new Set(fallbackDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)));
+    const uniqueDocs = Array.from(new Set(fallbackDocs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
 
-    this.presets[candidate] = uniqueDocs;
+    masterRegistry.upsertPreset(candidate, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
     this.setConfigs[candidate] = this.normalizeSetConfig(setConfig);
     this.activePreset = candidate;
     this.savePresets();
@@ -1335,7 +1290,8 @@ export class PrintStudioEngine {
       target = `${String(newName || `${sourceName} COPY`).toUpperCase().trim()} ${suffix}`;
       suffix++;
     }
-    this.presets[target] = [...srcDocs];
+    masterRegistry.upsertPreset(target, [...srcDocs], true);
+    this.presets = masterRegistry.getPresetsMap();
     if (this.setConfigs[sourceName]) {
       this.setConfigs[target] = JSON.parse(JSON.stringify(this.setConfigs[sourceName]));
     }
@@ -1349,16 +1305,9 @@ export class PrintStudioEngine {
     const cleanNew = String(newName || '').toUpperCase().trim();
     if (!this.presets[oldName] || !cleanNew || (cleanNew !== oldName && this.presets[cleanNew])) return false;
     if (cleanNew === oldName) return true;
-    const next = {};
-    for (const [k, v] of Object.entries(this.presets)) {
-      next[k === oldName ? cleanNew : k] = v;
-    }
-    this.presets = next;
-    if (this.setConfigs[oldName]) {
-      this.setConfigs[cleanNew] = this.setConfigs[oldName];
-      delete this.setConfigs[oldName];
-      this.saveSetConfigs();
-    }
+    masterRegistry.renamePreset(oldName, cleanNew);
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadSetConfigs();
     if (this.activePreset === oldName) this.activePreset = cleanNew;
     this.savePresets();
     return true;
@@ -1367,13 +1316,14 @@ export class PrintStudioEngine {
   deletePreset(name) {
     const keys = Object.keys(this.presets);
     if (keys.length <= 1 || !this.presets[name]) return false;
-    delete this.presets[name];
+    masterRegistry.deletePreset(name);
+    this.presets = masterRegistry.getPresetsMap();
     if (this.setConfigs[name]) {
       delete this.setConfigs[name];
       this.saveSetConfigs();
     }
     if (this.activePreset === name) {
-      this.activePreset = Object.keys(this.presets)[0];
+      this.activePreset = masterRegistry.getActivePresetName() || Object.keys(this.presets)[0];
     }
     this.savePresets();
     return true;
@@ -1381,13 +1331,13 @@ export class PrintStudioEngine {
 
   addDocToPreset(presetName, docName) {
     if (!this.presets[presetName]) return false;
-    const cleanDoc = String(docName || '').toUpperCase().trim();
+    const cleanDoc = masterRegistry.resolveCanonicalDocName(docName);
     if (!cleanDoc) return false;
     if (this.presets[presetName].some(d => d.toUpperCase() === cleanDoc)) return false;
-    this.presets[presetName].push(cleanDoc);
-    if (!this.docPool.some(d => d.outputName.toUpperCase() === cleanDoc)) {
-      this.addDocumentType({ outputName: cleanDoc, keywords: [cleanDoc.toLowerCase()] });
-    }
+    const nextList = [...this.presets[presetName], cleanDoc];
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadDocPool();
     this.savePresets();
     return true;
   }
@@ -1395,7 +1345,9 @@ export class PrintStudioEngine {
   removeDocFromPreset(presetName, idx) {
     const list = this.presets[presetName];
     if (!list || idx < 0 || idx >= list.length) return false;
-    list.splice(idx, 1);
+    const nextList = list.filter((_, i) => i !== idx);
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
     this.savePresets();
     return true;
   }
@@ -1404,8 +1356,11 @@ export class PrintStudioEngine {
     const list = this.presets[presetName];
     if (!list || fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return false;
     if (fromIdx === toIdx) return true;
-    const [moved] = list.splice(fromIdx, 1);
-    list.splice(toIdx, 0, moved);
+    const nextList = [...list];
+    const [moved] = nextList.splice(fromIdx, 1);
+    nextList.splice(toIdx, 0, moved);
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
     this.savePresets();
     return true;
   }
@@ -1422,21 +1377,20 @@ export class PrintStudioEngine {
       cleanName.toLowerCase(),
       ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
     ]));
-    const entry = {
+    const saved = masterRegistry.upsertDocument({
       id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      outputName: cleanName,
-      shortcut: cleanShortcut,
+      officialName: cleanName,
+      shortCode: cleanShortcut,
       keywords: kwList
-    };
-    this.docPool.push(entry);
-    this.saveDocPool();
-    return entry;
+    });
+    this.loadDocPool();
+    return this.docPool.find(d => d.id === saved?.id || d.outputName === cleanName) || null;
   }
 
   updateDocumentType(docId, { outputName, shortcut = '', keywords = [] }) {
-    const idx = this.docPool.findIndex(d => d.id === docId);
-    if (idx === -1) return false;
-    const oldName = this.docPool[idx].outputName;
+    const existing = this.docPool.find(d => d.id === docId);
+    if (!existing) return false;
+    const oldName = existing.outputName;
     const cleanName = String(outputName || oldName).toUpperCase().trim();
     const cleanShortcut = String(shortcut || '').toUpperCase().trim();
     const kwList = Array.from(new Set([
@@ -1444,31 +1398,24 @@ export class PrintStudioEngine {
       cleanName.toLowerCase(),
       ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
     ]));
-    this.docPool[idx] = {
-      ...this.docPool[idx],
-      outputName: cleanName,
-      shortcut: cleanShortcut,
+    masterRegistry.upsertDocument({
+      id: docId,
+      oldName,
+      officialName: cleanName,
+      shortCode: cleanShortcut,
       keywords: kwList
-    };
-    if (oldName !== cleanName) {
-      for (const presetList of Object.values(this.presets)) {
-        for (let i = 0; i < presetList.length; i++) {
-          if (presetList[i].toUpperCase() === oldName.toUpperCase()) {
-            presetList[i] = cleanName;
-          }
-        }
-      }
-      this.savePresets();
-    }
-    this.saveDocPool();
+    });
+    this.loadDocPool();
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadSetConfigs();
+    this.savePresets();
     return true;
   }
 
   deleteDocumentType(docId) {
-    const idx = this.docPool.findIndex(d => d.id === docId);
-    if (idx === -1) return false;
-    this.docPool.splice(idx, 1);
-    this.saveDocPool();
+    const ok = masterRegistry.deleteDocument(docId);
+    if (!ok) return false;
+    this.loadDocPool();
     return true;
   }
 

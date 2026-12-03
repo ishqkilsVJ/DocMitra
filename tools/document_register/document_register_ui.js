@@ -16,6 +16,7 @@
  */
 
 import { DocumentRegisterEngine, DEFAULT_SETTINGS, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
+import { masterRegistry } from '../../src/core/master-registry.js';
 import { toast } from '../../shared/toast.js';
 import html2canvas from 'html2canvas';
 
@@ -59,6 +60,25 @@ export class DocumentRegisterUI {
     this._bindEvents();
     this._renderAll();
     requestAnimationFrame(() => this._applyAutoResponsiveZoom());
+
+    window.addEventListener('docmitra:master-changed', () => {
+      this.engine._suppressMasterEmit = true;
+      try {
+        masterRegistry.init(true);
+        const masterMap = masterRegistry.getPresetsMap();
+        if (Object.keys(masterMap).length > 0) {
+          this.engine.presets = masterMap;
+          localStorage.setItem('docmitra_docreg_presets', JSON.stringify(masterMap));
+        }
+        this.engine.loadStudents();
+        const badgeMap = masterRegistry.getDocumentBadgeMap();
+        this.engine.settings.documentBadges = { ...(this.engine.settings.documentBadges || {}), ...badgeMap };
+        this.engine.settings.customColumns = masterRegistry.getCustomColumns();
+      } finally {
+        this.engine._suppressMasterEmit = false;
+      }
+      this._renderAll();
+    });
     console.info('[DocMitra] Document Register Master Workstation V4 initialized successfully.');
   }
 

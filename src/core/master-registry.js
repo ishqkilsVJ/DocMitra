@@ -1,0 +1,719 @@
+/**
+ * DocMitra Unified Single-Source Master Registry
+ * Centralizes Students, Documents (Official Name + Short Code + Keywords + Badge + Aliases),
+ * and Shared Presets across Bulk Renamer, Print Studio, Document Register & Follow-up Desk.
+ *
+ * Works identically in both Browser DOM and Node.js headless unit tests.
+ */
+
+export const MASTER_STORAGE_KEYS = {
+  DOCS: 'docmitra_master_docs',
+  PRESETS: 'docmitra_master_presets',
+  ACTIVE_PRESET: 'docmitra_master_active_preset',
+  STUDENTS: 'docmitra_master_students',
+  ACTIVE_STUDENT_ID: 'docmitra_master_active_student_id',
+  CUSTOM_COLUMNS: 'docmitra_master_custom_columns',
+  MIGRATED_VERSION: 'docmitra_master_version'
+};
+
+export const MASTER_SCHEMA_VERSION = 'v1.7.0';
+export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION STANDARD';
+
+const LEGACY_CLUTTER_PRESETS = new Set([
+  'MAHA DBT FORM', 'MH CET FORM', 'SWAYAM FORM', 'SWAYAM / DEEN DAYAL SCHEME',
+  'CET CELL', 'EDUCATIONAL DOCUMENTS', 'MSBNPE', 'MSBTE', 'GNM',
+  'MAHA DBT', 'MH CET', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL ADMISSION',
+  'ST CATEGORY', 'OBC CATEGORY', 'OPEN CATEGORY',
+  'GNM BATCH 2026', 'GNM NURSING 2026', 'GENERAL DOCUMENTS',
+  '10TH ADMISSION', 'DEOMOGRA NURSING'
+]);
+
+/**
+ * Canonical 34 Master Documents (combines Admission Standard 13 + Full Maharashtra Renamer/Admin Pool).
+ * Official Names match Document Register V5.8 standards while Aliases & Keywords cover all Renamer & Print shortcuts.
+ */
+export const DEFAULT_MASTER_DOCS = [
+  { id: 'aadhaar-card', officialName: 'AADHAAR CARD', shortCode: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adr', 'adh'], aliases: ['AADHAR CARD'], badge: 'necessary' },
+  { id: '10th-marksheet', officialName: '10TH MARKSHEET CERTIFICATE', shortCode: '10MC', keywords: ['10th marksheet certificate', '10th marksheet', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m', '10mc'], aliases: ['10TH MARKSHEET'], badge: 'necessary' },
+  { id: '10th-passing', officialName: '10TH PASSING CERTIFICATE', shortCode: '10P', keywords: ['10th passing certificate', '10th passing', 'ssc passing', '10 passing', '10 pasing', '10p'], aliases: ['10TH PASSING'], badge: 'necessary' },
+  { id: '12th-marksheet', officialName: '12TH MARKSHEET CERTIFICATE', shortCode: '12MC', keywords: ['12th marksheet certificate', '12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12th marksheet cum certificate', '12m', '12mc'], aliases: ['12TH MARKSHEET', '12TH MARKSHEET CUM CERTIFICATE'], badge: 'necessary' },
+  { id: '12th-passing-cum', officialName: '12TH PASSING CUM CERTIFICATE', shortCode: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12 pasing', '12pc', '12p'], aliases: ['12TH PASSING CERTIFICATE', '12TH PASSING'], badge: 'necessary' },
+  { id: '12th-lc', officialName: '12TH LEAVING CERTIFICATE', shortCode: '12LC', keywords: ['12th leaving certificate', '12th lc', '12 lc', '12 l', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'transfer certificate', '12lc'], aliases: ['12TH LC', 'LEAVING CERTIFICATE'], badge: 'necessary' },
+  { id: 'caste-certificate', officialName: 'CASTE CERTIFICATE', shortCode: 'CST', keywords: ['caste certificate', 'caste', 'cast certificate', 'cast', 'jati', 'cst'], aliases: ['CAST CERTIFICATE'], badge: 'necessary' },
+  { id: 'caste-validity', officialName: 'CASTE VALIDITY CERTIFICATE', shortCode: 'VLD', keywords: ['caste validity certificate', 'caste validity', 'validity certificate', 'validity', 'cvc', 'vld', 'val', 'tribe validity'], aliases: ['VALIDITY CERTIFICATE'], badge: 'necessary' },
+  { id: 'domicile-nationality', officialName: 'DOMICILE AND NATIONALITY CERTIFICATE', shortCode: 'DM', keywords: ['domicile and nationality certificate', 'domicile and nationality', 'domicile nationality', 'nationality and domicile certificate', 'nationality and domicile', 'nationality domicile', 'domicile certificate', 'nationality certificate', 'domnat', 'natdom', 'dn', 'dm'], aliases: ['NATIONALITY AND DOMICILE CERTIFICATE'], badge: 'necessary' },
+  { id: 'income-certificate', officialName: 'INCOME CERTIFICATE', shortCode: 'INC', keywords: ['income certificate', 'tahsildar income', 'income', 'utpann', 'form 16', 'inc'], aliases: [], badge: 'necessary' },
+  { id: 'cet-application-form', officialName: 'CET APPLICATION FORM', shortCode: 'CETAF', keywords: ['cet application form', 'cet application', 'cet application confirmation', 'cet admit card', 'cap registration form', 'cet cell form', 'cetaf'], aliases: ['CET APPLICATION CONFIRMATION', 'CET CELL FORM'], badge: 'optional' },
+  { id: 'apaar-id', officialName: 'APAAR ID', shortCode: 'APR', keywords: ['apaar id', 'apaar', 'abc id', 'academic bank of credits', 'apr'], aliases: ['ABC ID'], badge: 'optional' },
+  { id: 'cet-allotment', officialName: 'CET ALLOTMENT LETTER', shortCode: 'CETA', keywords: ['cet allotment letter', 'cet allotment', 'cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'ceta', 'cap'], aliases: ['CAP ALLOTMENT LETTER'], badge: 'optional' },
+
+  // Extended Standard Documents (Renamer, Follow-up, Custom Checklists & Print Extra)
+  { id: 'photo', officialName: 'PHOTO', shortCode: 'PIC', keywords: ['photo', 'pic', 'pho', 'passport photo', 'photograph'], aliases: [], badge: '' },
+  { id: 'signature', officialName: 'SIGNATURE', shortCode: 'SIG', keywords: ['signature', 'sign', 'student sign'], aliases: [], badge: '' },
+  { id: 'domicile-certificate', officialName: 'DOMICILE CERTIFICATE', shortCode: 'DOM', keywords: ['domicile certificate', 'maharashtra domicile', 'dom'], aliases: [], badge: '' },
+  { id: 'nationality-certificate', officialName: 'NATIONALITY CERTIFICATE', shortCode: 'NAT', keywords: ['nationality certificate', 'nationality proof', 'nat'], aliases: [], badge: '' },
+  { id: 'non-creamy-layer', officialName: 'NON CREAMY LAYER CERTIFICATE', shortCode: 'NCL', keywords: ['non creamy layer certificate', 'non creamy layer', 'non-creamy', 'ncl'], aliases: [], badge: '' },
+  { id: 'ration-card', officialName: 'RATION CARD', shortCode: 'RAT', keywords: ['ration card', 'rat'], aliases: [], badge: '' },
+  { id: 'bank-passbook', officialName: 'BANK PASSBOOK', shortCode: 'BNK', keywords: ['bank passbook', 'passbook bank', 'passbook', 'bank account', 'npci seeded', 'bnk'], aliases: ['PASSBOOK BANK'], badge: '' },
+  { id: 'bonafide-certificate', officialName: 'BONAFIDE CERTIFICATE', shortCode: 'BON', keywords: ['bonafide certificate', 'bonafide', 'college bonafide', 'bon'], aliases: [], badge: '' },
+  { id: 'fee-receipt', officialName: 'FEE RECEIPT', shortCode: 'FEE', keywords: ['fee receipt', 'admission fee receipt', 'tuition fee', 'fee'], aliases: ['ADMISSION FEE RECEIPT'], badge: '' },
+  { id: 'self-declaration', officialName: 'SELF DECLARATION', shortCode: 'SDC', keywords: ['self declaration', 'declaration', 'sdc'], aliases: [], badge: '' },
+  { id: 'parent-declaration', officialName: 'PARENT DECLARATION', shortCode: 'PDC', keywords: ['parent declaration', 'father declaration', 'pdc'], aliases: [], badge: '' },
+  { id: 'gap-certificate', officialName: 'GAP CERTIFICATE', shortCode: 'GAP', keywords: ['gap certificate', 'educational gap', 'gap affidavit', 'gap'], aliases: [], badge: '' },
+  { id: 'cet-score-card', officialName: 'CET SCORE CARD', shortCode: 'CETSC', keywords: ['cet score card', 'cet scorecard', 'cet result', 'scorecard', 'neet score card', 'cetsc'], aliases: ['CET SCORECARD'], badge: '' },
+  { id: 'status-retention-form', officialName: 'STATUS RETENTION FORM', shortCode: 'SRF', keywords: ['status retention form', 'retention form', 'cet retention', 'srf'], aliases: [], badge: '' },
+  { id: 'ews-certificate', officialName: 'EWS CERTIFICATE', shortCode: 'EWS', keywords: ['ews certificate', 'economically weaker section', 'ews'], aliases: [], badge: '' },
+  { id: 'migration-certificate', officialName: 'MIGRATION CERTIFICATE', shortCode: 'MIG', keywords: ['migration certificate', 'migration', 'mig'], aliases: [], badge: '' },
+  { id: 'medical-fitness', officialName: 'MEDICAL FITNESS CERTIFICATE', shortCode: 'MED', keywords: ['medical fitness certificate', 'fitness certificate', 'health certificate', 'med'], aliases: [], badge: '' },
+  { id: 'attempt-certificate', officialName: 'ATTEMPT CERTIFICATE', shortCode: 'ATT', keywords: ['attempt certificate', 'attempt', 'att'], aliases: [], badge: '' },
+  { id: 'hostel-certificate', officialName: 'HOSTEL CERTIFICATE', shortCode: 'HST', keywords: ['hostel certificate', 'hostel receipt', 'rent agreement', 'hst'], aliases: [], badge: '' },
+  { id: 'pan-card', officialName: 'PAN CARD', shortCode: 'PAN', keywords: ['pan card', 'permanent account number', 'pan'], aliases: [], badge: '' },
+  { id: 'birth-certificate', officialName: 'BIRTH CERTIFICATE', shortCode: 'BRT', keywords: ['birth certificate', 'dob proof', 'brt'], aliases: [], badge: '' },
+  { id: '10th-marksheet-passing', officialName: '10TH MARKSHEET AND PASSING CERTIFICATE', shortCode: '10MP', keywords: ['10th marksheet and passing certificate', '10th marksheet and passing', '10th combined', '10mp'], aliases: ['10TH MARKSHEET AND PASSING'], badge: '' },
+  { id: '12th-marksheet-passing', officialName: '12TH MARKSHEET AND PASSING CERTIFICATE', shortCode: '12MP', keywords: ['12th marksheet and passing certificate', '12th marksheet and passing', '12th combined', '12mp'], aliases: ['12TH MARKSHEET AND PASSING'], badge: '' }
+];
+
+export const DEFAULT_MASTER_PRESETS = {
+  [DEFAULT_MASTER_PRESET_NAME]: [
+    'AADHAAR CARD',
+    '10TH MARKSHEET CERTIFICATE',
+    '10TH PASSING CERTIFICATE',
+    '12TH MARKSHEET CERTIFICATE',
+    '12TH PASSING CUM CERTIFICATE',
+    '12TH LEAVING CERTIFICATE',
+    'CASTE CERTIFICATE',
+    'CASTE VALIDITY CERTIFICATE',
+    'DOMICILE AND NATIONALITY CERTIFICATE',
+    'INCOME CERTIFICATE',
+    'CET APPLICATION FORM',
+    'APAAR ID',
+    'CET ALLOTMENT LETTER'
+  ]
+};
+
+function readStorageJson(key, fallback = null) {
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorageJson(key, value) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    console.warn(`[MasterRegistry] Failed writing ${key}:`, err);
+  }
+}
+
+function readStorageStr(key, fallback = '') {
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorageStr(key, val) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(key, String(val || ''));
+  } catch {}
+}
+
+export function cleanDocUpper(val) {
+  return String(val || '').trim().toUpperCase().replace(/\s+/g, ' ');
+}
+
+export class DocMitraMasterRegistry {
+  constructor() {
+    this.docs = [];
+    this.presets = {};
+    this.activePreset = DEFAULT_MASTER_PRESET_NAME;
+    this.students = [];
+    this.activeStudentId = '';
+    this.customColumns = [];
+    this._initialized = false;
+  }
+
+  init(forceReload = false) {
+    if (this._initialized && !forceReload) return this;
+    this._loadOrMigrate();
+    this._initialized = true;
+    return this;
+  }
+
+  _emitChange(scope = 'all', detail = {}) {
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('docmitra:master-changed', {
+          detail: { scope, ...detail }
+        }));
+      } catch {}
+    }
+  }
+
+  _loadOrMigrate() {
+    const storedDocs = readStorageJson(MASTER_STORAGE_KEYS.DOCS, null);
+    const storedPresets = readStorageJson(MASTER_STORAGE_KEYS.PRESETS, null);
+    const storedStudents = readStorageJson(MASTER_STORAGE_KEYS.STUDENTS, null);
+    const storedCols = readStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, null);
+    const storedActivePreset = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, '');
+    const storedActiveStudent = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_STUDENT_ID, '');
+
+    // 1. Master Documents
+    if (Array.isArray(storedDocs) && storedDocs.length > 0) {
+      this.docs = storedDocs.map(d => this._normalizeDocEntry(d)).filter(Boolean);
+    } else {
+      this.docs = this._migrateLegacyDocuments();
+      writeStorageJson(MASTER_STORAGE_KEYS.DOCS, this.docs);
+    }
+
+    // 2. Master Presets (migrate cleanly if missing)
+    if (storedPresets && typeof storedPresets === 'object' && Object.keys(storedPresets).length > 0) {
+      const clean = {};
+      Object.entries(storedPresets).forEach(([k, list]) => {
+        const name = cleanDocUpper(k);
+        if (!name || !Array.isArray(list)) return;
+        clean[name] = Array.from(new Set(list.map(item => this._resolveDocFromList(item)).filter(Boolean)));
+      });
+      if (!clean[DEFAULT_MASTER_PRESET_NAME] || clean[DEFAULT_MASTER_PRESET_NAME].length === 0) {
+        clean[DEFAULT_MASTER_PRESET_NAME] = [...DEFAULT_MASTER_PRESETS[DEFAULT_MASTER_PRESET_NAME]];
+      }
+      this.presets = clean;
+    } else {
+      this.presets = this._migrateLegacyPresets();
+      writeStorageJson(MASTER_STORAGE_KEYS.PRESETS, this.presets);
+    }
+
+    // 3. Active Preset
+    const presetNames = Object.keys(this.presets);
+    if (storedActivePreset && this.presets[cleanDocUpper(storedActivePreset)]) {
+      this.activePreset = cleanDocUpper(storedActivePreset);
+    } else {
+      this.activePreset = presetNames.includes(DEFAULT_MASTER_PRESET_NAME)
+        ? DEFAULT_MASTER_PRESET_NAME
+        : (presetNames[0] || DEFAULT_MASTER_PRESET_NAME);
+      writeStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+    }
+
+    // 4. Master Students & Custom Columns (synced with Document Register storage)
+    if (Array.isArray(storedStudents)) {
+      this.students = storedStudents;
+    } else {
+      const legacyStudents = readStorageJson('docmitra_docreg_students', []);
+      this.students = Array.isArray(legacyStudents) ? legacyStudents : [];
+      if (this.students.length > 0) {
+        writeStorageJson(MASTER_STORAGE_KEYS.STUDENTS, this.students);
+      }
+    }
+
+    if (Array.isArray(storedCols) && storedCols.length > 0) {
+      this.customColumns = storedCols;
+    } else {
+      const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+      this.customColumns = Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0
+        ? docRegSettings.customColumns
+        : [
+            { id: 'col_default_air_no', key: 'custom_air_no', label: 'AIR NO.' },
+            { id: 'col_default_cet_app', key: 'custom_cet_app', label: 'CET APP.' }
+          ];
+      writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
+    }
+
+    this.activeStudentId = storedActiveStudent || readStorageStr('docmitra_docreg_active_student_id', '');
+    writeStorageStr(MASTER_STORAGE_KEYS.MIGRATED_VERSION, MASTER_SCHEMA_VERSION);
+  }
+
+  _normalizeDocEntry(d) {
+    if (!d) return null;
+    const officialName = cleanDocUpper(d.officialName || d.outputName || d.name || '');
+    if (!officialName) return null;
+    const shortCode = cleanDocUpper(d.shortCode || d.shortcut || d.code || '');
+    const keywords = Array.from(new Set([
+      ...(shortCode ? [shortCode.toLowerCase()] : []),
+      officialName.toLowerCase(),
+      ...(Array.isArray(d.keywords) ? d.keywords : []).map(k => String(k || '').trim().toLowerCase()).filter(Boolean)
+    ]));
+    const aliases = Array.from(new Set(
+      (Array.isArray(d.aliases) ? d.aliases : []).map(a => cleanDocUpper(a)).filter(a => a && a !== officialName)
+    ));
+    const badge = ['necessary', 'optional', 'na', ''].includes(d.badge) ? d.badge : '';
+    return {
+      id: d.id || `doc_${officialName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      officialName,
+      shortCode,
+      keywords,
+      aliases,
+      badge
+    };
+  }
+
+  _migrateLegacyDocuments() {
+    const base = DEFAULT_MASTER_DOCS.map(d => this._normalizeDocEntry(d));
+    const byUpper = new Map();
+    base.forEach(item => {
+      byUpper.set(item.officialName, item);
+      item.aliases.forEach(al => byUpper.set(al, item));
+      if (item.shortCode) byUpper.set(item.shortCode, item);
+    });
+
+    // Merge user custom DocRegister badges
+    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+    if (docRegSettings?.documentBadges) {
+      Object.entries(docRegSettings.documentBadges).forEach(([title, badgeVal]) => {
+        const clean = cleanDocUpper(title);
+        if (!clean) return;
+        const found = byUpper.get(clean);
+        if (found) {
+          if (badgeVal !== undefined) found.badge = badgeVal;
+        } else {
+          const added = this._normalizeDocEntry({ officialName: clean, badge: badgeVal || '' });
+          base.push(added);
+          byUpper.set(added.officialName, added);
+        }
+      });
+    }
+
+    // Merge Print Studio user-created docs (doc_*)
+    const printPool = readStorageJson('docmitra_print_doc_pool', []);
+    if (Array.isArray(printPool)) {
+      printPool.forEach(p => {
+        const clean = cleanDocUpper(p?.outputName);
+        if (!clean) return;
+        const existing = byUpper.get(clean);
+        if (existing) {
+          if (p.shortcut && !existing.shortCode) existing.shortCode = cleanDocUpper(p.shortcut);
+          const mergedKw = new Set([...existing.keywords, ...(Array.isArray(p.keywords) ? p.keywords.map(k => String(k).toLowerCase()) : [])]);
+          existing.keywords = Array.from(mergedKw);
+        } else {
+          const added = this._normalizeDocEntry({
+            id: p.id,
+            officialName: clean,
+            shortCode: p.shortcut || '',
+            keywords: p.keywords || []
+          });
+          base.push(added);
+          byUpper.set(added.officialName, added);
+        }
+      });
+    }
+
+    // Merge Bulk Renamer custom shortcuts
+    const customShortcuts = readStorageJson('docmitra_custom_shortcuts', []);
+    if (Array.isArray(customShortcuts)) {
+      customShortcuts.forEach(cs => {
+        const clean = cleanDocUpper(cs?.canonical || cs?.label || cs?.code);
+        const code = cleanDocUpper(cs?.code);
+        if (!clean) return;
+        const existing = byUpper.get(clean) || (code ? byUpper.get(code) : null);
+        if (existing) {
+          if (code && !existing.shortCode) existing.shortCode = code;
+          const mergedKw = new Set([...existing.keywords, ...(Array.isArray(cs.keywords) ? cs.keywords.map(k => String(k).toLowerCase()) : [])]);
+          existing.keywords = Array.from(mergedKw);
+        } else {
+          const added = this._normalizeDocEntry({
+            officialName: clean,
+            shortCode: code,
+            keywords: cs.keywords || []
+          });
+          base.push(added);
+          byUpper.set(added.officialName, added);
+        }
+      });
+    }
+
+    return base;
+  }
+
+  _migrateLegacyPresets() {
+    const out = {
+      [DEFAULT_MASTER_PRESET_NAME]: [...DEFAULT_MASTER_PRESETS[DEFAULT_MASTER_PRESET_NAME]]
+    };
+
+    const mergeSource = (obj, extractTitle) => {
+      if (!obj || typeof obj !== 'object') return;
+      Object.entries(obj).forEach(([rawKey, rawList]) => {
+        const key = cleanDocUpper(rawKey);
+        if (!key || !Array.isArray(rawList) || rawList.length === 0) return;
+        const targetKey = (key === 'DEOMOGRA NURSING') ? DEFAULT_MASTER_PRESET_NAME : key;
+        if (LEGACY_CLUTTER_PRESETS.has(key) && targetKey !== DEFAULT_MASTER_PRESET_NAME) return;
+        const mapped = Array.from(new Set(rawList.map(x => this._resolveDocFromList(extractTitle(x))).filter(Boolean)));
+        if (mapped.length > 0 && (!out[targetKey] || targetKey === DEFAULT_MASTER_PRESET_NAME)) {
+          // Keep canonical 13 docs clean if migrating stale legacy 14-doc list
+          if (targetKey === DEFAULT_MASTER_PRESET_NAME && mapped.length > 13) return;
+          out[targetKey] = mapped;
+        } else if (mapped.length > 0 && !out[targetKey]) {
+          out[targetKey] = mapped;
+        }
+      });
+    };
+
+    mergeSource(readStorageJson('docmitra_docreg_presets', null), x => x);
+    mergeSource(readStorageJson('docmitra_print_presets', null), x => x);
+    mergeSource(readStorageJson('docmitra_rename_presets', null), x => (typeof x === 'string' ? x : (x?.name || '')));
+    return out;
+  }
+
+  // =========================================================================
+  // DOCUMENT POOL CRUD & RESOLUTION
+  // =========================================================================
+
+  getDocuments() {
+    this.init();
+    return this.docs.map(d => ({ ...d, keywords: [...d.keywords], aliases: [...d.aliases] }));
+  }
+
+  _resolveDocFromList(input) {
+    const clean = cleanDocUpper(input);
+    if (!clean) return '';
+    for (const d of this.docs) {
+      if (d.officialName === clean) return d.officialName;
+      if (d.shortCode && d.shortCode === clean) return d.officialName;
+      if (d.aliases.includes(clean)) return d.officialName;
+    }
+    return clean;
+  }
+
+  resolveCanonicalDocName(input) {
+    this.init();
+    return this._resolveDocFromList(input);
+  }
+
+  getDocumentBadgeMap() {
+    this.init();
+    const map = {};
+    this.docs.forEach(d => {
+      if (d.badge) map[d.officialName] = d.badge;
+    });
+    return map;
+  }
+
+  upsertDocument({ id = '', officialName, oldName = '', shortCode = '', keywords = [], aliases = [], badge = undefined }) {
+    this.init();
+    const cleanName = cleanDocUpper(officialName);
+    if (!cleanName) return null;
+
+    const cleanOld = cleanDocUpper(oldName);
+    let idx = -1;
+    if (id) idx = this.docs.findIndex(d => d.id === id);
+    if (idx === -1 && cleanOld) idx = this.docs.findIndex(d => d.officialName === cleanOld || d.aliases.includes(cleanOld));
+    if (idx === -1) idx = this.docs.findIndex(d => d.officialName === cleanName || d.aliases.includes(cleanName));
+
+    const prevName = idx !== -1 ? this.docs[idx].officialName : (cleanOld || cleanName);
+    const mergedAliases = new Set([
+      ...(idx !== -1 ? this.docs[idx].aliases : []),
+      ...(Array.isArray(aliases) ? aliases.map(cleanDocUpper) : []),
+      ...(prevName && prevName !== cleanName ? [prevName] : [])
+    ]);
+    mergedAliases.delete(cleanName);
+
+    const existingEntry = idx !== -1 ? this.docs[idx] : {};
+    const next = this._normalizeDocEntry({
+      id: existingEntry.id || id,
+      officialName: cleanName,
+      shortCode: shortCode !== undefined ? shortCode : existingEntry.shortCode,
+      keywords: Array.isArray(keywords) && keywords.length > 0 ? keywords : (existingEntry.keywords || []),
+      aliases: Array.from(mergedAliases),
+      badge: badge !== undefined ? badge : (existingEntry.badge || '')
+    });
+
+    if (idx !== -1) {
+      this.docs[idx] = next;
+    } else {
+      this.docs.push(next);
+    }
+
+    // Cascade name changes cleanly into ALL Presets & Print Set exclusions
+    if (prevName && prevName !== cleanName) {
+      this._cascadeDocRename(prevName, cleanName);
+    }
+
+    this._persistDocsAndMirror();
+    this._emitChange('docs', { doc: next, prevName });
+    return next;
+  }
+
+  deleteDocument(idOrName) {
+    this.init();
+    const target = cleanDocUpper(idOrName);
+    const idx = this.docs.findIndex(d => d.id === idOrName || d.officialName === target);
+    if (idx === -1) return false;
+    this.docs.splice(idx, 1);
+    this._persistDocsAndMirror();
+    this._emitChange('docs');
+    return true;
+  }
+
+  _cascadeDocRename(oldName, newName) {
+    const oldUp = cleanDocUpper(oldName);
+    const newUp = cleanDocUpper(newName);
+    if (!oldUp || !newUp || oldUp === newUp) return;
+
+    let presetsChanged = false;
+    Object.keys(this.presets).forEach(pKey => {
+      const list = this.presets[pKey];
+      if (!Array.isArray(list)) return;
+      const updated = list.map(title => (cleanDocUpper(title) === oldUp ? newUp : title));
+      if (JSON.stringify(updated) !== JSON.stringify(list)) {
+        this.presets[pKey] = Array.from(new Set(updated));
+        presetsChanged = true;
+      }
+    });
+    if (presetsChanged) {
+      this._persistPresetsAndMirror();
+    }
+
+    // Update Print Studio Set Exclusions without breaking existing Set splits
+    const setCfg = readStorageJson('docmitra_print_set_configs', null);
+    if (setCfg && typeof setCfg === 'object') {
+      let changed = false;
+      Object.values(setCfg).forEach(cfg => {
+        (cfg?.sets || []).forEach(s => {
+          if (Array.isArray(s.excludedDocs)) {
+            const nextEx = s.excludedDocs.map(ex => (cleanDocUpper(ex) === oldUp ? newUp : ex));
+            if (JSON.stringify(nextEx) !== JSON.stringify(s.excludedDocs)) {
+              s.excludedDocs = Array.from(new Set(nextEx));
+              changed = true;
+            }
+          }
+        });
+      });
+      if (changed) writeStorageJson('docmitra_print_set_configs', setCfg);
+    }
+  }
+
+  _persistDocsAndMirror() {
+    writeStorageJson(MASTER_STORAGE_KEYS.DOCS, this.docs);
+
+    // Mirror to Print Studio DOC_POOL
+    const printPool = this.docs.map(d => ({
+      id: d.id,
+      outputName: d.officialName,
+      shortcut: d.shortCode,
+      keywords: [...d.keywords]
+    }));
+    writeStorageJson('docmitra_print_doc_pool', printPool);
+
+    // Mirror to Document Register Badges & Pool
+    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+    if (docRegSettings && typeof docRegSettings === 'object') {
+      docRegSettings.documentBadges = this.getDocumentBadgeMap();
+      docRegSettings.masterDocsPool = this.docs.map(d => d.officialName);
+      writeStorageJson('docmitra_docreg_settings', docRegSettings);
+    }
+  }
+
+  // =========================================================================
+  // UNIFIED PRESETS CRUD (Isolated from Print Set Sub-Rules)
+  // =========================================================================
+
+  getPresetsMap() {
+    this.init();
+    const copy = {};
+    Object.entries(this.presets).forEach(([k, v]) => {
+      copy[k] = [...v];
+    });
+    return copy;
+  }
+
+  getActivePresetName() {
+    this.init();
+    return this.activePreset;
+  }
+
+  setActivePreset(presetName) {
+    this.init();
+    const clean = cleanDocUpper(presetName);
+    if (!clean || !this.presets[clean]) return false;
+    this.activePreset = clean;
+    writeStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, clean);
+    writeStorageStr('docmitra_print_active_preset', clean);
+    writeStorageStr('docmitra_docreg_active_preset', clean);
+    writeStorageStr('docmitra_active_preset', clean);
+    this._emitChange('presets', { activePreset: clean });
+    return true;
+  }
+
+  upsertPreset(presetName, docNames = [], makeActive = false) {
+    this.init();
+    const clean = cleanDocUpper(presetName);
+    if (!clean) return false;
+    const normalizedDocs = Array.from(new Set(
+      (Array.isArray(docNames) ? docNames : [])
+        .map(d => this.resolveCanonicalDocName(typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+        .filter(Boolean)
+    ));
+    // Auto-register any unknown doc into Master Pool
+    let docsAdded = false;
+    normalizedDocs.forEach(docTitle => {
+      if (!this.docs.some(d => d.officialName === docTitle)) {
+        this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
+        docsAdded = true;
+      }
+    });
+    if (docsAdded) this._persistDocsAndMirror();
+
+    this.presets[clean] = normalizedDocs;
+    if (makeActive) this.activePreset = clean;
+    this._persistPresetsAndMirror();
+    this._emitChange('presets', { presetName: clean });
+    return true;
+  }
+
+  renamePreset(oldName, newName) {
+    this.init();
+    const oldUp = cleanDocUpper(oldName);
+    const newUp = cleanDocUpper(newName);
+    if (!oldUp || !newUp || !this.presets[oldUp] || (oldUp !== newUp && this.presets[newUp])) return false;
+    if (oldUp === newUp) return true;
+    const next = {};
+    Object.entries(this.presets).forEach(([k, v]) => {
+      next[k === oldUp ? newUp : k] = v;
+    });
+    this.presets = next;
+    if (this.activePreset === oldUp) this.activePreset = newUp;
+
+    // Migrate Print Set sub-rule key safely
+    const setCfg = readStorageJson('docmitra_print_set_configs', null);
+    if (setCfg && setCfg[oldUp]) {
+      setCfg[newUp] = setCfg[oldUp];
+      delete setCfg[oldUp];
+      writeStorageJson('docmitra_print_set_configs', setCfg);
+    }
+
+    this._persistPresetsAndMirror();
+    this._emitChange('presets', { oldName: oldUp, newName: newUp });
+    return true;
+  }
+
+  deletePreset(presetName) {
+    this.init();
+    const clean = cleanDocUpper(presetName);
+    if (!clean || !this.presets[clean] || Object.keys(this.presets).length <= 1) return false;
+    delete this.presets[clean];
+    if (this.activePreset === clean) {
+      this.activePreset = Object.keys(this.presets)[0] || DEFAULT_MASTER_PRESET_NAME;
+    }
+    this._persistPresetsAndMirror();
+    this._emitChange('presets', { deleted: clean });
+    return true;
+  }
+
+  _persistPresetsAndMirror() {
+    writeStorageJson(MASTER_STORAGE_KEYS.PRESETS, this.presets);
+    writeStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+
+    // Mirror cleanly to Document Register & Print Studio keys
+    writeStorageJson('docmitra_docreg_presets', this.presets);
+    writeStorageJson('docmitra_print_presets', this.presets);
+    writeStorageStr('docmitra_print_active_preset', this.activePreset);
+    writeStorageStr('docmitra_docreg_active_preset', this.activePreset);
+
+    // Mirror cleanly to Bulk Renamer checklist objects ({ name, code })
+    const docByTitle = new Map(this.docs.map(d => [d.officialName, d]));
+    const renamerPresets = {};
+    Object.entries(this.presets).forEach(([pName, list]) => {
+      renamerPresets[pName] = list.map(title => {
+        const doc = docByTitle.get(cleanDocUpper(title));
+        return {
+          name: title,
+          code: doc?.shortCode || ''
+        };
+      });
+    });
+    writeStorageJson('docmitra_rename_presets', renamerPresets);
+  }
+
+  // =========================================================================
+  // CENTRAL STUDENT DIRECTORY (Mirrored 2-way with Document Register)
+  // =========================================================================
+
+  getStudents() {
+    this.init();
+    const liveDocReg = readStorageJson('docmitra_docreg_students', null);
+    if (Array.isArray(liveDocReg) && liveDocReg.length > 0 && this.students.length === 0) {
+      this.students = liveDocReg;
+      writeStorageJson(MASTER_STORAGE_KEYS.STUDENTS, this.students);
+    }
+    return this.students.map(s => ({ ...s, customFields: { ...(s.customFields || {}) } }));
+  }
+
+  setStudents(studentList = [], emit = true) {
+    this.init();
+    this.students = Array.isArray(studentList) ? JSON.parse(JSON.stringify(studentList)) : [];
+    writeStorageJson(MASTER_STORAGE_KEYS.STUDENTS, this.students);
+    writeStorageJson('docmitra_docreg_students', this.students);
+    if (emit) this._emitChange('students');
+  }
+
+  getCustomColumns() {
+    this.init();
+    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+    if (Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0 && this.customColumns.length === 0) {
+      this.customColumns = docRegSettings.customColumns;
+    }
+    return this.customColumns.map(c => ({ ...c }));
+  }
+
+  setCustomColumns(cols = [], emit = true) {
+    this.init();
+    this.customColumns = Array.isArray(cols) ? JSON.parse(JSON.stringify(cols)) : [];
+    writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
+    if (emit) this._emitChange('students');
+  }
+
+  getActiveStudentId() {
+    this.init();
+    return this.activeStudentId || readStorageStr('docmitra_docreg_active_student_id', '') || (this.students[0]?.id || '');
+  }
+
+  setActiveStudentId(studentId, emit = true) {
+    this.init();
+    this.activeStudentId = String(studentId || '');
+    writeStorageStr(MASTER_STORAGE_KEYS.ACTIVE_STUDENT_ID, this.activeStudentId);
+    writeStorageStr('docmitra_docreg_active_student_id', this.activeStudentId);
+    if (emit) this._emitChange('students', { activeStudentId: this.activeStudentId });
+  }
+
+  /**
+   * Smart token-overlap match for Windows student folder names (e.g. "101_RAHUL_PATIL" -> "RAHUL RAMESH PATIL")
+   */
+  findStudentByFolderName(folderName) {
+    const cleanFolder = String(folderName || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+    if (!cleanFolder) return null;
+    const students = this.getStudents();
+    if (students.length === 0) return null;
+
+    // 1. Exact full name or AdmissionNo/RollNo hit
+    for (const s of students) {
+      const sName = cleanDocUpper(s.name).replace(/[^A-Z0-9]+/g, ' ').trim();
+      const sAdm = cleanDocUpper(s.admissionNo).replace(/[^A-Z0-9]+/g, ' ').trim();
+      if (sName === cleanFolder || (sAdm && cleanFolder.includes(sAdm))) {
+        return s;
+      }
+    }
+
+    // 2. Multi-token overlap score (>= 2 tokens match or unique surname+first name)
+    const folderTokens = cleanFolder.split(' ').filter(t => t.length >= 2);
+    let bestStudent = null;
+    let bestScore = 0;
+    for (const s of students) {
+      const sTokens = cleanDocUpper(s.name).replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(t => t.length >= 2);
+      const overlap = sTokens.filter(t => folderTokens.includes(t)).length;
+      if (overlap >= 2 && overlap > bestScore) {
+        bestScore = overlap;
+        bestStudent = s;
+      }
+    }
+    return bestStudent;
+  }
+}
+
+export const masterRegistry = new DocMitraMasterRegistry();
