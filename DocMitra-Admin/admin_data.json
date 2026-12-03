@@ -40,6 +40,26 @@
   ],
   "licenses": [
     {
+      "id": "LIC-1796262556630",
+      "customerName": "new vj",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "plan": "TRIAL_7D",
+      "planTitle": "7 Days Tester Trial",
+      "modules": [
+        "Bulk Renamer",
+        "Missing & Follow-up Desk",
+        "PDF Studio",
+        "Image Studio"
+      ],
+      "moduleCode": "RFPI",
+      "issuedAt": "2026-12-03 07:19:16",
+      "expiresAt": "2026-12-10 07:19:16",
+      "licenseKey": "DM-ACT-RFPI-20261210-CB9C-CAEB-040A-291E",
+      "legacyKey": "DM-LIC-4BD6-0683-498A-EF2B",
+      "status": "ACTIVE",
+      "notes": ""
+    },
+    {
       "id": "LIC-1795773898695",
       "customerName": "DEOGRA NARSING",
       "hwid": "DM-HW-873D-80C3-71F0-53E2",
@@ -221,6 +241,26 @@
     }
   ],
   "customers": [
+    {
+      "id": "LIC-1796262556630",
+      "customerName": "new vj",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "plan": "TRIAL_7D",
+      "planTitle": "7 Days Tester Trial",
+      "modules": [
+        "Bulk Renamer",
+        "Missing & Follow-up Desk",
+        "PDF Studio",
+        "Image Studio"
+      ],
+      "moduleCode": "RFPI",
+      "issuedAt": "2026-12-03 07:19:16",
+      "expiresAt": "2026-12-10 07:19:16",
+      "licenseKey": "DM-ACT-RFPI-20261210-CB9C-CAEB-040A-291E",
+      "legacyKey": "DM-LIC-4BD6-0683-498A-EF2B",
+      "status": "ACTIVE",
+      "notes": ""
+    },
     {
       "id": "LIC-1795773898695",
       "customerName": "DEOGRA NARSING",
@@ -415,6 +455,14 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "LOG-1796262556630",
+      "timestamp": "2026-12-03 07:19:16",
+      "action": "KEY_GENERATED",
+      "customerName": "new vj",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "details": "Issued 7 Days Tester Trial (DM-ACT-RFPI-20261210-CB9C-CAEB-040A-291E)"
+    },
     {
       "id": "LOG-1795773898695",
       "timestamp": "2026-11-27 15:34:58",

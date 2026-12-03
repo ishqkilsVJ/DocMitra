@@ -492,14 +492,8 @@
 
             </div>
 
-            <!-- Right: Permanently Locked Direct Action Triggers (Settings, Clear, Add Files, Select Folder) -->
+            <!-- Right: Direct Action Triggers (Clear, Select Folder) -->
             <div class="flex items-center gap-space-xs shrink-0 ml-auto">
-              <button
-                class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-secondary hover:text-primary font-label-md font-medium border border-outline-variant/40 hover:border-primary/40 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-                id="btnRenameSettings" title="Rename Tool Settings (Presets & Shortcuts)" type="button">
-                <span class="material-symbols-outlined text-[16px] text-primary">settings</span>
-                <span>Settings</span>
-              </button>
               <button
                 class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-secondary hover:text-error font-label-md font-medium border border-outline-variant/40 hover:border-error/40 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
                 id="btnClearWorkspace" title="Clear current queue & reset workspace" type="button">
@@ -2626,13 +2620,6 @@
                   <span class="material-symbols-outlined text-[15px]">rotate_right</span>
                   <span>Rotate</span>
                 </button>
-
-                <button id="printSettingsBtn" type="button"
-                  class="h-7 px-3 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[11.5px] font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                  title="Manage Print Presets & Document Names">
-                  <span class="material-symbols-outlined text-[15px]">settings</span>
-                  <span>Settings</span>
-                </button>
               </div>
             </div>
 
@@ -3746,23 +3733,13 @@
               <div
                 class="px-6 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
                 <div class="flex items-center gap-2.5">
-                  <span class="material-symbols-outlined text-[20px] text-primary">tune</span>
+                  <span class="material-symbols-outlined text-[20px] text-primary">design_services</span>
                   <div>
-                    <h2 class="text-[14px] font-bold text-on-surface">Master Settings — Document Register</h2>
-                    <p class="text-[11px] text-secondary">Student List &amp; Columns, Document Master List, and Unified
-                      All-in-One Visual A4 Layout Studio</p>
-                    <div>
-                      <h2 class="text-[14px] font-bold text-on-surface">Visual A4 Layout Studio — Document Register</h2>
-                      <p class="text-[11px] text-secondary">Customize Receipt A4 Theme, Fonts, Badges &amp; Signatures
-                        (Students &amp; Docs managed in Master Data Hub)</p>
-                    </div>
+                    <h2 class="text-[14px] font-bold text-on-surface">Visual A4 Layout Studio — Document Register</h2>
+                    <p class="text-[11px] text-secondary">Customize Receipt A4 Theme, Fonts, Badges &amp; Signatures
+                      (Students &amp; Docs managed in Master Data Hub)</p>
                   </div>
                 </div>
-                <button id="docregBtnCloseMasterSettingsModalTop" type="button"
-                  class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer"
-                  title="Close Settings">
-                  <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
                 <div class="flex items-center gap-2">
                   <button id="docregBtnJumpMasterHub" type="button"
                     onclick="document.getElementById('docregBtnCloseMasterSettingsModalTop')?.click(); window.masterHubUI?.open('students');"
@@ -3778,14 +3755,11 @@
                 </div>
               </div>
 
-              <!-- 3 Clean Bento Navigation Tabs Bar (Unified Layout Studio replaces old Header/Footer tab) -->
-              <!-- Single Visual Studio Header Tab (Duplicate Student/Doc Tabs Consolidated into Master Data Hub) -->
+              <!-- Single Visual Studio Navigation Tab (Duplicate Student/Doc Tabs Consolidated into Master Data Hub) -->
               <div
                 class="px-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center gap-1 shrink-0 overflow-x-auto">
                 <button id="docregTabBtnStudents" type="button"
-                  class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors">
-                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2
-                  border-transparent text-secondary cursor-pointer transition-colors">
+                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-transparent text-secondary cursor-pointer transition-colors">
                   <span class="material-symbols-outlined text-[16px]">groups</span>
                   <span>Student List</span>
                   <span id="docregMasterRosterCountBadge"
@@ -3793,18 +3767,13 @@
                 </button>
 
                 <button id="docregTabBtnPresets" type="button"
-                  class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
-                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary
-                  hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer
-                  transition-colors">
+                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
                   <span class="material-symbols-outlined text-[16px]">checklist</span>
                   <span>Document Master List</span>
                 </button>
 
                 <button id="docregTabBtnDesigner" type="button"
-                  class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
-                  class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold text-primary flex items-center gap-1.5
-                  border-b-2 border-primary cursor-pointer transition-colors">
+                  class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold text-primary flex items-center gap-1.5 border-b-2 border-primary cursor-pointer transition-colors">
                   <span class="material-symbols-outlined text-[16px]">design_services</span>
                   <span>Visual Layout Studio (All-in-One)</span>
                 </button>
@@ -6158,9 +6127,9 @@
   <div id="docmitraMasterHubModal"
     class="hidden fixed inset-0 z-[90] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 md:p-6 select-none">
     <div
-      class="w-full max-w-5xl max-h-[88vh] flex flex-col bg-surface rounded-2xl border border-outline-variant/40 shadow-2xl overflow-hidden">
+      class="w-full max-w-7xl h-[92vh] max-h-[880px] flex flex-col bg-surface rounded-2xl border border-outline-variant/40 shadow-2xl overflow-hidden">
       <!-- Top Header -->
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
           <div
             class="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 flex items-center justify-center">
@@ -6168,8 +6137,8 @@
           </div>
           <div>
             <h2 class="text-[15px] font-extrabold tracking-wide">Unified Master Data Hub (Single Source of Truth)</h2>
-            <p class="text-[11px] text-slate-400">Edit Students, Documents &amp; Presets once — synced 2-way across Bulk
-              Renamer, Print Studio, Doc Register &amp; Follow-up Desk.</p>
+            <p class="text-[11px] text-slate-400">Central source for Students, Documents, Presets, Print Sets &amp; Linking
+              — synced 2-way across DocMitra Suite.</p>
           </div>
         </div>
         <button id="btnCloseMasterHub" type="button"
@@ -6179,26 +6148,32 @@
         </button>
       </div>
 
-      <!-- Tabs Bar -->
+      <!-- 5 Organized Bento Tabs Bar -->
       <div
         class="px-5 py-2.5 bg-surface-container-low border-b border-outline-variant/30 flex flex-wrap items-center gap-2 shrink-0">
         <button type="button" class="master-hub-tab-btn" data-master-tab="students">
           <span class="material-symbols-outlined text-[16px]">group</span>
-          <span>Master Students</span>
+          <span>Student List</span>
           <span id="masterHubCountStudents"
             class="px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-mono-code">0</span>
         </button>
         <button type="button" class="master-hub-tab-btn" data-master-tab="docs">
           <span class="material-symbols-outlined text-[16px]">description</span>
-          <span>Master Documents &amp; Codes</span>
+          <span>Document List</span>
           <span id="masterHubCountDocs"
             class="px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-mono-code">0</span>
         </button>
         <button type="button" class="master-hub-tab-btn" data-master-tab="presets">
           <span class="material-symbols-outlined text-[16px]">bookmarks</span>
-          <span>Unified Presets &amp; Print Sets</span>
+          <span>Preset List</span>
           <span id="masterHubCountPresets"
             class="px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-mono-code">0</span>
+        </button>
+        <button type="button" class="master-hub-tab-btn" data-master-tab="printsets">
+          <span class="material-symbols-outlined text-[16px]">layers</span>
+          <span>Print Sets</span>
+          <span id="masterHubCountPrintSets"
+            class="px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-mono-code">1</span>
         </button>
         <button type="button" class="master-hub-tab-btn" data-master-tab="links">
           <span class="material-symbols-outlined text-[16px]">link</span>
@@ -6211,26 +6186,199 @@
       <!-- Tab Body -->
       <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
 
-        <!-- PANE 1: MASTER STUDENTS -->
-        <div id="masterHubPane_students" class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <input id="masterStudentSearch" type="search" placeholder="Search Student Name, Adm No, Roll No..."
-              class="w-72 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
-            <button id="btnMasterAddStudent" type="button"
-              class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
-              <span class="material-symbols-outlined text-[17px]">person_add</span>
-              <span>+ Add Student</span>
-            </button>
+        <!-- ================================================================ -->
+        <!-- TAB 1: STUDENT LIST (Connected to: Bulk Renamer & Doc Register)  -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_students" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-200/80">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-blue-900">
+              <span class="material-symbols-outlined text-[16px] text-blue-600">cable</span>
+              <span>Connected to: <span class="font-extrabold">Bulk Renamer • Document Register</span></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnMasterStudentQuickPaste" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface-container border border-outline-variant/50 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[15px] text-primary">content_paste_go</span>
+                <span>Quick Paste</span>
+              </button>
+              <button id="btnMasterStudentRecycleBin" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[15px]">delete</span>
+                <span>Recycle Bin</span>
+                <span id="masterStudentRecycleCount" class="px-1.5 rounded-full bg-rose-200 text-rose-900 font-mono-code text-[10px]">0</span>
+              </button>
+              <button id="btnMasterStudentTemplateXlsx" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[15px]">table_view</span>
+                <span>Default Template (.xlsx)</span>
+              </button>
+              <button id="btnMasterStudentExportXlsx" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[15px]">download</span>
+                <span>Export Excel (.xlsx)</span>
+              </button>
+              <input id="masterStudentImportInput" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+              <button id="btnMasterStudentImportFile" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface-container border border-outline-variant/50 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[15px] text-primary">upload_file</span>
+                <span>Import Excel / CSV</span>
+              </button>
+              <button id="btnMasterAddStudent" type="button"
+                class="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-[11.5px] font-bold flex items-center gap-1 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[16px]">person_add</span>
+                <span>+ Add Student</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search, Filter & Sort Toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="masterStudentSearch" type="search" placeholder="Search Name, Adm No, Roll, Batch, Course..."
+              class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+            <select id="masterStudentFilterYear"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="ALL">All Years</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+            </select>
+            <select id="masterStudentFilterCourse"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="ALL">All Courses</option>
+            </select>
+            <select id="masterStudentSort"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="default">Sort: Default Order</option>
+              <option value="name-asc">Sort: Name (A-Z)</option>
+              <option value="name-desc">Sort: Name (Z-A)</option>
+              <option value="roll-asc">Sort: Roll No</option>
+              <option value="adm-asc">Sort: Admission No</option>
+              <option value="batch-desc">Sort: Batch Year</option>
+            </select>
+          </div>
+
+          <!-- Custom Student Columns Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant/30">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-secondary flex items-center gap-1 mr-1">
+                <span class="material-symbols-outlined text-[15px] text-primary">view_column</span>
+                <span>Custom Student Columns:</span>
+              </span>
+              <div id="masterCustomColumnsChips" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="masterNewCustomColInput" type="text" placeholder="Add new column (e.g. BLOOD GROUP)..."
+                class="w-56 px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/50 text-[11px] uppercase">
+              <button id="btnMasterAddCustomCol" type="button"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">+
+                Add Column</button>
+            </div>
+          </div>
+
+          <!-- Quick Paste Drawer -->
+          <div id="masterStudentQuickPasteCard"
+            class="hidden p-3.5 rounded-xl bg-surface-container-low border border-primary/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-extrabold text-on-surface">Quick Paste Multi-Line Student Names</span>
+              <button id="btnCloseMasterQuickPaste" type="button"
+                class="text-[11px] font-bold text-secondary hover:text-on-surface cursor-pointer">Close</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <input id="masterQuickPasteBatch" type="text" value="2026-27" placeholder="Batch Year (e.g. 2026-27)"
+                class="px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-semibold">
+              <select id="masterQuickPasteYear"
+                class="px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-semibold">
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+              </select>
+              <input id="masterQuickPasteCourse" type="text" value="GNM Nursing" placeholder="Course"
+                class="px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px]">
+              <input id="masterQuickPasteCategory" type="text" value="OPEN" placeholder="Category"
+                class="px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] uppercase">
+            </div>
+            <textarea id="masterQuickPasteTextarea" rows="4"
+              placeholder="Paste student names (one per line, e.g.:&#10;1. DESHMUKH SNEHA SURESH&#10;2. YADAV VIJAY PUNVASI)"
+              class="w-full p-2.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="btnApplyMasterQuickPaste" type="button"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">Import
+                Pasted Students</button>
+            </div>
+          </div>
+
+          <!-- Recycle Bin Drawer -->
+          <div id="masterStudentRecycleCard"
+            class="hidden p-3.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[12px] font-extrabold text-rose-900">Student Recycle Bin (Restore Deleted Students &amp; Receipts)</span>
+              <div class="flex items-center gap-2">
+                <button id="btnEmptyMasterRecycleBin" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer">Empty Bin</button>
+                <button id="btnCloseMasterRecycleBin" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">Close</button>
+              </div>
+            </div>
+            <div id="masterRecycleBinList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          </div>
+
+          <!-- Bulk Actions Bar (Appears when checkboxes are ticked) -->
+          <div id="masterStudentBulkBar"
+            class="hidden flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold"
+                id="masterBulkSelectedLabel">0 Selected</span>
+              <span class="text-[11px] font-bold text-indigo-900">Bulk Update Fields (Leave blank to keep unchanged):</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="masterBulkBatchYear" type="text" placeholder="Batch (e.g. 2026-27)"
+                class="w-32 px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-semibold">
+              <select id="masterBulkYear"
+                class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-semibold">
+                <option value="">-- Year --</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+              </select>
+              <input id="masterBulkCourse" type="text" placeholder="Course (e.g. GNM)"
+                class="w-32 px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[11px]">
+              <input id="masterBulkCategory" type="text" placeholder="Category (OPEN/OBC)"
+                class="w-32 px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] uppercase">
+              <button id="btnMasterApplyBulkUpdate" type="button"
+                class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">Apply
+                to Selected</button>
+              <button id="btnMasterClearSelection" type="button"
+                class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-[11px] font-bold cursor-pointer">Clear</button>
+            </div>
           </div>
 
           <!-- Inline Add/Edit Student Card -->
           <div id="masterStudentFormCard"
             class="hidden p-4 rounded-xl bg-surface-container-low border border-primary/30 space-y-3">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <label class="col-span-2 space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Student Full Name *</span>
                 <input id="masterStudentName" type="text" placeholder="SURNAME FIRSTNAME MIDDLENAME"
                   class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase">
+              </label>
+              <label class="space-y-1">
+                <span class="text-[10.5px] font-bold text-secondary block">Batch / Academic Year</span>
+                <input id="masterStudentBatchYear" type="text" placeholder="2026-27"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code">
+              </label>
+              <label class="space-y-1">
+                <span class="text-[10.5px] font-bold text-secondary block">Study Year</span>
+                <select id="masterStudentYear"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                </select>
+              </label>
+              <label class="space-y-1">
+                <span class="text-[10.5px] font-bold text-secondary block">Category</span>
+                <input id="masterStudentCategory" type="text" placeholder="OPEN / OBC / ST"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] uppercase">
               </label>
               <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Admission No</span>
@@ -6243,22 +6391,8 @@
                   class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code">
               </label>
               <label class="space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Academic Year</span>
-                <select id="masterStudentYear"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
-                  <option value="1st Year">1st Year</option>
-                  <option value="2nd Year">2nd Year</option>
-                  <option value="3rd Year">3rd Year</option>
-                </select>
-              </label>
-              <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Course</span>
                 <input id="masterStudentCourse" type="text" placeholder="GNM Nursing"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
-              </label>
-              <label class="space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Category</span>
-                <input id="masterStudentCategory" type="text" placeholder="OPEN / OBC / ST"
                   class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
               </label>
               <label class="space-y-1">
@@ -6271,7 +6405,7 @@
                 <input id="masterStudentDob" type="date"
                   class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
               </label>
-              <div class="col-span-2 sm:col-span-3 flex items-end gap-2">
+              <div class="col-span-2 sm:col-span-5 flex items-center gap-2 pt-1">
                 <img id="masterStudentPhotoPreview" src="" alt=""
                   class="hidden w-10 h-10 rounded-lg object-cover border border-outline-variant/50">
                 <input id="masterStudentPhotoInput" type="file" accept="image/*" class="hidden">
@@ -6291,34 +6425,48 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-outline-variant/40 overflow-hidden bg-surface-container-lowest">
-            <table class="w-full text-left border-collapse">
-              <thead
-                class="bg-surface-container-low text-[10.5px] font-extrabold text-secondary uppercase border-b border-outline-variant/30">
-                <tr>
-                  <th class="py-2 px-3 w-10">#</th>
-                  <th class="py-2 px-3">Student Name</th>
-                  <th class="py-2 px-3">Adm No</th>
-                  <th class="py-2 px-3">Roll</th>
-                  <th id="masterStudentCustomColHead" class="py-2 px-3">Custom Columns</th>
-                  <th class="py-2 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
+          <div class="rounded-xl border border-outline-variant/40 overflow-x-auto bg-surface-container-lowest">
+            <table class="w-full text-left border-collapse min-w-[920px]">
+              <thead id="masterStudentsTableHead"
+                class="bg-surface-container-low text-[10.5px] font-extrabold text-secondary uppercase border-b border-outline-variant/30"></thead>
               <tbody id="masterStudentsTableBody"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- PANE 2: MASTER DOCUMENTS & SHORT CODES -->
-        <div id="masterHubPane_docs" class="hidden space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <input id="masterDocSearch" type="search" placeholder="Search Document Name, Code (10MC), or Keyword..."
-              class="w-72 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+        <!-- ================================================================ -->
+        <!-- TAB 2: DOCUMENT LIST (Connected to All 4 Tools)                  -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_docs" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-200/80">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-blue-900">
+              <span class="material-symbols-outlined text-[16px] text-blue-600">cable</span>
+              <span>Connected to: <span class="font-extrabold">Bulk Renamer • Print Studio • Document Register • Follow-up Desk</span></span>
+            </div>
             <button id="btnMasterAddDoc" type="button"
-              class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
-              <span class="material-symbols-outlined text-[17px]">post_add</span>
+              class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-[11.5px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <span class="material-symbols-outlined text-[16px]">post_add</span>
               <span>+ Add Document</span>
             </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="masterDocSearch" type="search" placeholder="Search Document Name, Code (ADR, 10M, 10P), or Keyword..."
+              class="flex-1 min-w-[240px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+            <select id="masterDocFilter"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="all">Filter: All Documents</option>
+              <option value="coded">Filter: Has Short Code</option>
+              <option value="missing_code">Filter: Missing Short Code</option>
+              <option value="necessary">Filter: Necessary Badge</option>
+              <option value="optional">Filter: Optional Badge</option>
+            </select>
+            <select id="masterDocSort"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="default">Sort: Master Order</option>
+              <option value="name-asc">Sort: Name (A-Z)</option>
+              <option value="code-asc">Sort: Code (A-Z)</option>
+            </select>
           </div>
 
           <div id="masterDocFormCard"
@@ -6332,7 +6480,7 @@
               </label>
               <label class="sm:col-span-3 space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Short Code (Renamer)</span>
-                <input id="masterDocShortCode" type="text" placeholder="e.g. 10MC"
+                <input id="masterDocShortCode" type="text" placeholder="e.g. 10M"
                   class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code font-bold uppercase">
               </label>
               <label class="sm:col-span-3 space-y-1">
@@ -6383,11 +6531,22 @@
           </div>
         </div>
 
-        <!-- PANE 3: UNIFIED PRESETS & PRINT SET ISOLATION -->
-        <div id="masterHubPane_presets" class="hidden space-y-4">
+        <!-- ================================================================ -->
+        <!-- TAB 3: PRESET LIST (Connected to Renamer, Print & Doc Register)  -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_presets" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-200/80">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-blue-900">
+              <span class="material-symbols-outlined text-[16px] text-blue-600">cable</span>
+              <span>Connected to: <span class="font-extrabold">Bulk Renamer • Print Studio • Document Register</span></span>
+            </div>
+            <span class="text-[10.5px] text-blue-700 font-semibold">Edit document order per preset cleanly — new documents append to bottom row.</span>
+          </div>
+
           <div
             class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
             <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold text-secondary">Active Preset:</span>
               <select id="masterPresetSelect"
                 class="px-3 py-1.5 rounded-xl bg-surface border border-outline-variant/50 text-[12px] font-bold min-w-[220px]"></select>
               <button id="btnMasterDeletePreset" type="button"
@@ -6402,78 +6561,122 @@
             </div>
           </div>
 
-          <!-- Isolated Print Studio Set Sub-Rule Banner -->
-          <div
-            class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
-            <div>
-              <span class="text-[11.5px] font-extrabold text-indigo-900">Print Studio Multi-Set Sub-Rule (Attached
-                Safely Without Cloning Preset):</span>
-              <span id="masterPresetSetRuleSummary"
-                class="block text-[11px] font-mono-code text-indigo-700 font-semibold">1 Set (Standard All Docs)</span>
-            </div>
-            <button id="btnMasterOpenPrintSetMatrix" type="button"
-              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer">Configure
-              Print Sets (Set 1 / Set 2)</button>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <select id="masterPresetAddDocSelect"
-              class="flex-1 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-semibold"></select>
-            <button id="btnMasterAddDocToPreset" type="button"
-              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-bold cursor-pointer">+
-              Add to Sequence</button>
+          <!-- Search & Sort inside Preset List -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="masterPresetDocSearch" type="search" placeholder="Search documents inside this Preset (Name or Code)..."
+              class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+            <select id="masterPresetDocSort"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="sequence">Sort: Preset Sequence Order</option>
+              <option value="name-asc">Sort: Name (A-Z Preview)</option>
+              <option value="code-asc">Sort: Short Code (A-Z Preview)</option>
+            </select>
           </div>
 
           <div id="masterPresetDocsList" class="space-y-1.5"></div>
 
-          <!-- Saved Print Studio Sets (Full Resolved Set 1 / Set 2 / Set 3 Lists) -->
-          <div class="pt-3 border-t border-outline-variant/30 space-y-2">
-            <div class="flex items-center justify-between">
-              <h5 class="text-[12px] font-extrabold text-indigo-950 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px] text-indigo-600">layers</span>
-                <span>Saved Print Studio Sets (Live Set 1 / Set 2 / Set 3 Sequences)</span>
-              </h5>
-              <span class="text-[10.5px] text-secondary font-medium">Deleting a Master Doc removes it from Preset &amp;
-                all Sets automatically</span>
-            </div>
-            <div id="masterPresetSetsPreview" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <!-- Bottom Row: + Add Document (Appends cleanly to bottom of this Preset) -->
+          <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <span class="text-[11px] font-extrabold text-emerald-900 whitespace-nowrap">Add at Bottom:</span>
+            <select id="masterPresetAddDocSelect"
+              class="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white border border-emerald-300 text-[12px] font-semibold"></select>
+            <button id="btnMasterAddDocToPreset" type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-bold cursor-pointer flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]">add_circle</span>
+              <span>+ Add Document</span>
+            </button>
           </div>
         </div>
 
-        <!-- PANE 4: UNIFIED DOCUMENT LINKING RULES -->
-        <div id="masterHubPane_links" class="hidden space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="text-[13px] font-extrabold text-on-surface">Bi-Directional Document Linking Rules (Synced
-                Across All 4 Tools)</h4>
-              <p class="text-[11px] text-secondary">Combined document satisfies Doc 1 &amp; Doc 2 automatically;
-                submitting both Doc 1 + Doc 2 also satisfies the Combined document.</p>
+        <!-- ================================================================ -->
+        <!-- TAB 4: PRINT SETS (Connected to Print Studio ONLY)               -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_printsets" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200">
+            <div class="flex items-center gap-2 text-[11.5px] font-bold text-indigo-950">
+              <span class="material-symbols-outlined text-[17px] text-indigo-600">print</span>
+              <span>Connected to: <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10.5px] font-extrabold">Print Studio Only</span></span>
             </div>
-            <button id="btnMasterAddLinkRule" type="button"
-              class="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-[12px] font-bold flex items-center gap-1 cursor-pointer shadow-xs">
-              <span class="material-symbols-outlined text-[16px]">add_link</span>
-              <span>+ Add Link Rule</span>
+            <span class="text-[11px] text-indigo-800 font-medium">Set splits apply solely inside Print Studio without altering Master Presets.</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold text-secondary">Preset for Sets:</span>
+              <select id="masterPrintSetPresetSelect"
+                class="px-3 py-1.5 rounded-xl bg-surface border border-outline-variant/50 text-[12px] font-bold min-w-[220px]"></select>
+              <span id="masterPresetSetRuleSummary"
+                class="text-[11px] font-mono-code text-indigo-700 font-semibold">1 Set (Standard All Docs)</span>
+            </div>
+            <button id="btnMasterOpenPrintSetMatrix" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px]">tune</span>
+              <span>Configure Print Sets (Set 1 / Set 2 / Set 3)</span>
             </button>
           </div>
 
-          <!-- Add / Edit Link Rule Form -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="masterPrintSetSearch" type="search" placeholder="Search document or set label inside Print Sets..."
+              class="flex-1 min-w-[240px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+          </div>
+
+          <div id="masterPresetSetsPreview" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB 5: DOCUMENT LINKING (Free-Style + Edit + Search/Filter/Sort) -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_links" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50/70 border border-blue-200/80">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-blue-900">
+              <span class="material-symbols-outlined text-[16px] text-blue-600">cable</span>
+              <span>Connected to: <span class="font-extrabold">Bulk Renamer • Print Studio • Document Register</span></span>
+            </div>
+            <button id="btnMasterAddLinkRule" type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-[11.5px] font-bold flex items-center gap-1 cursor-pointer shadow-xs">
+              <span class="material-symbols-outlined text-[16px]">add_link</span>
+              <span>+ Add Link Rule (Free-Style)</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="masterLinkSearch" type="search" placeholder="Search Combined, Doc 1 or Doc 2 rules..."
+              class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+            <select id="masterLinkFilterType"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="all">Filter: All Link Types</option>
+              <option value="combined">Filter: Combined Rules</option>
+              <option value="alias">Filter: Alias Rules</option>
+            </select>
+            <select id="masterLinkSort"
+              class="px-2.5 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold">
+              <option value="default">Sort: Rule Order</option>
+              <option value="combined-asc">Sort: Combined Name (A-Z)</option>
+              <option value="part1-asc">Sort: Doc 1 Name (A-Z)</option>
+            </select>
+          </div>
+
+          <datalist id="masterLinkDocsDatalist"></datalist>
+
+          <!-- Add / Edit Free-Style Link Rule Form -->
           <div id="masterLinkFormCard"
             class="hidden p-4 rounded-2xl bg-surface-container-low border border-primary/30 space-y-3">
+            <div class="text-[11px] font-bold text-primary">Pick from Master Documents or type any custom Free-Style Document Name:</div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
               <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Doc 1 (Part 1) *</span>
-                <select id="masterLinkPart1"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold"></select>
+                <input id="masterLinkPart1" type="text" list="masterLinkDocsDatalist" placeholder="Type or select Doc 1..."
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase">
               </label>
               <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Doc 2 (Part 2 / Alias) *</span>
-                <select id="masterLinkPart2"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold"></select>
+                <input id="masterLinkPart2" type="text" list="masterLinkDocsDatalist" placeholder="Type or select Doc 2..."
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase">
               </label>
               <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Combined Document *</span>
-                <select id="masterLinkCombined"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold"></select>
+                <input id="masterLinkCombined" type="text" list="masterLinkDocsDatalist" placeholder="Type or select Combined Doc..."
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase">
               </label>
               <label class="space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Link Type</span>

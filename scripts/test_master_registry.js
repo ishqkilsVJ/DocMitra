@@ -132,15 +132,76 @@ function runTests() {
   assert.strictEqual(delRes.unlinkedRules.length, 1, 'Deleted linked doc must auto-unlink broken rule');
   assert.strictEqual(reg.deleteLinkedRule('custom_college_clearance'), true);
 
-  // Verify v1.7.0 -> v1.8.0 clean upgrade prunes old clutter into exact 32 docs + 2 presets + 3 links
+  // Verify v1.7.0 -> v2.0.0 clean upgrade prunes old clutter into exact 32 docs + 2 presets + 3 links
   localStorage.setItem('docmitra_master_version', 'v1.7.0');
   const upgraded = new DocMitraMasterRegistry().init(true);
   assert.strictEqual(upgraded.getDocuments().length, 32, 'Upgrade must leave exact 32 final docs');
   assert.deepStrictEqual(Object.keys(upgraded.getPresetsMap()), ['ADMISSION', 'EXTRA']);
   assert.strictEqual(upgraded.getLinkedRules().length, 3);
-  console.log('  ✓ Unified Linking, Cascade Delete, v1.8.0 Migration & Bi-Directional satisfaction verified.');
+  console.log('  ✓ Unified Linking, Cascade Delete, v2.0.0 Migration & Bi-Directional satisfaction verified.');
 
-  console.log('\n🎉 ALL 4 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 5: v1.8.x Missing ShortCode Healing & Alias Dedup (33 -> 32 + 10P/12M/12P/12L restored)
+  console.log('\nTest 5: v1.8.x Missing ShortCode Healing & Alias Dedup');
+  localStorage.clear();
+  localStorage.setItem('docmitra_master_version', 'v1.8.2');
+  const brokenV18Docs = upgraded.getDocuments().map(d => {
+    if (['10TH PASSING CERTIFICATE', '12TH MARKSHEET CERTIFICATE', '12TH PASSING CERTIFICATE', '12TH LEAVING CERTIFICATE'].includes(d.officialName)) {
+      return { ...d, shortCode: '' };
+    }
+    return d;
+  });
+  // Inject a 33rd phantom duplicate alias entry ('AADHAR CARD' without code alongside 'AADHAAR CARD')
+  brokenV18Docs.push({ id: 'phantom-aadhar', officialName: 'AADHAR CARD', shortCode: '', keywords: ['uidai'], aliases: [] });
+  localStorage.setItem('docmitra_master_docs', JSON.stringify(brokenV18Docs));
+  localStorage.setItem('docmitra_master_presets', JSON.stringify({ ADMISSION: ['AADHAAR CARD', '10TH PASSING CERTIFICATE', '12TH MARKSHEET CERTIFICATE', '12TH PASSING CERTIFICATE', '12TH LEAVING CERTIFICATE'], EXTRA: [] }));
+
+  const healed = new DocMitraMasterRegistry().init(true);
+  assert.strictEqual(healed.getDocuments().length, 32, 'Phantom 33rd alias doc must merge into 32 canonical docs');
+  assert.strictEqual(healed.getDocuments().every(d => Boolean(d.shortCode)), true, 'All 32 canonical docs must have shortCode populated');
+  assert.strictEqual(healed.getDocuments().find(d => d.officialName === '10TH PASSING CERTIFICATE')?.shortCode, '10P');
+  assert.strictEqual(healed.getDocuments().find(d => d.officialName === '12TH MARKSHEET CERTIFICATE')?.shortCode, '12M');
+  assert.strictEqual(healed.getDocuments().find(d => d.officialName === '12TH PASSING CERTIFICATE')?.shortCode, '12P');
+  assert.strictEqual(healed.getDocuments().find(d => d.officialName === '12TH LEAVING CERTIFICATE')?.shortCode, '12L');
+  const renamePresetsMirror = JSON.parse(localStorage.getItem('docmitra_rename_presets'));
+  assert.strictEqual(renamePresetsMirror.ADMISSION.find(x => x.name === '10TH PASSING CERTIFICATE')?.code, '10P', 'Renamer preset mirror must also receive healed 10P code');
+  console.log('  ✓ Healed all missing shortCodes (10P, 12M, 12P, 12L) & deduplicated phantom 33rd alias doc cleanly.');
+
+  // Test 6: Student Bulk Update, Quick Paste, Custom Columns, Recycle Bin & Free-Style Linking Edit
+  console.log('\nTest 6: Student Bulk Update, Quick Paste, Custom Columns, Recycle Bin & Free-Style Link Edit');
+  const qp = healed.parseQuickPasteLines('1. DESHMUKH SNEHA SURESH\n2. YADAV VIJAY PUNVASI', { batchYear: '2025-26', year: '1st Year', course: 'GNM Nursing', category: 'OBC' });
+  assert.strictEqual(qp.addedCount, 2);
+  const stuIds = healed.getStudents().map(s => s.id);
+  const bulkRes = healed.bulkUpdateStudents(stuIds, { batchYear: '2026-27', year: '2nd Year', category: 'OPEN' });
+  assert.strictEqual(bulkRes.updatedCount, 2);
+  assert.ok(healed.getStudents().every(s => s.batchYear === '2026-27' && s.year === '2nd Year' && s.category === 'OPEN'));
+
+  const newCol = healed.addCustomColumn('BLOOD GROUP');
+  assert.ok(newCol && healed.getCustomColumns().some(c => c.label === 'BLOOD GROUP'));
+  assert.strictEqual(healed.deleteCustomColumn(newCol.key), true);
+
+  const victimId = stuIds[0];
+  assert.strictEqual(healed.moveStudentToRecycleBin(victimId), true);
+  assert.strictEqual(healed.getStudents().length, 1);
+  const binItems = healed.getDeletedStudents().students;
+  assert.strictEqual(binItems.length, 1);
+  assert.strictEqual(healed.restoreDeletedStudent(binItems[0].binId), true);
+  assert.strictEqual(healed.getStudents().length, 2);
+
+  // Free-Style Link Rule Update (including custom un-registered doc name)
+  const editedRule = healed.updateLinkedRule('10th-marksheet-passing-link', {
+    part1: '10TH MARKSHEET CERTIFICATE',
+    part2: '10TH PASSING CERTIFICATE',
+    combined: '10TH BOARD COMBINED CERTIFICATE',
+    type: 'combined'
+  });
+  assert.ok(editedRule && editedRule.combined === '10TH BOARD COMBINED CERTIFICATE');
+  assert.ok(healed.getDocuments().some(d => d.officialName === '10TH BOARD COMBINED CERTIFICATE'), 'Free-style custom doc auto-registered in Master Docs Pool');
+  // Verify schema v2.0.0 reload preserves data cleanly
+  const reloadedV2 = new DocMitraMasterRegistry().init(true);
+  assert.strictEqual(reloadedV2.getStudents().length, 2);
+  console.log('  ✓ Bulk Student Update, Quick Paste, Recycle Bin Restore & Free-Style Link Edit verified.');
+
+  console.log('\n🎉 ALL 6 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests();

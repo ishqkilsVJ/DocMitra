@@ -177,7 +177,6 @@ export class PrintStudioUIManager {
 
     document.getElementById('primaryPrintBtn')?.addEventListener('click', () => this.handlePrint());
     document.getElementById('printMultiSetBtn')?.addEventListener('click', () => this.openMultiSetModal());
-    document.getElementById('printSettingsBtn')?.addEventListener('click', () => this.openSettingsModal());
   }
 
   renderStudentSelector() {

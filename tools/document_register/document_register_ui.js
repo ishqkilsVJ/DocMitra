@@ -71,6 +71,7 @@ export class DocumentRegisterUI {
           localStorage.setItem('docmitra_docreg_presets', JSON.stringify(masterMap));
         }
         this.engine.loadStudents();
+        this.engine.loadRecycleBin();
         const badgeMap = masterRegistry.getDocumentBadgeMap();
         this.engine.settings.documentBadges = { ...(this.engine.settings.documentBadges || {}), ...badgeMap };
         this.engine.settings.customColumns = masterRegistry.getCustomColumns();
@@ -5176,7 +5177,7 @@ export class DocumentRegisterUI {
 
   // --- MODAL CONTROLS & ZOOM ---
 
-  _openMasterSettingsModal(activePanelId = 'docregPanelStudents') {
+  _openMasterSettingsModal(activePanelId = 'docregPanelDesigner') {
     if (!this.elMasterSettingsModal) return;
     this.elMasterSettingsModal.classList.remove('hidden');
     this._switchMasterTab(activePanelId);
@@ -5191,9 +5192,9 @@ export class DocumentRegisterUI {
 
   _switchMasterTab(panelId) {
     const panels = [
-      { id: 'docregPanelStudents', tab: 'docregTabBtnStudents' },
-      { id: 'docregPanelPresets', tab: 'docregTabBtnPresets' },
-      { id: 'docregPanelDesigner', tab: 'docregTabBtnDesigner' }
+      { id: 'docregPanelStudents', tab: 'docregTabBtnStudents', hideTab: true },
+      { id: 'docregPanelPresets', tab: 'docregTabBtnPresets', hideTab: true },
+      { id: 'docregPanelDesigner', tab: 'docregTabBtnDesigner', hideTab: false }
     ];
 
     panels.forEach(p => {
@@ -5207,9 +5208,10 @@ export class DocumentRegisterUI {
       }
 
       if (tabEl) {
+        const hideCls = p.hideTab ? 'hidden ' : 'flex ';
         tabEl.className = isTarget
-          ? 'master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors'
-          : 'master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors';
+          ? `${hideCls}master-tab-btn active px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors`
+          : `${hideCls}master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors`;
       }
     });
 

@@ -399,11 +399,11 @@
       <div
         class="px-6 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
         <div class="flex items-center gap-2.5">
-          <span class="material-symbols-outlined text-[20px] text-primary">tune</span>
+          <span class="material-symbols-outlined text-[20px] text-primary">design_services</span>
           <div>
-            <h2 class="text-[14px] font-bold text-on-surface">Master Settings — Document Register</h2>
-            <p class="text-[11px] text-secondary">Student List &amp; Columns, Document Master List, and Unified
-              All-in-One Visual A4 Layout Studio</p>
+            <h2 class="text-[14px] font-bold text-on-surface">Visual A4 Layout Studio — Document Register</h2>
+            <p class="text-[11px] text-secondary">Customize Receipt A4 Theme, Fonts, Badges &amp; Signatures
+              (Students &amp; Docs managed in Master Data Hub)</p>
           </div>
         </div>
         <button id="docregBtnCloseMasterSettingsModalTop" type="button"
@@ -413,11 +413,11 @@
         </button>
       </div>
 
-      <!-- 3 Clean Bento Navigation Tabs Bar (Unified Layout Studio replaces old Header/Footer tab) -->
+      <!-- Single Visual Studio Navigation Tab (Duplicate Student/Doc Tabs Consolidated into Master Data Hub) -->
       <div
         class="px-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center gap-1 shrink-0 overflow-x-auto">
         <button id="docregTabBtnStudents" type="button"
-          class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors">
+          class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-transparent text-secondary cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">groups</span>
           <span>Student List</span>
           <span id="docregMasterRosterCountBadge"
@@ -425,13 +425,13 @@
         </button>
 
         <button id="docregTabBtnPresets" type="button"
-          class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
+          class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">checklist</span>
           <span>Document Master List</span>
         </button>
 
         <button id="docregTabBtnDesigner" type="button"
-          class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
+          class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold text-primary flex items-center gap-1.5 border-b-2 border-primary cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">design_services</span>
           <span>Visual Layout Studio (All-in-One)</span>
         </button>

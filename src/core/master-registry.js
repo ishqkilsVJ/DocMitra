@@ -14,10 +14,12 @@ export const MASTER_STORAGE_KEYS = {
   ACTIVE_STUDENT_ID: 'docmitra_master_active_student_id',
   CUSTOM_COLUMNS: 'docmitra_master_custom_columns',
   LINKED_RULES: 'docmitra_master_linked_rules',
+  RECYCLE_BIN: 'docmitra_docreg_recycle_bin',
   MIGRATED_VERSION: 'docmitra_master_version'
 };
 
-export const MASTER_SCHEMA_VERSION = 'v1.8.1';
+export const MASTER_SCHEMA_VERSION = 'v2.0.0';
+export const DEFAULT_ACADEMIC_BATCH_YEAR = '2026-27';
 export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION';
 export const EXTRA_MASTER_PRESET_NAME = 'EXTRA';
 
@@ -231,15 +233,21 @@ export class DocMitraMasterRegistry {
     const storedCols = readStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, null);
     const storedActivePreset = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, '');
     const storedActiveStudent = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_STUDENT_ID, '');
-    const isLegacyMasterUpgrade = Boolean(storedVer && !storedVer.startsWith('v1.8'));
+    const isLegacyMasterUpgrade = Boolean(storedVer && !storedVer.startsWith('v1.8') && !storedVer.startsWith('v2.'));
 
     // 1. Master Documents
     if (!isLegacyMasterUpgrade && Array.isArray(storedDocs) && storedDocs.length > 0) {
-      this.docs = storedDocs.map(d => this._normalizeDocEntry(d)).filter(Boolean);
+      const normalized = storedDocs.map(d => this._normalizeDocEntry(d)).filter(Boolean);
+      const { docs: healedDocs, changed: docsHealed } = this._healCanonicalDocs(normalized);
+      this.docs = healedDocs;
+      if (docsHealed) {
+        this._persistDocsAndMirror();
+      }
     } else {
-      this.docs = isLegacyMasterUpgrade
+      const baseDocs = isLegacyMasterUpgrade
         ? DEFAULT_MASTER_DOCS.map(d => this._normalizeDocEntry(d)).filter(Boolean)
         : this._migrateLegacyDocuments();
+      this.docs = this._healCanonicalDocs(baseDocs).docs;
       this._persistDocsAndMirror();
     }
 
@@ -322,6 +330,85 @@ export class DocMitraMasterRegistry {
     }
 
     writeStorageStr(MASTER_STORAGE_KEYS.MIGRATED_VERSION, MASTER_SCHEMA_VERSION);
+    this._persistPresetsAndMirror();
+  }
+
+  _healCanonicalDocs(docs = []) {
+    const canonById = new Map();
+    const canonByKey = new Map();
+    DEFAULT_MASTER_DOCS.forEach(c => {
+      const normC = this._normalizeDocEntry(c);
+      if (!normC) return;
+      canonById.set(normC.id, normC);
+      canonByKey.set(normC.officialName, normC);
+      normC.aliases.forEach(al => {
+        if (!canonByKey.has(al)) canonByKey.set(al, normC);
+      });
+    });
+
+    let changed = false;
+    const out = [];
+    const indexByCanonicalKey = new Map();
+
+    (Array.isArray(docs) ? docs : []).forEach(entry => {
+      if (!entry || !entry.officialName) return;
+      const canon = canonById.get(entry.id)
+        || canonByKey.get(entry.officialName)
+        || (entry.aliases || []).map(a => canonByKey.get(cleanDocUpper(a))).find(Boolean)
+        || null;
+
+      if (!canon) {
+        const dedupeKey = `custom:${entry.officialName}`;
+        if (!indexByCanonicalKey.has(dedupeKey)) {
+          indexByCanonicalKey.set(dedupeKey, out.length);
+          out.push(entry);
+        } else {
+          changed = true;
+        }
+        return;
+      }
+
+      const mergeInto = (target, src) => {
+        const hadMissingCode = !target.shortCode && Boolean(canon.shortCode);
+        const nextCode = target.shortCode || canon.shortCode || '';
+        const nextBadge = target.badge || src.badge || canon.badge || '';
+        const mergedKw = Array.from(new Set([...(target.keywords || []), ...(src.keywords || []), ...(canon.keywords || [])]));
+        const mergedAl = Array.from(new Set([...(target.aliases || []), ...(src.aliases || []), ...(canon.aliases || [])]))
+          .filter(a => a && a !== target.officialName);
+        if (hadMissingCode || mergedKw.length !== (target.keywords || []).length || mergedAl.length !== (target.aliases || []).length || nextBadge !== target.badge) {
+          changed = true;
+        }
+        target.shortCode = nextCode;
+        target.badge = nextBadge;
+        target.keywords = mergedKw;
+        target.aliases = mergedAl;
+      };
+
+      const canonKey = `canon:${canon.id}`;
+      if (indexByCanonicalKey.has(canonKey)) {
+        const existingIdx = indexByCanonicalKey.get(canonKey);
+        const existing = out[existingIdx];
+        if (entry.officialName === canon.officialName && existing.officialName !== canon.officialName) {
+          const cloned = { ...entry };
+          mergeInto(cloned, existing);
+          out[existingIdx] = cloned;
+        } else {
+          mergeInto(existing, entry);
+        }
+        changed = true;
+      } else {
+        const cloned = {
+          ...entry,
+          keywords: [...(entry.keywords || [])],
+          aliases: [...(entry.aliases || [])]
+        };
+        mergeInto(cloned, cloned);
+        indexByCanonicalKey.set(canonKey, out.length);
+        out.push(cloned);
+      }
+    });
+
+    return { docs: out, changed };
   }
 
   _normalizeDocEntry(d) {
@@ -827,7 +914,233 @@ export class DocMitraMasterRegistry {
     this.init();
     this.customColumns = Array.isArray(cols) ? JSON.parse(JSON.stringify(cols)) : [];
     writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
+    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+    if (docRegSettings && typeof docRegSettings === 'object') {
+      docRegSettings.customColumns = JSON.parse(JSON.stringify(this.customColumns));
+      writeStorageJson('docmitra_docreg_settings', docRegSettings);
+    }
     if (emit) this._emitChange('students');
+  }
+
+  addCustomColumn(label, emit = true) {
+    this.init();
+    const cleanLabel = cleanDocUpper(label);
+    if (!cleanLabel) return null;
+    const cols = this.getCustomColumns();
+    if (cols.some(c => cleanDocUpper(c.label) === cleanLabel)) {
+      return null;
+    }
+    const slug = cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `col_${Date.now()}`;
+    const newCol = {
+      id: `col_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      key: `custom_${slug}`,
+      label: cleanLabel
+    };
+    this.setCustomColumns([...cols, newCol], emit);
+    return newCol;
+  }
+
+  deleteCustomColumn(key, emit = true) {
+    this.init();
+    const cols = this.getCustomColumns();
+    const next = cols.filter(c => c.key !== key && c.id !== key);
+    if (next.length === cols.length) return false;
+    this.setCustomColumns(next, emit);
+    return true;
+  }
+
+  /**
+   * Bulk-updates Batch Year, Academic Year (1st/2nd/3rd), Course, Category, or customFields
+   * across selected student IDs and mirrors cleanly to Document Register.
+   */
+  bulkUpdateStudents(studentIds = [], patch = {}, emit = true) {
+    this.init();
+    const idSet = new Set(Array.isArray(studentIds) ? studentIds : []);
+    if (idSet.size === 0 || !patch || typeof patch !== 'object') {
+      return { updatedCount: 0, students: this.getStudents() };
+    }
+    const cleanBatch = patch.batchYear !== undefined ? String(patch.batchYear || '').trim() : undefined;
+    const cleanYear = patch.year !== undefined ? String(patch.year || '').trim() : undefined;
+    const cleanCourse = patch.course !== undefined ? String(patch.course || '').trim() : undefined;
+    const cleanCat = patch.category !== undefined ? cleanDocUpper(patch.category) : undefined;
+    const now = new Date().toISOString();
+
+    let updatedCount = 0;
+    const nextList = this.getStudents().map(s => {
+      if (!idSet.has(s.id)) return s;
+      updatedCount++;
+      return {
+        ...s,
+        ...(cleanBatch ? { batchYear: cleanBatch } : {}),
+        ...(cleanYear ? { year: cleanYear } : {}),
+        ...(cleanCourse ? { course: cleanCourse } : {}),
+        ...(cleanCat ? { category: cleanCat } : {}),
+        ...(patch.customFields && typeof patch.customFields === 'object'
+          ? { customFields: { ...(s.customFields || {}), ...patch.customFields } }
+          : {}),
+        updatedAt: now
+      };
+    });
+
+    if (updatedCount > 0) {
+      this.setStudents(nextList, emit);
+    }
+    return { updatedCount, students: nextList };
+  }
+
+  /**
+   * Parses multi-line quick-pasted student names (e.g. from WhatsApp / Excel) into Student entries.
+   */
+  parseQuickPasteLines(text, defaults = {}, emit = true) {
+    this.init();
+    const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) return { addedCount: 0, added: [] };
+    const existing = this.getStudents();
+    const now = new Date().toISOString();
+    const currentYear = new Date().getFullYear();
+    const batchYear = String(defaults.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR).trim();
+    const year = String(defaults.year || '1st Year').trim();
+    const course = String(defaults.course || 'GNM Nursing').trim();
+    const category = cleanDocUpper(defaults.category || 'OPEN') || 'OPEN';
+
+    const added = [];
+    lines.forEach((rawLine, idx) => {
+      const cleanName = cleanDocUpper(rawLine.replace(/^\d+[\.\)\-\s]+/, ''));
+      if (!cleanName) return;
+      const num = String(existing.length + added.length + 1).padStart(4, '0');
+      const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+      added.push({
+        id,
+        name: cleanName,
+        admissionNo: `ADM-${currentYear}-${num}`,
+        rollNo: '',
+        batchYear,
+        year,
+        course,
+        category,
+        aadhaarNo: '',
+        dob: '',
+        admissionDate: '',
+        clerkName: '',
+        photoDataUrl: '',
+        customFields: {},
+        createdAt: now
+      });
+    });
+
+    if (added.length > 0) {
+      this.setStudents([...added, ...existing], emit);
+    }
+    return { addedCount: added.length, added };
+  }
+
+  getDeletedStudents() {
+    this.init();
+    const all = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const arr = Array.isArray(all) ? all : [];
+    return {
+      all: arr,
+      students: arr.filter(item => item && item.type === 'student' && item.studentData)
+    };
+  }
+
+  moveStudentToRecycleBin(studentId, emit = true) {
+    this.init();
+    const list = this.getStudents();
+    const target = list.find(s => s.id === studentId);
+    if (!target) return false;
+
+    const records = readStorageJson('docmitra_docreg_records', {}) || {};
+    const relatedRecords = {};
+    let recordsChanged = false;
+    Object.keys(records).forEach(k => {
+      if (k.startsWith(`${studentId}_`)) {
+        relatedRecords[k] = records[k];
+        delete records[k];
+        recordsChanged = true;
+      }
+    });
+    if (recordsChanged) {
+      writeStorageJson('docmitra_docreg_records', records);
+    }
+
+    const bin = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const nextBin = Array.isArray(bin) ? bin : [];
+    const binId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `bin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    nextBin.unshift({
+      binId,
+      type: 'student',
+      studentId,
+      studentName: target.name,
+      rollNo: target.rollNo || '',
+      admissionNo: target.admissionNo || '',
+      year: target.year || '',
+      batchYear: target.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR,
+      deletedAt: new Date().toISOString(),
+      studentData: target,
+      relatedRecords
+    });
+    writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, nextBin);
+
+    const remaining = list.filter(s => s.id !== studentId);
+    if (this.activeStudentId === studentId) {
+      this.setActiveStudentId(remaining[0]?.id || '', false);
+    }
+    this.setStudents(remaining, emit);
+    return true;
+  }
+
+  restoreDeletedStudent(binId, emit = true) {
+    this.init();
+    const bin = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    if (!Array.isArray(bin)) return false;
+    const idx = bin.findIndex(item => item && item.binId === binId);
+    if (idx === -1) return false;
+
+    const item = bin[idx];
+    if (item.studentData) {
+      const list = this.getStudents();
+      if (!list.some(s => s.id === item.studentData.id)) {
+        this.setStudents([item.studentData, ...list], false);
+      }
+      if (item.relatedRecords && typeof item.relatedRecords === 'object') {
+        const records = readStorageJson('docmitra_docreg_records', {}) || {};
+        Object.entries(item.relatedRecords).forEach(([k, v]) => {
+          records[k] = v;
+        });
+        writeStorageJson('docmitra_docreg_records', records);
+      }
+      this.setActiveStudentId(item.studentData.id, false);
+    }
+
+    bin.splice(idx, 1);
+    writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, bin);
+    if (emit) this._emitChange('students');
+    return true;
+  }
+
+  purgeDeletedStudent(binId, emit = true) {
+    this.init();
+    const bin = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    if (!Array.isArray(bin)) return false;
+    const next = bin.filter(item => item?.binId !== binId);
+    if (next.length === bin.length) return false;
+    writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, next);
+    if (emit) this._emitChange('students');
+    return true;
+  }
+
+  clearStudentRecycleBin(emit = true) {
+    this.init();
+    const bin = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const next = Array.isArray(bin) ? bin.filter(item => item?.type !== 'student') : [];
+    writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, next);
+    if (emit) this._emitChange('students');
+    return true;
   }
 
   getActiveStudentId() {
@@ -971,6 +1284,10 @@ export class DocMitraMasterRegistry {
     this._persistLinkedRulesAndMirror();
     this._emitChange('links', { rule: norm });
     return norm;
+  }
+
+  updateLinkedRule(ruleId, patch = {}) {
+    return this.upsertLinkedRule({ ...patch, id: ruleId });
   }
 
   deleteLinkedRule(ruleId) {

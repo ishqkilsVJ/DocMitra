@@ -2199,6 +2199,7 @@ export class DocumentRegisterEngine {
       admissionNo: studentData.admissionNo || '',
       rollNo: studentData.rollNo || '',
       year: this.normalizeYear(studentData.year || '1st Year'),
+      batchYear: studentData.batchYear || this.academicYear || '2026-27',
       name: (studentData.name || '').trim().toUpperCase(),
       category: studentData.category || 'OPEN',
       dob: studentData.dob || '',

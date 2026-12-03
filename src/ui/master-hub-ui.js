@@ -1,10 +1,14 @@
 /**
- * DocMitra Unified Master Data Hub UI Controller
- * Manages the central #docmitraMasterHubModal (Master Students, Master Documents/Codes, Unified Presets)
- * and keeps Bulk Renamer, Print Studio, Document Register, and Follow-up Desk synchronized 2-way.
+ * DocMitra Unified Master Data Hub v2.0 UI Controller
+ * Manages the 5-Tab #docmitraMasterHubModal:
+ *   1. Student List (Bulk Renamer • Document Register)
+ *   2. Document List (Bulk Renamer • Print Studio • Doc Register • Follow-up Desk)
+ *   3. Preset List (Bulk Renamer • Print Studio • Document Register)
+ *   4. Print Sets (Print Studio Only)
+ *   5. Document Linking (Bulk Renamer • Print Studio • Document Register)
  */
 
-import { masterRegistry, cleanDocUpper } from '../core/master-registry.js';
+import { masterRegistry, cleanDocUpper, DEFAULT_ACADEMIC_BATCH_YEAR } from '../core/master-registry.js';
 import { toast } from './toast.js';
 
 function el(tag, className = '', text = null) {
@@ -16,13 +20,15 @@ function el(tag, className = '', text = null) {
 
 export class MasterHubUIManager {
   constructor() {
-    this.activeTab = 'students'; // 'students' | 'docs' | 'presets' | 'links'
+    this.activeTab = 'students'; // 'students' | 'docs' | 'presets' | 'printsets' | 'links'
     this.editingStudentId = null;
     this.editingDocId = null;
     this.editingDocOldName = '';
     this.editingLinkId = null;
     this.studentPhotoDraft = '';
     this.selectedPreset = '';
+    this.selectedPrintSetPreset = '';
+    this.selectedStudentIds = new Set();
   }
 
   init() {
@@ -32,6 +38,7 @@ export class MasterHubUIManager {
     this._bindStudentTab();
     this._bindDocTab();
     this._bindPresetTab();
+    this._bindPrintSetsTab();
     this._bindLinkTab();
 
     window.addEventListener('docmitra:master-changed', () => {
@@ -43,11 +50,14 @@ export class MasterHubUIManager {
   }
 
   open(tab = 'students') {
-    masterRegistry.init();
+    masterRegistry.init(true);
     const modal = document.getElementById('docmitraMasterHubModal');
     if (!modal) return;
     if (!this.selectedPreset) {
       this.selectedPreset = masterRegistry.getActivePresetName();
+    }
+    if (!this.selectedPrintSetPreset) {
+      this.selectedPrintSetPreset = this.selectedPreset;
     }
     this._switchTab(tab);
     modal.classList.remove('hidden');
@@ -62,7 +72,7 @@ export class MasterHubUIManager {
     const card = document.querySelector('#docmitraMasterHubModal > div');
     if (!card) return;
     card.classList.remove('docmitra-shake');
-    void card.offsetWidth; // trigger reflow for repeated shakes
+    void card.offsetWidth;
     card.classList.add('docmitra-shake');
     setTimeout(() => card.classList.remove('docmitra-shake'), 500);
   }
@@ -101,7 +111,7 @@ export class MasterHubUIManager {
         : 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5';
     });
 
-    ['students', 'docs', 'presets', 'links'].forEach(key => {
+    ['students', 'docs', 'presets', 'printsets', 'links'].forEach(key => {
       const pane = document.getElementById(`masterHubPane_${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tab);
     });
@@ -113,6 +123,7 @@ export class MasterHubUIManager {
     if (this.activeTab === 'students') this._renderStudentsTab();
     else if (this.activeTab === 'docs') this._renderDocsTab();
     else if (this.activeTab === 'presets') this._renderPresetsTab();
+    else if (this.activeTab === 'printsets') this._renderPrintSetsTab();
     else if (this.activeTab === 'links') this._renderLinksTab();
   }
 
@@ -120,25 +131,44 @@ export class MasterHubUIManager {
     const sCount = document.getElementById('masterHubCountStudents');
     const dCount = document.getElementById('masterHubCountDocs');
     const pCount = document.getElementById('masterHubCountPresets');
+    const psCount = document.getElementById('masterHubCountPrintSets');
     const lCount = document.getElementById('masterHubCountLinks');
+
     if (sCount) sCount.textContent = String(masterRegistry.getStudents().length);
     if (dCount) dCount.textContent = String(masterRegistry.getDocuments().length);
     if (pCount) pCount.textContent = String(Object.keys(masterRegistry.getPresetsMap()).length);
     if (lCount) lCount.textContent = String(masterRegistry.getLinkedRules().length);
+
+    if (psCount) {
+      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
+      const sets = masterRegistry.getPresetResolvedSets(targetPreset);
+      psCount.textContent = String(sets.length || 1);
+    }
+
+    const recCount = document.getElementById('masterStudentRecycleCount');
+    if (recCount) {
+      recCount.textContent = String(masterRegistry.getDeletedStudents().students.length);
+    }
   }
 
   // =========================================================================
-  // TAB 1: MASTER STUDENTS DIRECTORY
+  // TAB 1: STUDENT LIST (Full DocReg Grid + Bulk Ops + Excel + Recycle Bin)
   // =========================================================================
 
   _bindStudentTab() {
     document.getElementById('masterStudentSearch')?.addEventListener('input', () => this._renderStudentsTab());
+    document.getElementById('masterStudentFilterYear')?.addEventListener('change', () => this._renderStudentsTab());
+    document.getElementById('masterStudentFilterCourse')?.addEventListener('change', () => this._renderStudentsTab());
+    document.getElementById('masterStudentSort')?.addEventListener('change', () => this._renderStudentsTab());
+
     document.getElementById('btnMasterAddStudent')?.addEventListener('click', () => this._openStudentForm(null));
     document.getElementById('btnCancelMasterStudentForm')?.addEventListener('click', () => {
       document.getElementById('masterStudentFormCard')?.classList.add('hidden');
       this.editingStudentId = null;
     });
+    document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
 
+    // Photo picker
     const photoInput = document.getElementById('masterStudentPhotoInput');
     document.getElementById('btnMasterPickStudentPhoto')?.addEventListener('click', () => photoInput?.click());
     photoInput?.addEventListener('change', (e) => {
@@ -156,7 +186,195 @@ export class MasterHubUIManager {
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
+    // Quick Paste Drawer
+    document.getElementById('btnMasterStudentQuickPaste')?.addEventListener('click', () => {
+      document.getElementById('masterStudentRecycleCard')?.classList.add('hidden');
+      document.getElementById('masterStudentQuickPasteCard')?.classList.toggle('hidden');
+    });
+    document.getElementById('btnCloseMasterQuickPaste')?.addEventListener('click', () => {
+      document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
+    });
+    document.getElementById('btnApplyMasterQuickPaste')?.addEventListener('click', () => {
+      const ta = document.getElementById('masterQuickPasteTextarea');
+      const rawText = ta?.value || '';
+      if (!rawText.trim()) {
+        toast.show('Paste Names First', 'Enter one student name per line.', 'warning');
+        return;
+      }
+      const res = masterRegistry.parseQuickPasteLines(rawText, {
+        batchYear: document.getElementById('masterQuickPasteBatch')?.value || DEFAULT_ACADEMIC_BATCH_YEAR,
+        year: document.getElementById('masterQuickPasteYear')?.value || '1st Year',
+        course: document.getElementById('masterQuickPasteCourse')?.value || 'GNM Nursing',
+        category: document.getElementById('masterQuickPasteCategory')?.value || 'OPEN'
+      });
+      if (res.addedCount > 0) {
+        if (ta) ta.value = '';
+        document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
+        this._renderStudentsTab();
+        this._updateHeaderCounts();
+        toast.show('Quick Paste Imported', `Added ${res.addedCount} student(s) and synced everywhere.`, 'success');
+      }
+    });
+
+    // Recycle Bin Drawer
+    document.getElementById('btnMasterStudentRecycleBin')?.addEventListener('click', () => {
+      document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
+      const card = document.getElementById('masterStudentRecycleCard');
+      card?.classList.toggle('hidden');
+      if (card && !card.classList.contains('hidden')) {
+        this._renderRecycleBinList();
+      }
+    });
+    document.getElementById('btnCloseMasterRecycleBin')?.addEventListener('click', () => {
+      document.getElementById('masterStudentRecycleCard')?.classList.add('hidden');
+    });
+    document.getElementById('btnEmptyMasterRecycleBin')?.addEventListener('click', () => {
+      masterRegistry.clearStudentRecycleBin();
+      this._renderRecycleBinList();
+      this._updateHeaderCounts();
+      toast.show('Recycle Bin Emptied', 'Cleared all deleted student entries.', 'info');
+    });
+
+    // Custom Columns CRUD
+    const addCustomCol = () => {
+      const inp = document.getElementById('masterNewCustomColInput');
+      const label = cleanDocUpper(inp?.value);
+      if (!label) {
+        toast.show('Column Name Required', 'Type a custom column label first.', 'warning');
+        return;
+      }
+      const created = masterRegistry.addCustomColumn(label);
+      if (!created) {
+        toast.show('Already Exists', `Column "${label}" already exists.`, 'warning');
+        return;
+      }
+      if (inp) inp.value = '';
+      this._renderStudentsTab();
+      toast.show('Custom Column Added', `Column "${created.label}" synced to Master Hub & Document Register.`, 'success');
+    };
+    document.getElementById('btnMasterAddCustomCol')?.addEventListener('click', addCustomCol);
+    document.getElementById('masterNewCustomColInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomCol();
+      }
+    });
+
+    // Bulk Selection Actions
+    document.getElementById('btnMasterClearSelection')?.addEventListener('click', () => {
+      this.selectedStudentIds.clear();
+      this._renderStudentsTab();
+    });
+    document.getElementById('btnMasterApplyBulkUpdate')?.addEventListener('click', () => {
+      if (this.selectedStudentIds.size === 0) return;
+      const patch = {};
+      const batchVal = String(document.getElementById('masterBulkBatchYear')?.value || '').trim();
+      const yearVal = String(document.getElementById('masterBulkYear')?.value || '').trim();
+      const courseVal = String(document.getElementById('masterBulkCourse')?.value || '').trim();
+      const catVal = cleanDocUpper(document.getElementById('masterBulkCategory')?.value);
+      if (batchVal) patch.batchYear = batchVal;
+      if (yearVal) patch.year = yearVal;
+      if (courseVal) patch.course = courseVal;
+      if (catVal) patch.category = catVal;
+      if (Object.keys(patch).length === 0) {
+        toast.show('Choose Field to Update', 'Enter Batch Year, Year, Course, or Category to apply in bulk.', 'warning');
+        return;
+      }
+      const res = masterRegistry.bulkUpdateStudents(Array.from(this.selectedStudentIds), patch);
+      if (res.updatedCount > 0) {
+        ['masterBulkBatchYear', 'masterBulkCourse', 'masterBulkCategory'].forEach(id => {
+          const elInp = document.getElementById(id);
+          if (elInp) elInp.value = '';
+        });
+        const ySel = document.getElementById('masterBulkYear');
+        if (ySel) ySel.value = '';
+        this.selectedStudentIds.clear();
+        this._renderStudentsTab();
+        toast.show('Bulk Update Applied', `Updated ${res.updatedCount} student(s) and synced with Document Register.`, 'success');
+      }
+    });
+
+    // Excel Default Template, Export Year-Wise, Import Excel/CSV
+    document.getElementById('btnMasterStudentTemplateXlsx')?.addEventListener('click', async () => {
+      try {
+        const docRegUI = window.documentRegisterUI;
+        if (!docRegUI?.engine) {
+          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel engine.', 'warning');
+          return;
+        }
+        docRegUI.engine.loadStudents();
+        docRegUI.engine.settings.customColumns = masterRegistry.getCustomColumns();
+        const res = await docRegUI.engine.generateTemplateXlsxBytes();
+        const fileName = `DocMitra_Default_Template_${docRegUI.engine.academicYear || DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
+        const saveRes = await docRegUI._saveBinaryFileWithDialog(
+          res.bytes, fileName, 'xlsx', 'Excel Workbook (*.xlsx)',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        if (!saveRes?.cancelled) {
+          toast.show('Template Exported', `Saved ${res.headers.length} columns incl. ${res.customColumnsCount} custom column(s).`, 'success');
+        }
+      } catch (err) {
+        toast.show('Template Export Failed', err?.message || 'Error generating template.', 'error');
+      }
+    });
+
+    document.getElementById('btnMasterStudentExportXlsx')?.addEventListener('click', async () => {
+      try {
+        const docRegUI = window.documentRegisterUI;
+        if (!docRegUI?.engine) {
+          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel export.', 'warning');
+          return;
+        }
+        docRegUI.engine.loadStudents();
+        const res = await docRegUI.engine.exportRosterToXlsxBytes();
+        const fileName = `DocMitra_Students_${docRegUI.engine.academicYear || DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
+        const saveRes = await docRegUI._saveBinaryFileWithDialog(
+          res.bytes, fileName, 'xlsx', 'Excel Workbook (*.xlsx)',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        if (!saveRes?.cancelled) {
+          toast.show('Excel Exported', `Exported ${res.totalStudents} students cleanly.`, 'success');
+        }
+      } catch (err) {
+        toast.show('Excel Export Failed', err?.message || 'Error exporting Excel.', 'error');
+      }
+    });
+
+    const importInput = document.getElementById('masterStudentImportInput');
+    document.getElementById('btnMasterStudentImportFile')?.addEventListener('click', () => importInput?.click());
+    importInput?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const docRegUI = window.documentRegisterUI;
+        if (!docRegUI?.engine) {
+          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel/CSV import.', 'warning');
+          return;
+        }
+        const isXlsx = /\.xlsx?$/i.test(file.name);
+        let parsed = [];
+        if (isXlsx) {
+          const buf = await file.arrayBuffer();
+          const xlsxRes = await docRegUI.engine.parseXlsxData(buf);
+          parsed = xlsxRes.students || [];
+        } else {
+          const text = await file.text();
+          parsed = docRegUI.engine.parseCsvData(text);
+        }
+        if (parsed.length === 0) {
+          toast.show('Empty Import', 'No valid student rows found.', 'warning');
+        } else {
+          const stats = docRegUI.engine.importStudentsDetailed(parsed);
+          masterRegistry.setStudents(docRegUI.engine.students, true);
+          this._renderStudentsTab();
+          this._updateHeaderCounts();
+          toast.show('Import Complete', `${stats.addedCount} added, ${stats.updatedCount} updated.`, 'success');
+        }
+      } catch (err) {
+        toast.show('Import Failed', err?.message || 'Could not parse file.', 'error');
+      }
+      e.target.value = '';
+    });
   }
 
   _openStudentForm(student = null) {
@@ -170,6 +388,7 @@ export class MasterHubUIManager {
       if (node) node.value = v || '';
     };
     setVal('masterStudentName', student?.name || '');
+    setVal('masterStudentBatchYear', student?.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR);
     setVal('masterStudentAdmNo', student?.admissionNo || '');
     setVal('masterStudentRollNo', student?.rollNo || '');
     setVal('masterStudentYear', student?.year || '1st Year');
@@ -189,12 +408,10 @@ export class MasterHubUIManager {
       }
     }
 
-    // Dynamic custom columns (CET APP., AIR NO., etc.)
     const customHost = document.getElementById('masterStudentCustomFieldsHost');
     if (customHost) {
       while (customHost.firstChild) customHost.removeChild(customHost.firstChild);
-      const cols = masterRegistry.getCustomColumns();
-      cols.forEach(col => {
+      masterRegistry.getCustomColumns().forEach(col => {
         const wrap = el('label', 'space-y-1');
         wrap.appendChild(el('span', 'text-[10.5px] font-bold text-secondary block', col.label));
         const inp = el('input', 'w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-semibold');
@@ -225,17 +442,20 @@ export class MasterHubUIManager {
 
     const list = masterRegistry.getStudents();
     const now = new Date().toISOString();
+    const batchYear = getVal('masterStudentBatchYear') || DEFAULT_ACADEMIC_BATCH_YEAR;
+
     if (this.editingStudentId) {
       const idx = list.findIndex(s => s.id === this.editingStudentId);
       if (idx !== -1) {
         list[idx] = {
           ...list[idx],
           name,
+          batchYear,
           admissionNo: getVal('masterStudentAdmNo'),
           rollNo: getVal('masterStudentRollNo'),
           year: getVal('masterStudentYear') || '1st Year',
           course: getVal('masterStudentCourse') || 'GNM Nursing',
-          category: getVal('masterStudentCategory') || 'OPEN',
+          category: cleanDocUpper(getVal('masterStudentCategory')) || 'OPEN',
           aadhaarNo: getVal('masterStudentAadhaar'),
           dob: getVal('masterStudentDob'),
           photoDataUrl: this.studentPhotoDraft || '',
@@ -250,11 +470,12 @@ export class MasterHubUIManager {
       const added = {
         id: newId,
         name,
+        batchYear,
         admissionNo: getVal('masterStudentAdmNo'),
         rollNo: getVal('masterStudentRollNo'),
         year: getVal('masterStudentYear') || '1st Year',
         course: getVal('masterStudentCourse') || 'GNM Nursing',
-        category: getVal('masterStudentCategory') || 'OPEN',
+        category: cleanDocUpper(getVal('masterStudentCategory')) || 'OPEN',
         aadhaarNo: getVal('masterStudentAadhaar'),
         dob: getVal('masterStudentDob'),
         admissionDate: '',
@@ -272,62 +493,212 @@ export class MasterHubUIManager {
     this.editingStudentId = null;
     this._renderStudentsTab();
     this._updateHeaderCounts();
-    toast.show('Master Student Saved', `Synced "${name}" across Document Register, Renamer & Print Studio.`, 'success');
+    toast.show('Student Saved Everywhere', `Synced "${name}" across Bulk Renamer & Document Register.`, 'success');
+  }
+
+  _renderRecycleBinList() {
+    const host = document.getElementById('masterRecycleBinList');
+    if (!host) return;
+    host.textContent = '';
+    const { students } = masterRegistry.getDeletedStudents();
+    if (students.length === 0) {
+      host.appendChild(el('div', 'text-[11px] text-secondary py-3 text-center', 'Recycle Bin is empty.'));
+      return;
+    }
+    students.forEach(item => {
+      const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200');
+      const left = el('div', 'min-w-0');
+      left.appendChild(el('div', 'font-bold text-[11.5px] text-on-surface truncate', item.studentName || item.studentData?.name || 'Unnamed'));
+      left.appendChild(el('div', 'text-[10px] text-secondary font-mono-code', `${item.year || ''} • ${item.admissionNo || ''} • Deleted ${String(item.deletedAt || '').slice(0, 10)}`));
+      row.appendChild(left);
+
+      const act = el('div', 'flex items-center gap-1.5 shrink-0');
+      const btnRestore = el('button', 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer', 'Restore');
+      btnRestore.type = 'button';
+      btnRestore.addEventListener('click', () => {
+        masterRegistry.restoreDeletedStudent(item.binId);
+        this._renderRecycleBinList();
+        this._renderStudentsTab();
+        this._updateHeaderCounts();
+        toast.show('Student Restored', `Restored "${item.studentName}" cleanly.`, 'success');
+      });
+      const btnPurge = el('button', 'px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-bold cursor-pointer', 'Purge');
+      btnPurge.type = 'button';
+      btnPurge.addEventListener('click', () => {
+        masterRegistry.purgeDeletedStudent(item.binId);
+        this._renderRecycleBinList();
+        this._updateHeaderCounts();
+      });
+      act.appendChild(btnRestore);
+      act.appendChild(btnPurge);
+      row.appendChild(act);
+      host.appendChild(row);
+    });
   }
 
   _renderStudentsTab() {
-    const tbody = document.getElementById('masterStudentsTableBody');
-    if (!tbody) return;
-    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
-
-    const query = cleanDocUpper(document.getElementById('masterStudentSearch')?.value);
+    const allStudents = masterRegistry.getStudents();
     const cols = masterRegistry.getCustomColumns();
-    const customLabel = cols.slice(0, 2).map(c => c.label).join(' / ') || 'Extra Info';
-    const extraHead = document.getElementById('masterStudentCustomColHead');
-    if (extraHead) extraHead.textContent = customLabel;
 
-    const students = masterRegistry.getStudents().filter(s => {
+    // Update Custom Columns Pills Bar
+    const colChips = document.getElementById('masterCustomColumnsChips');
+    if (colChips) {
+      colChips.textContent = '';
+      cols.forEach(c => {
+        const chip = el('span', 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-outline-variant/50 text-[10.5px] font-bold text-primary');
+        chip.appendChild(el('span', '', c.label));
+        const xBtn = el('button', 'text-rose-500 hover:text-rose-700 font-extrabold cursor-pointer ml-0.5', '×');
+        xBtn.type = 'button';
+        xBtn.title = `Remove column ${c.label}`;
+        xBtn.addEventListener('click', () => {
+          masterRegistry.deleteCustomColumn(c.key);
+          this._renderStudentsTab();
+          toast.show('Column Removed', `Removed custom column "${c.label}".`, 'info');
+        });
+        chip.appendChild(xBtn);
+        colChips.appendChild(chip);
+      });
+    }
+
+    // Update dynamic Course filter options
+    const courseSel = document.getElementById('masterStudentFilterCourse');
+    if (courseSel) {
+      const prevCourse = courseSel.value || 'ALL';
+      const uniqueCourses = Array.from(new Set(allStudents.map(s => String(s.course || '').trim()).filter(Boolean))).sort();
+      courseSel.textContent = '';
+      const allOpt = el('option', '', 'All Courses');
+      allOpt.value = 'ALL';
+      courseSel.appendChild(allOpt);
+      uniqueCourses.forEach(c => {
+        const opt = el('option', '', c);
+        opt.value = c;
+        if (c === prevCourse) opt.selected = true;
+        courseSel.appendChild(opt);
+      });
+    }
+
+    // Apply Search + Filter + Sort
+    const query = cleanDocUpper(document.getElementById('masterStudentSearch')?.value);
+    const yearFilter = document.getElementById('masterStudentFilterYear')?.value || 'ALL';
+    const courseFilter = document.getElementById('masterStudentFilterCourse')?.value || 'ALL';
+    const sortBy = document.getElementById('masterStudentSort')?.value || 'default';
+
+    let filtered = allStudents.filter(s => {
+      if (yearFilter !== 'ALL' && (s.year || '1st Year') !== yearFilter) return false;
+      if (courseFilter !== 'ALL' && (s.course || '') !== courseFilter) return false;
       if (!query) return true;
       return cleanDocUpper(s.name).includes(query) ||
         cleanDocUpper(s.admissionNo).includes(query) ||
-        cleanDocUpper(s.rollNo).includes(query);
+        cleanDocUpper(s.rollNo).includes(query) ||
+        cleanDocUpper(s.batchYear).includes(query) ||
+        cleanDocUpper(s.course).includes(query) ||
+        cleanDocUpper(s.aadhaarNo).includes(query);
     });
 
-    if (students.length === 0) {
+    if (sortBy === 'name-asc') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    else if (sortBy === 'name-desc') filtered.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+    else if (sortBy === 'roll-asc') filtered.sort((a, b) => String(a.rollNo || '').localeCompare(String(b.rollNo || ''), undefined, { numeric: true }));
+    else if (sortBy === 'adm-asc') filtered.sort((a, b) => String(a.admissionNo || '').localeCompare(String(b.admissionNo || ''), undefined, { numeric: true }));
+    else if (sortBy === 'batch-desc') filtered.sort((a, b) => String(b.batchYear || '').localeCompare(String(a.batchYear || '')));
+
+    // Sync Bulk Bar visibility
+    const bulkBar = document.getElementById('masterStudentBulkBar');
+    const bulkLabel = document.getElementById('masterBulkSelectedLabel');
+    if (bulkBar) {
+      if (this.selectedStudentIds.size > 0) {
+        bulkBar.classList.remove('hidden');
+        bulkBar.classList.add('flex');
+        if (bulkLabel) bulkLabel.textContent = `${this.selectedStudentIds.size} Selected`;
+      } else {
+        bulkBar.classList.add('hidden');
+        bulkBar.classList.remove('flex');
+      }
+    }
+
+    // Build Table Head dynamically
+    const thead = document.getElementById('masterStudentsTableHead');
+    if (thead) {
+      thead.textContent = '';
+      const trH = el('tr');
+      const chkTh = el('th', 'py-2 px-2.5 w-8 text-center');
+      const chkAll = el('input', 'w-3.5 h-3.5 cursor-pointer');
+      chkAll.type = 'checkbox';
+      chkAll.id = 'masterStudentSelectAll';
+      chkAll.checked = filtered.length > 0 && filtered.every(s => this.selectedStudentIds.has(s.id));
+      chkAll.addEventListener('change', (e) => {
+        if (e.target.checked) filtered.forEach(s => this.selectedStudentIds.add(s.id));
+        else filtered.forEach(s => this.selectedStudentIds.delete(s.id));
+        this._renderStudentsTab();
+      });
+      chkTh.appendChild(chkAll);
+      trH.appendChild(chkTh);
+
+      ['Sr.', 'Photo', 'Name of Student', 'Batch', 'Year', 'Admission No', 'Roll No', 'Course', 'Aadhaar No', 'DOB', 'Cat']
+        .forEach(h => trH.appendChild(el('th', 'py-2 px-2 whitespace-nowrap', h)));
+      cols.forEach(c => trH.appendChild(el('th', 'py-2 px-2 text-primary whitespace-nowrap', c.label)));
+      trH.appendChild(el('th', 'py-2 px-3 text-right whitespace-nowrap', 'Actions'));
+      thead.appendChild(trH);
+    }
+
+    // Build Table Body
+    const tbody = document.getElementById('masterStudentsTableBody');
+    if (!tbody) return;
+    tbody.textContent = '';
+
+    if (filtered.length === 0) {
       const tr = el('tr');
-      const td = el('td', 'py-8 text-center text-secondary text-[12px]', 'No students found. Click "+ Add Student" to create one.');
-      td.colSpan = 6;
+      const td = el('td', 'py-8 text-center text-secondary text-[12px]', 'No students found matching filters. Click "+ Add Student", "Quick Paste", or "Import Excel / CSV".');
+      td.colSpan = 13 + cols.length;
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
     }
 
-    students.forEach((s, idx) => {
-      const tr = el('tr', 'hover:bg-surface-container-low/70 border-b border-outline-variant/20');
-      tr.appendChild(el('td', 'py-2 px-3 font-mono-code text-[11px] text-secondary', String(idx + 1)));
+    filtered.forEach((s, idx) => {
+      const isChecked = this.selectedStudentIds.has(s.id);
+      const tr = el('tr', `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${isChecked ? 'bg-indigo-50/40' : ''}`);
 
-      const nameTd = el('td', 'py-2 px-3');
-      const wrap = el('div', 'flex items-center gap-2');
+      const chkTd = el('td', 'py-2 px-2.5 text-center');
+      const chk = el('input', 'w-3.5 h-3.5 cursor-pointer');
+      chk.type = 'checkbox';
+      chk.checked = isChecked;
+      chk.addEventListener('change', (e) => {
+        if (e.target.checked) this.selectedStudentIds.add(s.id);
+        else this.selectedStudentIds.delete(s.id);
+        this._renderStudentsTab();
+      });
+      chkTd.appendChild(chk);
+      tr.appendChild(chkTd);
+
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[11px] text-secondary', String(idx + 1)));
+
+      const photoTd = el('td', 'py-2 px-2 text-center');
       if (s.photoDataUrl) {
-        const img = el('img', 'w-7 h-7 rounded-full object-cover border border-outline-variant/50 shrink-0');
+        const img = el('img', 'w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto');
         img.src = s.photoDataUrl;
-        wrap.appendChild(img);
+        photoTd.appendChild(img);
       } else {
         const initials = (s.name || 'S').split(' ').slice(0, 2).map(w => w[0] || '').join('');
-        wrap.appendChild(el('div', 'w-7 h-7 rounded-full bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center shrink-0', initials));
+        photoTd.appendChild(el('div', 'w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto', initials));
       }
-      const txt = el('div', 'min-w-0');
-      txt.appendChild(el('div', 'font-bold text-[12px] text-on-surface truncate', s.name));
-      txt.appendChild(el('div', 'text-[10px] text-secondary font-mono-code', `${s.year || '1st Year'} • ${s.course || 'GNM'}`));
-      wrap.appendChild(txt);
-      nameTd.appendChild(wrap);
-      tr.appendChild(nameTd);
+      tr.appendChild(photoTd);
 
-      tr.appendChild(el('td', 'py-2 px-3 font-mono-code text-[11px] font-semibold', s.admissionNo || '—'));
-      tr.appendChild(el('td', 'py-2 px-3 font-mono-code text-[11px] font-bold text-primary', s.rollNo || '—'));
+      tr.appendChild(el('td', 'py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate', s.name));
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap', s.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR));
+      tr.appendChild(el('td', 'py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap', s.year || '1st Year'));
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap', s.admissionNo || '—'));
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap', s.rollNo || '—'));
+      tr.appendChild(el('td', 'py-2 px-2 text-[11px] whitespace-nowrap', s.course || '—'));
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap', s.aadhaarNo || '—'));
+      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap', s.dob || '—'));
 
-      const customSummary = cols.slice(0, 2).map(c => s.customFields?.[c.key] || '—').join(' | ');
-      tr.appendChild(el('td', 'py-2 px-3 font-mono-code text-[11px] text-secondary', customSummary || '—'));
+      const catTd = el('td', 'py-2 px-2');
+      catTd.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold', s.category || 'OPEN'));
+      tr.appendChild(catTd);
+
+      cols.forEach(c => {
+        tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap', s.customFields?.[c.key] || '—'));
+      });
 
       const actTd = el('td', 'py-2 px-3 text-right whitespace-nowrap');
       const btnEdit = el('button', 'px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer', 'Edit');
@@ -337,11 +708,11 @@ export class MasterHubUIManager {
       const btnDel = el('button', 'px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
-        const next = masterRegistry.getStudents().filter(item => item.id !== s.id);
-        masterRegistry.setStudents(next, true);
+        masterRegistry.moveStudentToRecycleBin(s.id, true);
+        this.selectedStudentIds.delete(s.id);
         this._renderStudentsTab();
         this._updateHeaderCounts();
-        toast.show('Student Removed', `Removed "${s.name}" from Master Directory.`, 'info');
+        toast.show('Moved to Recycle Bin', `"${s.name}" moved safely to Recycle Bin.`, 'info');
       });
       actTd.appendChild(btnEdit);
       actTd.appendChild(btnDel);
@@ -351,11 +722,13 @@ export class MasterHubUIManager {
   }
 
   // =========================================================================
-  // TAB 2: MASTER DOCUMENTS, SHORT CODES & PRIORITY BADGES
+  // TAB 2: DOCUMENT LIST (Search, Filter, Sort + Coded Pool)
   // =========================================================================
 
   _bindDocTab() {
     document.getElementById('masterDocSearch')?.addEventListener('input', () => this._renderDocsTab());
+    document.getElementById('masterDocFilter')?.addEventListener('change', () => this._renderDocsTab());
+    document.getElementById('masterDocSort')?.addEventListener('change', () => this._renderDocsTab());
     document.getElementById('btnMasterAddDoc')?.addEventListener('click', () => this._openDocForm(null));
     document.getElementById('btnCancelMasterDocForm')?.addEventListener('click', () => {
       document.getElementById('masterDocFormCard')?.classList.add('hidden');
@@ -393,13 +766,9 @@ export class MasterHubUIManager {
     }
     const shortCode = cleanDocUpper(document.getElementById('masterDocShortCode')?.value);
     const keywords = String(document.getElementById('masterDocKeywords')?.value || '')
-      .split(',')
-      .map(s => s.trim().toLowerCase())
-      .filter(Boolean);
+      .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     const aliases = String(document.getElementById('masterDocAliases')?.value || '')
-      .split(',')
-      .map(s => cleanDocUpper(s))
-      .filter(Boolean);
+      .split(',').map(s => cleanDocUpper(s)).filter(Boolean);
     const badge = document.getElementById('masterDocBadge')?.value || '';
 
     masterRegistry.upsertDocument({
@@ -417,22 +786,41 @@ export class MasterHubUIManager {
     this.editingDocOldName = '';
     this._renderDocsTab();
     this._updateHeaderCounts();
-    toast.show('Master Document Synced', `"${officialName}" [${shortCode || 'NO CODE'}] updated across Renamer, Print & Doc Register.`, 'success');
+    toast.show('Master Document Synced', `"${officialName}" [${shortCode || 'NO CODE'}] updated across all tools.`, 'success');
   }
 
   _renderDocsTab() {
     const tbody = document.getElementById('masterDocsTableBody');
     if (!tbody) return;
-    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    tbody.textContent = '';
 
     const query = cleanDocUpper(document.getElementById('masterDocSearch')?.value);
-    const docs = masterRegistry.getDocuments().filter(d => {
+    const filter = document.getElementById('masterDocFilter')?.value || 'all';
+    const sortBy = document.getElementById('masterDocSort')?.value || 'default';
+
+    let docs = masterRegistry.getDocuments().filter(d => {
+      if (filter === 'coded' && !d.shortCode) return false;
+      if (filter === 'missing_code' && Boolean(d.shortCode)) return false;
+      if (filter === 'necessary' && d.badge !== 'necessary') return false;
+      if (filter === 'optional' && d.badge !== 'optional') return false;
       if (!query) return true;
       return d.officialName.includes(query) ||
         d.shortCode.includes(query) ||
         d.keywords.some(k => k.toUpperCase().includes(query)) ||
         d.aliases.some(a => a.includes(query));
     });
+
+    if (sortBy === 'name-asc') docs.sort((a, b) => a.officialName.localeCompare(b.officialName));
+    else if (sortBy === 'code-asc') docs.sort((a, b) => (a.shortCode || 'ZZZ').localeCompare(b.shortCode || 'ZZZ'));
+
+    if (docs.length === 0) {
+      const tr = el('tr');
+      const td = el('td', 'py-6 text-center text-secondary text-[12px]', 'No documents match your search/filter.');
+      td.colSpan = 6;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
 
     docs.forEach((doc, idx) => {
       const tr = el('tr', 'hover:bg-surface-container-low/70 border-b border-outline-variant/20');
@@ -446,7 +834,15 @@ export class MasterHubUIManager {
       tr.appendChild(titleTd);
 
       const codeTd = el('td', 'py-2 px-3');
-      codeTd.appendChild(el('span', 'px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold', doc.shortCode || '—'));
+      codeTd.appendChild(
+        el(
+          'span',
+          doc.shortCode
+            ? 'px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold'
+            : 'px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 font-mono-code text-[10px] font-bold',
+          doc.shortCode || 'MISSING'
+        )
+      );
       tr.appendChild(codeTd);
 
       tr.appendChild(el('td', 'py-2 px-3 text-[11px] text-secondary max-w-[240px] truncate', doc.keywords.join(', ')));
@@ -487,7 +883,7 @@ export class MasterHubUIManager {
   }
 
   // =========================================================================
-  // TAB 3: UNIFIED PRESETS + PRINT SET SUB-RULE LINK
+  // TAB 3: PRESET LIST (Clean Sequence + Bottom "+ Add Document" Row)
   // =========================================================================
 
   _bindPresetTab() {
@@ -496,6 +892,8 @@ export class MasterHubUIManager {
       masterRegistry.setActivePreset(this.selectedPreset);
       this._renderPresetsTab();
     });
+    document.getElementById('masterPresetDocSearch')?.addEventListener('input', () => this._renderPresetsTab());
+    document.getElementById('masterPresetDocSort')?.addEventListener('change', () => this._renderPresetsTab());
 
     document.getElementById('btnMasterNewPreset')?.addEventListener('click', () => {
       const input = document.getElementById('masterNewPresetInput');
@@ -517,7 +915,7 @@ export class MasterHubUIManager {
       if (input) input.value = '';
       this._renderPresetsTab();
       this._updateHeaderCounts();
-      toast.show('Unified Preset Created', `"${raw}" is now ready in Renamer, Print Studio & Doc Register.`, 'success');
+      toast.show('Unified Preset Created', `"${raw}" is now synced across Renamer, Print Studio & Doc Register.`, 'success');
     });
 
     document.getElementById('btnMasterDeletePreset')?.addEventListener('click', () => {
@@ -546,19 +944,7 @@ export class MasterHubUIManager {
       }
       masterRegistry.upsertPreset(this.selectedPreset, [...list, docName], false);
       this._renderPresetsTab();
-      toast.show('Document Added', `Added "${docName}" to "${this.selectedPreset}".`, 'success');
-    });
-
-    document.getElementById('btnMasterOpenPrintSetMatrix')?.addEventListener('click', () => {
-      this.close();
-      document.getElementById('tabModPrint')?.click();
-      setTimeout(() => {
-        if (window.printStudioUI) {
-          window.printStudioUI.engine.setActivePreset(this.selectedPreset);
-          window.printStudioUI.renderPresetSelector();
-          window.printStudioUI.openMultiSetModal();
-        }
-      }, 80);
+      toast.show('Document Appended', `Added "${docName}" at bottom of "${this.selectedPreset}".`, 'success');
     });
   }
 
@@ -571,7 +957,7 @@ export class MasterHubUIManager {
 
     const selectEl = document.getElementById('masterPresetSelect');
     if (selectEl) {
-      while (selectEl.firstChild) selectEl.removeChild(selectEl.firstChild);
+      selectEl.textContent = '';
       names.forEach(n => {
         const opt = el('option', '', `${n} (${presetsMap[n].length} Docs)`);
         opt.value = n;
@@ -581,178 +967,238 @@ export class MasterHubUIManager {
     }
 
     const addSelect = document.getElementById('masterPresetAddDocSelect');
+    const existingInPreset = new Set(presetsMap[this.selectedPreset] || []);
     if (addSelect) {
-      while (addSelect.firstChild) addSelect.removeChild(addSelect.firstChild);
+      addSelect.textContent = '';
       masterRegistry.getDocuments().forEach(d => {
-        const opt = el('option', '', d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName);
+        const already = existingInPreset.has(d.officialName);
+        const label = d.shortCode
+          ? `${d.officialName} [${d.shortCode}]${already ? ' (In Preset)' : ''}`
+          : `${d.officialName}${already ? ' (In Preset)' : ''}`;
+        const opt = el('option', '', label);
         opt.value = d.officialName;
         addSelect.appendChild(opt);
       });
     }
 
-    // Print Sets summary badge for this preset
-    const setSummaryEl = document.getElementById('masterPresetSetRuleSummary');
-    if (setSummaryEl) {
-      let setDesc = '1 Set (Standard All Docs)';
-      try {
-        const rawSets = localStorage.getItem('docmitra_print_set_configs');
-        const allSets = rawSets ? JSON.parse(rawSets) : {};
-        const cfg = allSets?.[this.selectedPreset];
-        if (cfg && cfg.setCount > 1) {
-          setDesc = `${cfg.setCount} Print Sets Configured (Sub-Rule only — Master Preset untouched)`;
-        }
-      } catch {}
-      setSummaryEl.textContent = setDesc;
-    }
-
     const listHost = document.getElementById('masterPresetDocsList');
     if (!listHost) return;
-    while (listHost.firstChild) listHost.removeChild(listHost.firstChild);
+    listHost.textContent = '';
 
     const docMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
-    const docs = presetsMap[this.selectedPreset] || [];
-    docs.forEach((docTitle, idx) => {
-      const meta = docMap.get(docTitle);
+    const fullDocs = presetsMap[this.selectedPreset] || [];
+    const search = cleanDocUpper(document.getElementById('masterPresetDocSearch')?.value);
+    const sortMode = document.getElementById('masterPresetDocSort')?.value || 'sequence';
+
+    let viewItems = fullDocs.map((title, idx) => ({
+      title,
+      origIdx: idx,
+      shortCode: docMap.get(title)?.shortCode || ''
+    })).filter(item => {
+      if (!search) return true;
+      return item.title.includes(search) || item.shortCode.includes(search);
+    });
+
+    if (sortMode === 'name-asc') viewItems.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sortMode === 'code-asc') viewItems.sort((a, b) => (a.shortCode || 'ZZZ').localeCompare(b.shortCode || 'ZZZ'));
+
+    const isFilteredOrSorted = Boolean(search) || sortMode !== 'sequence';
+
+    if (viewItems.length === 0) {
+      listHost.appendChild(el('div', 'py-6 text-center text-secondary text-[12px] rounded-xl border border-dashed border-outline-variant/40', 'No documents match your filter in this preset.'));
+      return;
+    }
+
+    viewItems.forEach((item) => {
+      const idx = item.origIdx;
       const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30');
       const left = el('div', 'flex items-center gap-2 min-w-0');
-      left.appendChild(el('span', 'font-mono-code text-[11px] text-secondary w-6 shrink-0', `#${idx + 1}`));
-      left.appendChild(el('span', 'font-bold text-[12px] text-on-surface truncate', docTitle));
-      if (meta?.shortCode) {
-        left.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-code text-[10px] font-bold shrink-0', meta.shortCode));
-      }
+      left.appendChild(el('span', 'font-mono-code text-[11px] text-secondary w-7 shrink-0', `#${idx + 1}`));
+      left.appendChild(el('span', 'font-bold text-[12px] text-on-surface truncate', item.title));
+      left.appendChild(
+        el(
+          'span',
+          item.shortCode
+            ? 'px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-code text-[10px] font-bold shrink-0'
+            : 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 font-mono-code text-[10px] font-bold shrink-0',
+          item.shortCode || '—'
+        )
+      );
       row.appendChild(left);
 
       const right = el('div', 'flex items-center gap-1 shrink-0');
-      const btnUp = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▲');
-      btnUp.type = 'button';
-      btnUp.disabled = idx === 0;
-      btnUp.addEventListener('click', () => {
-        const next = [...docs];
-        const [m] = next.splice(idx, 1);
-        next.splice(idx - 1, 0, m);
-        masterRegistry.upsertPreset(this.selectedPreset, next, false);
-        this._renderPresetsTab();
-      });
+      if (!isFilteredOrSorted) {
+        const btnUp = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▲');
+        btnUp.type = 'button';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', () => {
+          const next = [...fullDocs];
+          const [m] = next.splice(idx, 1);
+          next.splice(idx - 1, 0, m);
+          masterRegistry.upsertPreset(this.selectedPreset, next, false);
+          this._renderPresetsTab();
+        });
 
-      const btnDown = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▼');
-      btnDown.type = 'button';
-      btnDown.disabled = idx === docs.length - 1;
-      btnDown.addEventListener('click', () => {
-        const next = [...docs];
-        const [m] = next.splice(idx, 1);
-        next.splice(idx + 1, 0, m);
-        masterRegistry.upsertPreset(this.selectedPreset, next, false);
-        this._renderPresetsTab();
-      });
+        const btnDown = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▼');
+        btnDown.type = 'button';
+        btnDown.disabled = idx === fullDocs.length - 1;
+        btnDown.addEventListener('click', () => {
+          const next = [...fullDocs];
+          const [m] = next.splice(idx, 1);
+          next.splice(idx + 1, 0, m);
+          masterRegistry.upsertPreset(this.selectedPreset, next, false);
+          this._renderPresetsTab();
+        });
+        right.appendChild(btnUp);
+        right.appendChild(btnDown);
+      }
 
       const btnRm = el('button', 'px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', '✕');
       btnRm.type = 'button';
       btnRm.addEventListener('click', () => {
-        const next = docs.filter((_, i) => i !== idx);
+        const next = fullDocs.filter((_, i) => i !== idx);
         masterRegistry.upsertPreset(this.selectedPreset, next, false);
         this._renderPresetsTab();
       });
 
-      right.appendChild(btnUp);
-      right.appendChild(btnDown);
       right.appendChild(btnRm);
       row.appendChild(right);
       listHost.appendChild(row);
     });
-
-    // Render full resolved Set 1 / Set 2 / Set 3 document sequences inside Master Hub
-    const setsHost = document.getElementById('masterPresetSetsPreview');
-    if (setsHost) {
-      while (setsHost.firstChild) setsHost.removeChild(setsHost.firstChild);
-      const resolvedSets = masterRegistry.getPresetResolvedSets(this.selectedPreset);
-      resolvedSets.forEach((setInfo, sIdx) => {
-        const card = el('div', 'p-3 rounded-xl bg-surface-container-low border border-indigo-200/70 space-y-2');
-        const head = el('div', 'flex items-center justify-between gap-2');
-        head.appendChild(el('span', 'text-[12px] font-extrabold text-indigo-950', `Set ${sIdx + 1}: ${setInfo.label}`));
-        head.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Docs`));
-        card.appendChild(head);
-
-        if (setInfo.excludedDocs.length > 0) {
-          card.appendChild(el('div', 'text-[10.5px] font-semibold text-rose-700', `Skipped: ${setInfo.excludedDocs.join(', ')}`));
-        }
-
-        const ol = el('div', 'flex flex-wrap gap-1');
-        setInfo.docs.forEach((dTitle, dIdx) => {
-          const meta = docMap.get(dTitle);
-          const chipText = meta?.shortCode ? `${dIdx + 1}. ${dTitle} [${meta.shortCode}]` : `${dIdx + 1}. ${dTitle}`;
-          ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700', chipText));
-        });
-        if (setInfo.docs.length === 0) {
-          ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents in this Set.'));
-        }
-        card.appendChild(ol);
-        setsHost.appendChild(card);
-      });
-    }
   }
 
   // =========================================================================
-  // TAB 4: UNIFIED DOCUMENT LINKING RULES
+  // TAB 4: PRINT SETS (Dedicated Separate Tab — Connected to Print Studio Only)
+  // =========================================================================
+
+  _bindPrintSetsTab() {
+    document.getElementById('masterPrintSetPresetSelect')?.addEventListener('change', (e) => {
+      this.selectedPrintSetPreset = e.target.value;
+      this._renderPrintSetsTab();
+      this._updateHeaderCounts();
+    });
+    document.getElementById('masterPrintSetSearch')?.addEventListener('input', () => this._renderPrintSetsTab());
+    document.getElementById('btnMasterOpenPrintSetMatrix')?.addEventListener('click', () => {
+      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
+      this.close();
+      document.getElementById('tabModPrint')?.click();
+      setTimeout(() => {
+        if (window.printStudioUI) {
+          window.printStudioUI.engine.setActivePreset(targetPreset);
+          window.printStudioUI.renderPresetSelector();
+          window.printStudioUI.openMultiSetModal();
+        }
+      }, 80);
+    });
+  }
+
+  _renderPrintSetsTab() {
+    const presetsMap = masterRegistry.getPresetsMap();
+    const names = Object.keys(presetsMap);
+    if (!this.selectedPrintSetPreset || !presetsMap[this.selectedPrintSetPreset]) {
+      this.selectedPrintSetPreset = this.selectedPreset || masterRegistry.getActivePresetName() || names[0] || '';
+    }
+
+    const selectEl = document.getElementById('masterPrintSetPresetSelect');
+    if (selectEl) {
+      selectEl.textContent = '';
+      names.forEach(n => {
+        const setsCount = masterRegistry.getPresetResolvedSets(n).length;
+        const opt = el('option', '', `${n} (${setsCount} Set${setsCount > 1 ? 's' : ''})`);
+        opt.value = n;
+        if (n === this.selectedPrintSetPreset) opt.selected = true;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    const setSummaryEl = document.getElementById('masterPresetSetRuleSummary');
+    const resolvedSets = masterRegistry.getPresetResolvedSets(this.selectedPrintSetPreset);
+    if (setSummaryEl) {
+      setSummaryEl.textContent = resolvedSets.length > 1
+        ? `${resolvedSets.length} Sets Active (Print Studio Only)`
+        : '1 Set (Standard All Docs)';
+    }
+
+    const setsHost = document.getElementById('masterPresetSetsPreview');
+    if (!setsHost) return;
+    setsHost.textContent = '';
+
+    const docMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
+    const search = cleanDocUpper(document.getElementById('masterPrintSetSearch')?.value);
+
+    const visibleSets = resolvedSets.filter((setInfo, sIdx) => {
+      if (!search) return true;
+      const lbl = cleanDocUpper(`Set ${sIdx + 1}: ${setInfo.label}`);
+      return lbl.includes(search) ||
+        setInfo.docs.some(d => d.includes(search) || (docMap.get(d)?.shortCode || '').includes(search)) ||
+        setInfo.excludedDocs.some(d => d.includes(search));
+    });
+
+    if (visibleSets.length === 0) {
+      setsHost.appendChild(el('div', 'col-span-full py-6 text-center text-secondary text-[12px]', 'No Print Sets match your search.'));
+      return;
+    }
+
+    visibleSets.forEach((setInfo, sIdx) => {
+      const card = el('div', 'p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2');
+      const head = el('div', 'flex items-center justify-between gap-2');
+      head.appendChild(el('span', 'text-[12.5px] font-extrabold text-indigo-950', `Set ${sIdx + 1}: ${setInfo.label}`));
+      head.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Docs`));
+      card.appendChild(head);
+
+      if (setInfo.excludedDocs.length > 0) {
+        card.appendChild(el('div', 'text-[10.5px] font-semibold text-rose-700', `Excluded in this Set: ${setInfo.excludedDocs.join(', ')}`));
+      }
+
+      const ol = el('div', 'flex flex-wrap gap-1.5');
+      setInfo.docs.forEach((dTitle, dIdx) => {
+        const meta = docMap.get(dTitle);
+        const chipText = meta?.shortCode ? `${dIdx + 1}. ${dTitle} [${meta.shortCode}]` : `${dIdx + 1}. ${dTitle}`;
+        ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700', chipText));
+      });
+      if (setInfo.docs.length === 0) {
+        ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents in this Set.'));
+      }
+      card.appendChild(ol);
+      setsHost.appendChild(card);
+    });
+  }
+
+  // =========================================================================
+  // TAB 5: DOCUMENT LINKING (Free-Style + Edit + Search / Filter / Sort)
   // =========================================================================
 
   _bindLinkTab() {
+    document.getElementById('masterLinkSearch')?.addEventListener('input', () => this._renderLinksTab());
+    document.getElementById('masterLinkFilterType')?.addEventListener('change', () => this._renderLinksTab());
+    document.getElementById('masterLinkSort')?.addEventListener('change', () => this._renderLinksTab());
+
     document.getElementById('btnMasterAddLinkRule')?.addEventListener('click', () => this._openLinkForm(null));
     document.getElementById('btnCancelMasterLinkForm')?.addEventListener('click', () => {
       document.getElementById('masterLinkFormCard')?.classList.add('hidden');
       this.editingLinkId = null;
     });
-    document.getElementById('masterLinkPart1')?.addEventListener('change', () => this._populateLinkDocSelects('part1'));
-    document.getElementById('masterLinkPart2')?.addEventListener('change', () => this._populateLinkDocSelects('part2'));
     document.getElementById('masterLinkType')?.addEventListener('change', (e) => {
-      const combSel = document.getElementById('masterLinkCombined');
-      if (combSel) combSel.disabled = e.target.value === 'alias';
+      const combInp = document.getElementById('masterLinkCombined');
+      if (combInp) combInp.disabled = e.target.value === 'alias';
     });
     document.getElementById('btnSaveMasterLinkRule')?.addEventListener('click', () => this._saveLinkForm());
   }
 
-  /**
-   * Smart Cascading Dropdown Exclusion:
-   * - Doc 2 hides whichever Doc 1 is currently selected
-   * - Combined Doc hides BOTH Doc 1 and Doc 2 so duplicate selection is impossible
-   */
-  _populateLinkDocSelects(changedStage = '') {
-    const docs = masterRegistry.getDocuments();
-    const p1 = document.getElementById('masterLinkPart1');
-    const p2 = document.getElementById('masterLinkPart2');
-    const comb = document.getElementById('masterLinkCombined');
-    if (!p1 || !p2 || !comb) return;
-
-    const fillSelect = (sel, excludedNames = new Set()) => {
-      const prev = sel.value;
-      sel.textContent = '';
-      const allowed = docs.filter(d => !excludedNames.has(d.officialName));
-      allowed.forEach(d => {
-        const opt = document.createElement('option');
-        opt.value = d.officialName;
-        opt.textContent = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
-        sel.appendChild(opt);
-      });
-      if (prev && allowed.some(d => d.officialName === prev)) {
-        sel.value = prev;
-      } else if (allowed.length > 0) {
-        sel.value = allowed[0].officialName;
-      }
-    };
-
-    if (!changedStage) {
-      fillSelect(p1, new Set());
-    }
-    const p1Val = p1.value;
-    fillSelect(p2, new Set(p1Val ? [p1Val] : []));
-    const p2Val = p2.value;
-    const combEx = new Set();
-    if (p1Val) combEx.add(p1Val);
-    if (p2Val) combEx.add(p2Val);
-    fillSelect(comb, combEx);
+  _populateLinkDatalist() {
+    const dl = document.getElementById('masterLinkDocsDatalist');
+    if (!dl) return;
+    dl.textContent = '';
+    masterRegistry.getDocuments().forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.officialName;
+      opt.label = d.shortCode ? `[${d.shortCode}] ${d.officialName}` : d.officialName;
+      dl.appendChild(opt);
+    });
   }
 
   _openLinkForm(rule = null) {
-    this._populateLinkDocSelects();
+    this._populateLinkDatalist();
     this.editingLinkId = rule?.id || null;
     const card = document.getElementById('masterLinkFormCard');
     const p1 = document.getElementById('masterLinkPart1');
@@ -760,59 +1206,85 @@ export class MasterHubUIManager {
     const comb = document.getElementById('masterLinkCombined');
     const typeSel = document.getElementById('masterLinkType');
     if (rule) {
-      if (p1) p1.value = rule.part1;
-      if (p2) p2.value = rule.part2;
-      if (comb) comb.value = rule.combined;
+      if (p1) p1.value = rule.part1 || '';
+      if (p2) p2.value = rule.part2 || '';
+      if (comb) comb.value = rule.combined || '';
       if (typeSel) typeSel.value = rule.type || 'combined';
     } else {
+      if (p1) p1.value = '';
+      if (p2) p2.value = '';
+      if (comb) comb.value = '';
       if (typeSel) typeSel.value = 'combined';
     }
     if (comb && typeSel) comb.disabled = typeSel.value === 'alias';
     card?.classList.remove('hidden');
+    p1?.focus();
   }
 
   _saveLinkForm() {
-    const part1 = document.getElementById('masterLinkPart1')?.value || '';
-    const part2 = document.getElementById('masterLinkPart2')?.value || '';
-    const combined = document.getElementById('masterLinkCombined')?.value || '';
+    const part1 = cleanDocUpper(document.getElementById('masterLinkPart1')?.value);
+    const part2 = cleanDocUpper(document.getElementById('masterLinkPart2')?.value);
+    const combined = cleanDocUpper(document.getElementById('masterLinkCombined')?.value);
     const type = document.getElementById('masterLinkType')?.value || 'combined';
 
     if (!part1 || !part2 || part1 === part2) {
-      toast.show('Select Different Docs', 'Please select two distinct documents for Doc 1 and Doc 2.', 'warning');
+      toast.show('Invalid Doc 1 / Doc 2', 'Enter two different document names for Doc 1 and Doc 2.', 'warning');
       return;
     }
     if (type === 'combined' && (!combined || combined === part1 || combined === part2)) {
-      toast.show('Invalid Combined Doc', 'Combined document must be different from Doc 1 and Doc 2.', 'warning');
+      toast.show('Invalid Combined Doc', 'Combined document must differ from Doc 1 and Doc 2.', 'warning');
       return;
     }
 
-    const saved = masterRegistry.upsertLinkedRule({
-      id: this.editingLinkId || '',
-      part1,
-      part2,
-      combined: type === 'alias' ? part1 : combined,
-      type
-    });
+    const saved = this.editingLinkId
+      ? masterRegistry.updateLinkedRule(this.editingLinkId, {
+          part1,
+          part2,
+          combined: type === 'alias' ? part1 : combined,
+          type
+        })
+      : masterRegistry.upsertLinkedRule({
+          part1,
+          part2,
+          combined: type === 'alias' ? part1 : combined,
+          type
+        });
+
     if (!saved) {
-      toast.show('Rule Not Saved', 'Check document selections and try again.', 'error');
+      toast.show('Rule Not Saved', 'Check document values and try again.', 'error');
       return;
     }
     this.editingLinkId = null;
     document.getElementById('masterLinkFormCard')?.classList.add('hidden');
     this._renderLinksTab();
+    this._updateHeaderCounts();
     toast.show('Link Saved Everywhere', `${saved.part1} + ${saved.part2} synced across all tools.`, 'success');
   }
 
   _renderLinksTab() {
-    this._populateLinkDocSelects();
+    this._populateLinkDatalist();
     const tbody = document.getElementById('masterLinksTableBody');
     if (!tbody) return;
     tbody.textContent = '';
 
-    const rules = masterRegistry.getLinkedRules();
+    const search = cleanDocUpper(document.getElementById('masterLinkSearch')?.value);
+    const typeFilter = document.getElementById('masterLinkFilterType')?.value || 'all';
+    const sortBy = document.getElementById('masterLinkSort')?.value || 'default';
+
+    let rules = masterRegistry.getLinkedRules().filter(r => {
+      if (typeFilter !== 'all' && r.type !== typeFilter) return false;
+      if (!search) return true;
+      return cleanDocUpper(r.combined).includes(search) ||
+        cleanDocUpper(r.part1).includes(search) ||
+        cleanDocUpper(r.part2).includes(search);
+    });
+
+    if (sortBy === 'combined-asc') rules.sort((a, b) => (a.combined || '').localeCompare(b.combined || ''));
+    else if (sortBy === 'part1-asc') rules.sort((a, b) => (a.part1 || '').localeCompare(b.part1 || ''));
+
     if (rules.length === 0) {
       const tr = el('tr');
-      const td = el('td', 'px-3 py-6 text-center text-secondary italic', 'No linking rules configured yet.');
+      const td = el('td', 'px-3 py-6 text-center text-secondary italic', 'No linking rules match your filter.');
       td.colSpan = 5;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -834,6 +1306,10 @@ export class MasterHubUIManager {
       const tdP2 = el('td', 'px-3 py-2 font-semibold text-on-surface', rule.part2);
 
       const tdAct = el('td', 'px-3 py-2 text-right space-x-1 whitespace-nowrap');
+      const btnEdit = el('button', 'px-2.5 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer', 'Edit');
+      btnEdit.type = 'button';
+      btnEdit.addEventListener('click', () => this._openLinkForm(rule));
+
       const btnDel = el('button', 'px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
@@ -842,6 +1318,7 @@ export class MasterHubUIManager {
         this._updateHeaderCounts();
         toast.show('Link Removed', 'Document linking rule removed everywhere.', 'info');
       });
+      tdAct.appendChild(btnEdit);
       tdAct.appendChild(btnDel);
 
       tr.appendChild(tdType);

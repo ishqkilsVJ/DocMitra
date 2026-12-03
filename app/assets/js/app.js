@@ -326,8 +326,9 @@ var g = {
 	ACTIVE_STUDENT_ID: "docmitra_master_active_student_id",
 	CUSTOM_COLUMNS: "docmitra_master_custom_columns",
 	LINKED_RULES: "docmitra_master_linked_rules",
+	RECYCLE_BIN: "docmitra_docreg_recycle_bin",
 	MIGRATED_VERSION: "docmitra_master_version"
-}, _ = "v1.8.1", v = "ADMISSION", y = "EXTRA", b = [
+}, _ = "v2.0.0", v = "ADMISSION", y = "EXTRA", b = [
 	{
 		id: "10th-marksheet-passing-link",
 		part1: "10TH MARKSHEET CERTIFICATE",
@@ -947,8 +948,15 @@ var A = new class {
 		} catch {}
 	}
 	_loadOrMigrate() {
-		let e = D(g.MIGRATED_VERSION, ""), t = T(g.DOCS, null), n = T(g.PRESETS, null), r = T(g.STUDENTS, null), i = T(g.CUSTOM_COLUMNS, null), a = D(g.ACTIVE_PRESET, ""), o = D(g.ACTIVE_STUDENT_ID, ""), s = !(!e || e.startsWith("v1.8"));
-		if (!s && Array.isArray(t) && t.length > 0 ? this.docs = t.map((e) => this._normalizeDocEntry(e)).filter(Boolean) : (this.docs = s ? C.map((e) => this._normalizeDocEntry(e)).filter(Boolean) : this._migrateLegacyDocuments(), this._persistDocsAndMirror()), !s && n && typeof n == "object" && Object.keys(n).length > 0) {
+		let e = D(g.MIGRATED_VERSION, ""), t = T(g.DOCS, null), n = T(g.PRESETS, null), r = T(g.STUDENTS, null), i = T(g.CUSTOM_COLUMNS, null), a = D(g.ACTIVE_PRESET, ""), o = D(g.ACTIVE_STUDENT_ID, ""), s = !(!e || e.startsWith("v1.8") || e.startsWith("v2."));
+		if (!s && Array.isArray(t) && t.length > 0) {
+			let e = t.map((e) => this._normalizeDocEntry(e)).filter(Boolean), { docs: n, changed: r } = this._healCanonicalDocs(e);
+			this.docs = n, r && this._persistDocsAndMirror();
+		} else {
+			let e = s ? C.map((e) => this._normalizeDocEntry(e)).filter(Boolean) : this._migrateLegacyDocuments();
+			this.docs = this._healCanonicalDocs(e).docs, this._persistDocsAndMirror();
+		}
+		if (!s && n && typeof n == "object" && Object.keys(n).length > 0) {
 			let e = {};
 			Object.entries(n).forEach(([t, n]) => {
 				let r = k(t);
@@ -979,7 +987,56 @@ var A = new class {
 		}
 		this.activeStudentId = o || D("docmitra_docreg_active_student_id", "");
 		let u = T(g.LINKED_RULES, null);
-		!s && Array.isArray(u) && u.length > 0 ? this.linkedRules = u.map((e) => this._normalizeLinkedRule(e)).filter(Boolean) : (this.linkedRules = s ? b.map((e) => this._normalizeLinkedRule(e)).filter(Boolean) : this._migrateLegacyLinkedRules(), this._persistLinkedRulesAndMirror()), O(g.MIGRATED_VERSION, _);
+		!s && Array.isArray(u) && u.length > 0 ? this.linkedRules = u.map((e) => this._normalizeLinkedRule(e)).filter(Boolean) : (this.linkedRules = s ? b.map((e) => this._normalizeLinkedRule(e)).filter(Boolean) : this._migrateLegacyLinkedRules(), this._persistLinkedRulesAndMirror()), O(g.MIGRATED_VERSION, _), this._persistPresetsAndMirror();
+	}
+	_healCanonicalDocs(e = []) {
+		let t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map();
+		C.forEach((e) => {
+			let r = this._normalizeDocEntry(e);
+			r && (t.set(r.id, r), n.set(r.officialName, r), r.aliases.forEach((e) => {
+				n.has(e) || n.set(e, r);
+			}));
+		});
+		let r = !1, i = [], a = /* @__PURE__ */ new Map();
+		return (Array.isArray(e) ? e : []).forEach((e) => {
+			if (!e || !e.officialName) return;
+			let o = t.get(e.id) || n.get(e.officialName) || (e.aliases || []).map((e) => n.get(k(e))).find(Boolean) || null;
+			if (!o) {
+				let t = `custom:${e.officialName}`;
+				a.has(t) ? r = !0 : (a.set(t, i.length), i.push(e));
+				return;
+			}
+			let s = (e, t) => {
+				let n = !e.shortCode && !!o.shortCode, i = e.shortCode || o.shortCode || "", a = e.badge || t.badge || o.badge || "", s = Array.from(/* @__PURE__ */ new Set([
+					...e.keywords || [],
+					...t.keywords || [],
+					...o.keywords || []
+				])), c = Array.from(/* @__PURE__ */ new Set([
+					...e.aliases || [],
+					...t.aliases || [],
+					...o.aliases || []
+				])).filter((t) => t && t !== e.officialName);
+				(n || s.length !== (e.keywords || []).length || c.length !== (e.aliases || []).length || a !== e.badge) && (r = !0), e.shortCode = i, e.badge = a, e.keywords = s, e.aliases = c;
+			}, c = `canon:${o.id}`;
+			if (a.has(c)) {
+				let t = a.get(c), n = i[t];
+				if (e.officialName === o.officialName && n.officialName !== o.officialName) {
+					let r = { ...e };
+					s(r, n), i[t] = r;
+				} else s(n, e);
+				r = !0;
+			} else {
+				let t = {
+					...e,
+					keywords: [...e.keywords || []],
+					aliases: [...e.aliases || []]
+				};
+				s(t, t), a.set(c, i.length), i.push(t);
+			}
+		}), {
+			docs: i,
+			changed: r
+		};
 	}
 	_normalizeDocEntry(e) {
 		if (!e) return null;
@@ -1269,7 +1326,149 @@ var A = new class {
 		return Array.isArray(e?.customColumns) && e.customColumns.length > 0 && this.customColumns.length === 0 && (this.customColumns = e.customColumns), this.customColumns.map((e) => ({ ...e }));
 	}
 	setCustomColumns(e = [], t = !0) {
-		this.init(), this.customColumns = Array.isArray(e) ? JSON.parse(JSON.stringify(e)) : [], E(g.CUSTOM_COLUMNS, this.customColumns), t && this._emitChange("students");
+		this.init(), this.customColumns = Array.isArray(e) ? JSON.parse(JSON.stringify(e)) : [], E(g.CUSTOM_COLUMNS, this.customColumns);
+		let n = T("docmitra_docreg_settings", null);
+		n && typeof n == "object" && (n.customColumns = JSON.parse(JSON.stringify(this.customColumns)), E("docmitra_docreg_settings", n)), t && this._emitChange("students");
+	}
+	addCustomColumn(e, t = !0) {
+		this.init();
+		let n = k(e);
+		if (!n) return null;
+		let r = this.getCustomColumns();
+		if (r.some((e) => k(e.label) === n)) return null;
+		let i = n.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || `col_${Date.now()}`, a = {
+			id: `col_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+			key: `custom_${i}`,
+			label: n
+		};
+		return this.setCustomColumns([...r, a], t), a;
+	}
+	deleteCustomColumn(e, t = !0) {
+		this.init();
+		let n = this.getCustomColumns(), r = n.filter((t) => t.key !== e && t.id !== e);
+		return r.length !== n.length && (this.setCustomColumns(r, t), !0);
+	}
+	bulkUpdateStudents(e = [], t = {}, n = !0) {
+		this.init();
+		let r = new Set(Array.isArray(e) ? e : []);
+		if (r.size === 0 || !t || typeof t != "object") return {
+			updatedCount: 0,
+			students: this.getStudents()
+		};
+		let i = t.batchYear === void 0 ? void 0 : String(t.batchYear || "").trim(), a = t.year === void 0 ? void 0 : String(t.year || "").trim(), o = t.course === void 0 ? void 0 : String(t.course || "").trim(), s = t.category === void 0 ? void 0 : k(t.category), c = (/* @__PURE__ */ new Date()).toISOString(), l = 0, u = this.getStudents().map((e) => r.has(e.id) ? (l++, {
+			...e,
+			...i ? { batchYear: i } : {},
+			...a ? { year: a } : {},
+			...o ? { course: o } : {},
+			...s ? { category: s } : {},
+			...t.customFields && typeof t.customFields == "object" ? { customFields: {
+				...e.customFields || {},
+				...t.customFields
+			} } : {},
+			updatedAt: c
+		}) : e);
+		return l > 0 && this.setStudents(u, n), {
+			updatedCount: l,
+			students: u
+		};
+	}
+	parseQuickPasteLines(e, t = {}, n = !0) {
+		this.init();
+		let r = String(e || "").split(/\r?\n/).map((e) => e.trim()).filter(Boolean);
+		if (r.length === 0) return {
+			addedCount: 0,
+			added: []
+		};
+		let i = this.getStudents(), a = (/* @__PURE__ */ new Date()).toISOString(), o = (/* @__PURE__ */ new Date()).getFullYear(), s = String(t.batchYear || "2026-27").trim(), c = String(t.year || "1st Year").trim(), l = String(t.course || "GNM Nursing").trim(), u = k(t.category || "OPEN") || "OPEN", d = [];
+		return r.forEach((e, t) => {
+			let n = k(e.replace(/^\d+[\.\)\-\s]+/, ""));
+			if (!n) return;
+			let r = String(i.length + d.length + 1).padStart(4, "0"), f = typeof crypto < "u" && crypto.randomUUID ? crypto.randomUUID() : `stu_${Date.now()}_${t}_${Math.random().toString(36).slice(2, 6)}`;
+			d.push({
+				id: f,
+				name: n,
+				admissionNo: `ADM-${o}-${r}`,
+				rollNo: "",
+				batchYear: s,
+				year: c,
+				course: l,
+				category: u,
+				aadhaarNo: "",
+				dob: "",
+				admissionDate: "",
+				clerkName: "",
+				photoDataUrl: "",
+				customFields: {},
+				createdAt: a
+			});
+		}), d.length > 0 && this.setStudents([...d, ...i], n), {
+			addedCount: d.length,
+			added: d
+		};
+	}
+	getDeletedStudents() {
+		this.init();
+		let e = T(g.RECYCLE_BIN, []), t = Array.isArray(e) ? e : [];
+		return {
+			all: t,
+			students: t.filter((e) => e && e.type === "student" && e.studentData)
+		};
+	}
+	moveStudentToRecycleBin(e, t = !0) {
+		this.init();
+		let n = this.getStudents(), r = n.find((t) => t.id === e);
+		if (!r) return !1;
+		let i = T("docmitra_docreg_records", {}) || {}, a = {}, o = !1;
+		Object.keys(i).forEach((t) => {
+			t.startsWith(`${e}_`) && (a[t] = i[t], delete i[t], o = !0);
+		}), o && E("docmitra_docreg_records", i);
+		let s = T(g.RECYCLE_BIN, []), c = Array.isArray(s) ? s : [], l = typeof crypto < "u" && crypto.randomUUID ? crypto.randomUUID() : `bin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+		c.unshift({
+			binId: l,
+			type: "student",
+			studentId: e,
+			studentName: r.name,
+			rollNo: r.rollNo || "",
+			admissionNo: r.admissionNo || "",
+			year: r.year || "",
+			batchYear: r.batchYear || "2026-27",
+			deletedAt: (/* @__PURE__ */ new Date()).toISOString(),
+			studentData: r,
+			relatedRecords: a
+		}), E(g.RECYCLE_BIN, c);
+		let u = n.filter((t) => t.id !== e);
+		return this.activeStudentId === e && this.setActiveStudentId(u[0]?.id || "", !1), this.setStudents(u, t), !0;
+	}
+	restoreDeletedStudent(e, t = !0) {
+		this.init();
+		let n = T(g.RECYCLE_BIN, []);
+		if (!Array.isArray(n)) return !1;
+		let r = n.findIndex((t) => t && t.binId === e);
+		if (r === -1) return !1;
+		let i = n[r];
+		if (i.studentData) {
+			let e = this.getStudents();
+			if (e.some((e) => e.id === i.studentData.id) || this.setStudents([i.studentData, ...e], !1), i.relatedRecords && typeof i.relatedRecords == "object") {
+				let e = T("docmitra_docreg_records", {}) || {};
+				Object.entries(i.relatedRecords).forEach(([t, n]) => {
+					e[t] = n;
+				}), E("docmitra_docreg_records", e);
+			}
+			this.setActiveStudentId(i.studentData.id, !1);
+		}
+		return n.splice(r, 1), E(g.RECYCLE_BIN, n), t && this._emitChange("students"), !0;
+	}
+	purgeDeletedStudent(e, t = !0) {
+		this.init();
+		let n = T(g.RECYCLE_BIN, []);
+		if (!Array.isArray(n)) return !1;
+		let r = n.filter((t) => t?.binId !== e);
+		return r.length !== n.length && (E(g.RECYCLE_BIN, r), t && this._emitChange("students"), !0);
+	}
+	clearStudentRecycleBin(e = !0) {
+		this.init();
+		let t = T(g.RECYCLE_BIN, []), n = Array.isArray(t) ? t.filter((e) => e?.type !== "student") : [];
+		return E(g.RECYCLE_BIN, n), e && this._emitChange("students"), !0;
 	}
 	getActiveStudentId() {
 		return this.init(), this.activeStudentId || D("docmitra_docreg_active_student_id", "") || this.students[0]?.id || "";
@@ -1352,6 +1551,12 @@ var A = new class {
 			...a,
 			id: this.linkedRules[s].id
 		}, this._persistLinkedRulesAndMirror(), this._emitChange("links", { rule: a }), a;
+	}
+	updateLinkedRule(e, t = {}) {
+		return this.upsertLinkedRule({
+			...t,
+			id: e
+		});
 	}
 	deleteLinkedRule(e) {
 		this.init();
@@ -1480,18 +1685,18 @@ function j(e, t = "", n = null) {
 }
 var M = class {
 	constructor() {
-		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "";
+		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "", this.selectedPrintSetPreset = "", this.selectedStudentIds = /* @__PURE__ */ new Set();
 	}
 	init() {
-		A.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindLinkTab(), window.addEventListener("docmitra:master-changed", () => {
+		A.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindPrintSetsTab(), this._bindLinkTab(), window.addEventListener("docmitra:master-changed", () => {
 			let e = document.getElementById("docmitraMasterHubModal");
 			e && !e.classList.contains("hidden") && this.renderActiveTab();
 		});
 	}
 	open(e = "students") {
-		A.init();
+		A.init(!0);
 		let t = document.getElementById("docmitraMasterHubModal");
-		t && (this.selectedPreset ||= A.getActivePresetName(), this._switchTab(e), t.classList.remove("hidden"));
+		t && (this.selectedPreset ||= A.getActivePresetName(), this.selectedPrintSetPreset ||= this.selectedPreset, this._switchTab(e), t.classList.remove("hidden"));
 	}
 	close() {
 		let e = document.getElementById("docmitraMasterHubModal");
@@ -1525,6 +1730,7 @@ var M = class {
 			"students",
 			"docs",
 			"presets",
+			"printsets",
 			"links"
 		].forEach((t) => {
 			let n = document.getElementById(`masterHubPane_${t}`);
@@ -1532,16 +1738,21 @@ var M = class {
 		}), this.renderActiveTab();
 	}
 	renderActiveTab() {
-		this._updateHeaderCounts(), this.activeTab === "students" ? this._renderStudentsTab() : this.activeTab === "docs" ? this._renderDocsTab() : this.activeTab === "presets" ? this._renderPresetsTab() : this.activeTab === "links" && this._renderLinksTab();
+		this._updateHeaderCounts(), this.activeTab === "students" ? this._renderStudentsTab() : this.activeTab === "docs" ? this._renderDocsTab() : this.activeTab === "presets" ? this._renderPresetsTab() : this.activeTab === "printsets" ? this._renderPrintSetsTab() : this.activeTab === "links" && this._renderLinksTab();
 	}
 	_updateHeaderCounts() {
-		let e = document.getElementById("masterHubCountStudents"), t = document.getElementById("masterHubCountDocs"), n = document.getElementById("masterHubCountPresets"), r = document.getElementById("masterHubCountLinks");
-		e && (e.textContent = String(A.getStudents().length)), t && (t.textContent = String(A.getDocuments().length)), n && (n.textContent = String(Object.keys(A.getPresetsMap()).length)), r && (r.textContent = String(A.getLinkedRules().length));
+		let e = document.getElementById("masterHubCountStudents"), t = document.getElementById("masterHubCountDocs"), n = document.getElementById("masterHubCountPresets"), r = document.getElementById("masterHubCountPrintSets"), i = document.getElementById("masterHubCountLinks");
+		if (e && (e.textContent = String(A.getStudents().length)), t && (t.textContent = String(A.getDocuments().length)), n && (n.textContent = String(Object.keys(A.getPresetsMap()).length)), i && (i.textContent = String(A.getLinkedRules().length)), r) {
+			let e = this.selectedPrintSetPreset || this.selectedPreset || A.getActivePresetName(), t = A.getPresetResolvedSets(e);
+			r.textContent = String(t.length || 1);
+		}
+		let a = document.getElementById("masterStudentRecycleCount");
+		a && (a.textContent = String(A.getDeletedStudents().students.length));
 	}
 	_bindStudentTab() {
-		document.getElementById("masterStudentSearch")?.addEventListener("input", () => this._renderStudentsTab()), document.getElementById("btnMasterAddStudent")?.addEventListener("click", () => this._openStudentForm(null)), document.getElementById("btnCancelMasterStudentForm")?.addEventListener("click", () => {
+		document.getElementById("masterStudentSearch")?.addEventListener("input", () => this._renderStudentsTab()), document.getElementById("masterStudentFilterYear")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentFilterCourse")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentSort")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("btnMasterAddStudent")?.addEventListener("click", () => this._openStudentForm(null)), document.getElementById("btnCancelMasterStudentForm")?.addEventListener("click", () => {
 			document.getElementById("masterStudentFormCard")?.classList.add("hidden"), this.editingStudentId = null;
-		});
+		}), document.getElementById("btnSaveMasterStudentForm")?.addEventListener("click", () => this._saveStudentForm());
 		let e = document.getElementById("masterStudentPhotoInput");
 		document.getElementById("btnMasterPickStudentPhoto")?.addEventListener("click", () => e?.click()), e?.addEventListener("change", (e) => {
 			let t = e.target.files?.[0];
@@ -1552,7 +1763,121 @@ var M = class {
 				let e = document.getElementById("masterStudentPhotoPreview");
 				e && (e.src = this.studentPhotoDraft, e.classList.remove("hidden"));
 			}, n.readAsDataURL(t);
-		}), document.getElementById("btnSaveMasterStudentForm")?.addEventListener("click", () => this._saveStudentForm());
+		}), document.getElementById("btnMasterStudentQuickPaste")?.addEventListener("click", () => {
+			document.getElementById("masterStudentRecycleCard")?.classList.add("hidden"), document.getElementById("masterStudentQuickPasteCard")?.classList.toggle("hidden");
+		}), document.getElementById("btnCloseMasterQuickPaste")?.addEventListener("click", () => {
+			document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden");
+		}), document.getElementById("btnApplyMasterQuickPaste")?.addEventListener("click", () => {
+			let e = document.getElementById("masterQuickPasteTextarea"), t = e?.value || "";
+			if (!t.trim()) {
+				f.show("Paste Names First", "Enter one student name per line.", "warning");
+				return;
+			}
+			let n = A.parseQuickPasteLines(t, {
+				batchYear: document.getElementById("masterQuickPasteBatch")?.value || "2026-27",
+				year: document.getElementById("masterQuickPasteYear")?.value || "1st Year",
+				course: document.getElementById("masterQuickPasteCourse")?.value || "GNM Nursing",
+				category: document.getElementById("masterQuickPasteCategory")?.value || "OPEN"
+			});
+			n.addedCount > 0 && (e && (e.value = ""), document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden"), this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Quick Paste Imported", `Added ${n.addedCount} student(s) and synced everywhere.`, "success"));
+		}), document.getElementById("btnMasterStudentRecycleBin")?.addEventListener("click", () => {
+			document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden");
+			let e = document.getElementById("masterStudentRecycleCard");
+			e?.classList.toggle("hidden"), e && !e.classList.contains("hidden") && this._renderRecycleBinList();
+		}), document.getElementById("btnCloseMasterRecycleBin")?.addEventListener("click", () => {
+			document.getElementById("masterStudentRecycleCard")?.classList.add("hidden");
+		}), document.getElementById("btnEmptyMasterRecycleBin")?.addEventListener("click", () => {
+			A.clearStudentRecycleBin(), this._renderRecycleBinList(), this._updateHeaderCounts(), f.show("Recycle Bin Emptied", "Cleared all deleted student entries.", "info");
+		});
+		let t = () => {
+			let e = document.getElementById("masterNewCustomColInput"), t = k(e?.value);
+			if (!t) {
+				f.show("Column Name Required", "Type a custom column label first.", "warning");
+				return;
+			}
+			let n = A.addCustomColumn(t);
+			n ? (e && (e.value = ""), this._renderStudentsTab(), f.show("Custom Column Added", `Column "${n.label}" synced to Master Hub & Document Register.`, "success")) : f.show("Already Exists", `Column "${t}" already exists.`, "warning");
+		};
+		document.getElementById("btnMasterAddCustomCol")?.addEventListener("click", t), document.getElementById("masterNewCustomColInput")?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), t());
+		}), document.getElementById("btnMasterClearSelection")?.addEventListener("click", () => {
+			this.selectedStudentIds.clear(), this._renderStudentsTab();
+		}), document.getElementById("btnMasterApplyBulkUpdate")?.addEventListener("click", () => {
+			if (this.selectedStudentIds.size === 0) return;
+			let e = {}, t = String(document.getElementById("masterBulkBatchYear")?.value || "").trim(), n = String(document.getElementById("masterBulkYear")?.value || "").trim(), r = String(document.getElementById("masterBulkCourse")?.value || "").trim(), i = k(document.getElementById("masterBulkCategory")?.value);
+			if (t && (e.batchYear = t), n && (e.year = n), r && (e.course = r), i && (e.category = i), Object.keys(e).length === 0) {
+				f.show("Choose Field to Update", "Enter Batch Year, Year, Course, or Category to apply in bulk.", "warning");
+				return;
+			}
+			let a = A.bulkUpdateStudents(Array.from(this.selectedStudentIds), e);
+			if (a.updatedCount > 0) {
+				[
+					"masterBulkBatchYear",
+					"masterBulkCourse",
+					"masterBulkCategory"
+				].forEach((e) => {
+					let t = document.getElementById(e);
+					t && (t.value = "");
+				});
+				let e = document.getElementById("masterBulkYear");
+				e && (e.value = ""), this.selectedStudentIds.clear(), this._renderStudentsTab(), f.show("Bulk Update Applied", `Updated ${a.updatedCount} student(s) and synced with Document Register.`, "success");
+			}
+		}), document.getElementById("btnMasterStudentTemplateXlsx")?.addEventListener("click", async () => {
+			try {
+				let e = window.documentRegisterUI;
+				if (!e?.engine) {
+					f.show("Engine Unavailable", "Open Document Register once to enable Excel engine.", "warning");
+					return;
+				}
+				e.engine.loadStudents(), e.engine.settings.customColumns = A.getCustomColumns();
+				let t = await e.engine.generateTemplateXlsxBytes(), n = `DocMitra_Default_Template_${e.engine.academicYear || "2026-27"}.xlsx`;
+				(await e._saveBinaryFileWithDialog(t.bytes, n, "xlsx", "Excel Workbook (*.xlsx)", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))?.cancelled || f.show("Template Exported", `Saved ${t.headers.length} columns incl. ${t.customColumnsCount} custom column(s).`, "success");
+			} catch (e) {
+				f.show("Template Export Failed", e?.message || "Error generating template.", "error");
+			}
+		}), document.getElementById("btnMasterStudentExportXlsx")?.addEventListener("click", async () => {
+			try {
+				let e = window.documentRegisterUI;
+				if (!e?.engine) {
+					f.show("Engine Unavailable", "Open Document Register once to enable Excel export.", "warning");
+					return;
+				}
+				e.engine.loadStudents();
+				let t = await e.engine.exportRosterToXlsxBytes(), n = `DocMitra_Students_${e.engine.academicYear || "2026-27"}.xlsx`;
+				(await e._saveBinaryFileWithDialog(t.bytes, n, "xlsx", "Excel Workbook (*.xlsx)", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))?.cancelled || f.show("Excel Exported", `Exported ${t.totalStudents} students cleanly.`, "success");
+			} catch (e) {
+				f.show("Excel Export Failed", e?.message || "Error exporting Excel.", "error");
+			}
+		});
+		let n = document.getElementById("masterStudentImportInput");
+		document.getElementById("btnMasterStudentImportFile")?.addEventListener("click", () => n?.click()), n?.addEventListener("change", async (e) => {
+			let t = e.target.files?.[0];
+			if (t) {
+				try {
+					let e = window.documentRegisterUI;
+					if (!e?.engine) {
+						f.show("Engine Unavailable", "Open Document Register once to enable Excel/CSV import.", "warning");
+						return;
+					}
+					let n = /\.xlsx?$/i.test(t.name), r = [];
+					if (n) {
+						let n = await t.arrayBuffer();
+						r = (await e.engine.parseXlsxData(n)).students || [];
+					} else {
+						let n = await t.text();
+						r = e.engine.parseCsvData(n);
+					}
+					if (r.length === 0) f.show("Empty Import", "No valid student rows found.", "warning");
+					else {
+						let t = e.engine.importStudentsDetailed(r);
+						A.setStudents(e.engine.students, !0), this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Import Complete", `${t.addedCount} added, ${t.updatedCount} updated.`, "success");
+					}
+				} catch (e) {
+					f.show("Import Failed", e?.message || "Could not parse file.", "error");
+				}
+				e.target.value = "";
+			}
+		});
 	}
 	_openStudentForm(e = null) {
 		let t = document.getElementById("masterStudentFormCard");
@@ -1562,7 +1887,7 @@ var M = class {
 			let n = document.getElementById(e);
 			n && (n.value = t || "");
 		};
-		n("masterStudentName", e?.name || ""), n("masterStudentAdmNo", e?.admissionNo || ""), n("masterStudentRollNo", e?.rollNo || ""), n("masterStudentYear", e?.year || "1st Year"), n("masterStudentCourse", e?.course || "GNM Nursing"), n("masterStudentCategory", e?.category || "OPEN"), n("masterStudentAadhaar", e?.aadhaarNo || ""), n("masterStudentDob", e?.dob || "");
+		n("masterStudentName", e?.name || ""), n("masterStudentBatchYear", e?.batchYear || "2026-27"), n("masterStudentAdmNo", e?.admissionNo || ""), n("masterStudentRollNo", e?.rollNo || ""), n("masterStudentYear", e?.year || "1st Year"), n("masterStudentCourse", e?.course || "GNM Nursing"), n("masterStudentCategory", e?.category || "OPEN"), n("masterStudentAadhaar", e?.aadhaarNo || ""), n("masterStudentDob", e?.dob || "");
 		let r = document.getElementById("masterStudentPhotoPreview");
 		r && (this.studentPhotoDraft ? (r.src = this.studentPhotoDraft, r.classList.remove("hidden")) : (r.src = "", r.classList.add("hidden")));
 		let i = document.getElementById("masterStudentCustomFieldsHost");
@@ -1587,35 +1912,37 @@ var M = class {
 		document.querySelectorAll("#masterStudentCustomFieldsHost input[data-custom-col-key]").forEach((e) => {
 			n[e.dataset.customColKey] = e.value.trim();
 		});
-		let r = A.getStudents(), i = (/* @__PURE__ */ new Date()).toISOString();
+		let r = A.getStudents(), i = (/* @__PURE__ */ new Date()).toISOString(), a = t("masterStudentBatchYear") || "2026-27";
 		if (this.editingStudentId) {
-			let a = r.findIndex((e) => e.id === this.editingStudentId);
-			a !== -1 && (r[a] = {
-				...r[a],
+			let o = r.findIndex((e) => e.id === this.editingStudentId);
+			o !== -1 && (r[o] = {
+				...r[o],
 				name: e,
+				batchYear: a,
 				admissionNo: t("masterStudentAdmNo"),
 				rollNo: t("masterStudentRollNo"),
 				year: t("masterStudentYear") || "1st Year",
 				course: t("masterStudentCourse") || "GNM Nursing",
-				category: t("masterStudentCategory") || "OPEN",
+				category: k(t("masterStudentCategory")) || "OPEN",
 				aadhaarNo: t("masterStudentAadhaar"),
 				dob: t("masterStudentDob"),
 				photoDataUrl: this.studentPhotoDraft || "",
 				customFields: {
-					...r[a].customFields || {},
+					...r[o].customFields || {},
 					...n
 				},
 				updatedAt: i
 			});
 		} else {
-			let a = {
+			let o = {
 				id: typeof crypto < "u" && crypto.randomUUID ? crypto.randomUUID() : `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
 				name: e,
+				batchYear: a,
 				admissionNo: t("masterStudentAdmNo"),
 				rollNo: t("masterStudentRollNo"),
 				year: t("masterStudentYear") || "1st Year",
 				course: t("masterStudentCourse") || "GNM Nursing",
-				category: t("masterStudentCategory") || "OPEN",
+				category: k(t("masterStudentCategory")) || "OPEN",
 				aadhaarNo: t("masterStudentAadhaar"),
 				dob: t("masterStudentDob"),
 				admissionDate: "",
@@ -1624,46 +1951,106 @@ var M = class {
 				customFields: n,
 				createdAt: i
 			};
-			r.unshift(a), A.setActiveStudentId(a.id, !1);
+			r.unshift(o), A.setActiveStudentId(o.id, !1);
 		}
-		A.setStudents(r, !0), document.getElementById("masterStudentFormCard")?.classList.add("hidden"), this.editingStudentId = null, this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Master Student Saved", `Synced "${e}" across Document Register, Renamer & Print Studio.`, "success");
+		A.setStudents(r, !0), document.getElementById("masterStudentFormCard")?.classList.add("hidden"), this.editingStudentId = null, this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Student Saved Everywhere", `Synced "${e}" across Bulk Renamer & Document Register.`, "success");
 	}
-	_renderStudentsTab() {
-		let e = document.getElementById("masterStudentsTableBody");
+	_renderRecycleBinList() {
+		let e = document.getElementById("masterRecycleBinList");
 		if (!e) return;
-		for (; e.firstChild;) e.removeChild(e.firstChild);
-		let t = k(document.getElementById("masterStudentSearch")?.value), n = A.getCustomColumns(), r = n.slice(0, 2).map((e) => e.label).join(" / ") || "Extra Info", i = document.getElementById("masterStudentCustomColHead");
-		i && (i.textContent = r);
-		let a = A.getStudents().filter((e) => !t || k(e.name).includes(t) || k(e.admissionNo).includes(t) || k(e.rollNo).includes(t));
-		if (a.length === 0) {
-			let t = j("tr"), n = j("td", "py-8 text-center text-secondary text-[12px]", "No students found. Click \"+ Add Student\" to create one.");
-			n.colSpan = 6, t.appendChild(n), e.appendChild(t);
-		} else a.forEach((t, r) => {
-			let i = j("tr", "hover:bg-surface-container-low/70 border-b border-outline-variant/20");
-			i.appendChild(j("td", "py-2 px-3 font-mono-code text-[11px] text-secondary", String(r + 1)));
-			let a = j("td", "py-2 px-3"), o = j("div", "flex items-center gap-2");
-			if (t.photoDataUrl) {
-				let e = j("img", "w-7 h-7 rounded-full object-cover border border-outline-variant/50 shrink-0");
-				e.src = t.photoDataUrl, o.appendChild(e);
-			} else {
-				let e = (t.name || "S").split(" ").slice(0, 2).map((e) => e[0] || "").join("");
-				o.appendChild(j("div", "w-7 h-7 rounded-full bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center shrink-0", e));
-			}
-			let s = j("div", "min-w-0");
-			s.appendChild(j("div", "font-bold text-[12px] text-on-surface truncate", t.name)), s.appendChild(j("div", "text-[10px] text-secondary font-mono-code", `${t.year || "1st Year"} • ${t.course || "GNM"}`)), o.appendChild(s), a.appendChild(o), i.appendChild(a), i.appendChild(j("td", "py-2 px-3 font-mono-code text-[11px] font-semibold", t.admissionNo || "—")), i.appendChild(j("td", "py-2 px-3 font-mono-code text-[11px] font-bold text-primary", t.rollNo || "—"));
-			let c = n.slice(0, 2).map((e) => t.customFields?.[e.key] || "—").join(" | ");
-			i.appendChild(j("td", "py-2 px-3 font-mono-code text-[11px] text-secondary", c || "—"));
-			let l = j("td", "py-2 px-3 text-right whitespace-nowrap"), u = j("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
-			u.type = "button", u.addEventListener("click", () => this._openStudentForm(t));
-			let d = j("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-			d.type = "button", d.addEventListener("click", () => {
-				let e = A.getStudents().filter((e) => e.id !== t.id);
-				A.setStudents(e, !0), this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Student Removed", `Removed "${t.name}" from Master Directory.`, "info");
-			}), l.appendChild(u), l.appendChild(d), i.appendChild(l), e.appendChild(i);
+		e.textContent = "";
+		let { students: t } = A.getDeletedStudents();
+		t.length === 0 ? e.appendChild(j("div", "text-[11px] text-secondary py-3 text-center", "Recycle Bin is empty.")) : t.forEach((t) => {
+			let n = j("div", "flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200"), r = j("div", "min-w-0");
+			r.appendChild(j("div", "font-bold text-[11.5px] text-on-surface truncate", t.studentName || t.studentData?.name || "Unnamed")), r.appendChild(j("div", "text-[10px] text-secondary font-mono-code", `${t.year || ""} • ${t.admissionNo || ""} • Deleted ${String(t.deletedAt || "").slice(0, 10)}`)), n.appendChild(r);
+			let i = j("div", "flex items-center gap-1.5 shrink-0"), a = j("button", "px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer", "Restore");
+			a.type = "button", a.addEventListener("click", () => {
+				A.restoreDeletedStudent(t.binId), this._renderRecycleBinList(), this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Student Restored", `Restored "${t.studentName}" cleanly.`, "success");
+			});
+			let o = j("button", "px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-bold cursor-pointer", "Purge");
+			o.type = "button", o.addEventListener("click", () => {
+				A.purgeDeletedStudent(t.binId), this._renderRecycleBinList(), this._updateHeaderCounts();
+			}), i.appendChild(a), i.appendChild(o), n.appendChild(i), e.appendChild(n);
 		});
 	}
+	_renderStudentsTab() {
+		let e = A.getStudents(), t = A.getCustomColumns(), n = document.getElementById("masterCustomColumnsChips");
+		n && (n.textContent = "", t.forEach((e) => {
+			let t = j("span", "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-outline-variant/50 text-[10.5px] font-bold text-primary");
+			t.appendChild(j("span", "", e.label));
+			let r = j("button", "text-rose-500 hover:text-rose-700 font-extrabold cursor-pointer ml-0.5", "×");
+			r.type = "button", r.title = `Remove column ${e.label}`, r.addEventListener("click", () => {
+				A.deleteCustomColumn(e.key), this._renderStudentsTab(), f.show("Column Removed", `Removed custom column "${e.label}".`, "info");
+			}), t.appendChild(r), n.appendChild(t);
+		}));
+		let r = document.getElementById("masterStudentFilterCourse");
+		if (r) {
+			let t = r.value || "ALL", n = Array.from(new Set(e.map((e) => String(e.course || "").trim()).filter(Boolean))).sort();
+			r.textContent = "";
+			let i = j("option", "", "All Courses");
+			i.value = "ALL", r.appendChild(i), n.forEach((e) => {
+				let n = j("option", "", e);
+				n.value = e, e === t && (n.selected = !0), r.appendChild(n);
+			});
+		}
+		let i = k(document.getElementById("masterStudentSearch")?.value), a = document.getElementById("masterStudentFilterYear")?.value || "ALL", o = document.getElementById("masterStudentFilterCourse")?.value || "ALL", s = document.getElementById("masterStudentSort")?.value || "default", c = e.filter((e) => a !== "ALL" && (e.year || "1st Year") !== a || o !== "ALL" && (e.course || "") !== o ? !1 : !i || k(e.name).includes(i) || k(e.admissionNo).includes(i) || k(e.rollNo).includes(i) || k(e.batchYear).includes(i) || k(e.course).includes(i) || k(e.aadhaarNo).includes(i));
+		s === "name-asc" ? c.sort((e, t) => (e.name || "").localeCompare(t.name || "")) : s === "name-desc" ? c.sort((e, t) => (t.name || "").localeCompare(e.name || "")) : s === "roll-asc" ? c.sort((e, t) => String(e.rollNo || "").localeCompare(String(t.rollNo || ""), void 0, { numeric: !0 })) : s === "adm-asc" ? c.sort((e, t) => String(e.admissionNo || "").localeCompare(String(t.admissionNo || ""), void 0, { numeric: !0 })) : s === "batch-desc" && c.sort((e, t) => String(t.batchYear || "").localeCompare(String(e.batchYear || "")));
+		let l = document.getElementById("masterStudentBulkBar"), u = document.getElementById("masterBulkSelectedLabel");
+		l && (this.selectedStudentIds.size > 0 ? (l.classList.remove("hidden"), l.classList.add("flex"), u && (u.textContent = `${this.selectedStudentIds.size} Selected`)) : (l.classList.add("hidden"), l.classList.remove("flex")));
+		let d = document.getElementById("masterStudentsTableHead");
+		if (d) {
+			d.textContent = "";
+			let e = j("tr"), n = j("th", "py-2 px-2.5 w-8 text-center"), r = j("input", "w-3.5 h-3.5 cursor-pointer");
+			r.type = "checkbox", r.id = "masterStudentSelectAll", r.checked = c.length > 0 && c.every((e) => this.selectedStudentIds.has(e.id)), r.addEventListener("change", (e) => {
+				e.target.checked ? c.forEach((e) => this.selectedStudentIds.add(e.id)) : c.forEach((e) => this.selectedStudentIds.delete(e.id)), this._renderStudentsTab();
+			}), n.appendChild(r), e.appendChild(n), [
+				"Sr.",
+				"Photo",
+				"Name of Student",
+				"Batch",
+				"Year",
+				"Admission No",
+				"Roll No",
+				"Course",
+				"Aadhaar No",
+				"DOB",
+				"Cat"
+			].forEach((t) => e.appendChild(j("th", "py-2 px-2 whitespace-nowrap", t))), t.forEach((t) => e.appendChild(j("th", "py-2 px-2 text-primary whitespace-nowrap", t.label))), e.appendChild(j("th", "py-2 px-3 text-right whitespace-nowrap", "Actions")), d.appendChild(e);
+		}
+		let p = document.getElementById("masterStudentsTableBody");
+		if (p) {
+			if (p.textContent = "", c.length === 0) {
+				let e = j("tr"), n = j("td", "py-8 text-center text-secondary text-[12px]", "No students found matching filters. Click \"+ Add Student\", \"Quick Paste\", or \"Import Excel / CSV\".");
+				n.colSpan = 13 + t.length, e.appendChild(n), p.appendChild(e);
+			} else c.forEach((e, n) => {
+				let r = this.selectedStudentIds.has(e.id), i = j("tr", `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${r ? "bg-indigo-50/40" : ""}`), a = j("td", "py-2 px-2.5 text-center"), o = j("input", "w-3.5 h-3.5 cursor-pointer");
+				o.type = "checkbox", o.checked = r, o.addEventListener("change", (t) => {
+					t.target.checked ? this.selectedStudentIds.add(e.id) : this.selectedStudentIds.delete(e.id), this._renderStudentsTab();
+				}), a.appendChild(o), i.appendChild(a), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[11px] text-secondary", String(n + 1)));
+				let s = j("td", "py-2 px-2 text-center");
+				if (e.photoDataUrl) {
+					let t = j("img", "w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto");
+					t.src = e.photoDataUrl, s.appendChild(t);
+				} else {
+					let t = (e.name || "S").split(" ").slice(0, 2).map((e) => e[0] || "").join("");
+					s.appendChild(j("div", "w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto", t));
+				}
+				i.appendChild(s), i.appendChild(j("td", "py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate", e.name)), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap", e.batchYear || "2026-27")), i.appendChild(j("td", "py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap", e.year || "1st Year")), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap", e.admissionNo || "—")), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap", e.rollNo || "—")), i.appendChild(j("td", "py-2 px-2 text-[11px] whitespace-nowrap", e.course || "—")), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.aadhaarNo || "—")), i.appendChild(j("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.dob || "—"));
+				let c = j("td", "py-2 px-2");
+				c.appendChild(j("span", "px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold", e.category || "OPEN")), i.appendChild(c), t.forEach((t) => {
+					i.appendChild(j("td", "py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap", e.customFields?.[t.key] || "—"));
+				});
+				let l = j("td", "py-2 px-3 text-right whitespace-nowrap"), u = j("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
+				u.type = "button", u.addEventListener("click", () => this._openStudentForm(e));
+				let d = j("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+				d.type = "button", d.addEventListener("click", () => {
+					A.moveStudentToRecycleBin(e.id, !0), this.selectedStudentIds.delete(e.id), this._renderStudentsTab(), this._updateHeaderCounts(), f.show("Moved to Recycle Bin", `"${e.name}" moved safely to Recycle Bin.`, "info");
+				}), l.appendChild(u), l.appendChild(d), i.appendChild(l), p.appendChild(i);
+			});
+		}
+	}
 	_bindDocTab() {
-		document.getElementById("masterDocSearch")?.addEventListener("input", () => this._renderDocsTab()), document.getElementById("btnMasterAddDoc")?.addEventListener("click", () => this._openDocForm(null)), document.getElementById("btnCancelMasterDocForm")?.addEventListener("click", () => {
+		document.getElementById("masterDocSearch")?.addEventListener("input", () => this._renderDocsTab()), document.getElementById("masterDocFilter")?.addEventListener("change", () => this._renderDocsTab()), document.getElementById("masterDocSort")?.addEventListener("change", () => this._renderDocsTab()), document.getElementById("btnMasterAddDoc")?.addEventListener("click", () => this._openDocForm(null)), document.getElementById("btnCancelMasterDocForm")?.addEventListener("click", () => {
 			document.getElementById("masterDocFormCard")?.classList.add("hidden"), this.editingDocId = null, this.editingDocOldName = "";
 		}), document.getElementById("btnSaveMasterDocForm")?.addEventListener("click", () => this._saveDocForm());
 	}
@@ -1692,20 +2079,23 @@ var M = class {
 			keywords: n,
 			aliases: r,
 			badge: i
-		}), document.getElementById("masterDocFormCard")?.classList.add("hidden"), this.editingDocId = null, this.editingDocOldName = "", this._renderDocsTab(), this._updateHeaderCounts(), f.show("Master Document Synced", `"${e}" [${t || "NO CODE"}] updated across Renamer, Print & Doc Register.`, "success");
+		}), document.getElementById("masterDocFormCard")?.classList.add("hidden"), this.editingDocId = null, this.editingDocOldName = "", this._renderDocsTab(), this._updateHeaderCounts(), f.show("Master Document Synced", `"${e}" [${t || "NO CODE"}] updated across all tools.`, "success");
 	}
 	_renderDocsTab() {
 		let e = document.getElementById("masterDocsTableBody");
 		if (!e) return;
-		for (; e.firstChild;) e.removeChild(e.firstChild);
-		let t = k(document.getElementById("masterDocSearch")?.value);
-		A.getDocuments().filter((e) => !t || e.officialName.includes(t) || e.shortCode.includes(t) || e.keywords.some((e) => e.toUpperCase().includes(t)) || e.aliases.some((e) => e.includes(t))).forEach((t, n) => {
+		e.textContent = "";
+		let t = k(document.getElementById("masterDocSearch")?.value), n = document.getElementById("masterDocFilter")?.value || "all", r = document.getElementById("masterDocSort")?.value || "default", i = A.getDocuments().filter((e) => n === "coded" && !e.shortCode || n === "missing_code" && e.shortCode || n === "necessary" && e.badge !== "necessary" || n === "optional" && e.badge !== "optional" ? !1 : !t || e.officialName.includes(t) || e.shortCode.includes(t) || e.keywords.some((e) => e.toUpperCase().includes(t)) || e.aliases.some((e) => e.includes(t)));
+		if (r === "name-asc" ? i.sort((e, t) => e.officialName.localeCompare(t.officialName)) : r === "code-asc" && i.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ")), i.length === 0) {
+			let t = j("tr"), n = j("td", "py-6 text-center text-secondary text-[12px]", "No documents match your search/filter.");
+			n.colSpan = 6, t.appendChild(n), e.appendChild(t);
+		} else i.forEach((t, n) => {
 			let r = j("tr", "hover:bg-surface-container-low/70 border-b border-outline-variant/20");
 			r.appendChild(j("td", "py-2 px-3 font-mono-code text-[11px] text-secondary", String(n + 1)));
 			let i = j("td", "py-2 px-3");
 			i.appendChild(j("div", "font-bold text-[12px] text-on-surface", t.officialName)), t.aliases.length > 0 && i.appendChild(j("div", "text-[10px] text-secondary", `Aliases: ${t.aliases.join(", ")}`)), r.appendChild(i);
 			let a = j("td", "py-2 px-3");
-			a.appendChild(j("span", "px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold", t.shortCode || "—")), r.appendChild(a), r.appendChild(j("td", "py-2 px-3 text-[11px] text-secondary max-w-[240px] truncate", t.keywords.join(", ")));
+			a.appendChild(j("span", t.shortCode ? "px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold" : "px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 font-mono-code text-[10px] font-bold", t.shortCode || "MISSING")), r.appendChild(a), r.appendChild(j("td", "py-2 px-3 text-[11px] text-secondary max-w-[240px] truncate", t.keywords.join(", ")));
 			let o = j("td", "py-2 px-3"), s = t.badge === "necessary" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : t.badge === "optional" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-500 border-slate-200";
 			o.appendChild(j("span", `px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${s}`, t.badge || "None")), r.appendChild(o);
 			let c = j("td", "py-2 px-3 text-right whitespace-nowrap"), l = j("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
@@ -1724,7 +2114,7 @@ var M = class {
 	_bindPresetTab() {
 		document.getElementById("masterPresetSelect")?.addEventListener("change", (e) => {
 			this.selectedPreset = e.target.value, A.setActivePreset(this.selectedPreset), this._renderPresetsTab();
-		}), document.getElementById("btnMasterNewPreset")?.addEventListener("click", () => {
+		}), document.getElementById("masterPresetDocSearch")?.addEventListener("input", () => this._renderPresetsTab()), document.getElementById("masterPresetDocSort")?.addEventListener("change", () => this._renderPresetsTab()), document.getElementById("btnMasterNewPreset")?.addEventListener("click", () => {
 			let e = document.getElementById("masterNewPresetInput"), t = k(e?.value);
 			if (!t) f.show("Enter Preset Name", "Type a new preset name first.", "warning"), e?.focus();
 			else {
@@ -1733,7 +2123,7 @@ var M = class {
 					let e = A.getPresetsMap()[this.selectedPreset] || [];
 					A.upsertPreset(t, e, !0), this.selectedPreset = t;
 				}
-				e && (e.value = ""), this._renderPresetsTab(), this._updateHeaderCounts(), f.show("Unified Preset Created", `"${t}" is now ready in Renamer, Print Studio & Doc Register.`, "success");
+				e && (e.value = ""), this._renderPresetsTab(), this._updateHeaderCounts(), f.show("Unified Preset Created", `"${t}" is now synced across Renamer, Print Studio & Doc Register.`, "success");
 			}
 		}), document.getElementById("btnMasterDeletePreset")?.addEventListener("click", () => {
 			if (!this.selectedPreset) return;
@@ -1747,144 +2137,150 @@ var M = class {
 			let e = k(document.getElementById("masterPresetAddDocSelect")?.value);
 			if (!e || !this.selectedPreset) return;
 			let t = A.getPresetsMap()[this.selectedPreset] || [];
-			t.includes(e) ? f.show("Already in Preset", `"${e}" is already in "${this.selectedPreset}".`, "warning") : (A.upsertPreset(this.selectedPreset, [...t, e], !1), this._renderPresetsTab(), f.show("Document Added", `Added "${e}" to "${this.selectedPreset}".`, "success"));
-		}), document.getElementById("btnMasterOpenPrintSetMatrix")?.addEventListener("click", () => {
-			this.close(), document.getElementById("tabModPrint")?.click(), setTimeout(() => {
-				window.printStudioUI && (window.printStudioUI.engine.setActivePreset(this.selectedPreset), window.printStudioUI.renderPresetSelector(), window.printStudioUI.openMultiSetModal());
-			}, 80);
+			t.includes(e) ? f.show("Already in Preset", `"${e}" is already in "${this.selectedPreset}".`, "warning") : (A.upsertPreset(this.selectedPreset, [...t, e], !1), this._renderPresetsTab(), f.show("Document Appended", `Added "${e}" at bottom of "${this.selectedPreset}".`, "success"));
 		});
 	}
 	_renderPresetsTab() {
 		let e = A.getPresetsMap(), t = Object.keys(e);
 		this.selectedPreset && e[this.selectedPreset] || (this.selectedPreset = A.getActivePresetName() || t[0] || "");
 		let n = document.getElementById("masterPresetSelect");
-		if (n) {
-			for (; n.firstChild;) n.removeChild(n.firstChild);
-			t.forEach((t) => {
-				let r = j("option", "", `${t} (${e[t].length} Docs)`);
-				r.value = t, t === this.selectedPreset && (r.selected = !0), n.appendChild(r);
-			});
-		}
-		let r = document.getElementById("masterPresetAddDocSelect");
-		if (r) {
-			for (; r.firstChild;) r.removeChild(r.firstChild);
-			A.getDocuments().forEach((e) => {
-				let t = j("option", "", e.shortCode ? `${e.officialName} [${e.shortCode}]` : e.officialName);
-				t.value = e.officialName, r.appendChild(t);
-			});
-		}
-		let i = document.getElementById("masterPresetSetRuleSummary");
-		if (i) {
-			let e = "1 Set (Standard All Docs)";
-			try {
-				let t = localStorage.getItem("docmitra_print_set_configs"), n = (t ? JSON.parse(t) : {})?.[this.selectedPreset];
-				n && n.setCount > 1 && (e = `${n.setCount} Print Sets Configured (Sub-Rule only — Master Preset untouched)`);
-			} catch {}
-			i.textContent = e;
-		}
+		n && (n.textContent = "", t.forEach((t) => {
+			let r = j("option", "", `${t} (${e[t].length} Docs)`);
+			r.value = t, t === this.selectedPreset && (r.selected = !0), n.appendChild(r);
+		}));
+		let r = document.getElementById("masterPresetAddDocSelect"), i = new Set(e[this.selectedPreset] || []);
+		r && (r.textContent = "", A.getDocuments().forEach((e) => {
+			let t = i.has(e.officialName), n = j("option", "", e.shortCode ? `${e.officialName} [${e.shortCode}]${t ? " (In Preset)" : ""}` : `${e.officialName}${t ? " (In Preset)" : ""}`);
+			n.value = e.officialName, r.appendChild(n);
+		}));
 		let a = document.getElementById("masterPresetDocsList");
 		if (!a) return;
-		for (; a.firstChild;) a.removeChild(a.firstChild);
-		let o = new Map(A.getDocuments().map((e) => [e.officialName, e])), s = e[this.selectedPreset] || [];
-		s.forEach((e, t) => {
-			let n = o.get(e), r = j("div", "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30"), i = j("div", "flex items-center gap-2 min-w-0");
-			i.appendChild(j("span", "font-mono-code text-[11px] text-secondary w-6 shrink-0", `#${t + 1}`)), i.appendChild(j("span", "font-bold text-[12px] text-on-surface truncate", e)), n?.shortCode && i.appendChild(j("span", "px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-code text-[10px] font-bold shrink-0", n.shortCode)), r.appendChild(i);
-			let c = j("div", "flex items-center gap-1 shrink-0"), l = j("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▲");
-			l.type = "button", l.disabled = t === 0, l.addEventListener("click", () => {
-				let e = [...s], [n] = e.splice(t, 1);
-				e.splice(t - 1, 0, n), A.upsertPreset(this.selectedPreset, e, !1), this._renderPresetsTab();
-			});
-			let u = j("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▼");
-			u.type = "button", u.disabled = t === s.length - 1, u.addEventListener("click", () => {
-				let e = [...s], [n] = e.splice(t, 1);
-				e.splice(t + 1, 0, n), A.upsertPreset(this.selectedPreset, e, !1), this._renderPresetsTab();
-			});
-			let d = j("button", "px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "✕");
-			d.type = "button", d.addEventListener("click", () => {
+		a.textContent = "";
+		let o = new Map(A.getDocuments().map((e) => [e.officialName, e])), s = e[this.selectedPreset] || [], c = k(document.getElementById("masterPresetDocSearch")?.value), l = document.getElementById("masterPresetDocSort")?.value || "sequence", u = s.map((e, t) => ({
+			title: e,
+			origIdx: t,
+			shortCode: o.get(e)?.shortCode || ""
+		})).filter((e) => !c || e.title.includes(c) || e.shortCode.includes(c));
+		l === "name-asc" ? u.sort((e, t) => e.title.localeCompare(t.title)) : l === "code-asc" && u.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ"));
+		let d = !!c || l !== "sequence";
+		u.length === 0 ? a.appendChild(j("div", "py-6 text-center text-secondary text-[12px] rounded-xl border border-dashed border-outline-variant/40", "No documents match your filter in this preset.")) : u.forEach((e) => {
+			let t = e.origIdx, n = j("div", "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30"), r = j("div", "flex items-center gap-2 min-w-0");
+			r.appendChild(j("span", "font-mono-code text-[11px] text-secondary w-7 shrink-0", `#${t + 1}`)), r.appendChild(j("span", "font-bold text-[12px] text-on-surface truncate", e.title)), r.appendChild(j("span", e.shortCode ? "px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-code text-[10px] font-bold shrink-0" : "px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 font-mono-code text-[10px] font-bold shrink-0", e.shortCode || "—")), n.appendChild(r);
+			let i = j("div", "flex items-center gap-1 shrink-0");
+			if (!d) {
+				let e = j("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▲");
+				e.type = "button", e.disabled = t === 0, e.addEventListener("click", () => {
+					let e = [...s], [n] = e.splice(t, 1);
+					e.splice(t - 1, 0, n), A.upsertPreset(this.selectedPreset, e, !1), this._renderPresetsTab();
+				});
+				let n = j("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▼");
+				n.type = "button", n.disabled = t === s.length - 1, n.addEventListener("click", () => {
+					let e = [...s], [n] = e.splice(t, 1);
+					e.splice(t + 1, 0, n), A.upsertPreset(this.selectedPreset, e, !1), this._renderPresetsTab();
+				}), i.appendChild(e), i.appendChild(n);
+			}
+			let o = j("button", "px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "✕");
+			o.type = "button", o.addEventListener("click", () => {
 				let e = s.filter((e, n) => n !== t);
 				A.upsertPreset(this.selectedPreset, e, !1), this._renderPresetsTab();
-			}), c.appendChild(l), c.appendChild(u), c.appendChild(d), r.appendChild(c), a.appendChild(r);
+			}), i.appendChild(o), n.appendChild(i), a.appendChild(n);
 		});
-		let c = document.getElementById("masterPresetSetsPreview");
-		if (c) {
-			for (; c.firstChild;) c.removeChild(c.firstChild);
-			A.getPresetResolvedSets(this.selectedPreset).forEach((e, t) => {
-				let n = j("div", "p-3 rounded-xl bg-surface-container-low border border-indigo-200/70 space-y-2"), r = j("div", "flex items-center justify-between gap-2");
-				r.appendChild(j("span", "text-[12px] font-extrabold text-indigo-950", `Set ${t + 1}: ${e.label}`)), r.appendChild(j("span", "px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold", `${e.docs.length} Docs`)), n.appendChild(r), e.excludedDocs.length > 0 && n.appendChild(j("div", "text-[10.5px] font-semibold text-rose-700", `Skipped: ${e.excludedDocs.join(", ")}`));
-				let i = j("div", "flex flex-wrap gap-1");
-				e.docs.forEach((e, t) => {
-					let n = o.get(e), r = n?.shortCode ? `${t + 1}. ${e} [${n.shortCode}]` : `${t + 1}. ${e}`;
-					i.appendChild(j("span", "px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700", r));
-				}), e.docs.length === 0 && i.appendChild(j("span", "text-[11px] text-secondary italic", "No documents in this Set.")), n.appendChild(i), c.appendChild(n);
-			});
-		}
+	}
+	_bindPrintSetsTab() {
+		document.getElementById("masterPrintSetPresetSelect")?.addEventListener("change", (e) => {
+			this.selectedPrintSetPreset = e.target.value, this._renderPrintSetsTab(), this._updateHeaderCounts();
+		}), document.getElementById("masterPrintSetSearch")?.addEventListener("input", () => this._renderPrintSetsTab()), document.getElementById("btnMasterOpenPrintSetMatrix")?.addEventListener("click", () => {
+			let e = this.selectedPrintSetPreset || this.selectedPreset || A.getActivePresetName();
+			this.close(), document.getElementById("tabModPrint")?.click(), setTimeout(() => {
+				window.printStudioUI && (window.printStudioUI.engine.setActivePreset(e), window.printStudioUI.renderPresetSelector(), window.printStudioUI.openMultiSetModal());
+			}, 80);
+		});
+	}
+	_renderPrintSetsTab() {
+		let e = A.getPresetsMap(), t = Object.keys(e);
+		this.selectedPrintSetPreset && e[this.selectedPrintSetPreset] || (this.selectedPrintSetPreset = this.selectedPreset || A.getActivePresetName() || t[0] || "");
+		let n = document.getElementById("masterPrintSetPresetSelect");
+		n && (n.textContent = "", t.forEach((e) => {
+			let t = A.getPresetResolvedSets(e).length, r = j("option", "", `${e} (${t} Set${t > 1 ? "s" : ""})`);
+			r.value = e, e === this.selectedPrintSetPreset && (r.selected = !0), n.appendChild(r);
+		}));
+		let r = document.getElementById("masterPresetSetRuleSummary"), i = A.getPresetResolvedSets(this.selectedPrintSetPreset);
+		r && (r.textContent = i.length > 1 ? `${i.length} Sets Active (Print Studio Only)` : "1 Set (Standard All Docs)");
+		let a = document.getElementById("masterPresetSetsPreview");
+		if (!a) return;
+		a.textContent = "";
+		let o = new Map(A.getDocuments().map((e) => [e.officialName, e])), s = k(document.getElementById("masterPrintSetSearch")?.value), c = i.filter((e, t) => !s || k(`Set ${t + 1}: ${e.label}`).includes(s) || e.docs.some((e) => e.includes(s) || (o.get(e)?.shortCode || "").includes(s)) || e.excludedDocs.some((e) => e.includes(s)));
+		c.length === 0 ? a.appendChild(j("div", "col-span-full py-6 text-center text-secondary text-[12px]", "No Print Sets match your search.")) : c.forEach((e, t) => {
+			let n = j("div", "p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2"), r = j("div", "flex items-center justify-between gap-2");
+			r.appendChild(j("span", "text-[12.5px] font-extrabold text-indigo-950", `Set ${t + 1}: ${e.label}`)), r.appendChild(j("span", "px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold", `${e.docs.length} Docs`)), n.appendChild(r), e.excludedDocs.length > 0 && n.appendChild(j("div", "text-[10.5px] font-semibold text-rose-700", `Excluded in this Set: ${e.excludedDocs.join(", ")}`));
+			let i = j("div", "flex flex-wrap gap-1.5");
+			e.docs.forEach((e, t) => {
+				let n = o.get(e), r = n?.shortCode ? `${t + 1}. ${e} [${n.shortCode}]` : `${t + 1}. ${e}`;
+				i.appendChild(j("span", "px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700", r));
+			}), e.docs.length === 0 && i.appendChild(j("span", "text-[11px] text-secondary italic", "No documents in this Set.")), n.appendChild(i), a.appendChild(n);
+		});
 	}
 	_bindLinkTab() {
-		document.getElementById("btnMasterAddLinkRule")?.addEventListener("click", () => this._openLinkForm(null)), document.getElementById("btnCancelMasterLinkForm")?.addEventListener("click", () => {
+		document.getElementById("masterLinkSearch")?.addEventListener("input", () => this._renderLinksTab()), document.getElementById("masterLinkFilterType")?.addEventListener("change", () => this._renderLinksTab()), document.getElementById("masterLinkSort")?.addEventListener("change", () => this._renderLinksTab()), document.getElementById("btnMasterAddLinkRule")?.addEventListener("click", () => this._openLinkForm(null)), document.getElementById("btnCancelMasterLinkForm")?.addEventListener("click", () => {
 			document.getElementById("masterLinkFormCard")?.classList.add("hidden"), this.editingLinkId = null;
-		}), document.getElementById("masterLinkPart1")?.addEventListener("change", () => this._populateLinkDocSelects("part1")), document.getElementById("masterLinkPart2")?.addEventListener("change", () => this._populateLinkDocSelects("part2")), document.getElementById("masterLinkType")?.addEventListener("change", (e) => {
+		}), document.getElementById("masterLinkType")?.addEventListener("change", (e) => {
 			let t = document.getElementById("masterLinkCombined");
 			t && (t.disabled = e.target.value === "alias");
 		}), document.getElementById("btnSaveMasterLinkRule")?.addEventListener("click", () => this._saveLinkForm());
 	}
-	_populateLinkDocSelects(e = "") {
-		let t = A.getDocuments(), n = document.getElementById("masterLinkPart1"), r = document.getElementById("masterLinkPart2"), i = document.getElementById("masterLinkCombined");
-		if (!n || !r || !i) return;
-		let a = (e, n = /* @__PURE__ */ new Set()) => {
-			let r = e.value;
-			e.textContent = "";
-			let i = t.filter((e) => !n.has(e.officialName));
-			i.forEach((t) => {
-				let n = document.createElement("option");
-				n.value = t.officialName, n.textContent = t.shortCode ? `${t.officialName} [${t.shortCode}]` : t.officialName, e.appendChild(n);
-			}), r && i.some((e) => e.officialName === r) ? e.value = r : i.length > 0 && (e.value = i[0].officialName);
-		};
-		e || a(n, /* @__PURE__ */ new Set());
-		let o = n.value;
-		a(r, new Set(o ? [o] : []));
-		let s = r.value, c = /* @__PURE__ */ new Set();
-		o && c.add(o), s && c.add(s), a(i, c);
+	_populateLinkDatalist() {
+		let e = document.getElementById("masterLinkDocsDatalist");
+		e && (e.textContent = "", A.getDocuments().forEach((t) => {
+			let n = document.createElement("option");
+			n.value = t.officialName, n.label = t.shortCode ? `[${t.shortCode}] ${t.officialName}` : t.officialName, e.appendChild(n);
+		}));
 	}
 	_openLinkForm(e = null) {
-		this._populateLinkDocSelects(), this.editingLinkId = e?.id || null;
+		this._populateLinkDatalist(), this.editingLinkId = e?.id || null;
 		let t = document.getElementById("masterLinkFormCard"), n = document.getElementById("masterLinkPart1"), r = document.getElementById("masterLinkPart2"), i = document.getElementById("masterLinkCombined"), a = document.getElementById("masterLinkType");
-		e ? (n && (n.value = e.part1), r && (r.value = e.part2), i && (i.value = e.combined), a && (a.value = e.type || "combined")) : a && (a.value = "combined"), i && a && (i.disabled = a.value === "alias"), t?.classList.remove("hidden");
+		e ? (n && (n.value = e.part1 || ""), r && (r.value = e.part2 || ""), i && (i.value = e.combined || ""), a && (a.value = e.type || "combined")) : (n && (n.value = ""), r && (r.value = ""), i && (i.value = ""), a && (a.value = "combined")), i && a && (i.disabled = a.value === "alias"), t?.classList.remove("hidden"), n?.focus();
 	}
 	_saveLinkForm() {
-		let e = document.getElementById("masterLinkPart1")?.value || "", t = document.getElementById("masterLinkPart2")?.value || "", n = document.getElementById("masterLinkCombined")?.value || "", r = document.getElementById("masterLinkType")?.value || "combined";
+		let e = k(document.getElementById("masterLinkPart1")?.value), t = k(document.getElementById("masterLinkPart2")?.value), n = k(document.getElementById("masterLinkCombined")?.value), r = document.getElementById("masterLinkType")?.value || "combined";
 		if (!e || !t || e === t) {
-			f.show("Select Different Docs", "Please select two distinct documents for Doc 1 and Doc 2.", "warning");
+			f.show("Invalid Doc 1 / Doc 2", "Enter two different document names for Doc 1 and Doc 2.", "warning");
 			return;
 		}
 		if (r === "combined" && (!n || n === e || n === t)) {
-			f.show("Invalid Combined Doc", "Combined document must be different from Doc 1 and Doc 2.", "warning");
+			f.show("Invalid Combined Doc", "Combined document must differ from Doc 1 and Doc 2.", "warning");
 			return;
 		}
-		let i = A.upsertLinkedRule({
-			id: this.editingLinkId || "",
+		let i = this.editingLinkId ? A.updateLinkedRule(this.editingLinkId, {
+			part1: e,
+			part2: t,
+			combined: r === "alias" ? e : n,
+			type: r
+		}) : A.upsertLinkedRule({
 			part1: e,
 			part2: t,
 			combined: r === "alias" ? e : n,
 			type: r
 		});
-		i ? (this.editingLinkId = null, document.getElementById("masterLinkFormCard")?.classList.add("hidden"), this._renderLinksTab(), f.show("Link Saved Everywhere", `${i.part1} + ${i.part2} synced across all tools.`, "success")) : f.show("Rule Not Saved", "Check document selections and try again.", "error");
+		i ? (this.editingLinkId = null, document.getElementById("masterLinkFormCard")?.classList.add("hidden"), this._renderLinksTab(), this._updateHeaderCounts(), f.show("Link Saved Everywhere", `${i.part1} + ${i.part2} synced across all tools.`, "success")) : f.show("Rule Not Saved", "Check document values and try again.", "error");
 	}
 	_renderLinksTab() {
-		this._populateLinkDocSelects();
+		this._populateLinkDatalist();
 		let e = document.getElementById("masterLinksTableBody");
 		if (!e) return;
 		e.textContent = "";
-		let t = A.getLinkedRules();
-		if (t.length === 0) {
-			let t = j("tr"), n = j("td", "px-3 py-6 text-center text-secondary italic", "No linking rules configured yet.");
+		let t = k(document.getElementById("masterLinkSearch")?.value), n = document.getElementById("masterLinkFilterType")?.value || "all", r = document.getElementById("masterLinkSort")?.value || "default", i = A.getLinkedRules().filter((e) => n !== "all" && e.type !== n ? !1 : !t || k(e.combined).includes(t) || k(e.part1).includes(t) || k(e.part2).includes(t));
+		if (r === "combined-asc" ? i.sort((e, t) => (e.combined || "").localeCompare(t.combined || "")) : r === "part1-asc" && i.sort((e, t) => (e.part1 || "").localeCompare(t.part1 || "")), i.length === 0) {
+			let t = j("tr"), n = j("td", "px-3 py-6 text-center text-secondary italic", "No linking rules match your filter.");
 			n.colSpan = 5, t.appendChild(n), e.appendChild(t);
-		} else t.forEach((t) => {
+		} else i.forEach((t) => {
 			let n = j("tr", "hover:bg-surface-container-low/70"), r = j("td", "px-3 py-2");
 			r.appendChild(j("span", `px-2 py-0.5 rounded text-[10px] font-bold uppercase ${t.type === "alias" ? "bg-amber-100 text-amber-800" : "bg-indigo-100 text-indigo-800"}`, t.type === "alias" ? "ALIAS" : "COMBINED"));
-			let i = j("td", "px-3 py-2 font-extrabold text-primary", t.combined || t.part1), a = j("td", "px-3 py-2 font-semibold text-on-surface", t.part1), o = j("td", "px-3 py-2 font-semibold text-on-surface", t.part2), s = j("td", "px-3 py-2 text-right space-x-1 whitespace-nowrap"), c = j("button", "px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-			c.type = "button", c.addEventListener("click", () => {
+			let i = j("td", "px-3 py-2 font-extrabold text-primary", t.combined || t.part1), a = j("td", "px-3 py-2 font-semibold text-on-surface", t.part1), o = j("td", "px-3 py-2 font-semibold text-on-surface", t.part2), s = j("td", "px-3 py-2 text-right space-x-1 whitespace-nowrap"), c = j("button", "px-2.5 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer", "Edit");
+			c.type = "button", c.addEventListener("click", () => this._openLinkForm(t));
+			let l = j("button", "px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+			l.type = "button", l.addEventListener("click", () => {
 				A.deleteLinkedRule(t.id), this._renderLinksTab(), this._updateHeaderCounts(), f.show("Link Removed", "Document linking rule removed everywhere.", "info");
-			}), s.appendChild(c), n.appendChild(r), n.appendChild(i), n.appendChild(a), n.appendChild(o), n.appendChild(s), e.appendChild(n);
+			}), s.appendChild(c), s.appendChild(l), n.appendChild(r), n.appendChild(i), n.appendChild(a), n.appendChild(o), n.appendChild(s), e.appendChild(n);
 		});
 	}
 };
@@ -8228,48 +8624,46 @@ var Jt = {
 		v && v.addEventListener("click", () => this.closeAddDocumentModal());
 		let y = document.getElementById("btnSaveAddDoc");
 		y && y.addEventListener("click", () => this.handleSaveDocumentType());
-		let b = document.getElementById("btnRenameSettings");
-		b && b.addEventListener("click", () => this.handleOpenSettingsModal("presets"));
-		let x = document.getElementById("btnCloseRenameSettings");
+		let b = document.getElementById("btnCloseRenameSettings");
+		b && b.addEventListener("click", () => this.handleCloseSettingsModal());
+		let x = document.getElementById("btnDoneRenameSettings");
 		x && x.addEventListener("click", () => this.handleCloseSettingsModal());
-		let S = document.getElementById("btnDoneRenameSettings");
-		S && S.addEventListener("click", () => this.handleCloseSettingsModal());
-		let C = document.getElementById("tabBtnPresets");
-		C && C.addEventListener("click", () => this.renderSettingsModal("presets"));
-		let w = document.getElementById("tabBtnShortcuts");
-		w && w.addEventListener("click", () => this.renderSettingsModal("shortcuts"));
-		let T = document.getElementById("tabBtnLinked");
-		T && T.addEventListener("click", () => this.renderSettingsModal("linked"));
-		let E = document.getElementById("btnOpenAddLinkRuleModal");
-		E && E.addEventListener("click", () => this.openAddLinkRuleModal());
-		let D = document.getElementById("btnCloseLinkRuleModal");
+		let S = document.getElementById("tabBtnPresets");
+		S && S.addEventListener("click", () => this.renderSettingsModal("presets"));
+		let C = document.getElementById("tabBtnShortcuts");
+		C && C.addEventListener("click", () => this.renderSettingsModal("shortcuts"));
+		let w = document.getElementById("tabBtnLinked");
+		w && w.addEventListener("click", () => this.renderSettingsModal("linked"));
+		let T = document.getElementById("btnOpenAddLinkRuleModal");
+		T && T.addEventListener("click", () => this.openAddLinkRuleModal());
+		let E = document.getElementById("btnCloseLinkRuleModal");
+		E && E.addEventListener("click", () => this.closeAddLinkRuleModal());
+		let D = document.getElementById("btnCancelLinkRuleModal");
 		D && D.addEventListener("click", () => this.closeAddLinkRuleModal());
-		let O = document.getElementById("btnCancelLinkRuleModal");
-		O && O.addEventListener("click", () => this.closeAddLinkRuleModal());
-		let k = document.getElementById("btnSaveLinkRule");
-		k && k.addEventListener("click", () => this.handleSaveLinkRule());
-		let A = document.getElementById("inputSearchLinkedRules");
-		A && A.addEventListener("input", (e) => {
+		let O = document.getElementById("btnSaveLinkRule");
+		O && O.addEventListener("click", () => this.handleSaveLinkRule());
+		let k = document.getElementById("inputSearchLinkedRules");
+		k && k.addEventListener("input", (e) => {
 			this._linkedRulesSearchQuery = e.target.value, this.renderLinkedRulesTable();
 		});
-		let j = document.getElementById("selectActivePreset");
-		j && j.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
-		let M = document.getElementById("btnNewPreset");
-		M && M.addEventListener("click", () => this.handleNewPreset());
-		let N = document.getElementById("btnCopyPreset");
-		N && N.addEventListener("click", () => this.handleCopyPreset());
-		let P = document.getElementById("btnRenamePreset");
-		P && P.addEventListener("click", () => this.handleRenamePreset());
-		let F = document.getElementById("btnDeletePreset");
-		F && F.addEventListener("click", () => this.handleDeletePreset());
-		let ee = document.getElementById("btnResetPresetsDefault");
-		ee && ee.addEventListener("click", () => this.handleResetPresetsDefault());
-		let te = document.getElementById("btnAddDocToPreset");
-		te && te.addEventListener("click", () => this.openAddDocumentModal());
-		let I = document.getElementById("btnAddNewShortcut");
-		I && I.addEventListener("click", () => this.openAddDocumentModal(null, !0));
-		let L = document.getElementById("btnAddDocOrShortcut");
-		L && L.addEventListener("click", () => {
+		let A = document.getElementById("selectActivePreset");
+		A && A.addEventListener("change", (e) => this.handleSwitchActivePreset(e.target.value));
+		let j = document.getElementById("btnNewPreset");
+		j && j.addEventListener("click", () => this.handleNewPreset());
+		let M = document.getElementById("btnCopyPreset");
+		M && M.addEventListener("click", () => this.handleCopyPreset());
+		let N = document.getElementById("btnRenamePreset");
+		N && N.addEventListener("click", () => this.handleRenamePreset());
+		let P = document.getElementById("btnDeletePreset");
+		P && P.addEventListener("click", () => this.handleDeletePreset());
+		let F = document.getElementById("btnResetPresetsDefault");
+		F && F.addEventListener("click", () => this.handleResetPresetsDefault());
+		let ee = document.getElementById("btnAddDocToPreset");
+		ee && ee.addEventListener("click", () => this.openAddDocumentModal());
+		let te = document.getElementById("btnAddNewShortcut");
+		te && te.addEventListener("click", () => this.openAddDocumentModal(null, !0));
+		let I = document.getElementById("btnAddDocOrShortcut");
+		I && I.addEventListener("click", () => {
 			let e = this.state.settingsActiveTab === "shortcuts" || document.getElementById("tabContentShortcuts") && !document.getElementById("tabContentShortcuts").classList.contains("hidden");
 			this.openAddDocumentModal(null, e);
 		}), document.addEventListener("keydown", (e) => {
@@ -8284,15 +8678,15 @@ var Jt = {
 		}), document.addEventListener("click", (e) => {
 			e.target.closest(".keyword-popover-container") || document.querySelectorAll(".keyword-popover-card:not(.hidden)").forEach((e) => e.classList.add("hidden"));
 		});
-		let R = document.getElementById("inputSearchPresetDocs");
-		R && R.addEventListener("input", (e) => {
+		let L = document.getElementById("inputSearchPresetDocs");
+		L && L.addEventListener("input", (e) => {
 			this._presetDocsSearchQuery = e.target.value.trim().toLowerCase(), this.renderPresetDocsTable();
 		});
-		let z = document.getElementById("inputSearchShortcuts");
-		z && z.addEventListener("input", (e) => {
+		let R = document.getElementById("inputSearchShortcuts");
+		R && R.addEventListener("input", (e) => {
 			this._shortcutsSearchQuery = e.target.value.trim().toLowerCase(), this.renderShortcutsTable();
 		}), this._initCrossCheckEvents();
-		let B = () => {
+		let z = () => {
 			document.querySelectorAll("#casingRadiosGroup label").forEach((e) => {
 				let t = e.querySelector("input");
 				e.className = t && t.checked ? "flex items-center cursor-pointer text-white bg-primary font-mono-code text-[11px] px-2 py-0.5 rounded shadow-xs select-none font-bold transition-all casing-pill-active" : "flex items-center cursor-pointer text-secondary hover:text-on-surface font-mono-code text-[11px] px-2 py-0.5 rounded transition-all select-none";
@@ -8302,26 +8696,26 @@ var Jt = {
 			e.value === (this.state.style || "upper") && (e.checked = !0), e.addEventListener("change", (e) => {
 				if (e.target.checked) {
 					let t = e.target.value;
-					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), B();
+					this.state.style = t, localStorage.setItem("docmitra_casing_style", t), z();
 					for (let e of this.state.files) !e.isRenamed && !e.isKept && (e.userEditedName = Oe(e.userEditedName || H(e.name), t));
 					this._recalculateTargetNames(), this.renderQueue(), this.renderCurrentPreview();
 					let n = this.state.files.filter((e) => !e.isRenamed && !e.isKept).length, r = t.toUpperCase() === "UPPER" ? "UPPERCASE" : t.toUpperCase() === "LOWER" ? "LOWERCASE" : "TITLE CASE";
 					f.show("Case Style Changed", `Applied ${r} to ${n} pending files`, "info");
 				}
 			});
-		}), B();
-		let ne = document.getElementById("btnClearWorkspace");
+		}), z();
+		let B = document.getElementById("btnClearWorkspace");
+		B && B.addEventListener("click", () => this.handleClearQueue());
+		let ne = document.getElementById("btnClearQueue");
 		ne && ne.addEventListener("click", () => this.handleClearQueue());
-		let re = document.getElementById("btnClearQueue");
-		re && re.addEventListener("click", () => this.handleClearQueue());
-		let ie = document.getElementById("btnEmptySelectFolder");
-		ie && ie.addEventListener("click", () => this.handleSelectFolder());
-		let ae = document.getElementById("btnEmptyAddFiles");
-		ae && ae.addEventListener("click", () => this.handleAddFiles());
-		let oe = document.querySelector("#col-queue input");
-		oe && (oe.addEventListener("keydown", (e) => {
+		let re = document.getElementById("btnEmptySelectFolder");
+		re && re.addEventListener("click", () => this.handleSelectFolder());
+		let ie = document.getElementById("btnEmptyAddFiles");
+		ie && ie.addEventListener("click", () => this.handleAddFiles());
+		let ae = document.querySelector("#col-queue input");
+		ae && (ae.addEventListener("keydown", (e) => {
 			(e.key === "Tab" || e.key === "Enter") && (e.preventDefault(), f.show("Intake Folder Needed", "Press \"Select Folder\" (F2) to choose admission documents.", "info")), /[\\/:*?"<>|]/.test(e.key) && (e.preventDefault(), f.show("Character Not Allowed", `Windows filenames cannot contain ${e.key}`, "warning"));
-		}), oe.addEventListener("input", (e) => {
+		}), ae.addEventListener("input", (e) => {
 			/[\\/:*?"<>|]/.test(e.target.value) && (e.target.value = e.target.value.replace(/[\\/:*?"<>|]/g, ""), f.show("Character Not Allowed", "Illegal characters removed", "warning"));
 		})), document.querySelectorAll("#col-queue .grid-cols-3 button").forEach((e) => {
 			e.addEventListener("click", () => {
@@ -15452,7 +15846,7 @@ var Qn = class {
 		}), document.getElementById("printPdfSubNextBtn")?.addEventListener("click", () => {
 			let e = this.documents[this.activeDocIndex]?.totalPages || 1;
 			this.activePdfInnerPage < e && (this.activePdfInnerPage++, this.renderActivePreview());
-		}), document.getElementById("primaryPrintBtn")?.addEventListener("click", () => this.handlePrint()), document.getElementById("printMultiSetBtn")?.addEventListener("click", () => this.openMultiSetModal()), document.getElementById("printSettingsBtn")?.addEventListener("click", () => this.openSettingsModal());
+		}), document.getElementById("primaryPrintBtn")?.addEventListener("click", () => this.handlePrint()), document.getElementById("printMultiSetBtn")?.addEventListener("click", () => this.openMultiSetModal());
 	}
 	renderStudentSelector() {}
 	_bindKeyboardShortcuts() {
@@ -23618,6 +24012,7 @@ var tf = class {
 			admissionNo: e.admissionNo || "",
 			rollNo: e.rollNo || "",
 			year: this.normalizeYear(e.year || "1st Year"),
+			batchYear: e.batchYear || this.academicYear || "2026-27",
 			name: (e.name || "").trim().toUpperCase(),
 			category: e.category || "OPEN",
 			dob: e.dob || "",
@@ -28316,7 +28711,7 @@ var tf = class {
 			try {
 				A.init(!0);
 				let e = A.getPresetsMap();
-				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.loadStudents();
+				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.loadStudents(), this.engine.loadRecycleBin();
 				let t = A.getDocumentBadgeMap();
 				this.engine.settings.documentBadges = {
 					...this.engine.settings.documentBadges || {},
@@ -28433,7 +28828,7 @@ var tf = class {
 			e.forEach((e) => {
 				this.engine.getStudentReceiptStatus(e.id, this.engine.activePreset).isGenerated || (this.selectedStudentIds.add(e.id), t++);
 			}), this._renderLeftSidebar(), t > 0 ? f.info(`Selected ${t} pending student(s) in current filter.`) : f.info("All students in the current filter already have generated receipts.");
-		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("docregPanelStudents")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnToggleUnlockLayout?.addEventListener("click", () => {
+		}), this.elBtnOpenMasterSettings?.addEventListener("click", () => this._openMasterSettingsModal("docregPanelDesigner")), this.elBtnCloseMasterSettingsModalTop?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnCloseMasterSettingsModalFooter?.addEventListener("click", () => this._closeMasterSettingsModal()), this.elBtnToggleUnlockLayout?.addEventListener("click", () => {
 			let e = !!this.engine.settings.canvasTemplate?.unlocked;
 			this._setCanvasUnlockedState(!e);
 		}), this.masterTabBtns.forEach((e) => {
@@ -28679,7 +29074,7 @@ var tf = class {
 				return;
 			}
 			let t = this.engine.addCustomColumn(e);
-			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), this._renderAll(), this._renderHeaderAndFooterTab(), this._renderLayoutStudioCanvas(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
+			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), t?.key && (this.studioSelectedFieldElId = `field_${t.key}`, this.studioSelectedElId = this.studioSelectedFieldElId), this._renderAll(), this._renderHeaderAndFooterTab(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), f.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
 		};
 		this.elBtnTab3AddCustomField?.addEventListener("click", c), this.elTab3NewFieldInput?.addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), c());
@@ -28813,46 +29208,42 @@ var tf = class {
 				}
 			}), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		});
-		let m = () => !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), h = (e) => {
-			this.studioSelectedElId && (m() ? this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, e) : this.engine.updateCanvasElement(this.studioSelectedElId, e));
+		let m = () => this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name", h = (e) => {
+			let t = m();
+			this.engine.updateCanvasFieldStyle(t, this.studioFieldStyleTarget, e);
 		};
 		this.elStudioBtnTargetLabelStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "label", this._renderStudioInspectorState();
 		}), this.elStudioBtnTargetValueStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "value", this._renderStudioInspectorState();
 		}), this.elStudioElRenameInput?.addEventListener("input", (e) => {
-			if (!m()) return;
-			let t = this.studioSelectedElId.replace(/^field_/, ""), n = e.target.value;
+			let t = m().replace(/^field_/, ""), n = e.target.value;
 			n.trim() && (this.engine.renameReceiptField(t, n.trim()), this._renderLayoutStudioCanvas(), this._renderSpreadsheetRoster(), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview());
 		}), this.elStudioBtnDeleteField?.addEventListener("click", () => {
-			if (!m()) return;
-			let e = this.studioSelectedElId.replace(/^field_/, "");
-			this.engine.deleteReceiptField(e) && (this.studioSelectedElId = "collegeName", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
+			let e = m().replace(/^field_/, "");
+			this.engine.deleteReceiptField(e) && (this.studioSelectedFieldElId = "field_name", this.studioSelectedElId = "field_name", this._renderLayoutStudioModal(), this._renderAll(), f.info("Removed field from Receipt & Student List cleanly."));
 		}), this.elStudioElFontSize?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (h({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+			h({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElWidthMm?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+			this.engine.updateCanvasElement(m(), { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElColor?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (h({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+			h({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElPosX?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+			this.engine.updateCanvasElement(m(), { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElPosY?.addEventListener("input", (e) => {
-			this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+			this.engine.updateCanvasElement(m(), { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnBold?.addEventListener("click", () => {
-			if (!this.studioSelectedElId) return;
-			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			let e = this._getEffectiveInspectorStyle(m());
 			h({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnItalic?.addEventListener("click", () => {
-			if (!this.studioSelectedElId) return;
-			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			let e = this._getEffectiveInspectorStyle(m());
 			h({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnUnderline?.addEventListener("click", () => {
-			if (!this.studioSelectedElId) return;
-			let e = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+			let e = this._getEffectiveInspectorStyle(m());
 			h({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.studioAlignBtns.forEach((e) => {
 			e.addEventListener("click", () => {
-				this.studioSelectedElId && (this.engine.updateCanvasElement(this.studioSelectedElId, { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
+				this.engine.updateCanvasElement(m(), { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 			});
 		});
 		let g = (e, t) => {
@@ -29831,8 +30222,8 @@ var tf = class {
 	_renderTab3LivePreviews() {
 		let e = this.engine.settings, t = this.engine.getActiveStudent() || this.engine.students[0];
 		if (this.elTab3HeaderLivePreview) {
-			let n = e.logoDataUrl ? `<img src="${e.logoDataUrl}" class="w-16 h-16 object-contain shrink-0">` : "<div class=\"w-14 h-14 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0\">SEAL</div>", r = this.engine.getBadgeDisplayValue(t), i = e.badgeShape === "stamp" ? "rounded-md border-2 border-dashed px-2.5 py-1" : e.badgeShape === "box" ? "rounded-sm border-2 px-2.5 py-1" : "w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center", a = e.sheetTheme?.headerBg && e.sheetTheme.headerBg !== "transparent" ? e.sheetTheme.headerBg : "transparent", o = (e.headerLines || []).filter((t) => !(t.enabled === !1 || e.showBatchLine === !1 && String(t.text || "").toUpperCase().includes("BATCH"))).map((t, n) => `
-        <div style="font-size: ${Math.max(11, Math.min(18, t.size || 14))}px; font-weight: ${t.bold ? "bold" : "normal"}; color: ${t.color || "#111"}; line-height: 1.25;">${this._escapeHtml(n === 0 && e.collegeName || t.text)}</div>
+			let n = e.logoDataUrl ? `<img src="${e.logoDataUrl}" class="w-16 h-16 object-contain shrink-0">` : "<div class=\"w-14 h-14 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0\">SEAL</div>", r = this.engine.getBadgeDisplayValue(t), i = e.badgeShape === "stamp" ? "rounded-md border-2 border-dashed px-2.5 py-1" : e.badgeShape === "box" ? "rounded-sm border-2 px-2.5 py-1" : "w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center", a = e.sheetTheme?.headerBg && e.sheetTheme.headerBg !== "transparent" ? e.sheetTheme.headerBg : "transparent", o = (e.headerLines || []).filter((e) => e.enabled !== !1).map((t, n) => `
+        <div style="font-size: ${Math.max(11, Math.min(18, t.size || 14))}px; font-weight: ${t.bold ? "bold" : "normal"}; font-style: ${t.italic ? "italic" : "normal"}; color: ${t.color || "#111"}; line-height: 1.25;">${this._escapeHtml(n === 0 && e.collegeName || t.text)}</div>
       `).join(""), s = this.engine.getActiveReceiptCopies(e)[0]?.label || "";
 			this.elTab3HeaderLivePreview.innerHTML = `
         ${n}
@@ -29910,7 +30301,7 @@ var tf = class {
     `).join("");
 		let t = () => {
 			let t = this.engine.settings, n = JSON.parse(JSON.stringify(t.canvasTemplate?.elements || qd));
-			return e[0] && n.collegeName && (n.collegeName.fontSize = e[0].size || 20, n.collegeName.color = e[0].color || "#0d3859", n.collegeName.bold = e[0].bold !== !1), e[1] && n.headerSubtitles && (n.headerSubtitles.fontSize = e[1].size || 18, n.headerSubtitles.color = e[1].color || "#111111"), {
+			return e[0] && n.collegeName && (n.collegeName.fontSize = e[0].size || 20, n.collegeName.color = e[0].color || "#0d3859", n.collegeName.bold = e[0].bold !== !1, n.collegeName.italic = !!e[0].italic), e[1] && n.headerSubtitles && (n.headerSubtitles.fontSize = e[1].size || 18, n.headerSubtitles.color = e[1].color || "#111111"), {
 				...t.canvasTemplate || $.canvasTemplate,
 				elements: n
 			};
@@ -30207,7 +30598,12 @@ var tf = class {
         `;
 		}).join(""), this.elReceiptFieldCheckboxes.querySelectorAll(".chk-receipt-field-toggle").forEach((e) => {
 			e.addEventListener("change", () => {
-				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), this._renderReceiptFieldToggles(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+				this.engine.toggleReceiptField(e.dataset.fieldKey, e.checked), e.dataset.fieldKey && e.dataset.fieldKey !== "photo" && (this.studioSelectedFieldElId = `field_${e.dataset.fieldKey}`, this.studioSelectedElId = this.studioSelectedFieldElId, this._renderStudioInspectorState()), this._renderReceiptFieldToggles(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			});
+		}), this.elReceiptFieldCheckboxes.querySelectorAll(".input-receipt-field-label").forEach((e) => {
+			e.addEventListener("focus", () => {
+				let t = e.dataset.fieldKey;
+				t && t !== "photo" && (this.studioSelectedFieldElId = `field_${t}`, this.studioSelectedElId = this.studioSelectedFieldElId, this._renderStudioInspectorState(), this._renderLayoutStudioCanvas());
 			});
 		}), this.elReceiptFieldCheckboxes.querySelectorAll(".btn-edit-receipt-field").forEach((e) => {
 			e.addEventListener("click", async () => {
@@ -30393,7 +30789,29 @@ var tf = class {
 	}
 	_renderLayoutStudioModal() {
 		let e = this.engine.settings, t = e.sheetTheme || {}, n = e.canvasTemplate || {};
-		this.elStudioActiveThemeBadge && (this.elStudioActiveThemeBadge.textContent = n.activeMasterTemplateName || "Imperial Gold Diploma"), this.elStudioInputBorderColor && (this.elStudioInputBorderColor.value = t.borderColor || "#111827"), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this.elStudioInputHeaderBg && t.headerBg && t.headerBg !== "transparent" && (this.elStudioInputHeaderBg.value = t.headerBg), this.elStudioInputTableHeaderBg && (this.elStudioInputTableHeaderBg.value = t.tableHeaderBg || "#e2e8f0"), this.elStudioInputTableHeaderText && (this.elStudioInputTableHeaderText.value = t.tableHeaderColor || "#0f172a"), this.elStudioSliderRowHeight && (this.elStudioSliderRowHeight.value = e.rowHeight || 9), this.elStudioInputRowHeightMm && (this.elStudioInputRowHeightMm.value = (e.rowHeight || 9).toFixed(1)), this.elStudioLabelRowHeight && (this.elStudioLabelRowHeight.textContent = `${(e.rowHeight || 9).toFixed(1)}mm`), this.elStudioSliderTableFont && (this.elStudioSliderTableFont.value = e.tableFontSize || 12.5), this.elStudioInputTableFontPx && (this.elStudioInputTableFontPx.value = e.tableFontSize || 12.5), this.elStudioLabelTableFont && (this.elStudioLabelTableFont.textContent = `${e.tableFontSize || 12.5}px`), this.elStudioSelectBorderStyle && (this.elStudioSelectBorderStyle.value = t.borderStyle || "double"), this.elStudioSelectTableStyle && (this.elStudioSelectTableStyle.value = e.tableStyle || "academic"), this.elStudioSelectFontFamily && (this.elStudioSelectFontFamily.value = t.fontFamily || "serif"), this.elStudioSelectPhotoPosition && (this.elStudioSelectPhotoPosition.value = e.photoPosition || "right"), this.elStudioSelectFieldsLayout && (this.elStudioSelectFieldsLayout.value = e.studentFieldsLayout || "2-col"), this._renderHeaderAndFooterTab(), this._renderLayoutStudioThemesGrid(), this._renderLayoutStudioCustomThemesList(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), requestAnimationFrame(() => this._fitStudioCanvasZoom());
+		this.elStudioActiveThemeBadge && (this.elStudioActiveThemeBadge.textContent = n.activeMasterTemplateName || "Imperial Gold Diploma"), this.elStudioInputBorderColor && (this.elStudioInputBorderColor.value = t.borderColor || "#111827"), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this.elStudioInputHeaderBg && t.headerBg && t.headerBg !== "transparent" && (this.elStudioInputHeaderBg.value = t.headerBg), this.elStudioInputTableHeaderBg && (this.elStudioInputTableHeaderBg.value = t.tableHeaderBg || "#e2e8f0"), this.elStudioInputTableHeaderText && (this.elStudioInputTableHeaderText.value = t.tableHeaderColor || "#0f172a"), this.elStudioSliderRowHeight && (this.elStudioSliderRowHeight.value = e.rowHeight || 9), this.elStudioInputRowHeightMm && (this.elStudioInputRowHeightMm.value = (e.rowHeight || 9).toFixed(1)), this.elStudioLabelRowHeight && (this.elStudioLabelRowHeight.textContent = `${(e.rowHeight || 9).toFixed(1)}mm`), this.elStudioSliderTableFont && (this.elStudioSliderTableFont.value = e.tableFontSize || 12.5), this.elStudioInputTableFontPx && (this.elStudioInputTableFontPx.value = e.tableFontSize || 12.5), this.elStudioLabelTableFont && (this.elStudioLabelTableFont.textContent = `${e.tableFontSize || 12.5}px`), this.elStudioSelectBorderStyle && (this.elStudioSelectBorderStyle.value = t.borderStyle || "double"), this.elStudioSelectTableStyle && (this.elStudioSelectTableStyle.value = e.tableStyle || "academic"), this.elStudioSelectFontFamily && (this.elStudioSelectFontFamily.value = t.fontFamily || "serif"), this.elStudioSelectPhotoPosition && (this.elStudioSelectPhotoPosition.value = e.photoPosition || "right"), this._renderHeaderAndFooterTab(), this._renderLayoutStudioThemesGrid(), this._renderLayoutStudioCustomThemesList(), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), requestAnimationFrame(() => this._fitStudioCanvasZoom());
+	}
+	_routeCanvasElementToAccordion(e) {
+		e && (e === "collegeName" || e === "headerSubtitles" ? (this.studioHdrTargetId = e, this._setStudioActiveAccordion("header")) : e === "logo" || e === "badge" ? this._setStudioActiveAccordion("logo") : e === "photo" || e.startsWith("field_") ? (e.startsWith("field_") && (this.studioSelectedFieldElId = e), this._setStudioActiveAccordion("fields"), e.startsWith("field_") && this.elStudioInlineFieldEditorCard?.scrollIntoView({
+			block: "nearest",
+			behavior: "smooth"
+		})) : e === "docTable" ? this._setStudioActiveAccordion("table") : (e === "sigClerk" || e === "sigStudent" || e === "sigPrincipal" || e === "dateRow") && (this.elStudioFooterTargetSelect && (this.elStudioFooterTargetSelect.value = e), this._setStudioActiveAccordion("footer")), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState());
+	}
+	_renderStudioSectionGeometryState() {
+		let e = this.engine.settings.canvasTemplate?.elements || qd, t = this.engine.settings.sheetTheme || {}, n = this.studioHdrTargetId || "collegeName", r = e[n] || qd.collegeName;
+		this.studioHdrTargetBtns?.forEach((e) => {
+			e.className = e.dataset.elId === n ? "studio-hdr-target-btn px-2 py-0.5 rounded bg-primary text-white cursor-pointer" : "studio-hdr-target-btn px-2 py-0.5 rounded text-secondary cursor-pointer";
+		}), this.elStudioHdrPosX && (this.elStudioHdrPosX.value = Math.round((r.xMm ?? 42) * 2) / 2), this.elStudioHdrPosY && (this.elStudioHdrPosY.value = Math.round((r.yMm ?? 11) * 2) / 2), this.elStudioHdrWidthMm && (this.elStudioHdrWidthMm.value = Math.round(r.wMm ?? 132)), this.elStudioHdrAlign && (this.elStudioHdrAlign.value = r.align || "center");
+		let i = e.logo || qd.logo;
+		this.elStudioLogoPosX && (this.elStudioLogoPosX.value = Math.round((i.xMm ?? 12) * 2) / 2), this.elStudioLogoPosY && (this.elStudioLogoPosY.value = Math.round((i.yMm ?? 10) * 2) / 2), this.elStudioLogoWidthMm && (this.elStudioLogoWidthMm.value = Math.round(i.wMm ?? 24));
+		let a = e.badge || qd.badge;
+		this.elStudioBadgePosX && (this.elStudioBadgePosX.value = Math.round((a.xMm ?? 182) * 2) / 2), this.elStudioBadgePosY && (this.elStudioBadgePosY.value = Math.round((a.yMm ?? 11) * 2) / 2), this.elStudioBadgeWidthMm && (this.elStudioBadgeWidthMm.value = Math.round(a.wMm ?? 16));
+		let o = e.photo || qd.photo;
+		this.elStudioPhotoPosX && (this.elStudioPhotoPosX.value = Math.round((o.xMm ?? 176) * 2) / 2), this.elStudioPhotoPosY && (this.elStudioPhotoPosY.value = Math.round((o.yMm ?? 35.5) * 2) / 2), this.elStudioPhotoWidthMm && (this.elStudioPhotoWidthMm.value = Math.round(o.wMm ?? 24)), this.elStudioPhotoBorderColor && (this.elStudioPhotoBorderColor.value = t.photoBorderColor || t.borderColor || "#b45309");
+		let s = e.docTable || qd.docTable;
+		this.elStudioTablePosX && (this.elStudioTablePosX.value = Math.round((s.xMm ?? 12) * 2) / 2), this.elStudioTablePosY && (this.elStudioTablePosY.value = Math.round((s.yMm ?? 66) * 2) / 2), this.elStudioTableWidthMm && (this.elStudioTableWidthMm.value = Math.round(s.wMm ?? 186));
+		let c = this.elStudioFooterTargetSelect?.value || "sigClerk", l = e[c] || qd[c] || qd.sigClerk;
+		this.elStudioFtrFontSize && (this.elStudioFtrFontSize.value = l.fontSize || 11), this.elStudioFtrColor && (this.elStudioFtrColor.value = l.color || "#78350f"), this.elStudioFtrPosX && (this.elStudioFtrPosX.value = Math.round((l.xMm ?? 14) * 2) / 2), this.elStudioFtrPosY && (this.elStudioFtrPosY.value = Math.round((l.yMm ?? 248) * 2) / 2), this.elStudioFtrWidthMm && (this.elStudioFtrWidthMm.value = Math.round(l.wMm ?? 52)), this.elStudioFtrBtnBold && (this.elStudioFtrBtnBold.className = l.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioFtrBtnItalic && (this.elStudioFtrBtnItalic.className = l.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif");
 	}
 	_renderLayoutStudioThemesGrid() {
 		if (!this.elStudioBuiltInThemesGrid) return;
@@ -30476,18 +30894,20 @@ var tf = class {
 		};
 	}
 	_renderStudioInspectorState() {
-		let e = (this.engine.settings.canvasTemplate?.elements || qd)[this.studioSelectedElId], t = !!(this.studioSelectedElId && this.studioSelectedElId.startsWith("field_")), n = t ? this.studioSelectedElId.replace(/^field_/, "") : "";
-		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = e ? e.label || this.studioSelectedElId : "Click element"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.toggle("hidden", !t), t && (this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"))), this.elStudioFieldRenameRow) {
-			if (this.elStudioFieldRenameRow.classList.toggle("hidden", !t), t && this.elStudioElRenameInput) {
+		let e = this.engine.settings.canvasTemplate?.elements || qd, t = this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name";
+		this.studioSelectedFieldElId = t;
+		let n = e[t] || e.field_name, r = t.replace(/^field_/, "");
+		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = n ? n.label || t : "Select field"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.remove("hidden"), this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors")), this.elStudioFieldRenameRow) {
+			if (this.elStudioFieldRenameRow.classList.remove("hidden"), this.elStudioElRenameInput) {
 				let e = this.engine.settings.labels || {};
-				this.elStudioElRenameInput.value = e[n] || (n === "name" ? e.studentName || "NAME OF STUDENT" : n.toUpperCase());
+				this.elStudioElRenameInput.value = e[r] || (r === "name" ? e.studentName || "NAME OF STUDENT" : r.toUpperCase());
 			}
-			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = n === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", n === "name"));
+			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = r === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", r === "name"));
 		}
-		if (!e) return;
-		let r = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-		this.elStudioElFontSize && (this.elStudioElFontSize.value = r.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(e.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = r.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((e.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((e.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = r.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = r.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = r.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((t) => {
-			t.className = (e.align || "left") === t.dataset.align ? "studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary" : "studio-el-align-btn docreg-studio-btn bg-surface text-on-surface";
+		if (!n) return;
+		let i = this._getEffectiveInspectorStyle(t);
+		this.elStudioElFontSize && (this.elStudioElFontSize.value = i.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(n.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = i.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((n.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((n.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = i.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = i.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = i.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((e) => {
+			e.className = (n.align || "left") === e.dataset.align ? "studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary" : "studio-el-align-btn docreg-studio-btn bg-surface text-on-surface";
 		});
 	}
 	_setStudioZoom(e) {
@@ -30513,7 +30933,7 @@ var tf = class {
 			e.addEventListener("pointerdown", (t) => {
 				t.preventDefault(), t.stopPropagation();
 				let n = e.dataset.elId;
-				this.studioSelectedElId = n, n && n.startsWith("field_") && (t.target.closest(".docreg-field-val") ? this.studioFieldStyleTarget = "value" : t.target.closest(".docreg-field-tag") && (this.studioFieldStyleTarget = "label")), this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._setStudioActiveAccordion("inspector"), this._renderStudioInspectorState();
+				this.studioSelectedElId = n, n && n.startsWith("field_") && (t.target.closest(".docreg-field-val") ? this.studioFieldStyleTarget = "value" : t.target.closest(".docreg-field-tag") && (this.studioFieldStyleTarget = "label")), this.elStudioA4Page.querySelectorAll(".docreg-canvas-el").forEach((e) => e.classList.remove("is-selected")), e.classList.add("is-selected"), this._routeCanvasElementToAccordion(n);
 				let r = t.clientX, i = t.clientY, a = parseFloat(e.style.left) || 12, o = parseFloat(e.style.top) || 12, s = a, c = o, l = (this.studioZoom || .7) * rf, u = (t) => {
 					let n = (t.clientX - r) / l, u = (t.clientY - i) / l;
 					s = Math.round(Math.max(4, Math.min(198, a + n)) * 2) / 2, c = Math.round(Math.max(4, Math.min(285, o + u)) * 2) / 2, e.style.left = `${s}mm`, e.style.top = `${c}mm`, this.elStudioElPosX && (this.elStudioElPosX.value = s), this.elStudioElPosY && (this.elStudioElPosY.value = c);
@@ -30521,7 +30941,7 @@ var tf = class {
 					window.removeEventListener("pointermove", u), window.removeEventListener("pointerup", d), (s !== a || c !== o) && (this.engine.updateCanvasElement(n, {
 						xMm: s,
 						yMm: c
-					}), this._renderStudioInspectorState(), this._renderLiveReceiptPreview());
+					}), this._renderStudioSectionGeometryState(), this._renderStudioInspectorState(), this._renderLiveReceiptPreview());
 				};
 				window.addEventListener("pointermove", u), window.addEventListener("pointerup", d);
 			});
@@ -30656,11 +31076,11 @@ var tf = class {
 				align: "left"
 			};
 			return `<div class="docreg-canvas-el ${m === e ? "is-selected" : ""}" data-el-id="${e}" style="${`left: ${r.xMm}mm; top: ${r.yMm}mm; width: ${r.wMm}mm; font-size: ${r.fontSize || 11}px; color: ${r.color || "#111111"}; font-weight: ${r.bold ? "bold" : "normal"}; font-style: ${r.italic ? "italic" : "normal"}; text-align: ${r.align || "left"}; ${n}`}">${t}</div>`;
-		}, g = [], _ = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">` : "<div class=\"logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]\" style=\"width: 24mm; height: 24mm;\">SEAL</div>";
-		g.push(h("logo", _));
-		let v = r.sheetTheme?.headerBg, y = v && v !== "transparent" ? `background-color: ${v}; padding: 3px 6px; border-radius: 4px;` : "";
-		g.push(h("collegeName", `<div>${this._escapeHtml(r.collegeName || "SUNRISE INSTITUTE OF NURSING, PUNE")}</div>`, y));
-		let b = (r.headerLines || []).slice(1).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))), x = b.map((e) => `<div style="font-size:${e.size || 18}px; font-weight:${e.bold ? "bold" : "normal"}; color:${e.color || "#111111"}; line-height:1.25;">${this._escapeHtml(e.text)}</div>`).join("") + (r.showBatchLine !== !1 && !b.some((e) => String(e.text || "").toUpperCase().includes("BATCH")) ? `<div style="font-size:18px;">BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : "");
+		}, g = [], _ = c.logo?.wMm || 24, v = r.logoDataUrl ? `<img src="${r.logoDataUrl}" class="logo" style="width: ${_}mm; height: ${_}mm; object-fit: contain;" alt="Logo">` : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: ${_}mm; height: ${_}mm;">SEAL</div>`;
+		g.push(h("logo", v));
+		let y = r.sheetTheme?.headerBg, b = y && y !== "transparent" ? `background-color: ${y}; padding: 3px 6px; border-radius: 4px;` : "";
+		g.push(h("collegeName", `<div>${this._escapeHtml(r.collegeName || "SUNRISE INSTITUTE OF NURSING, PUNE")}</div>`, b));
+		let x = (r.headerLines || []).slice(1).filter((e) => e.enabled !== !1).map((e) => `<div style="font-size:${e.size || 18}px; font-weight:${e.bold ? "bold" : "normal"}; font-style:${e.italic ? "italic" : "normal"}; color:${e.color || "#111111"}; line-height:1.25;">${this._escapeHtml(e.text)}</div>`).join("");
 		g.push(h("headerSubtitles", x));
 		let S = this._buildCornerBadgeHtml(e, r), C = this._buildCopyPillHtml(o, s, r);
 		if (g.push(h("badge", `
@@ -30669,8 +31089,8 @@ var tf = class {
         ${C}
       </div>
     `)), l.photo !== !1 && r.photoPosition !== "none") {
-			let t = e.photoDataUrl ? `<div class="student-photo-box"><img src="${e.photoDataUrl}" alt=""></div>` : "<div class=\"student-photo-box\"><span style=\"font-size: 9px; font-weight: bold; color: #64748b; text-align: center;\">STUDENT<br>PHOTO</span></div>";
-			g.push(h("photo", t));
+			let t = c.photo?.wMm || 24, n = Math.round(t * 1.16 * 2) / 2, r = e.photoDataUrl ? `<div class="student-photo-box" style="width:${t}mm; height:${n}mm;"><img src="${e.photoDataUrl}" alt=""></div>` : `<div class="student-photo-box" style="width:${t}mm; height:${n}mm;"><span style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
+			g.push(h("photo", r));
 		}
 		let w = this._getAllReceiptFieldDefinitions().filter((e) => e.key !== "photo"), T = 64;
 		w.forEach((t) => {
@@ -30756,9 +31176,9 @@ var tf = class {
         ${this._buildCornerBadgeHtml(e, r)}
         ${this._buildCopyPillHtml(o, s, r)}
       </div>
-    `, h = (r.headerLines || []).filter((e) => !(e.enabled === !1 || r.showBatchLine === !1 && String(e.text || "").toUpperCase().includes("BATCH"))).map((e, t) => {
+    `, h = (r.headerLines || []).filter((e) => e.enabled !== !1).map((e, t) => {
 			let n = t === 0 && r.collegeName || e.text;
-			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
+			return `<div class="header-line" style="font-size: ${e.size || 14}px; font-weight: ${e.bold ? "bold" : "normal"}; font-style: ${e.italic ? "italic" : "normal"}; color: ${e.color || "#111"};">${this._escapeHtml(n)}</div>`;
 		}).join("");
 		h ||= `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(r.collegeName)}</div>`;
 		let g = l.photo !== !1 && r.photoPosition !== "none", _ = "";
@@ -30901,7 +31321,7 @@ var tf = class {
 			n.value && a();
 		}), i?.addEventListener("click", a);
 	}
-	_openMasterSettingsModal(e = "docregPanelStudents") {
+	_openMasterSettingsModal(e = "docregPanelDesigner") {
 		this.elMasterSettingsModal && (this.elMasterSettingsModal.classList.remove("hidden"), this._switchMasterTab(e));
 	}
 	_closeMasterSettingsModal() {
@@ -30911,19 +31331,25 @@ var tf = class {
 		[
 			{
 				id: "docregPanelStudents",
-				tab: "docregTabBtnStudents"
+				tab: "docregTabBtnStudents",
+				hideTab: !0
 			},
 			{
 				id: "docregPanelPresets",
-				tab: "docregTabBtnPresets"
+				tab: "docregTabBtnPresets",
+				hideTab: !0
 			},
 			{
 				id: "docregPanelDesigner",
-				tab: "docregTabBtnDesigner"
+				tab: "docregTabBtnDesigner",
+				hideTab: !1
 			}
 		].forEach((t) => {
 			let n = document.getElementById(t.id), r = document.getElementById(t.tab), i = t.id === e;
-			n && (i ? n.classList.remove("hidden") : n.classList.add("hidden")), r && (r.className = i ? "master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors" : "master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors");
+			if (n && (i ? n.classList.remove("hidden") : n.classList.add("hidden")), r) {
+				let e = t.hideTab ? "hidden " : "flex ";
+				r.className = i ? `${e}master-tab-btn active px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors` : `${e}master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors`;
+			}
 		}), e === "docregPanelStudents" && (this._renderCustomColumnsPills(), this._renderSpreadsheetRoster()), e === "docregPanelPresets" && this._renderMasterDocList(), e === "docregPanelDesigner" && this._renderDesignerTab();
 	}
 	_setZoom(e) {
@@ -31308,9 +31734,9 @@ function of() {
 }
 // src/core/build-info.js
 var sf = {
-	version: "1.8.2",
-	checkpoint: "CP-109",
-	checkpointNumber: 109,
+	version: "2.0.0",
+	checkpoint: "CP-110",
+	checkpointNumber: 110,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, cf = sf.version, lf = sf.checkpoint, uf = sf.repo, df = `https://api.github.com/repos/${uf}/releases?per_page=1`;

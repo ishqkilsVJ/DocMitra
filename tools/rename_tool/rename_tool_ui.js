@@ -496,11 +496,7 @@ export class RenamerUIManager {
       btnSaveAddDoc.addEventListener('click', () => this.handleSaveDocumentType());
     }
 
-    // Modal: Dedicated Rename Tool Settings
-    const btnSettings = document.getElementById('btnRenameSettings');
-    if (btnSettings) {
-      btnSettings.addEventListener('click', () => this.handleOpenSettingsModal('presets'));
-    }
+    // Master Settings live exclusively in top-header Unified Master Data Hub
     const btnCloseSettings = document.getElementById('btnCloseRenameSettings');
     if (btnCloseSettings) {
       btnCloseSettings.addEventListener('click', () => this.handleCloseSettingsModal());
