@@ -47,14 +47,16 @@ export class PrintStudioUIManager {
   init() {
     this.engine.init();
     this.settingsEditPresetName = this.engine.activePreset;
+    this.previewZoomScale = 0.72;
     this._bindControls();
     this._bindSettingsModal();
+    this._bindPrintPreviewModal();
     this._bindKeyboardShortcuts();
     this.renderPresetSelector();
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
-    console.info('[DocMitra Print Studio] Print Studio V2 Workstation initialized.');
+    console.info('[DocMitra Print Studio] Print Studio V3 Workstation initialized.');
   }
 
   /* ========================================================================
@@ -156,6 +158,27 @@ export class PrintStudioUIManager {
     window.addEventListener('keydown', (e) => {
       const printView = document.getElementById('view-print-studio');
       if (!printView || printView.classList.contains('hidden')) return;
+
+      const docEditorModal = document.getElementById('printDocEditorModal');
+      if (docEditorModal && !docEditorModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closeDocEditorModal();
+        }
+        return;
+      }
+
+      const previewModal = document.getElementById('printStudioPreviewModal');
+      if (previewModal && !previewModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closePrintPreviewModal();
+        } else if ((e.ctrlKey && (e.key === 'p' || e.key === 'P')) || e.key === 'F8') {
+          e.preventDefault();
+          this._executeNativePrint();
+        }
+        return;
+      }
 
       const modal = document.getElementById('printStudioSettingsModal');
       if (modal && !modal.classList.contains('hidden')) {
@@ -1017,13 +1040,6 @@ export class PrintStudioUIManager {
     document.getElementById('printSetTabBtnPresets')?.addEventListener('click', () => this._switchSettingsTab('presets'));
     document.getElementById('printSetTabBtnPool')?.addEventListener('click', () => this._switchSettingsTab('pool'));
 
-    document.getElementById('printBtnSyncExternalPresets')?.addEventListener('click', () => {
-      const added = this.engine.syncExternalPresets();
-      this.renderPresetSelector();
-      this._renderSettingsModal();
-      toast.show('Sync Complete', added > 0 ? `Imported ${added} preset(s) from Renamer / Document Register.` : 'All checklists are already synced.', 'success');
-    });
-
     document.getElementById('printSettingsPresetSelect')?.addEventListener('change', (e) => {
       this.settingsEditPresetName = e.target.value;
       this._renderSettingsPresetDocs();
@@ -1099,73 +1115,78 @@ export class PrintStudioUIManager {
       }
     });
 
-    document.getElementById('printBtnAddDocFromPool')?.addEventListener('click', () => {
-      const sel = document.getElementById('printAddPoolDocSelect');
-      const target = this.settingsEditPresetName || this.engine.activePreset;
-      if (!sel?.value) return;
-      if (this.engine.addDocToPreset(target, sel.value)) {
-        this.renderPresetSelector();
-        this._renderSettingsPresetDocs();
-        toast.show('Document Added', `Added "${sel.value}" to ${target}.`, 'success');
-      } else {
-        toast.show('Already Exists', `"${sel.value}" is already inside ${target}.`, 'info');
-      }
+    document.getElementById('printBtnOpenAddDocModal')?.addEventListener('click', () => {
+      this.openDocEditorModal(null);
     });
-
-    const addTypedDoc = () => {
-      const inp = document.getElementById('printCustomDocToPresetInput');
-      const target = this.settingsEditPresetName || this.engine.activePreset;
-      const val = (inp?.value || '').trim();
-      if (!val) return;
-      if (this.engine.addDocToPreset(target, val)) {
-        inp.value = '';
-        this.renderPresetSelector();
-        this._renderSettingsModal();
-        toast.show('Added Document', `Added "${val.toUpperCase()}" to ${target} & Document Pool.`, 'success');
-      } else {
-        toast.show('Already in Preset', `"${val.toUpperCase()}" is already in ${target}.`, 'info');
-      }
-    };
-    document.getElementById('printBtnAddTypedDocToPreset')?.addEventListener('click', addTypedDoc);
-    document.getElementById('printCustomDocToPresetInput')?.addEventListener('keydown', (e) => {
+    document.getElementById('printDocEditorCloseBtn')?.addEventListener('click', () => this.closeDocEditorModal());
+    document.getElementById('printDocEditorCancelBtn')?.addEventListener('click', () => this.closeDocEditorModal());
+    document.getElementById('printDocEditorSaveBtn')?.addEventListener('click', () => this._saveDocEditorModal());
+    document.getElementById('printDocEditorModal')?.addEventListener('click', (e) => {
+      if (e.target?.id === 'printDocEditorModal') this.closeDocEditorModal();
+    });
+    document.getElementById('printPoolDocNameInput')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        addTypedDoc();
+        this._saveDocEditorModal();
       }
     });
+  }
 
-    document.getElementById('printBtnAddPoolType')?.addEventListener('click', () => {
-      const nameEl = document.getElementById('printPoolNewNameInput');
-      const codeEl = document.getElementById('printPoolNewCodeInput');
-      const kwEl = document.getElementById('printPoolNewKeywordsInput');
-      const name = (nameEl?.value || '').trim();
-      if (!name) {
-        toast.show('Enter Document Name', 'Document Name is required.', 'warning');
-        nameEl?.focus();
-        return;
+  openDocEditorModal(item = null) {
+    this.editingPoolDocId = item?.id || null;
+    const modal = document.getElementById('printDocEditorModal');
+    const titleEl = document.getElementById('printDocEditorTitle');
+    const nameEl = document.getElementById('printPoolDocNameInput');
+    const kwEl = document.getElementById('printPoolDocKeywordsInput');
+    if (titleEl) titleEl.textContent = item ? 'Edit Document' : 'Add New Document';
+    if (nameEl) nameEl.value = item?.outputName || '';
+    if (kwEl) kwEl.value = Array.isArray(item?.keywords) ? item.keywords.join(', ') : '';
+    modal?.classList.remove('hidden');
+    setTimeout(() => {
+      nameEl?.focus();
+      if (item && nameEl) nameEl.select();
+    }, 30);
+  }
+
+  closeDocEditorModal() {
+    this.editingPoolDocId = null;
+    document.getElementById('printDocEditorModal')?.classList.add('hidden');
+  }
+
+  _saveDocEditorModal() {
+    const nameEl = document.getElementById('printPoolDocNameInput');
+    const kwEl = document.getElementById('printPoolDocKeywordsInput');
+    const name = (nameEl?.value || '').trim();
+    if (!name) {
+      toast.show('Enter Document Name', 'Document Name is required.', 'warning');
+      nameEl?.focus();
+      return;
+    }
+    const rawKeywords = (kwEl?.value || '').trim();
+    const cleanTargetPreset = this.settingsEditPresetName || this.engine.activePreset;
+
+    if (this.editingPoolDocId) {
+      this.engine.updateDocumentType(this.editingPoolDocId, {
+        outputName: name,
+        shortcut: '',
+        keywords: rawKeywords || name.toLowerCase()
+      });
+      toast.show('Document Updated', `Updated "${name.toUpperCase()}".`, 'success');
+    } else {
+      const added = this.engine.addDocumentType({
+        outputName: name,
+        shortcut: '',
+        keywords: rawKeywords || name.toLowerCase()
+      });
+      if (added && cleanTargetPreset) {
+        this.engine.addDocToPreset(cleanTargetPreset, added.outputName);
       }
-      if (this.editingPoolDocId) {
-        this.engine.updateDocumentType(this.editingPoolDocId, {
-          outputName: name,
-          shortcut: codeEl?.value || '',
-          keywords: kwEl?.value || ''
-        });
-        this.editingPoolDocId = null;
-        toast.show('Document Updated', `Updated "${name.toUpperCase()}".`, 'success');
-      } else {
-        this.engine.addDocumentType({
-          outputName: name,
-          shortcut: codeEl?.value || '',
-          keywords: kwEl?.value || ''
-        });
-        toast.show('Document Added', `Saved "${name.toUpperCase()}" to Document Pool.`, 'success');
-      }
-      if (nameEl) nameEl.value = '';
-      if (codeEl) codeEl.value = '';
-      if (kwEl) kwEl.value = '';
-      this.renderPresetSelector();
-      this._renderSettingsModal();
-    });
+      toast.show('Document Saved', `Added "${name.toUpperCase()}" cleanly.`, 'success');
+    }
+
+    this.closeDocEditorModal();
+    this.renderPresetSelector();
+    this._renderSettingsModal();
   }
 
   openSettingsModal() {
@@ -1245,8 +1266,16 @@ export class PrintStudioUIManager {
     }
 
     docs.forEach((docName, idx) => {
-      const tr = createEl('tr', 'hover:bg-surface-container-low');
-      tr.appendChild(createEl('td', 'py-2 px-3 text-center font-mono-code text-[11px] text-secondary', String(idx + 1)));
+      const tr = createEl('tr', 'print-preset-doc-row hover:bg-surface-container-low cursor-grab active:cursor-grabbing');
+      tr.dataset.idx = String(idx);
+
+      const srTd = createEl('td', 'py-2 px-3 text-center font-mono-code text-[11px] text-secondary');
+      const srWrap = createEl('div', 'flex items-center justify-center gap-1.5');
+      srWrap.appendChild(createEl('span', 'material-symbols-outlined text-[15px] text-slate-400 hover:text-primary', 'drag_indicator'));
+      srWrap.appendChild(createEl('span', '', String(idx + 1)));
+      srTd.appendChild(srWrap);
+      tr.appendChild(srTd);
+
       tr.appendChild(createEl('td', 'py-2 px-3 font-bold text-on-surface', docName));
 
       const orderTd = createEl('td', 'py-2 px-3 text-center');
@@ -1254,14 +1283,16 @@ export class PrintStudioUIManager {
 
       const upBtn = createEl('button', `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${idx === 0 ? 'opacity-30 pointer-events-none' : 'hover:text-primary cursor-pointer'}`, '▲');
       upBtn.type = 'button';
-      upBtn.addEventListener('click', () => {
+      upBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         this.engine.reorderPresetDocs(target, idx, idx - 1);
         this._renderSettingsPresetDocs();
       });
 
       const downBtn = createEl('button', `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${idx === docs.length - 1 ? 'opacity-30 pointer-events-none' : 'hover:text-primary cursor-pointer'}`, '▼');
       downBtn.type = 'button';
-      downBtn.addEventListener('click', () => {
+      downBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         this.engine.reorderPresetDocs(target, idx, idx + 1);
         this._renderSettingsPresetDocs();
       });
@@ -1276,7 +1307,8 @@ export class PrintStudioUIManager {
       delBtn.type = 'button';
       delBtn.title = 'Remove from Preset';
       delBtn.appendChild(createEl('span', 'material-symbols-outlined text-[16px]', 'delete'));
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         this.engine.removeDocFromPreset(target, idx);
         this.renderPresetSelector();
         this._renderSettingsPresetDocs();
@@ -1285,6 +1317,127 @@ export class PrintStudioUIManager {
       tr.appendChild(delTd);
 
       tbody.appendChild(tr);
+
+      this._attachPresetDocRowDrag(tr, idx, tbody, target, docName);
+    });
+  }
+
+  _attachPresetDocRowDrag(row, idx, tbody, presetName, docName) {
+    let startY = 0;
+    let dragging = false;
+    let targetSlot = null;
+    let ghostEl = null;
+    let autoScrollRaf = null;
+    let latestClientY = 0;
+
+    const scrollHost = document.getElementById('printSettingsScrollHost');
+
+    const clearMarks = () => {
+      tbody.querySelectorAll('.print-preset-doc-row').forEach(r => {
+        r.classList.remove('row-drag-over-top', 'row-drag-over-bottom');
+      });
+    };
+
+    const runAutoScroll = () => {
+      if (!dragging || !scrollHost) return;
+      const rect = scrollHost.getBoundingClientRect();
+      if (latestClientY < rect.top + 52) {
+        scrollHost.scrollTop -= 10;
+      } else if (latestClientY > rect.bottom - 52) {
+        scrollHost.scrollTop += 10;
+      }
+      autoScrollRaf = requestAnimationFrame(runAutoScroll);
+    };
+
+    const onMove = (e) => {
+      latestClientY = e.clientY;
+      if (!dragging && Math.abs(e.clientY - startY) < 6) return;
+      if (!dragging) {
+        dragging = true;
+        row.classList.add('row-dragging');
+        document.body.style.userSelect = 'none';
+        document.body.style.cursor = 'grabbing';
+        ghostEl = createEl('div', 'print-drag-ghost px-3 py-1.5 text-[11px] font-bold text-slate-900', `#${idx + 1} ${docName}`);
+        document.body.appendChild(ghostEl);
+        autoScrollRaf = requestAnimationFrame(runAutoScroll);
+      }
+
+      if (ghostEl) {
+        ghostEl.style.left = `${e.clientX + 12}px`;
+        ghostEl.style.top = `${e.clientY + 12}px`;
+      }
+
+      clearMarks();
+      targetSlot = null;
+      const rows = Array.from(tbody.querySelectorAll('.print-preset-doc-row'));
+      let closest = null;
+      let minDist = Infinity;
+      rows.forEach(item => {
+        if (item === row) return;
+        const r = item.getBoundingClientRect();
+        const dist = Math.abs(e.clientY - (r.top + r.height / 2));
+        if (dist < minDist) {
+          minDist = dist;
+          closest = item;
+        }
+      });
+
+      if (closest) {
+        const cIdx = parseInt(closest.dataset.idx, 10);
+        const r = closest.getBoundingClientRect();
+        const beforeHalf = e.clientY < r.top + r.height / 2;
+        const slot = beforeHalf ? cIdx : cIdx + 1;
+        if (slot !== idx && slot !== idx + 1) {
+          targetSlot = slot;
+          closest.classList.add(beforeHalf ? 'row-drag-over-top' : 'row-drag-over-bottom');
+        }
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      row.classList.remove('row-dragging');
+      clearMarks();
+      if (ghostEl?.parentNode) ghostEl.parentNode.removeChild(ghostEl);
+      ghostEl = null;
+    };
+
+    const onUp = () => {
+      cleanup();
+      if (dragging && targetSlot !== null) {
+        const finalIdx = idx < targetSlot ? targetSlot - 1 : targetSlot;
+        this.engine.reorderPresetDocs(presetName, idx, finalIdx);
+        this.renderPresetSelector();
+        this._renderSettingsPresetDocs();
+        if (this.documents.length > 0 && this.engine.activePreset === presetName) {
+          this.resequenceCurrentQueueByPreset();
+        }
+      }
+      dragging = false;
+      targetSlot = null;
+    };
+
+    const onCancel = () => {
+      dragging = false;
+      targetSlot = null;
+      cleanup();
+    };
+
+    row.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('button, input, select')) return;
+      startY = e.clientY;
+      latestClientY = e.clientY;
+      dragging = false;
+      targetSlot = null;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
     });
   }
 
@@ -1297,12 +1450,7 @@ export class PrintStudioUIManager {
       const tr = createEl('tr', 'h-[42px] hover:bg-surface-container-low');
       tr.appendChild(createEl('td', 'px-3 text-center font-mono-code text-[11px] text-secondary', String(idx + 1)));
       tr.appendChild(createEl('td', 'px-3 font-bold text-on-surface text-[11.5px]', item.outputName));
-
-      const codeTd = createEl('td', 'px-3 text-center');
-      codeTd.appendChild(createEl('span', 'px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono-code text-[10px] font-bold', item.shortcut || '—'));
-      tr.appendChild(codeTd);
-
-      tr.appendChild(createEl('td', 'px-3 text-[11px] text-secondary truncate max-w-[260px]', (item.keywords || []).slice(0, 5).join(', ')));
+      tr.appendChild(createEl('td', 'px-3 text-[11px] text-secondary truncate max-w-[320px]', (item.keywords || []).slice(0, 6).join(', ')));
 
       const actTd = createEl('td', 'px-3 text-center');
       const actWrap = createEl('div', 'flex items-center justify-center gap-1');
@@ -1311,16 +1459,7 @@ export class PrintStudioUIManager {
       editBtn.type = 'button';
       editBtn.title = 'Edit Document & Keywords';
       editBtn.appendChild(createEl('span', 'material-symbols-outlined text-[15px]', 'edit'));
-      editBtn.addEventListener('click', () => {
-        this.editingPoolDocId = item.id;
-        const nameEl = document.getElementById('printPoolNewNameInput');
-        const codeEl = document.getElementById('printPoolNewCodeInput');
-        const kwEl = document.getElementById('printPoolNewKeywordsInput');
-        if (nameEl) nameEl.value = item.outputName;
-        if (codeEl) codeEl.value = item.shortcut || '';
-        if (kwEl) kwEl.value = (item.keywords || []).join(', ');
-        nameEl?.focus();
-      });
+      editBtn.addEventListener('click', () => this.openDocEditorModal(item));
 
       const delBtn = createEl('button', 'p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer');
       delBtn.type = 'button';
@@ -1340,12 +1479,125 @@ export class PrintStudioUIManager {
   }
 
   /* ========================================================================
-     7. 1-to-1 Multi-Page Chrome/Windows Print Window Dispatch (Ctrl+P / F8)
+     7. In-App 1:1 Multi-Page Print Preview Modal & Native Print Dispatch (F8)
      ======================================================================== */
 
+  _bindPrintPreviewModal() {
+    document.getElementById('printBtnBackFromPreview')?.addEventListener('click', () => this.closePrintPreviewModal());
+    document.getElementById('printBtnClosePreview')?.addEventListener('click', () => this.closePrintPreviewModal());
+    document.getElementById('printBtnTriggerSystemPrint')?.addEventListener('click', () => this._executeNativePrint());
+
+    document.querySelectorAll('.print-preview-zoom-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const z = parseFloat(btn.dataset.zoom || '0.72');
+        this.previewZoomScale = z;
+        document.querySelectorAll('.print-preview-zoom-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'print-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer'
+            : 'print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer';
+        });
+        this._applyPreviewZoom();
+      });
+    });
+
+    const listen = window.__TAURI__?.event?.listen;
+    if (typeof listen === 'function') {
+      listen('docreg-close-print-preview', () => {
+        const modal = document.getElementById('printStudioPreviewModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          this.closePrintPreviewModal();
+        }
+      }).catch(() => {});
+    }
+  }
+
+  _applyPreviewZoom() {
+    const host = document.getElementById('printPreviewSheetsHost');
+    if (!host) return;
+    host.style.zoom = String(this.previewZoomScale || 0.72);
+  }
+
   async handlePrint() {
+    await this.openPrintPreviewModal();
+  }
+
+  async openPrintPreviewModal() {
     if (this.documents.length === 0) {
-      toast.show('Print Queue Empty', 'Load documents first via Browse Folder (Alt+D) or Manual Add.', 'warning');
+      toast.show('Queue Empty', 'Load documents first via Auto Add Files or Manual Add Files.', 'warning');
+      return;
+    }
+
+    const modal = document.getElementById('printStudioPreviewModal');
+    const host = document.getElementById('printPreviewSheetsHost');
+    const badge = document.getElementById('printPreviewSheetBadge');
+    if (!modal || !host) {
+      return this._executeNativePrint();
+    }
+
+    while (host.firstChild) host.removeChild(host.firstChild);
+    let sheetCount = 0;
+
+    for (let dIdx = 0; dIdx < this.documents.length; dIdx++) {
+      const doc = this.documents[dIdx];
+      await this._hydrateDocMedia(doc);
+
+      if (doc.isPdf && doc.pdfDoc) {
+        const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
+        for (let p = 1; p <= numPages; p++) {
+          sheetCount++;
+          const page = await doc.pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale: 1.6, rotation: doc.rotation || 0 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+          const card = createEl('div', 'print-preview-a4-sheet');
+          card.appendChild(canvas);
+          host.appendChild(card);
+        }
+      } else if (doc.url) {
+        sheetCount++;
+        const card = createEl('div', 'print-preview-a4-sheet');
+        const img = createEl('img', '');
+        img.src = doc.url;
+        img.alt = doc.name;
+        if (doc.rotation) img.style.transform = `rotate(${doc.rotation}deg)`;
+        card.appendChild(img);
+        host.appendChild(card);
+      }
+    }
+
+    if (badge) {
+      badge.textContent = `Total: ${sheetCount} ${sheetCount === 1 ? 'Sheet' : 'Sheets'}`;
+    }
+
+    this._applyPreviewZoom();
+    modal.classList.remove('hidden');
+
+    const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: true }).catch(() => {});
+    }
+  }
+
+  closePrintPreviewModal() {
+    const modal = document.getElementById('printStudioPreviewModal');
+    const host = document.getElementById('printPreviewSheetsHost');
+    modal?.classList.add('hidden');
+    if (host) {
+      while (host.firstChild) host.removeChild(host.firstChild);
+    }
+    const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: false }).catch(() => {});
+    }
+  }
+
+  async _executeNativePrint() {
+    if (this.documents.length === 0) {
+      toast.show('Print Queue Empty', 'Load documents first via Auto Add Files or Manual Add Files.', 'warning');
       return;
     }
     if (this.isPrinting) return;
@@ -1360,7 +1612,7 @@ export class PrintStudioUIManager {
     }
 
     while (container.firstChild) container.removeChild(container.firstChild);
-    toast.show('Preparing Print Window', `Rendering ${this.documents.length} document(s) for 1:1 A4 Chrome Print...`, 'info');
+    toast.show('Preparing Print Window', `Rendering ${this.documents.length} document(s) for A4 Print...`, 'info');
 
     try {
       for (const doc of this.documents) {
@@ -1401,7 +1653,9 @@ export class PrintStudioUIManager {
         document.body.classList.remove('print-studio-is-printing');
         while (container.firstChild) container.removeChild(container.firstChild);
         if (origParent && origParent !== document.body) origParent.appendChild(container);
-        if (typeof invoke === 'function') {
+        const previewModal = document.getElementById('printStudioPreviewModal');
+        const stillPreviewOpen = previewModal && !previewModal.classList.contains('hidden');
+        if (!stillPreviewOpen && typeof invoke === 'function') {
           invoke('set_print_preview_active', { active: false }).catch(() => {});
         }
         this.isPrinting = false;
@@ -1412,10 +1666,9 @@ export class PrintStudioUIManager {
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       window.print();
 
-      // Safety fallback if OS dialog closes without afterprint
       setTimeout(() => {
         if (this.isPrinting) cleanup();
-      }, 2000);
+      }, 2500);
     } catch (err) {
       document.body.classList.remove('print-studio-is-printing');
       this.isPrinting = false;

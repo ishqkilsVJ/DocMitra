@@ -13236,29 +13236,6 @@ var wn = {
 	".png"
 ], En = [
 	{
-		id: "photo",
-		outputName: "PHOTO",
-		shortcut: "PIC",
-		keywords: [
-			"photo",
-			"pic",
-			"pho",
-			"passport photo",
-			"photograph",
-			"student photo"
-		]
-	},
-	{
-		id: "signature",
-		outputName: "SIGNATURE",
-		shortcut: "SIG",
-		keywords: [
-			"signature",
-			"sign",
-			"student sign"
-		]
-	},
-	{
 		id: "aadhaar-card",
 		outputName: "AADHAAR CARD",
 		shortcut: "ADR",
@@ -13270,24 +13247,7 @@ var wn = {
 			"adhar",
 			"aadhhar",
 			"uid",
-			"adh"
-		]
-	},
-	{
-		id: "pan-card",
-		outputName: "PAN CARD",
-		shortcut: "PAN",
-		keywords: ["pan card", "pan"]
-	},
-	{
-		id: "10th-marksheet-passing",
-		outputName: "10TH MARKSHEET AND PASSING",
-		shortcut: "10MP",
-		keywords: [
-			"10th marksheet and passing",
-			"10th combined",
-			"ssc combined",
-			"10mp"
+			"adr"
 		]
 	},
 	{
@@ -13317,41 +13277,6 @@ var wn = {
 		]
 	},
 	{
-		id: "10th-lc",
-		outputName: "10TH LC",
-		shortcut: "10LC",
-		keywords: [
-			"10th lc",
-			"10 lc",
-			"ssc lc",
-			"10th leaving",
-			"10th tc",
-			"10lc"
-		]
-	},
-	{
-		id: "11th-marksheet",
-		outputName: "11TH MARKSHEET",
-		shortcut: "11M",
-		keywords: [
-			"11th marksheet",
-			"11th mark",
-			"11m"
-		]
-	},
-	{
-		id: "12th-marksheet-passing",
-		outputName: "12TH MARKSHEET AND PASSING",
-		shortcut: "12MP",
-		keywords: [
-			"12th marksheet and passing",
-			"12th marksheet cum certificate",
-			"12th combined",
-			"hsc combined",
-			"12mp"
-		]
-	},
-	{
 		id: "12th-marksheet",
 		outputName: "12TH MARKSHEET",
 		shortcut: "12M",
@@ -13361,6 +13286,7 @@ var wn = {
 			"12 marksheet",
 			"12th mark",
 			"baravi marksheet",
+			"12th marksheet cum certificate",
 			"12m"
 		]
 	},
@@ -13371,47 +13297,28 @@ var wn = {
 		keywords: [
 			"12th passing cum certificate",
 			"12th passing cum",
-			"12pc"
-		]
-	},
-	{
-		id: "12th-passing",
-		outputName: "12TH PASSING CERTIFICATE",
-		shortcut: "12P",
-		keywords: [
 			"12th passing certificate",
 			"12th passing",
 			"hsc passing",
 			"12 passing",
+			"12pc",
 			"12p"
 		]
 	},
 	{
 		id: "12th-lc",
-		outputName: "12TH LC",
+		outputName: "12TH LEAVING CERTIFICATE",
 		shortcut: "12LC",
 		keywords: [
-			"12th lc",
 			"12th leaving certificate",
+			"12th lc",
 			"12 lc",
 			"leaving certificate",
 			"school leaving",
 			"college leaving",
 			"12th tc",
-			"tc",
 			"transfer certificate",
 			"12lc"
-		]
-	},
-	{
-		id: "previous-year-marksheet",
-		outputName: "PREVIOUS YEAR MARKSHEET",
-		shortcut: "PYM",
-		keywords: [
-			"previous year marksheet",
-			"last exam marksheet",
-			"prev marksheet",
-			"pym"
 		]
 	},
 	{
@@ -13429,12 +13336,12 @@ var wn = {
 	},
 	{
 		id: "validity-certificate",
-		outputName: "VALIDITY CERTIFICATE",
+		outputName: "CASTE VALIDITY CERTIFICATE",
 		shortcut: "VLD",
 		keywords: [
-			"validity certificate",
 			"caste validity certificate",
 			"caste validity",
+			"validity certificate",
 			"validity",
 			"cvc",
 			"vld",
@@ -13443,15 +13350,20 @@ var wn = {
 		]
 	},
 	{
-		id: "non-creamy-layer",
-		outputName: "NON CREAMY LAYER CERTIFICATE",
-		shortcut: "NCL",
+		id: "domicile-nationality",
+		outputName: "DOMICILE AND NATIONALITY CERTIFICATE",
+		shortcut: "DM",
 		keywords: [
-			"non creamy layer certificate",
-			"non creamy layer",
-			"non-creamy layer",
-			"non-creamy",
-			"ncl"
+			"domicile and nationality certificate",
+			"domicile and nationality",
+			"domicile nationality",
+			"nationality and domicile",
+			"nationality domicile",
+			"domicile certificate",
+			"nationality certificate",
+			"domnat",
+			"natdom",
+			"dm"
 		]
 	},
 	{
@@ -13467,104 +13379,6 @@ var wn = {
 		]
 	},
 	{
-		id: "domicile-nationality",
-		outputName: "DOMICILE AND NATIONALITY CERTIFICATE",
-		shortcut: "DM",
-		keywords: [
-			"domicile and nationality certificate",
-			"domicile and nationality",
-			"domicile nationality",
-			"nationality and domicile",
-			"nationality domicile",
-			"domnat",
-			"natdom",
-			"dn",
-			"dm"
-		]
-	},
-	{
-		id: "domicile-certificate",
-		outputName: "DOMICILE CERTIFICATE",
-		shortcut: "DOM",
-		keywords: [
-			"domicile certificate",
-			"maharashtra domicile",
-			"domicile",
-			"dom"
-		]
-	},
-	{
-		id: "nationality-certificate",
-		outputName: "NATIONALITY CERTIFICATE",
-		shortcut: "NAT",
-		keywords: [
-			"nationality certificate",
-			"nationality proof",
-			"nationality",
-			"nat"
-		]
-	},
-	{
-		id: "bank-passbook",
-		outputName: "BANK PASSBOOK",
-		shortcut: "BNK",
-		keywords: [
-			"bank passbook",
-			"passbook bank",
-			"passbook",
-			"bank account",
-			"npci",
-			"bnk"
-		]
-	},
-	{
-		id: "ration-card",
-		outputName: "RATION CARD",
-		shortcut: "RAT",
-		keywords: [
-			"ration card",
-			"rashan card",
-			"rat"
-		]
-	},
-	{
-		id: "cet-allotment",
-		outputName: "CET ALLOTMENT LETTER",
-		shortcut: "CETA",
-		keywords: [
-			"cet allotment letter",
-			"cet allotment",
-			"ceta"
-		]
-	},
-	{
-		id: "cap-allotment",
-		outputName: "CAP ALLOTMENT LETTER",
-		shortcut: "CAP",
-		keywords: [
-			"cap allotment letter",
-			"cap allotment",
-			"allotment letter",
-			"admission confirmation letter",
-			"allotment",
-			"cap"
-		]
-	},
-	{
-		id: "cet-score-card",
-		outputName: "CET SCORE CARD",
-		shortcut: "CETSC",
-		keywords: [
-			"cet score card",
-			"cet scorecard",
-			"score card",
-			"scorecard",
-			"cet result",
-			"neet score card",
-			"cetsc"
-		]
-	},
-	{
 		id: "cet-application-form",
 		outputName: "CET APPLICATION FORM",
 		shortcut: "CETAF",
@@ -13574,17 +13388,6 @@ var wn = {
 			"cet admit card",
 			"application confirmation form",
 			"cetaf"
-		]
-	},
-	{
-		id: "status-retention",
-		outputName: "STATUS RETENTION FORM",
-		shortcut: "SRF",
-		keywords: [
-			"status retention form",
-			"status retention",
-			"retention form",
-			"srf"
 		]
 	},
 	{
@@ -13599,180 +13402,18 @@ var wn = {
 		]
 	},
 	{
-		id: "attempt-certificate",
-		outputName: "ATTEMPT CERTIFICATE",
-		shortcut: "ATT",
+		id: "cet-allotment",
+		outputName: "CET ALLOTMENT LETTER",
+		shortcut: "CETA",
 		keywords: [
-			"attempt certificate",
-			"attempt",
-			"att"
-		]
-	},
-	{
-		id: "medical-fitness",
-		outputName: "MEDICAL FITNESS CERTIFICATE",
-		shortcut: "MED",
-		keywords: [
-			"medical fitness certificate",
-			"medical fitness",
-			"fitness certificate",
-			"health certificate",
-			"med"
-		]
-	},
-	{
-		id: "bonafide-certificate",
-		outputName: "BONAFIDE CERTIFICATE",
-		shortcut: "BON",
-		keywords: [
-			"bonafide certificate",
-			"bonafide",
-			"bon"
-		]
-	},
-	{
-		id: "fee-receipt",
-		outputName: "FEE RECEIPT",
-		shortcut: "FEE",
-		keywords: [
-			"fee receipt",
-			"admission fee receipt",
-			"tuition fee",
-			"fee"
-		]
-	},
-	{
-		id: "attendance-certificate",
-		outputName: "ATTENDANCE CERTIFICATE",
-		shortcut: "ATM",
-		keywords: [
-			"attendance certificate",
-			"attendance",
-			"atm"
-		]
-	},
-	{
-		id: "hostel-certificate",
-		outputName: "HOSTEL CERTIFICATE",
-		shortcut: "HST",
-		keywords: [
-			"hostel certificate",
-			"rent agreement",
-			"hostel",
-			"hst"
-		]
-	},
-	{
-		id: "gap-certificate",
-		outputName: "GAP CERTIFICATE",
-		shortcut: "GAP",
-		keywords: [
-			"gap certificate",
-			"educational gap",
-			"gap affidavit",
-			"gap"
-		]
-	},
-	{
-		id: "self-declaration",
-		outputName: "SELF DECLARATION",
-		shortcut: "SDC",
-		keywords: [
-			"self declaration",
-			"svayam ghoshana",
-			"sdc"
-		]
-	},
-	{
-		id: "parent-declaration",
-		outputName: "PARENT DECLARATION",
-		shortcut: "PDC",
-		keywords: [
-			"parent declaration",
-			"father declaration",
-			"pdc"
-		]
-	},
-	{
-		id: "death-certificate",
-		outputName: "DEATH CERTIFICATE",
-		shortcut: "DTH",
-		keywords: [
-			"death certificate",
-			"father death certificate",
-			"dth"
-		]
-	},
-	{
-		id: "ews-certificate",
-		outputName: "EWS CERTIFICATE",
-		shortcut: "EWS",
-		keywords: [
-			"ews certificate",
-			"ews",
-			"economically weaker"
-		]
-	},
-	{
-		id: "migration-certificate",
-		outputName: "MIGRATION CERTIFICATE",
-		shortcut: "MIG",
-		keywords: [
-			"migration certificate",
-			"migration",
-			"mig"
-		]
-	},
-	{
-		id: "birth-certificate",
-		outputName: "BIRTH CERTIFICATE",
-		shortcut: "BRT",
-		keywords: [
-			"birth certificate",
-			"dob proof",
-			"brt"
-		]
-	},
-	{
-		id: "disability-certificate",
-		outputName: "DISABILITY CERTIFICATE",
-		shortcut: "DIS",
-		keywords: [
-			"disability certificate",
-			"pwd certificate",
-			"udid",
-			"dis"
-		]
-	},
-	{
-		id: "character-certificate",
-		outputName: "CHARACTER CERTIFICATE",
-		shortcut: "CHR",
-		keywords: [
-			"character certificate",
-			"conduct certificate",
-			"chr"
-		]
-	},
-	{
-		id: "gazette-certificate",
-		outputName: "GAZETTE CERTIFICATE",
-		shortcut: "GAZ",
-		keywords: [
-			"gazette certificate",
-			"name change gazette",
-			"marriage certificate",
-			"gaz"
-		]
-	},
-	{
-		id: "minority-certificate",
-		outputName: "MINORITY CERTIFICATE",
-		shortcut: "MIN",
-		keywords: [
-			"minority certificate",
-			"minority declaration",
-			"min"
+			"cet allotment letter",
+			"cet allotment",
+			"cap allotment letter",
+			"cap allotment",
+			"allotment letter",
+			"admission confirmation letter",
+			"ceta",
+			"cap"
 		]
 	}
 ], Dn = { "DEOMOGRA NURSING": [
@@ -13793,6 +13434,12 @@ var wn = {
 	"MAHA DBT FORM",
 	"MH CET FORM",
 	"SWAYAM FORM",
+	"SWAYAM / DEEN DAYAL SCHEME",
+	"CET CELL",
+	"EDUCATIONAL DOCUMENTS",
+	"MSBNPE",
+	"MSBTE",
+	"GNM",
 	"MAHA DBT",
 	"MH CET",
 	"SWAYAM DEENDAYAL YOJANA",
@@ -13892,33 +13539,15 @@ var Ln = class {
 		} catch (e) {
 			console.warn("[PrintStudio] Failed loading doc pool:", e);
 		}
-		let t = e ? [...e] : JSON.parse(JSON.stringify(En)), n = new Set(t.map((e) => String(e?.outputName || "").toUpperCase().trim()));
-		for (let e of En) n.has(e.outputName) || (t.push(JSON.parse(JSON.stringify(e))), n.add(e.outputName));
-		if (typeof localStorage < "u") try {
-			let e = localStorage.getItem("docmitra_custom_shortcuts");
-			if (e) {
-				let n = JSON.parse(e);
-				if (Array.isArray(n)) {
-					let e = new Set(t.map((e) => Nn(e.outputName)));
-					n.forEach((n) => {
-						let r = String(n?.outputName || n?.displayName || "").toUpperCase().trim();
-						if (!r || e.has(Nn(r))) return;
-						let i = Array.from(/* @__PURE__ */ new Set([
-							...n.primaryShortcut ? [String(n.primaryShortcut).toLowerCase()] : [],
-							...Array.isArray(n.alternateShortcuts) ? n.alternateShortcuts.map((e) => String(e).toLowerCase()) : [],
-							...Array.isArray(n.alternateKeywords) ? n.alternateKeywords.map((e) => String(e).toLowerCase()) : [],
-							r.toLowerCase()
-						])).filter(Boolean);
-						t.push({
-							id: n.id || `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-							outputName: r,
-							shortcut: String(n.primaryShortcut || "").toUpperCase().trim(),
-							keywords: i
-						}), e.add(Nn(r));
-					});
-				}
-			}
-		} catch {}
+		let t = JSON.parse(JSON.stringify(En)), n = new Map(t.map((e) => [e.id, e])), r = new Set(t.map((e) => String(e.outputName || "").toUpperCase().trim()));
+		if (e) for (let i of e) {
+			if (!i || !i.outputName) continue;
+			let e = String(i.outputName).toUpperCase().trim();
+			if (n.has(i.id)) {
+				let t = n.get(i.id);
+				t.outputName = e, Array.isArray(i.keywords) && i.keywords.length > 0 && (t.keywords = i.keywords), r.add(e);
+			} else String(i.id || "").startsWith("doc_") && !r.has(e) && (t.push(i), r.add(e));
+		}
 		return this.docPool = t, this.saveDocPool(), this.docPool;
 	}
 	saveDocPool() {
@@ -13940,7 +13569,8 @@ var Ln = class {
 						let n = String(t).toUpperCase().trim();
 						n && !On.has(n) && Array.isArray(r) && (e[n] = [...r]);
 					}
-					e["DEOMOGRA NURSING"] || (e["DEOMOGRA NURSING"] = [...Dn["DEOMOGRA NURSING"]]);
+					let t = e["DEOMOGRA NURSING"], r = Array.isArray(t) && (t.includes("ATTEMPT CERTIFICATE") || t.includes("MEDICAL FITNESS CERTIFICATE") || t.includes("CAP ALLOTMENT LETTER"));
+					(!t || r) && (e["DEOMOGRA NURSING"] = [...Dn["DEOMOGRA NURSING"]]);
 				}
 			}
 			let n = localStorage.getItem(wn.ACTIVE_PRESET);
@@ -14187,7 +13817,7 @@ var Rn = class {
 		this.engine = new Ln(), this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.zoomLevel = 100, this.isPrinting = !1, this.settingsEditPresetName = "", this.editingPoolDocId = null, this._mediaLoadSeq = 0;
 	}
 	init() {
-		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this._bindControls(), this._bindSettingsModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V2 Workstation initialized.");
+		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this.previewZoomScale = .72, this._bindControls(), this._bindSettingsModal(), this._bindPrintPreviewModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V3 Workstation initialized.");
 	}
 	_bindControls() {
 		let e = document.getElementById("sequencePresetSelect");
@@ -14220,8 +13850,18 @@ var Rn = class {
 		window.addEventListener("keydown", (e) => {
 			let t = document.getElementById("view-print-studio");
 			if (!t || t.classList.contains("hidden")) return;
-			let n = document.getElementById("printStudioSettingsModal");
-			n && !n.classList.contains("hidden") ? e.key === "Escape" && (e.preventDefault(), this.closeSettingsModal()) : e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8" ? (e.preventDefault(), this.handlePrint()) : e.altKey && (e.key === "d" || e.key === "D") && (e.preventDefault(), this.handleBrowseFolder());
+			let n = document.getElementById("printDocEditorModal");
+			if (n && !n.classList.contains("hidden")) {
+				e.key === "Escape" && (e.preventDefault(), this.closeDocEditorModal());
+				return;
+			}
+			let r = document.getElementById("printStudioPreviewModal");
+			if (r && !r.classList.contains("hidden")) {
+				e.key === "Escape" ? (e.preventDefault(), this.closePrintPreviewModal()) : (e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8") && (e.preventDefault(), this._executeNativePrint());
+				return;
+			}
+			let i = document.getElementById("printStudioSettingsModal");
+			i && !i.classList.contains("hidden") ? e.key === "Escape" && (e.preventDefault(), this.closeSettingsModal()) : e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8" ? (e.preventDefault(), this.handlePrint()) : e.altKey && (e.key === "d" || e.key === "D") && (e.preventDefault(), this.handleBrowseFolder());
 		});
 	}
 	renderPresetSelector() {
@@ -14600,10 +14240,7 @@ var Rn = class {
 		}
 	}
 	_bindSettingsModal() {
-		document.getElementById("printBtnCloseSettingsTop")?.addEventListener("click", () => this.closeSettingsModal()), document.getElementById("printBtnCloseSettingsFooter")?.addEventListener("click", () => this.closeSettingsModal()), document.getElementById("printSetTabBtnPresets")?.addEventListener("click", () => this._switchSettingsTab("presets")), document.getElementById("printSetTabBtnPool")?.addEventListener("click", () => this._switchSettingsTab("pool")), document.getElementById("printBtnSyncExternalPresets")?.addEventListener("click", () => {
-			let e = this.engine.syncExternalPresets();
-			this.renderPresetSelector(), this._renderSettingsModal(), f.show("Sync Complete", e > 0 ? `Imported ${e} preset(s) from Renamer / Document Register.` : "All checklists are already synced.", "success");
-		}), document.getElementById("printSettingsPresetSelect")?.addEventListener("change", (e) => {
+		document.getElementById("printBtnCloseSettingsTop")?.addEventListener("click", () => this.closeSettingsModal()), document.getElementById("printBtnCloseSettingsFooter")?.addEventListener("click", () => this.closeSettingsModal()), document.getElementById("printSetTabBtnPresets")?.addEventListener("click", () => this._switchSettingsTab("presets")), document.getElementById("printSetTabBtnPool")?.addEventListener("click", () => this._switchSettingsTab("pool")), document.getElementById("printSettingsPresetSelect")?.addEventListener("change", (e) => {
 			this.settingsEditPresetName = e.target.value, this._renderSettingsPresetDocs();
 		}), document.getElementById("printBtnNewPreset")?.addEventListener("click", async () => {
 			let e = await this._openInAppPrompt({
@@ -14636,28 +14273,45 @@ var Rn = class {
 		}), document.getElementById("printBtnDeletePreset")?.addEventListener("click", () => {
 			let e = this.settingsEditPresetName || this.engine.activePreset;
 			this.engine.getPresetNames().length <= 1 ? f.show("Cannot Delete", "At least one Print Preset must remain.", "warning") : this.engine.deletePreset(e) && (this.settingsEditPresetName = this.engine.activePreset, this.renderPresetSelector(), this._renderSettingsModal(), f.show("Preset Deleted", `Removed "${e}".`, "info"));
-		}), document.getElementById("printBtnAddDocFromPool")?.addEventListener("click", () => {
-			let e = document.getElementById("printAddPoolDocSelect"), t = this.settingsEditPresetName || this.engine.activePreset;
-			e?.value && (this.engine.addDocToPreset(t, e.value) ? (this.renderPresetSelector(), this._renderSettingsPresetDocs(), f.show("Document Added", `Added "${e.value}" to ${t}.`, "success")) : f.show("Already Exists", `"${e.value}" is already inside ${t}.`, "info"));
+		}), document.getElementById("printBtnOpenAddDocModal")?.addEventListener("click", () => {
+			this.openDocEditorModal(null);
+		}), document.getElementById("printDocEditorCloseBtn")?.addEventListener("click", () => this.closeDocEditorModal()), document.getElementById("printDocEditorCancelBtn")?.addEventListener("click", () => this.closeDocEditorModal()), document.getElementById("printDocEditorSaveBtn")?.addEventListener("click", () => this._saveDocEditorModal()), document.getElementById("printDocEditorModal")?.addEventListener("click", (e) => {
+			e.target?.id === "printDocEditorModal" && this.closeDocEditorModal();
+		}), document.getElementById("printPoolDocNameInput")?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this._saveDocEditorModal());
 		});
-		let e = () => {
-			let e = document.getElementById("printCustomDocToPresetInput"), t = this.settingsEditPresetName || this.engine.activePreset, n = (e?.value || "").trim();
-			n && (this.engine.addDocToPreset(t, n) ? (e.value = "", this.renderPresetSelector(), this._renderSettingsModal(), f.show("Added Document", `Added "${n.toUpperCase()}" to ${t} & Document Pool.`, "success")) : f.show("Already in Preset", `"${n.toUpperCase()}" is already in ${t}.`, "info"));
-		};
-		document.getElementById("printBtnAddTypedDocToPreset")?.addEventListener("click", e), document.getElementById("printCustomDocToPresetInput")?.addEventListener("keydown", (t) => {
-			t.key === "Enter" && (t.preventDefault(), e());
-		}), document.getElementById("printBtnAddPoolType")?.addEventListener("click", () => {
-			let e = document.getElementById("printPoolNewNameInput"), t = document.getElementById("printPoolNewCodeInput"), n = document.getElementById("printPoolNewKeywordsInput"), r = (e?.value || "").trim();
-			r ? (this.editingPoolDocId ? (this.engine.updateDocumentType(this.editingPoolDocId, {
-				outputName: r,
-				shortcut: t?.value || "",
-				keywords: n?.value || ""
-			}), this.editingPoolDocId = null, f.show("Document Updated", `Updated "${r.toUpperCase()}".`, "success")) : (this.engine.addDocumentType({
-				outputName: r,
-				shortcut: t?.value || "",
-				keywords: n?.value || ""
-			}), f.show("Document Added", `Saved "${r.toUpperCase()}" to Document Pool.`, "success")), e && (e.value = ""), t && (t.value = ""), n && (n.value = ""), this.renderPresetSelector(), this._renderSettingsModal()) : (f.show("Enter Document Name", "Document Name is required.", "warning"), e?.focus());
-		});
+	}
+	openDocEditorModal(e = null) {
+		this.editingPoolDocId = e?.id || null;
+		let t = document.getElementById("printDocEditorModal"), n = document.getElementById("printDocEditorTitle"), r = document.getElementById("printPoolDocNameInput"), i = document.getElementById("printPoolDocKeywordsInput");
+		n && (n.textContent = e ? "Edit Document" : "Add New Document"), r && (r.value = e?.outputName || ""), i && (i.value = Array.isArray(e?.keywords) ? e.keywords.join(", ") : ""), t?.classList.remove("hidden"), setTimeout(() => {
+			r?.focus(), e && r && r.select();
+		}, 30);
+	}
+	closeDocEditorModal() {
+		this.editingPoolDocId = null, document.getElementById("printDocEditorModal")?.classList.add("hidden");
+	}
+	_saveDocEditorModal() {
+		let e = document.getElementById("printPoolDocNameInput"), t = document.getElementById("printPoolDocKeywordsInput"), n = (e?.value || "").trim();
+		if (!n) {
+			f.show("Enter Document Name", "Document Name is required.", "warning"), e?.focus();
+			return;
+		}
+		let r = (t?.value || "").trim(), i = this.settingsEditPresetName || this.engine.activePreset;
+		if (this.editingPoolDocId) this.engine.updateDocumentType(this.editingPoolDocId, {
+			outputName: n,
+			shortcut: "",
+			keywords: r || n.toLowerCase()
+		}), f.show("Document Updated", `Updated "${n.toUpperCase()}".`, "success");
+		else {
+			let e = this.engine.addDocumentType({
+				outputName: n,
+				shortcut: "",
+				keywords: r || n.toLowerCase()
+			});
+			e && i && this.engine.addDocToPreset(i, e.outputName), f.show("Document Saved", `Added "${n.toUpperCase()}" cleanly.`, "success");
+		}
+		this.closeDocEditorModal(), this.renderPresetSelector(), this._renderSettingsModal();
 	}
 	openSettingsModal() {
 		this.settingsEditPresetName = this.engine.activePreset, document.getElementById("printStudioSettingsModal")?.classList.remove("hidden"), this._renderSettingsModal();
@@ -14697,20 +14351,58 @@ var Rn = class {
 			let n = W("tr"), r = W("td", "py-8 text-center text-secondary text-[12px]", `No documents in "${t}" yet. Add documents above.`);
 			r.colSpan = 4, n.appendChild(r), e.appendChild(n);
 		} else n.forEach((r, i) => {
-			let a = W("tr", "hover:bg-surface-container-low");
-			a.appendChild(W("td", "py-2 px-3 text-center font-mono-code text-[11px] text-secondary", String(i + 1))), a.appendChild(W("td", "py-2 px-3 font-bold text-on-surface", r));
-			let o = W("td", "py-2 px-3 text-center"), s = W("div", "flex items-center justify-center gap-1"), c = W("button", `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${i === 0 ? "opacity-30 pointer-events-none" : "hover:text-primary cursor-pointer"}`, "▲");
-			c.type = "button", c.addEventListener("click", () => {
-				this.engine.reorderPresetDocs(t, i, i - 1), this._renderSettingsPresetDocs();
+			let a = W("tr", "print-preset-doc-row hover:bg-surface-container-low cursor-grab active:cursor-grabbing");
+			a.dataset.idx = String(i);
+			let o = W("td", "py-2 px-3 text-center font-mono-code text-[11px] text-secondary"), s = W("div", "flex items-center justify-center gap-1.5");
+			s.appendChild(W("span", "material-symbols-outlined text-[15px] text-slate-400 hover:text-primary", "drag_indicator")), s.appendChild(W("span", "", String(i + 1))), o.appendChild(s), a.appendChild(o), a.appendChild(W("td", "py-2 px-3 font-bold text-on-surface", r));
+			let c = W("td", "py-2 px-3 text-center"), l = W("div", "flex items-center justify-center gap-1"), u = W("button", `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${i === 0 ? "opacity-30 pointer-events-none" : "hover:text-primary cursor-pointer"}`, "▲");
+			u.type = "button", u.addEventListener("click", (e) => {
+				e.stopPropagation(), this.engine.reorderPresetDocs(t, i, i - 1), this._renderSettingsPresetDocs();
 			});
-			let l = W("button", `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${i === n.length - 1 ? "opacity-30 pointer-events-none" : "hover:text-primary cursor-pointer"}`, "▼");
-			l.type = "button", l.addEventListener("click", () => {
-				this.engine.reorderPresetDocs(t, i, i + 1), this._renderSettingsPresetDocs();
-			}), s.appendChild(c), s.appendChild(l), o.appendChild(s), a.appendChild(o);
-			let u = W("td", "py-2 px-3 text-center"), d = W("button", "p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer");
-			d.type = "button", d.title = "Remove from Preset", d.appendChild(W("span", "material-symbols-outlined text-[16px]", "delete")), d.addEventListener("click", () => {
-				this.engine.removeDocFromPreset(t, i), this.renderPresetSelector(), this._renderSettingsPresetDocs();
-			}), u.appendChild(d), a.appendChild(u), e.appendChild(a);
+			let d = W("button", `px-1.5 py-0.5 rounded bg-surface-container text-[11px] ${i === n.length - 1 ? "opacity-30 pointer-events-none" : "hover:text-primary cursor-pointer"}`, "▼");
+			d.type = "button", d.addEventListener("click", (e) => {
+				e.stopPropagation(), this.engine.reorderPresetDocs(t, i, i + 1), this._renderSettingsPresetDocs();
+			}), l.appendChild(u), l.appendChild(d), c.appendChild(l), a.appendChild(c);
+			let f = W("td", "py-2 px-3 text-center"), p = W("button", "p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer");
+			p.type = "button", p.title = "Remove from Preset", p.appendChild(W("span", "material-symbols-outlined text-[16px]", "delete")), p.addEventListener("click", (e) => {
+				e.stopPropagation(), this.engine.removeDocFromPreset(t, i), this.renderPresetSelector(), this._renderSettingsPresetDocs();
+			}), f.appendChild(p), a.appendChild(f), e.appendChild(a), this._attachPresetDocRowDrag(a, i, e, t, r);
+		});
+	}
+	_attachPresetDocRowDrag(e, t, n, r, i) {
+		let a = 0, o = !1, s = null, c = null, l = null, u = 0, d = document.getElementById("printSettingsScrollHost"), f = () => {
+			n.querySelectorAll(".print-preset-doc-row").forEach((e) => {
+				e.classList.remove("row-drag-over-top", "row-drag-over-bottom");
+			});
+		}, p = () => {
+			if (!o || !d) return;
+			let e = d.getBoundingClientRect();
+			u < e.top + 52 ? d.scrollTop -= 10 : u > e.bottom - 52 && (d.scrollTop += 10), l = requestAnimationFrame(p);
+		}, m = (r) => {
+			if (u = r.clientY, !o && Math.abs(r.clientY - a) < 6) return;
+			o || (o = !0, e.classList.add("row-dragging"), document.body.style.userSelect = "none", document.body.style.cursor = "grabbing", c = W("div", "print-drag-ghost px-3 py-1.5 text-[11px] font-bold text-slate-900", `#${t + 1} ${i}`), document.body.appendChild(c), l = requestAnimationFrame(p)), c && (c.style.left = `${r.clientX + 12}px`, c.style.top = `${r.clientY + 12}px`), f(), s = null;
+			let d = Array.from(n.querySelectorAll(".print-preset-doc-row")), m = null, h = Infinity;
+			if (d.forEach((t) => {
+				if (t === e) return;
+				let n = t.getBoundingClientRect(), i = Math.abs(r.clientY - (n.top + n.height / 2));
+				i < h && (h = i, m = t);
+			}), m) {
+				let e = parseInt(m.dataset.idx, 10), n = m.getBoundingClientRect(), i = r.clientY < n.top + n.height / 2, a = i ? e : e + 1;
+				a !== t && a !== t + 1 && (s = a, m.classList.add(i ? "row-drag-over-top" : "row-drag-over-bottom"));
+			}
+		}, h = () => {
+			window.removeEventListener("pointermove", m), window.removeEventListener("pointerup", g), window.removeEventListener("pointercancel", _), l && cancelAnimationFrame(l), document.body.style.userSelect = "", document.body.style.cursor = "", e.classList.remove("row-dragging"), f(), c?.parentNode && c.parentNode.removeChild(c), c = null;
+		}, g = () => {
+			if (h(), o && s !== null) {
+				let e = t < s ? s - 1 : s;
+				this.engine.reorderPresetDocs(r, t, e), this.renderPresetSelector(), this._renderSettingsPresetDocs(), this.documents.length > 0 && this.engine.activePreset === r && this.resequenceCurrentQueueByPreset();
+			}
+			o = !1, s = null;
+		}, _ = () => {
+			o = !1, s = null, h();
+		};
+		e.addEventListener("pointerdown", (e) => {
+			e.button !== 0 && e.pointerType === "mouse" || e.target.closest("button, input, select") || (a = e.clientY, u = e.clientY, o = !1, s = null, window.addEventListener("pointermove", m), window.addEventListener("pointerup", g), window.addEventListener("pointercancel", _));
 		});
 	}
 	_renderSettingsDocPool() {
@@ -14719,25 +14411,83 @@ var Rn = class {
 			for (; e.firstChild;) e.removeChild(e.firstChild);
 			this.engine.docPool.forEach((t, n) => {
 				let r = W("tr", "h-[42px] hover:bg-surface-container-low");
-				r.appendChild(W("td", "px-3 text-center font-mono-code text-[11px] text-secondary", String(n + 1))), r.appendChild(W("td", "px-3 font-bold text-on-surface text-[11.5px]", t.outputName));
-				let i = W("td", "px-3 text-center");
-				i.appendChild(W("span", "px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono-code text-[10px] font-bold", t.shortcut || "—")), r.appendChild(i), r.appendChild(W("td", "px-3 text-[11px] text-secondary truncate max-w-[260px]", (t.keywords || []).slice(0, 5).join(", ")));
-				let a = W("td", "px-3 text-center"), o = W("div", "flex items-center justify-center gap-1"), s = W("button", "p-1 text-amber-600 hover:bg-amber-50 rounded cursor-pointer");
-				s.type = "button", s.title = "Edit Document & Keywords", s.appendChild(W("span", "material-symbols-outlined text-[15px]", "edit")), s.addEventListener("click", () => {
-					this.editingPoolDocId = t.id;
-					let e = document.getElementById("printPoolNewNameInput"), n = document.getElementById("printPoolNewCodeInput"), r = document.getElementById("printPoolNewKeywordsInput");
-					e && (e.value = t.outputName), n && (n.value = t.shortcut || ""), r && (r.value = (t.keywords || []).join(", ")), e?.focus();
-				});
-				let c = W("button", "p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer");
-				c.type = "button", c.title = "Delete Document Type", c.appendChild(W("span", "material-symbols-outlined text-[15px]", "delete")), c.addEventListener("click", () => {
+				r.appendChild(W("td", "px-3 text-center font-mono-code text-[11px] text-secondary", String(n + 1))), r.appendChild(W("td", "px-3 font-bold text-on-surface text-[11.5px]", t.outputName)), r.appendChild(W("td", "px-3 text-[11px] text-secondary truncate max-w-[320px]", (t.keywords || []).slice(0, 6).join(", ")));
+				let i = W("td", "px-3 text-center"), a = W("div", "flex items-center justify-center gap-1"), o = W("button", "p-1 text-amber-600 hover:bg-amber-50 rounded cursor-pointer");
+				o.type = "button", o.title = "Edit Document & Keywords", o.appendChild(W("span", "material-symbols-outlined text-[15px]", "edit")), o.addEventListener("click", () => this.openDocEditorModal(t));
+				let s = W("button", "p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer");
+				s.type = "button", s.title = "Delete Document Type", s.appendChild(W("span", "material-symbols-outlined text-[15px]", "delete")), s.addEventListener("click", () => {
 					this.engine.deleteDocumentType(t.id), this._renderSettingsModal();
-				}), o.appendChild(s), o.appendChild(c), a.appendChild(o), r.appendChild(a), e.appendChild(r);
+				}), a.appendChild(o), a.appendChild(s), i.appendChild(a), r.appendChild(i), e.appendChild(r);
 			});
 		}
 	}
+	_bindPrintPreviewModal() {
+		document.getElementById("printBtnBackFromPreview")?.addEventListener("click", () => this.closePrintPreviewModal()), document.getElementById("printBtnClosePreview")?.addEventListener("click", () => this.closePrintPreviewModal()), document.getElementById("printBtnTriggerSystemPrint")?.addEventListener("click", () => this._executeNativePrint()), document.querySelectorAll(".print-preview-zoom-btn").forEach((e) => {
+			e.addEventListener("click", () => {
+				let t = parseFloat(e.dataset.zoom || "0.72");
+				this.previewZoomScale = t, document.querySelectorAll(".print-preview-zoom-btn").forEach((t) => {
+					t.className = t === e ? "print-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer" : "print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer";
+				}), this._applyPreviewZoom();
+			});
+		});
+		let e = window.__TAURI__?.event?.listen;
+		typeof e == "function" && e("docreg-close-print-preview", () => {
+			let e = document.getElementById("printStudioPreviewModal");
+			e && !e.classList.contains("hidden") && this.closePrintPreviewModal();
+		}).catch(() => {});
+	}
+	_applyPreviewZoom() {
+		let e = document.getElementById("printPreviewSheetsHost");
+		e && (e.style.zoom = String(this.previewZoomScale || .72));
+	}
 	async handlePrint() {
+		await this.openPrintPreviewModal();
+	}
+	async openPrintPreviewModal() {
 		if (this.documents.length === 0) {
-			f.show("Print Queue Empty", "Load documents first via Browse Folder (Alt+D) or Manual Add.", "warning");
+			f.show("Queue Empty", "Load documents first via Auto Add Files or Manual Add Files.", "warning");
+			return;
+		}
+		let e = document.getElementById("printStudioPreviewModal"), t = document.getElementById("printPreviewSheetsHost"), n = document.getElementById("printPreviewSheetBadge");
+		if (!e || !t) return this._executeNativePrint();
+		for (; t.firstChild;) t.removeChild(t.firstChild);
+		let r = 0;
+		for (let e = 0; e < this.documents.length; e++) {
+			let n = this.documents[e];
+			if (await this._hydrateDocMedia(n), n.isPdf && n.pdfDoc) {
+				let e = n.totalPages || n.pdfDoc.numPages || 1;
+				for (let i = 1; i <= e; i++) {
+					r++;
+					let e = await n.pdfDoc.getPage(i), a = e.getViewport({
+						scale: 1.6,
+						rotation: n.rotation || 0
+					}), o = document.createElement("canvas");
+					o.width = Math.round(a.width), o.height = Math.round(a.height), await e.render({
+						canvasContext: o.getContext("2d"),
+						viewport: a
+					}).promise;
+					let s = W("div", "print-preview-a4-sheet");
+					s.appendChild(o), t.appendChild(s);
+				}
+			} else if (n.url) {
+				r++;
+				let e = W("div", "print-preview-a4-sheet"), i = W("img", "");
+				i.src = n.url, i.alt = n.name, n.rotation && (i.style.transform = `rotate(${n.rotation}deg)`), e.appendChild(i), t.appendChild(e);
+			}
+		}
+		n && (n.textContent = `Total: ${r} ${r === 1 ? "Sheet" : "Sheets"}`), this._applyPreviewZoom(), e.classList.remove("hidden");
+		let i = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+		typeof i == "function" && i("set_print_preview_active", { active: !0 }).catch(() => {});
+	}
+	closePrintPreviewModal() {
+		let e = document.getElementById("printStudioPreviewModal"), t = document.getElementById("printPreviewSheetsHost");
+		if (e?.classList.add("hidden"), t) for (; t.firstChild;) t.removeChild(t.firstChild);
+		let n = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+		typeof n == "function" && n("set_print_preview_active", { active: !1 }).catch(() => {});
+	}
+	async _executeNativePrint() {
+		if (this.documents.length === 0) {
+			f.show("Print Queue Empty", "Load documents first via Auto Add Files or Manual Add Files.", "warning");
 			return;
 		}
 		if (this.isPrinting) return;
@@ -14746,7 +14496,7 @@ var Rn = class {
 		this.isPrinting = !0;
 		let t = e.parentNode;
 		for (t !== document.body && document.body.appendChild(e); e.firstChild;) e.removeChild(e.firstChild);
-		f.show("Preparing Print Window", `Rendering ${this.documents.length} document(s) for 1:1 A4 Chrome Print...`, "info");
+		f.show("Preparing Print Window", `Rendering ${this.documents.length} document(s) for A4 Print...`, "info");
 		try {
 			for (let t of this.documents) if (await this._hydrateDocMedia(t), t.isPdf && t.pdfDoc) {
 				let n = t.totalPages || t.pdfDoc.numPages || 1;
@@ -14771,11 +14521,13 @@ var Rn = class {
 			typeof n == "function" && n("set_print_preview_active", { active: !0 }).catch(() => {});
 			let r = () => {
 				for (document.body.classList.remove("print-studio-is-printing"); e.firstChild;) e.removeChild(e.firstChild);
-				t && t !== document.body && t.appendChild(e), typeof n == "function" && n("set_print_preview_active", { active: !1 }).catch(() => {}), this.isPrinting = !1, window.removeEventListener("afterprint", r);
+				t && t !== document.body && t.appendChild(e);
+				let i = document.getElementById("printStudioPreviewModal");
+				(!i || i.classList.contains("hidden")) && typeof n == "function" && n("set_print_preview_active", { active: !1 }).catch(() => {}), this.isPrinting = !1, window.removeEventListener("afterprint", r);
 			};
 			window.addEventListener("afterprint", r, { once: !0 }), await new Promise((e) => requestAnimationFrame(() => requestAnimationFrame(e))), window.print(), setTimeout(() => {
 				this.isPrinting && r();
-			}, 2e3);
+			}, 2500);
 		} catch (e) {
 			document.body.classList.remove("print-studio-is-printing"), this.isPrinting = !1, f.show("Print Error", e.message, "error");
 		}
@@ -29243,9 +28995,9 @@ function Hd() {
 }
 // src/core/build-info.js
 var Ud = {
-	version: "1.5.9",
-	checkpoint: "CP-099",
-	checkpointNumber: 99,
+	version: "1.6.0",
+	checkpoint: "CP-100",
+	checkpointNumber: 100,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Wd = Ud.version, Gd = Ud.checkpoint, Kd = Ud.repo, qd = `https://api.github.com/repos/${Kd}/releases?per_page=1`;

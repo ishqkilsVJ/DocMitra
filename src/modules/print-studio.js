@@ -16,53 +16,19 @@ export const PRINT_STORAGE_KEYS = {
 export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
 
 export const DEFAULT_PRINT_DOC_POOL = [
-  { id: 'photo', outputName: 'PHOTO', shortcut: 'PIC', keywords: ['photo', 'pic', 'pho', 'passport photo', 'photograph', 'student photo'] },
-  { id: 'signature', outputName: 'SIGNATURE', shortcut: 'SIG', keywords: ['signature', 'sign', 'student sign'] },
-  { id: 'aadhaar-card', outputName: 'AADHAAR CARD', shortcut: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adh'] },
-  { id: 'pan-card', outputName: 'PAN CARD', shortcut: 'PAN', keywords: ['pan card', 'pan'] },
-  { id: '10th-marksheet-passing', outputName: '10TH MARKSHEET AND PASSING', shortcut: '10MP', keywords: ['10th marksheet and passing', '10th combined', 'ssc combined', '10mp'] },
+  { id: 'aadhaar-card', outputName: 'AADHAAR CARD', shortcut: 'ADR', keywords: ['aadhaar card', 'aadhaar', 'aadhar card', 'aadhar', 'adhar', 'aadhhar', 'uid', 'adr'] },
   { id: '10th-marksheet', outputName: '10TH MARKSHEET', shortcut: '10M', keywords: ['10th marksheet', '10th marksheet certificate', 'ssc marksheet', '10 marksheet', '10th mark', 'dahavi marksheet', '10m'] },
   { id: '10th-passing', outputName: '10TH PASSING CERTIFICATE', shortcut: '10P', keywords: ['10th passing certificate', '10th passing', 'ssc passing', '10 passing', '10p'] },
-  { id: '10th-lc', outputName: '10TH LC', shortcut: '10LC', keywords: ['10th lc', '10 lc', 'ssc lc', '10th leaving', '10th tc', '10lc'] },
-  { id: '11th-marksheet', outputName: '11TH MARKSHEET', shortcut: '11M', keywords: ['11th marksheet', '11th mark', '11m'] },
-  { id: '12th-marksheet-passing', outputName: '12TH MARKSHEET AND PASSING', shortcut: '12MP', keywords: ['12th marksheet and passing', '12th marksheet cum certificate', '12th combined', 'hsc combined', '12mp'] },
-  { id: '12th-marksheet', outputName: '12TH MARKSHEET', shortcut: '12M', keywords: ['12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12m'] },
-  { id: '12th-passing-cum', outputName: '12TH PASSING CUM CERTIFICATE', shortcut: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12pc'] },
-  { id: '12th-passing', outputName: '12TH PASSING CERTIFICATE', shortcut: '12P', keywords: ['12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12p'] },
-  { id: '12th-lc', outputName: '12TH LC', shortcut: '12LC', keywords: ['12th lc', '12th leaving certificate', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'tc', 'transfer certificate', '12lc'] },
-  { id: 'previous-year-marksheet', outputName: 'PREVIOUS YEAR MARKSHEET', shortcut: 'PYM', keywords: ['previous year marksheet', 'last exam marksheet', 'prev marksheet', 'pym'] },
+  { id: '12th-marksheet', outputName: '12TH MARKSHEET', shortcut: '12M', keywords: ['12th marksheet', 'hsc marksheet', '12 marksheet', '12th mark', 'baravi marksheet', '12th marksheet cum certificate', '12m'] },
+  { id: '12th-passing-cum', outputName: '12TH PASSING CUM CERTIFICATE', shortcut: '12PC', keywords: ['12th passing cum certificate', '12th passing cum', '12th passing certificate', '12th passing', 'hsc passing', '12 passing', '12pc', '12p'] },
+  { id: '12th-lc', outputName: '12TH LEAVING CERTIFICATE', shortcut: '12LC', keywords: ['12th leaving certificate', '12th lc', '12 lc', 'leaving certificate', 'school leaving', 'college leaving', '12th tc', 'transfer certificate', '12lc'] },
   { id: 'caste-certificate', outputName: 'CASTE CERTIFICATE', shortcut: 'CST', keywords: ['caste certificate', 'caste', 'cast certificate', 'cast', 'jati', 'cst'] },
-  { id: 'validity-certificate', outputName: 'VALIDITY CERTIFICATE', shortcut: 'VLD', keywords: ['validity certificate', 'caste validity certificate', 'caste validity', 'validity', 'cvc', 'vld', 'val', 'tribe validity'] },
-  { id: 'non-creamy-layer', outputName: 'NON CREAMY LAYER CERTIFICATE', shortcut: 'NCL', keywords: ['non creamy layer certificate', 'non creamy layer', 'non-creamy layer', 'non-creamy', 'ncl'] },
+  { id: 'validity-certificate', outputName: 'CASTE VALIDITY CERTIFICATE', shortcut: 'VLD', keywords: ['caste validity certificate', 'caste validity', 'validity certificate', 'validity', 'cvc', 'vld', 'val', 'tribe validity'] },
+  { id: 'domicile-nationality', outputName: 'DOMICILE AND NATIONALITY CERTIFICATE', shortcut: 'DM', keywords: ['domicile and nationality certificate', 'domicile and nationality', 'domicile nationality', 'nationality and domicile', 'nationality domicile', 'domicile certificate', 'nationality certificate', 'domnat', 'natdom', 'dm'] },
   { id: 'income-certificate', outputName: 'INCOME CERTIFICATE', shortcut: 'INC', keywords: ['income certificate', 'tahsildar income', 'income', 'utpann', 'inc'] },
-  { id: 'domicile-nationality', outputName: 'DOMICILE AND NATIONALITY CERTIFICATE', shortcut: 'DM', keywords: ['domicile and nationality certificate', 'domicile and nationality', 'domicile nationality', 'nationality and domicile', 'nationality domicile', 'domnat', 'natdom', 'dn', 'dm'] },
-  { id: 'domicile-certificate', outputName: 'DOMICILE CERTIFICATE', shortcut: 'DOM', keywords: ['domicile certificate', 'maharashtra domicile', 'domicile', 'dom'] },
-  { id: 'nationality-certificate', outputName: 'NATIONALITY CERTIFICATE', shortcut: 'NAT', keywords: ['nationality certificate', 'nationality proof', 'nationality', 'nat'] },
-  { id: 'bank-passbook', outputName: 'BANK PASSBOOK', shortcut: 'BNK', keywords: ['bank passbook', 'passbook bank', 'passbook', 'bank account', 'npci', 'bnk'] },
-  { id: 'ration-card', outputName: 'RATION CARD', shortcut: 'RAT', keywords: ['ration card', 'rashan card', 'rat'] },
-  { id: 'cet-allotment', outputName: 'CET ALLOTMENT LETTER', shortcut: 'CETA', keywords: ['cet allotment letter', 'cet allotment', 'ceta'] },
-  { id: 'cap-allotment', outputName: 'CAP ALLOTMENT LETTER', shortcut: 'CAP', keywords: ['cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'allotment', 'cap'] },
-  { id: 'cet-score-card', outputName: 'CET SCORE CARD', shortcut: 'CETSC', keywords: ['cet score card', 'cet scorecard', 'score card', 'scorecard', 'cet result', 'neet score card', 'cetsc'] },
   { id: 'cet-application-form', outputName: 'CET APPLICATION FORM', shortcut: 'CETAF', keywords: ['cet application form', 'cet application', 'cet admit card', 'application confirmation form', 'cetaf'] },
-  { id: 'status-retention', outputName: 'STATUS RETENTION FORM', shortcut: 'SRF', keywords: ['status retention form', 'status retention', 'retention form', 'srf'] },
   { id: 'apaar-id', outputName: 'APAAR ID', shortcut: 'APR', keywords: ['apaar id', 'apaar', 'abc id', 'apr'] },
-  { id: 'attempt-certificate', outputName: 'ATTEMPT CERTIFICATE', shortcut: 'ATT', keywords: ['attempt certificate', 'attempt', 'att'] },
-  { id: 'medical-fitness', outputName: 'MEDICAL FITNESS CERTIFICATE', shortcut: 'MED', keywords: ['medical fitness certificate', 'medical fitness', 'fitness certificate', 'health certificate', 'med'] },
-  { id: 'bonafide-certificate', outputName: 'BONAFIDE CERTIFICATE', shortcut: 'BON', keywords: ['bonafide certificate', 'bonafide', 'bon'] },
-  { id: 'fee-receipt', outputName: 'FEE RECEIPT', shortcut: 'FEE', keywords: ['fee receipt', 'admission fee receipt', 'tuition fee', 'fee'] },
-  { id: 'attendance-certificate', outputName: 'ATTENDANCE CERTIFICATE', shortcut: 'ATM', keywords: ['attendance certificate', 'attendance', 'atm'] },
-  { id: 'hostel-certificate', outputName: 'HOSTEL CERTIFICATE', shortcut: 'HST', keywords: ['hostel certificate', 'rent agreement', 'hostel', 'hst'] },
-  { id: 'gap-certificate', outputName: 'GAP CERTIFICATE', shortcut: 'GAP', keywords: ['gap certificate', 'educational gap', 'gap affidavit', 'gap'] },
-  { id: 'self-declaration', outputName: 'SELF DECLARATION', shortcut: 'SDC', keywords: ['self declaration', 'svayam ghoshana', 'sdc'] },
-  { id: 'parent-declaration', outputName: 'PARENT DECLARATION', shortcut: 'PDC', keywords: ['parent declaration', 'father declaration', 'pdc'] },
-  { id: 'death-certificate', outputName: 'DEATH CERTIFICATE', shortcut: 'DTH', keywords: ['death certificate', 'father death certificate', 'dth'] },
-  { id: 'ews-certificate', outputName: 'EWS CERTIFICATE', shortcut: 'EWS', keywords: ['ews certificate', 'ews', 'economically weaker'] },
-  { id: 'migration-certificate', outputName: 'MIGRATION CERTIFICATE', shortcut: 'MIG', keywords: ['migration certificate', 'migration', 'mig'] },
-  { id: 'birth-certificate', outputName: 'BIRTH CERTIFICATE', shortcut: 'BRT', keywords: ['birth certificate', 'dob proof', 'brt'] },
-  { id: 'disability-certificate', outputName: 'DISABILITY CERTIFICATE', shortcut: 'DIS', keywords: ['disability certificate', 'pwd certificate', 'udid', 'dis'] },
-  { id: 'character-certificate', outputName: 'CHARACTER CERTIFICATE', shortcut: 'CHR', keywords: ['character certificate', 'conduct certificate', 'chr'] },
-  { id: 'gazette-certificate', outputName: 'GAZETTE CERTIFICATE', shortcut: 'GAZ', keywords: ['gazette certificate', 'name change gazette', 'marriage certificate', 'gaz'] },
-  { id: 'minority-certificate', outputName: 'MINORITY CERTIFICATE', shortcut: 'MIN', keywords: ['minority certificate', 'minority declaration', 'min'] }
+  { id: 'cet-allotment', outputName: 'CET ALLOTMENT LETTER', shortcut: 'CETA', keywords: ['cet allotment letter', 'cet allotment', 'cap allotment letter', 'cap allotment', 'allotment letter', 'admission confirmation letter', 'ceta', 'cap'] }
 ];
 
 export const BUILTIN_PRINT_PRESETS_EXTENDED = {
@@ -87,6 +53,12 @@ const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
   'MAHA DBT FORM',
   'MH CET FORM',
   'SWAYAM FORM',
+  'SWAYAM / DEEN DAYAL SCHEME',
+  'CET CELL',
+  'EDUCATIONAL DOCUMENTS',
+  'MSBNPE',
+  'MSBTE',
+  'GNM',
   'MAHA DBT',
   'MH CET',
   'SWAYAM DEENDAYAL YOJANA',
@@ -1137,44 +1109,27 @@ export class PrintStudioEngine {
       }
     }
 
-    const basePool = loaded ? [...loaded] : JSON.parse(JSON.stringify(DEFAULT_PRINT_DOC_POOL));
-    // Ensure new canonical defaults (like 12TH PASSING CUM CERTIFICATE & CET ALLOTMENT LETTER) are present in existing saved pools
-    const seenDefault = new Set(basePool.map(d => String(d?.outputName || '').toUpperCase().trim()));
-    for (const defItem of DEFAULT_PRINT_DOC_POOL) {
-      if (!seenDefault.has(defItem.outputName)) {
-        basePool.push(JSON.parse(JSON.stringify(defItem)));
-        seenDefault.add(defItem.outputName);
-      }
-    }
-    // Read-only merge of user custom shortcuts from Bulk Renamer if configured
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const renamerShortcutsRaw = localStorage.getItem('docmitra_custom_shortcuts');
-        if (renamerShortcutsRaw) {
-          const parsedSc = JSON.parse(renamerShortcutsRaw);
-          if (Array.isArray(parsedSc)) {
-            const seen = new Set(basePool.map(d => canonicalizeDocKey(d.outputName)));
-            parsedSc.forEach(item => {
-              const outName = String(item?.outputName || item?.displayName || '').toUpperCase().trim();
-              if (!outName || seen.has(canonicalizeDocKey(outName))) return;
-              const kws = Array.from(new Set([
-                ...(item.primaryShortcut ? [String(item.primaryShortcut).toLowerCase()] : []),
-                ...(Array.isArray(item.alternateShortcuts) ? item.alternateShortcuts.map(s => String(s).toLowerCase()) : []),
-                ...(Array.isArray(item.alternateKeywords) ? item.alternateKeywords.map(s => String(s).toLowerCase()) : []),
-                outName.toLowerCase()
-              ])).filter(Boolean);
-              basePool.push({
-                id: item.id || `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                outputName: outName,
-                shortcut: String(item.primaryShortcut || '').toUpperCase().trim(),
-                keywords: kws
-              });
-              seen.add(canonicalizeDocKey(outName));
-            });
+    // Keep clean canonical 13 official documents + any user-created custom documents (`id` starting with 'doc_')
+    const basePool = JSON.parse(JSON.stringify(DEFAULT_PRINT_DOC_POOL));
+    const canonicalById = new Map(basePool.map(d => [d.id, d]));
+    const seenName = new Set(basePool.map(d => String(d.outputName || '').toUpperCase().trim()));
+
+    if (loaded) {
+      for (const item of loaded) {
+        if (!item || !item.outputName) continue;
+        const cleanOut = String(item.outputName).toUpperCase().trim();
+        if (canonicalById.has(item.id)) {
+          // Preserve user edits to canonical entries cleanly
+          const target = canonicalById.get(item.id);
+          target.outputName = cleanOut;
+          if (Array.isArray(item.keywords) && item.keywords.length > 0) {
+            target.keywords = item.keywords;
           }
+          seenName.add(cleanOut);
+        } else if (String(item.id || '').startsWith('doc_') && !seenName.has(cleanOut)) {
+          basePool.push(item);
+          seenName.add(cleanOut);
         }
-      } catch {
-        // Ignore cross-tool read errors safely
       }
     }
 
@@ -1207,7 +1162,13 @@ export class PrintStudioEngine {
               if (!cleanName || LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
               if (Array.isArray(v)) merged[cleanName] = [...v];
             }
-            if (!merged['DEOMOGRA NURSING']) {
+            const cachedDeo = merged['DEOMOGRA NURSING'];
+            const hasStale14DocCache = Array.isArray(cachedDeo) && (
+              cachedDeo.includes('ATTEMPT CERTIFICATE') ||
+              cachedDeo.includes('MEDICAL FITNESS CERTIFICATE') ||
+              cachedDeo.includes('CAP ALLOTMENT LETTER')
+            );
+            if (!cachedDeo || hasStale14DocCache) {
               merged['DEOMOGRA NURSING'] = [...BUILTIN_PRINT_PRESETS_EXTENDED['DEOMOGRA NURSING']];
             }
           }

@@ -2289,11 +2289,11 @@
 
 
   <section id="view-print-studio" class="view-pane flex flex-col h-full overflow-hidden hidden bg-surface select-none">
-    <!-- Main 3-Column Light Bento Workstation (Left ~27% Queue | Center Light Preview | Right ~15% Vertical Sheets) -->
+    <!-- Main 2-Column Light Bento Workstation (Left ~28% Queue | Center Full-Width Light Preview — No Right Strip) -->
     <div class="flex-1 min-h-0 w-full flex gap-2.5 p-2.5 overflow-hidden">
 
-      <!-- LEFT COLUMN (~27%): Preset Selector + Dual Add Actions + Compact Document Queue -->
-      <div class="w-[27%] min-w-[275px] max-w-[350px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden">
+      <!-- LEFT COLUMN (~28%): Preset Selector + Dual Colored Add Actions + Compact Queue -->
+      <div class="w-[28%] min-w-[290px] max-w-[365px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden">
         <!-- Preset & Add Files Controls Pod -->
         <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-2.5 shadow-2xs flex flex-col gap-2 shrink-0">
           <div class="flex items-center gap-2">
@@ -2304,32 +2304,32 @@
             </label>
             <div class="relative flex-1 min-w-0">
               <select id="sequencePresetSelect"
-                class="w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-7 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate">
+                class="w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-8 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate">
                 <option selected value="DEOMOGRA NURSING">DEOMOGRA NURSING (13 Docs)</option>
               </select>
-              <span class="material-symbols-outlined text-[16px] text-secondary absolute right-1.5 top-1.5 pointer-events-none">expand_more</span>
+              <span class="material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none">expand_more</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-1.5">
             <button id="addAutoSeqBtn" type="button"
               title="Select student documents and automatically filter & sort strictly by the active Preset order"
-              class="flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary transition-all shadow-xs active:scale-[0.98] cursor-pointer">
+              class="flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white border border-blue-800 transition-all shadow-sm active:scale-[0.98] cursor-pointer">
               <div class="flex items-center justify-center gap-1 w-full">
                 <span class="material-symbols-outlined text-[15px] shrink-0">auto_awesome</span>
                 <span class="font-bold text-[10.5px] leading-tight whitespace-nowrap">Auto Add Files</span>
               </div>
-              <span class="text-[9.5px] text-on-primary/85 mt-0.5 font-medium truncate max-w-full">Match &amp; Sort by Preset</span>
+              <span class="text-[9.5px] text-blue-100 mt-0.5 font-medium truncate max-w-full">Match &amp; Sort by Preset</span>
             </button>
 
             <button id="addAsIsBtn" type="button"
               title="Pick single or multiple PDF, JPG, or PNG files and append to the end of queue"
-              class="flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary transition-all shadow-2xs active:scale-[0.98] cursor-pointer">
+              class="flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 transition-all shadow-sm active:scale-[0.98] cursor-pointer">
               <div class="flex items-center justify-center gap-1 w-full">
-                <span class="material-symbols-outlined text-[15px] text-primary shrink-0">add_to_photos</span>
+                <span class="material-symbols-outlined text-[15px] shrink-0">add_to_photos</span>
                 <span class="font-bold text-[10.5px] leading-tight whitespace-nowrap">Manual Add Files</span>
               </div>
-              <span class="text-[9.5px] text-secondary mt-0.5 font-medium truncate max-w-full">Supported: PDF, JPG, PNG</span>
+              <span class="text-[9.5px] text-emerald-100 mt-0.5 font-medium truncate max-w-full">Supported: PDF, JPG, PNG</span>
             </button>
           </div>
         </div>
@@ -2354,22 +2354,23 @@
             </div>
           </div>
 
-          <div class="px-2.5 py-1.5 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
+          <!-- Styled Bordered Queue Actions (Only Clear Queue here — no duplicate in footer) -->
+          <div class="px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
             <button id="btnSavePreset" type="button" title="Save current document order as reusable preset"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-primary text-[11px] font-bold border border-outline-variant/60 transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[14px]">bookmark_add</span>
+              class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+              <span class="material-symbols-outlined text-[14px] shrink-0">bookmark_add</span>
               <span>Save Preset</span>
             </button>
-            <button id="clearQueueBtn" type="button"
-              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-error hover:bg-error-container/30 text-[11px] font-bold transition-colors cursor-pointer">
-              <span class="material-symbols-outlined text-[14px]">clear_all</span>
+            <button id="clearQueueBtn" type="button" title="Clear all loaded files from queue"
+              class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+              <span class="material-symbols-outlined text-[14px] shrink-0">clear_all</span>
               <span>Clear Queue</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- CENTER COLUMN: Clean Light Sheet Preview Canvas (100% Fit Height) -->
+      <!-- CENTER COLUMN: Clean Full-Width Light Sheet Preview Canvas + Top-Right Settings -->
       <div class="flex-1 min-w-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden min-h-0">
         <!-- Minimal Toolbar Header -->
         <div class="px-3 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
@@ -2388,8 +2389,8 @@
             </button>
           </div>
 
-          <!-- Zoom & Rotate Controls -->
-          <div class="flex items-center gap-1.5">
+          <!-- Right Side: Zoom + Rotate + Top-Right Settings -->
+          <div class="flex items-center gap-2">
             <div class="flex items-center bg-surface-container-lowest border border-outline-variant/40 rounded-lg p-0.5">
               <button id="zoomOutBtn" type="button" title="Zoom Out"
                 class="w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer">
@@ -2407,9 +2408,16 @@
             </div>
 
             <button id="rotateSheetBtn" type="button" title="Rotate Active Sheet 90°"
-              class="h-7 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/40 text-on-surface-variant hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer">
+              class="h-7 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/50 text-on-surface-variant hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer">
               <span class="material-symbols-outlined text-[15px]">rotate_right</span>
               <span>Rotate</span>
+            </button>
+
+            <button id="printSettingsBtn" type="button"
+              class="h-7 px-3 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[11.5px] font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              title="Manage Print Presets & Document Names">
+              <span class="material-symbols-outlined text-[15px]">settings</span>
+              <span>Settings</span>
             </button>
           </div>
         </div>
@@ -2446,37 +2454,17 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN (~15%): Vertical Scrollable SHEETS Thumbnails Rail -->
-      <div class="w-[15%] min-w-[140px] max-w-[195px] shrink-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden min-h-0">
-        <div class="px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between shrink-0">
-          <span class="font-mono-code text-[10.5px] font-extrabold text-secondary uppercase tracking-wider">SHEETS</span>
-          <span id="thumbCountBadge"
-            class="font-mono-code text-[10px] px-1.5 py-0.2 rounded-full bg-surface-container text-on-surface font-bold">0</span>
-        </div>
-        <div id="thumbStrip" class="flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5">
-          <span class="text-[10.5px] text-secondary italic text-center py-6 px-2">No sheets yet</span>
-        </div>
-      </div>
-
     </div>
 
-    <!-- Single Slim Black Bottom Execution Footer (Matches Bulk Renamer / PDF Studio) -->
+    <!-- Single Slim Black Bottom Execution Footer (Matches Document Register & Bulk Renamer) -->
     <footer class="h-14 shrink-0 bg-on-secondary-fixed text-on-secondary px-4 flex items-center justify-between gap-3 shadow-[0_-2px_10px_rgba(0,0,0,0.18)] z-40">
       <div class="flex items-center gap-2 shrink-0">
-        <button id="printSettingsBtn" type="button"
-          class="px-3.5 py-1.5 rounded-lg bg-surface-container-lowest/12 hover:bg-surface-container-lowest/22 text-surface-container-lowest text-[12px] font-bold flex items-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
-          title="Manage Print Presets & Document Keywords">
-          <span class="material-symbols-outlined text-[16px]">settings</span>
-          <span>Settings</span>
-        </button>
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span class="text-[12px] font-bold text-surface-container-lowest">Print Studio Ready</span>
       </div>
 
       <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
         <div class="bottom-toast-slot flex-1 min-w-0 flex items-center justify-end pr-1" aria-live="polite"></div>
-        <button id="dockClearBtn" type="button"
-          class="px-3.5 py-1.5 rounded-lg bg-surface-container-lowest/10 hover:bg-surface-container-lowest/20 text-surface-container-lowest text-[12px] font-semibold transition-colors cursor-pointer shrink-0">
-          Clear Queue
-        </button>
         <button id="primaryPrintBtn" type="button"
           class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-[12.5px] font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0">
           <span class="material-symbols-outlined text-[17px]">print</span>
@@ -2486,31 +2474,23 @@
       </div>
     </footer>
 
-    <!-- Print Studio Settings Modal (Presets & Matching Document Names Manager) -->
+    <!-- Print Studio Settings Modal (Clean Presets & Document List Manager) -->
     <div id="printStudioSettingsModal"
       class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 select-none">
       <div class="w-full max-w-4xl max-h-[88vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden">
-        <!-- Modal Header -->
+        <!-- Modal Header (Clean without Sync button) -->
         <div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-[22px] text-primary">tune</span>
             <div>
-              <h3 class="text-[14.5px] font-extrabold text-on-surface">Print Studio Settings — Presets &amp; Document Matching</h3>
-              <p class="text-[11px] text-secondary">Manage Print Checklists (Create / Copy / Delete / Order) and Document Matching Keywords</p>
+              <h3 class="text-[14.5px] font-extrabold text-on-surface">Print Studio Settings</h3>
+              <p class="text-[11px] text-secondary">Manage Print Presets (Create / Copy / Rename / Delete / Drag Order) &amp; Document List</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="printBtnSyncExternalPresets" type="button"
-              class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 text-[11px] font-bold hover:bg-emerald-100 flex items-center gap-1 cursor-pointer"
-              title="Import checklists and keywords from Bulk Renamer & Document Register">
-              <span class="material-symbols-outlined text-[15px]">sync</span>
-              <span>Sync from Renamer / Register</span>
-            </button>
-            <button id="printBtnCloseSettingsTop" type="button"
-              class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer">
-              <span class="material-symbols-outlined text-[18px]">close</span>
-            </button>
-          </div>
+          <button id="printBtnCloseSettingsTop" type="button"
+            class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
         </div>
 
         <!-- Tabs Bar -->
@@ -2518,24 +2498,27 @@
           <button id="printSetTabBtnPresets" type="button"
             class="print-set-tab active px-4 py-2 text-[12px] font-bold border-b-2 border-primary text-primary flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">playlist_add_check</span>
-            <span>Print Checklists / Presets</span>
+            <span>Print Presets</span>
           </button>
           <button id="printSetTabBtnPool" type="button"
             class="print-set-tab px-4 py-2 text-[12px] font-semibold border-b-2 border-transparent text-secondary hover:text-on-surface flex items-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">description</span>
-            <span>Document Names &amp; Keywords</span>
+            <span>Document List</span>
           </button>
         </div>
 
         <!-- Body -->
-        <div class="flex-1 min-h-0 overflow-y-auto p-5">
-          <!-- TAB 1: Presets Manager -->
+        <div id="printSettingsScrollHost" class="flex-1 min-h-0 overflow-y-auto p-5">
+          <!-- TAB 1: Print Presets Manager (Drag-and-Drop Auto-Scroll + Clean Toolbar) -->
           <div id="printSetPanelPresets" class="space-y-4">
             <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/40 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 flex-1 min-w-[220px]">
                 <span class="text-[11px] font-bold text-secondary shrink-0">Edit Preset:</span>
-                <select id="printSettingsPresetSelect"
-                  class="flex-1 max-w-xs px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold text-on-surface cursor-pointer"></select>
+                <div class="relative flex-1 max-w-xs">
+                  <select id="printSettingsPresetSelect"
+                    class="w-full appearance-none px-2.5 py-1.5 pr-8 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold text-on-surface cursor-pointer"></select>
+                  <span class="material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none">expand_more</span>
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button id="printBtnNewPreset" type="button"
@@ -2561,25 +2544,13 @@
               </div>
             </div>
 
-            <!-- Add Document to Selected Preset -->
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="printAddPoolDocSelect"
-                class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-[12px] font-bold text-on-surface"></select>
-              <button id="printBtnAddDocFromPool" type="button"
-                class="px-3 py-1.5 rounded-lg bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 text-[11.5px] font-bold cursor-pointer">+ Add to Preset</button>
-              <input id="printCustomDocToPresetInput" type="text" placeholder="Or type new document name..."
-                class="w-56 px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-[11.5px] font-semibold uppercase">
-              <button id="printBtnAddTypedDocToPreset" type="button"
-                class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11.5px] font-bold cursor-pointer">Add New</button>
-            </div>
-
             <!-- Ordered Preset Checklist Table -->
             <div class="border border-outline-variant/40 rounded-xl overflow-hidden bg-surface">
               <table class="w-full text-left text-[12px]">
                 <thead class="bg-surface-container text-secondary font-bold text-[11px] uppercase">
                   <tr>
-                    <th class="py-2 px-3 w-12 text-center">#</th>
-                    <th class="py-2 px-3">Document Name (Auto-Match Print Sequence)</th>
+                    <th class="py-2 px-3 w-16 text-center">#</th>
+                    <th class="py-2 px-3">Document Name</th>
                     <th class="py-2 px-3 w-28 text-center">Order</th>
                     <th class="py-2 px-3 w-20 text-center">Remove</th>
                   </tr>
@@ -2589,28 +2560,15 @@
             </div>
           </div>
 
-          <!-- TAB 2: Document Names & Matching Keywords Pool -->
-          <div id="printSetPanelPool" class="hidden space-y-4">
-            <div class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/40 grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
-              <label class="md:col-span-4 space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Document Name *</span>
-                <input id="printPoolNewNameInput" type="text" placeholder="e.g. BONAFIDE CERTIFICATE"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold uppercase">
-              </label>
-              <label class="md:col-span-2 space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Short Code</span>
-                <input id="printPoolNewCodeInput" type="text" placeholder="e.g. BON"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-mono-code font-bold uppercase">
-              </label>
-              <label class="md:col-span-4 space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Matching Keywords (comma-separated)</span>
-                <input id="printPoolNewKeywordsInput" type="text" placeholder="bonafide, college bonafide"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px]">
-              </label>
-              <div class="md:col-span-2">
-                <button id="printBtnAddPoolType" type="button"
-                  class="w-full py-1.5 px-3 rounded-lg bg-primary text-on-primary text-[11.5px] font-bold hover:opacity-90 cursor-pointer">+ Save Doc</button>
-              </div>
+          <!-- TAB 2: Clean Document List & Keywords (No Shortcut/Code column) -->
+          <div id="printSetPanelPool" class="hidden space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11.5px] font-semibold text-secondary">Documents &amp; filename match keywords used by Auto Add Files</p>
+              <button id="printBtnOpenAddDocModal" type="button"
+                class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-[11.5px] font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                <span>Add New Document</span>
+              </button>
             </div>
 
             <div class="border border-outline-variant/40 rounded-xl overflow-hidden bg-surface">
@@ -2619,7 +2577,6 @@
                   <tr>
                     <th class="py-2 px-3 w-10 text-center">#</th>
                     <th class="py-2 px-3">Document Name</th>
-                    <th class="py-2 px-3 w-24 text-center">Code</th>
                     <th class="py-2 px-3">Filename Match Keywords</th>
                     <th class="py-2 px-3 w-24 text-center">Actions</th>
                   </tr>
@@ -2634,6 +2591,88 @@
         <div class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2 shrink-0">
           <button id="printBtnCloseSettingsFooter" type="button"
             class="px-5 py-1.5 rounded-xl bg-primary text-on-primary text-[12px] font-bold hover:opacity-90 cursor-pointer">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Minimal Add / Edit Document Modal (No Code/Shortcut field) -->
+    <div id="printDocEditorModal"
+      class="hidden fixed inset-0 z-[95] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+      <div class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-outline-variant/30 bg-surface-container-low flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-primary">note_add</span>
+            <h3 id="printDocEditorTitle" class="text-[13.5px] font-extrabold text-on-surface">Add New Document</h3>
+          </div>
+          <button id="printDocEditorCloseBtn" type="button" class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">close</span>
+          </button>
+        </div>
+        <div class="p-5 space-y-3">
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-secondary">Document Name *</span>
+            <input id="printPoolDocNameInput" type="text" placeholder="e.g. BONAFIDE CERTIFICATE"
+              class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12.5px] font-bold uppercase text-on-surface">
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-secondary">Filename Match Keywords (comma-separated, optional)</span>
+            <input id="printPoolDocKeywordsInput" type="text" placeholder="e.g. bonafide, college bonafide"
+              class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12px] text-on-surface">
+          </label>
+        </div>
+        <div class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2">
+          <button id="printDocEditorCancelBtn" type="button"
+            class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer">Cancel</button>
+          <button id="printDocEditorSaveBtn" type="button"
+            class="px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-[12px] font-bold cursor-pointer">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App 1:1 Multi-Page Print Preview Modal (Same Clean UX as Document Register) -->
+    <div id="printStudioPreviewModal"
+      class="hidden fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-sm flex flex-col overflow-hidden no-print select-none">
+      <div class="px-5 py-3 bg-slate-900 border-b border-slate-700/80 text-white flex items-center justify-between gap-3 shrink-0 shadow-lg">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="printBtnBackFromPreview" type="button"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-[12px] font-bold border border-slate-600 flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Back to Print Studio</span>
+          </button>
+          <div class="h-5 w-px bg-slate-700 shrink-0"></div>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[19px] text-blue-400 shrink-0">preview</span>
+            <span class="text-[13px] font-extrabold tracking-tight truncate">1:1 A4 Print Preview</span>
+            <span id="printPreviewSheetBadge"
+              class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono-code text-[11px] font-extrabold shrink-0">Total: 0 Sheets</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden sm:flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5 text-[11px] font-bold">
+            <button type="button" class="print-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer" data-zoom="0.72">Fit</button>
+            <button type="button" class="print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer" data-zoom="0.85">85%</button>
+            <button type="button" class="print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer" data-zoom="1">100%</button>
+          </div>
+
+          <button id="printBtnTriggerSystemPrint" type="button"
+            class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[13px] font-extrabold shadow-lg border border-blue-400/40 flex items-center gap-2 cursor-pointer transition-all active:scale-98">
+            <span class="material-symbols-outlined text-[18px]">print</span>
+            <span>Print / Save as PDF</span>
+          </button>
+
+          <button id="printBtnClosePreview" type="button"
+            class="px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[12px] font-extrabold border border-rose-400/40 flex items-center gap-1 cursor-pointer transition-all"
+            title="Close Preview & Return to Print Studio (Esc)">
+            <span class="material-symbols-outlined text-[17px]">close</span>
+            <span>Close Preview</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="printPreviewBody" class="flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/90">
+        <div id="printPreviewSheetsHost" class="flex flex-col items-center gap-6">
+          <!-- Populated dynamically with exact 1:1 printable A4 sheets -->
         </div>
       </div>
     </div>

@@ -2,24 +2,68 @@
    DocMitra — Print Studio Scoped Styles & 1:1 Multi-Page A4 Print Layout
    ========================================================================== */
 
-#view-print-studio .print-queue-row {
+/* Eliminate native OS select dropdown chevron duplication */
+#view-print-studio select,
+#printStudioSettingsModal select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+
+#view-print-studio select::-ms-expand,
+#printStudioSettingsModal select::-ms-expand {
+  display: none;
+}
+
+#view-print-studio .print-queue-row,
+#printStudioSettingsModal .print-preset-doc-row {
   user-select: none;
   transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-#view-print-studio .print-queue-row.row-dragging {
+#view-print-studio .print-queue-row.row-dragging,
+#printStudioSettingsModal .print-preset-doc-row.row-dragging {
   opacity: 0.45;
   transform: scale(0.985);
 }
 
-#view-print-studio .print-queue-row.row-drag-over-top {
+#view-print-studio .print-queue-row.row-drag-over-top,
+#printStudioSettingsModal .print-preset-doc-row.row-drag-over-top {
   border-top: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 2px 0 rgba(0, 55, 176, 0.25);
 }
 
-#view-print-studio .print-queue-row.row-drag-over-bottom {
+#view-print-studio .print-queue-row.row-drag-over-bottom,
+#printStudioSettingsModal .print-preset-doc-row.row-drag-over-bottom {
   border-bottom: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 -2px 0 rgba(0, 55, 176, 0.25);
+}
+
+/* 1:1 A4 Preview Sheet Card inside In-App Print Preview Modal */
+.print-preview-a4-sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6mm;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.print-preview-a4-sheet canvas,
+.print-preview-a4-sheet img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
 #view-print-studio .print-thumb-card {

@@ -41,20 +41,26 @@ function runTests() {
     'MAHA DBT FORM': ['PHOTO', 'AADHAAR CARD'],
     'MH CET FORM': ['PHOTO'],
     'SWAYAM FORM': ['PHOTO'],
+    'SWAYAM / DEEN DAYAL SCHEME': ['PHOTO'],
+    'CET CELL': ['PHOTO'],
+    'EDUCATIONAL DOCUMENTS': ['10TH MARKSHEET'],
+    'MSBNPE': ['PHOTO'],
+    'DEOMOGRA NURSING': ['AADHAAR CARD', 'ATTEMPT CERTIFICATE', 'MEDICAL FITNESS CERTIFICATE', 'CAP ALLOTMENT LETTER'],
     'CUSTOM COLLEGE LIST': ['PHOTO', 'INCOME CERTIFICATE']
   }));
   const engine = new PrintStudioEngine().init();
-  assert.deepStrictEqual(engine.getPresetNames(), ['CUSTOM COLLEGE LIST', 'DEOMOGRA NURSING']);
+  assert.deepStrictEqual(engine.getPresetNames(), ['DEOMOGRA NURSING', 'CUSTOM COLLEGE LIST']);
   assert.strictEqual(engine.activePreset, 'DEOMOGRA NURSING');
   assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING').length, 13);
   assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[4], '12TH PASSING CUM CERTIFICATE');
   assert.strictEqual(engine.getPresetDocs('DEOMOGRA NURSING')[12], 'CET ALLOTMENT LETTER');
   assert.ok(!engine.getPresetNames().includes('MAHA DBT FORM'));
-  assert.ok(!engine.getPresetNames().includes('MH CET FORM'));
-  assert.ok(!engine.getPresetNames().includes('SWAYAM FORM'));
+  assert.ok(!engine.getPresetNames().includes('SWAYAM / DEEN DAYAL SCHEME'));
+  assert.ok(!engine.getPresetNames().includes('CET CELL'));
+  assert.ok(!engine.getPresetNames().includes('MSBNPE'));
+  assert.strictEqual(engine.docPool.length, 13, 'Document pool should stay cleanly scoped to 13 official docs');
   assert.ok(engine.docPool.some(d => d.outputName === '12TH PASSING CUM CERTIFICATE'));
-  assert.ok(engine.docPool.length >= 37, 'Document pool should include canonical 13-doc entries');
-  console.log(`  ✓ Initialized ${engine.getPresetNames().length} presets cleanly with 13-doc DEOMOGRA NURSING & pruned legacy presets.`);
+  console.log(`  ✓ Initialized ${engine.getPresetNames().length} presets cleanly with 13-doc DEOMOGRA NURSING, clean 13-doc pool & pruned legacy presets.`);
 
   // Test 3: Smart Preset Folder Filtering & Strict Sequence Ordering
   console.log('\nTest 3: Smart Preset Folder Match, Non-Preset Skip & Exact Sequence');
