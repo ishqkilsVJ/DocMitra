@@ -13228,7 +13228,8 @@ function Cn(e, t = null) {
 var wn = {
 	PRESETS: "docmitra_print_presets",
 	ACTIVE_PRESET: "docmitra_print_active_preset",
-	DOC_POOL: "docmitra_print_doc_pool"
+	DOC_POOL: "docmitra_print_doc_pool",
+	SET_CONFIGS: "docmitra_print_set_configs"
 }, Tn = [
 	".pdf",
 	".jpg",
@@ -13523,10 +13524,10 @@ function In(e, t) {
 }
 var Ln = class {
 	constructor() {
-		this.presets = {}, this.activePreset = "DEOMOGRA NURSING", this.docPool = [];
+		this.presets = {}, this.activePreset = "DEOMOGRA NURSING", this.docPool = [], this.setConfigs = {};
 	}
 	init() {
-		return this.loadDocPool(), this.loadPresets(), this;
+		return this.loadDocPool(), this.loadPresets(), this.loadSetConfigs(), this;
 	}
 	loadDocPool() {
 		let e = null;
@@ -13642,7 +13643,7 @@ var Ln = class {
 		if (!r) return !1;
 		let i = 2;
 		for (; this.presets[r];) r = `${String(t || `${e} COPY`).toUpperCase().trim()} ${i}`, i++;
-		return this.presets[r] = [...n], this.activePreset = r, this.savePresets(), r;
+		return this.presets[r] = [...n], this.setConfigs[e] && (this.setConfigs[r] = JSON.parse(JSON.stringify(this.setConfigs[e]))), this.activePreset = r, this.savePresets(), this.saveSetConfigs(), r;
 	}
 	renamePreset(e, t) {
 		let n = String(t || "").toUpperCase().trim();
@@ -13650,10 +13651,10 @@ var Ln = class {
 		if (n === e) return !0;
 		let r = {};
 		for (let [t, i] of Object.entries(this.presets)) r[t === e ? n : t] = i;
-		return this.presets = r, this.activePreset === e && (this.activePreset = n), this.savePresets(), !0;
+		return this.presets = r, this.setConfigs[e] && (this.setConfigs[n] = this.setConfigs[e], delete this.setConfigs[e], this.saveSetConfigs()), this.activePreset === e && (this.activePreset = n), this.savePresets(), !0;
 	}
 	deletePreset(e) {
-		return Object.keys(this.presets).length <= 1 || !this.presets[e] ? !1 : (delete this.presets[e], this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0]), this.savePresets(), !0);
+		return Object.keys(this.presets).length <= 1 || !this.presets[e] ? !1 : (delete this.presets[e], this.setConfigs[e] && (delete this.setConfigs[e], this.saveSetConfigs()), this.activePreset === e && (this.activePreset = Object.keys(this.presets)[0]), this.savePresets(), !0);
 	}
 	addDocToPreset(e, t) {
 		if (!this.presets[e]) return !1;
@@ -13806,6 +13807,83 @@ var Ln = class {
 			skippedFiles: a
 		};
 	}
+	loadSetConfigs() {
+		let e = {};
+		if (typeof localStorage < "u") try {
+			let t = localStorage.getItem(wn.SET_CONFIGS);
+			if (t) {
+				let n = JSON.parse(t);
+				n && typeof n == "object" && (e = n);
+			}
+		} catch (e) {
+			console.warn("[PrintStudio] Failed reading set configs:", e);
+		}
+		return this.setConfigs = e, this.setConfigs;
+	}
+	saveSetConfigs() {
+		if (typeof localStorage < "u") try {
+			localStorage.setItem(wn.SET_CONFIGS, JSON.stringify(this.setConfigs));
+		} catch (e) {
+			console.warn("[PrintStudio] Failed saving set configs:", e);
+		}
+	}
+	normalizeSetConfig(e = null) {
+		let t = Math.max(1, Math.min(10, parseInt(e?.setCount, 10) || 1)), n = e?.insertSeparator !== !1, r = Array.isArray(e?.sets) ? e.sets : [], i = [];
+		for (let e = 0; e < t; e++) {
+			let t = r[e] || {}, n = String(t.label || `Set ${e + 1}`).trim() || `Set ${e + 1}`, a = Array.isArray(t.excludedDocs) ? Array.from(new Set(t.excludedDocs.map((e) => String(e || "").toUpperCase().trim()).filter(Boolean))) : [];
+			i.push({
+				label: n,
+				excludedDocs: a
+			});
+		}
+		return {
+			setCount: t,
+			insertSeparator: n,
+			sets: i
+		};
+	}
+	getPresetSetConfig(e = this.activePreset) {
+		return this.normalizeSetConfig(this.setConfigs[e]);
+	}
+	savePresetSetConfig(e = this.activePreset, t = {}) {
+		if (!e) return null;
+		let n = this.normalizeSetConfig(t);
+		return this.setConfigs[e] = n, this.saveSetConfigs(), this.getPresetSetConfig(e);
+	}
+	resolveSetPrintSequence(e = [], t = null) {
+		let n = this.normalizeSetConfig(t || this.getPresetSetConfig()), r = Array.isArray(e) ? e : [], i = [], a = 0, o = 0, s = 0;
+		for (let e = 0; e < n.setCount; e++) {
+			let t = n.sets[e] || {
+				label: `Set ${e + 1}`,
+				excludedDocs: []
+			}, c = t.excludedDocs || [], l = r.filter((e) => {
+				let t = e?.docType || e?.name || "";
+				return !c.some((e) => In(e, t) || Nn(e) === Nn(t));
+			});
+			l.length !== 0 && (a > 0 && n.insertSeparator && (s++, i.push({
+				isSeparator: !0,
+				setNumber: e + 1,
+				setLabel: t.label || `Set ${e + 1}`,
+				cornerText: `${String(t.label || `Set ${e + 1}`).toUpperCase()} START`
+			})), a++, l.forEach((n) => {
+				o++, i.push({
+					isSeparator: !1,
+					setNumber: e + 1,
+					setLabel: t.label || `Set ${e + 1}`,
+					doc: n
+				});
+			}));
+		}
+		return {
+			items: i,
+			summary: {
+				configuredSets: n.setCount,
+				activeSetsCount: a,
+				totalDocItems: o,
+				separatorPagesCount: s
+			}
+		};
+	}
 };
 // src/ui/print-studio-ui.js
 function W(e, t = "", n = null) {
@@ -13814,16 +13892,16 @@ function W(e, t = "", n = null) {
 }
 var Rn = class {
 	constructor() {
-		this.engine = new Ln(), this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.zoomLevel = 100, this.isPrinting = !1, this.settingsEditPresetName = "", this.editingPoolDocId = null, this._mediaLoadSeq = 0;
+		this.engine = new Ln(), this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.zoomLevel = 100, this.isPrinting = !1, this.settingsEditPresetName = "", this.editingPoolDocId = null, this.activeSetConfig = null, this.draftSetConfig = null, this._mediaLoadSeq = 0;
 	}
 	init() {
-		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this.previewZoomScale = .72, this._bindControls(), this._bindSettingsModal(), this._bindPrintPreviewModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V3 Workstation initialized.");
+		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset), this.previewZoomScale = .72, this._bindControls(), this._bindSettingsModal(), this._bindMultiSetModal(), this._bindPrintPreviewModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V3 Workstation initialized.");
 	}
 	_bindControls() {
 		let e = document.getElementById("sequencePresetSelect");
 		e && e.addEventListener("change", (e) => {
 			let t = e.target.value;
-			this.engine.setActivePreset(t), this.settingsEditPresetName = t, this._updateActivePresetLabels(), this.lastLoadedRawFiles.length > 0 ? this.loadFilesUsingActivePreset(this.lastLoadedRawFiles, !0) : this.documents.length > 0 ? this.resequenceCurrentQueueByPreset() : f.show("Preset Selected", t, "info");
+			this.engine.setActivePreset(t), this.settingsEditPresetName = t, this.activeSetConfig = this.engine.getPresetSetConfig(t), this._updateActivePresetLabels(), this._updateMultiSetButtonBadge(), this.lastLoadedRawFiles.length > 0 ? this.loadFilesUsingActivePreset(this.lastLoadedRawFiles, !0) : this.documents.length > 0 ? this.resequenceCurrentQueueByPreset() : f.show("Preset Selected", t, "info");
 		}), document.getElementById("browseBtn")?.addEventListener("click", () => this.handleBrowseFolder()), document.getElementById("addAutoSeqBtn")?.addEventListener("click", () => this.handleSmartPresetLoad()), document.getElementById("addAsIsBtn")?.addEventListener("click", () => this.handleManualAddFiles()), document.getElementById("btnSavePreset")?.addEventListener("click", () => this.handleSaveCurrentQueueAsPreset()), [document.getElementById("clearQueueBtn"), document.getElementById("dockClearBtn")].forEach((e) => {
 			e && e.addEventListener("click", () => this.handleClearQueue());
 		}), document.getElementById("zoomInBtn")?.addEventListener("click", () => {
@@ -13844,24 +13922,29 @@ var Rn = class {
 		}), document.getElementById("printPdfSubNextBtn")?.addEventListener("click", () => {
 			let e = this.documents[this.activeDocIndex]?.totalPages || 1;
 			this.activePdfInnerPage < e && (this.activePdfInnerPage++, this.renderActivePreview());
-		}), document.getElementById("primaryPrintBtn")?.addEventListener("click", () => this.handlePrint()), document.getElementById("printSettingsBtn")?.addEventListener("click", () => this.openSettingsModal());
+		}), document.getElementById("primaryPrintBtn")?.addEventListener("click", () => this.handlePrint()), document.getElementById("printMultiSetBtn")?.addEventListener("click", () => this.openMultiSetModal()), document.getElementById("printSettingsBtn")?.addEventListener("click", () => this.openSettingsModal());
 	}
 	_bindKeyboardShortcuts() {
 		window.addEventListener("keydown", (e) => {
 			let t = document.getElementById("view-print-studio");
 			if (!t || t.classList.contains("hidden")) return;
-			let n = document.getElementById("printDocEditorModal");
+			let n = document.getElementById("printMultiSetModal");
 			if (n && !n.classList.contains("hidden")) {
+				e.key === "Escape" && (e.preventDefault(), this.closeMultiSetModal());
+				return;
+			}
+			let r = document.getElementById("printDocEditorModal");
+			if (r && !r.classList.contains("hidden")) {
 				e.key === "Escape" && (e.preventDefault(), this.closeDocEditorModal());
 				return;
 			}
-			let r = document.getElementById("printStudioPreviewModal");
-			if (r && !r.classList.contains("hidden")) {
+			let i = document.getElementById("printStudioPreviewModal");
+			if (i && !i.classList.contains("hidden")) {
 				e.key === "Escape" ? (e.preventDefault(), this.closePrintPreviewModal()) : (e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8") && (e.preventDefault(), this._executeNativePrint());
 				return;
 			}
-			let i = document.getElementById("printStudioSettingsModal");
-			i && !i.classList.contains("hidden") ? e.key === "Escape" && (e.preventDefault(), this.closeSettingsModal()) : e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8" ? (e.preventDefault(), this.handlePrint()) : e.altKey && (e.key === "d" || e.key === "D") && (e.preventDefault(), this.handleBrowseFolder());
+			let a = document.getElementById("printStudioSettingsModal");
+			a && !a.classList.contains("hidden") ? e.key === "Escape" && (e.preventDefault(), this.closeSettingsModal()) : e.ctrlKey && (e.key === "p" || e.key === "P") || e.key === "F8" ? (e.preventDefault(), this.handlePrint()) : e.altKey && (e.key === "d" || e.key === "D") && (e.preventDefault(), this.handleBrowseFolder());
 		});
 	}
 	renderPresetSelector() {
@@ -14440,6 +14523,148 @@ var Rn = class {
 		let e = document.getElementById("printPreviewSheetsHost");
 		e && (e.style.zoom = String(this.previewZoomScale || .72));
 	}
+	_updateMultiSetButtonBadge() {
+		let e = document.getElementById("printMultiSetBtn"), t = document.getElementById("printMultiSetBtnLabel"), n = this.activeSetConfig || this.engine.getPresetSetConfig(), r = (n.sets || []).some((e) => (e.excludedDocs || []).length > 0), i = (n.setCount || 1) > 1 || r;
+		t && (t.textContent = i ? `Sets: ${n.setCount}${n.insertSeparator && n.setCount > 1 ? " • Sep" : ""}` : "Sets: 1"), e && (e.className = i ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/60 text-[12px] font-bold transition-all cursor-pointer shrink-0" : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0");
+	}
+	_bindMultiSetModal() {
+		document.getElementById("printBtnMultiSetCloseTop")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnMultiSetCancel")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnQuick2Set")?.addEventListener("click", () => {
+			if (!this.draftSetConfig) return;
+			let e = this.draftSetConfig.sets?.[0] || {
+				label: "Set 1 (Original)",
+				excludedDocs: []
+			};
+			this.draftSetConfig = this.engine.normalizeSetConfig({
+				setCount: 2,
+				insertSeparator: !0,
+				sets: [{
+					label: e.label === "Set 1" ? "Set 1 (Original)" : e.label,
+					excludedDocs: [...e.excludedDocs || []]
+				}, {
+					label: "Set 2 (Full)",
+					excludedDocs: []
+				}]
+			}), this._renderMultiSetModal();
+		}), document.getElementById("chkPrintSeparatorPage")?.addEventListener("change", (e) => {
+			this.draftSetConfig && (this.draftSetConfig.insertSeparator = !!e.target.checked, this._renderMultiSetSummary());
+		}), document.getElementById("printBtnApplyMultiSetTemp")?.addEventListener("click", () => {
+			this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Temporary Sets Applied", `${this.activeSetConfig.setCount} set(s) ready for this print session.`, "info");
+		}), document.getElementById("printBtnSaveMultiSetPreset")?.addEventListener("click", () => {
+			this.activeSetConfig = this.engine.savePresetSetConfig(this.engine.activePreset, this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Saved to Preset", `Saved ${this.activeSetConfig.setCount}-Set Matrix into "${this.engine.activePreset}".`, "success");
+		});
+	}
+	openMultiSetModal() {
+		this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig || this.engine.getPresetSetConfig()), document.getElementById("printMultiSetModal")?.classList.remove("hidden"), this._renderMultiSetModal();
+	}
+	closeMultiSetModal() {
+		this.draftSetConfig = null, document.getElementById("printMultiSetModal")?.classList.add("hidden");
+	}
+	_getMultiSetTargetDocTitles() {
+		return this.documents.length > 0 ? Array.from(new Set(this.documents.map((e) => String(e.docType || e.name || "").toUpperCase().trim()).filter(Boolean))) : this.engine.getPresetDocs(this.engine.activePreset);
+	}
+	_renderMultiSetModal() {
+		let e = this.draftSetConfig;
+		if (!e) return;
+		let t = document.getElementById("printMultiSetPillsHost");
+		if (t) {
+			for (; t.firstChild;) t.removeChild(t.firstChild);
+			for (let n = 1; n <= 10; n++) {
+				let r = W("button", `w-7 h-7 rounded-lg font-mono-code text-[11.5px] font-bold border transition-all cursor-pointer ${e.setCount === n ? "bg-primary text-on-primary border-primary shadow-xs" : "bg-surface hover:bg-surface-container text-on-surface border-outline-variant/50"}`, String(n));
+				r.type = "button", r.dataset.setCount = String(n), r.addEventListener("click", () => {
+					this.draftSetConfig = this.engine.normalizeSetConfig({
+						...e,
+						setCount: n
+					}), this._renderMultiSetModal();
+				}), t.appendChild(r);
+			}
+		}
+		let n = document.getElementById("chkPrintSeparatorPage");
+		n && (n.checked = e.insertSeparator !== !1);
+		let r = document.getElementById("printMultiSetMatrixHead"), i = document.getElementById("printMultiSetMatrixBody"), a = this._getMultiSetTargetDocTitles();
+		if (r) {
+			for (; r.firstChild;) r.removeChild(r.firstChild);
+			let t = W("tr");
+			t.appendChild(W("th", "py-2 px-3 w-10 text-center border-r border-outline-variant/30", "#")), t.appendChild(W("th", "py-2 px-3 min-w-[200px] border-r border-outline-variant/30", "Document Name"));
+			for (let n = 0; n < e.setCount; n++) {
+				let r = e.sets[n], i = W("th", "py-2 px-2 text-center min-w-[105px] border-r border-outline-variant/25"), o = W("div", "flex flex-col items-center gap-1"), s = W("input", "w-24 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case");
+				s.type = "text", s.value = r.label, s.addEventListener("input", (e) => {
+					r.label = e.target.value, this._renderMultiSetSummary();
+				}), o.appendChild(s);
+				let c = W("div", "flex items-center gap-1 text-[9.5px] font-bold"), l = W("button", "px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer", "All ✓");
+				l.type = "button", l.addEventListener("click", () => {
+					r.excludedDocs = [], this._renderMultiSetModal();
+				});
+				let u = W("button", "px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer", "None ✗");
+				u.type = "button", u.addEventListener("click", () => {
+					r.excludedDocs = [...a], this._renderMultiSetModal();
+				}), c.appendChild(l), c.appendChild(u), o.appendChild(c), i.appendChild(o), t.appendChild(i);
+			}
+			r.appendChild(t);
+		}
+		if (i) {
+			for (; i.firstChild;) i.removeChild(i.firstChild);
+			if (a.length === 0) {
+				let t = W("tr"), n = W("td", "py-8 text-center text-secondary text-[12px]", "No documents available in Queue or active Preset.");
+				n.colSpan = 2 + e.setCount, t.appendChild(n), i.appendChild(t);
+			} else a.forEach((t, n) => {
+				let r = W("tr", "hover:bg-surface-container-low/70");
+				r.appendChild(W("td", "py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25", String(n + 1))), r.appendChild(W("td", "py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25", t));
+				for (let n = 0; n < e.setCount; n++) {
+					let i = e.sets[n], a = (i.excludedDocs || []).some((e) => Nn(e) === Nn(t)), o = W("td", "py-2 px-2 text-center border-r border-outline-variant/20"), s = W("input", "w-4 h-4 rounded accent-primary cursor-pointer");
+					s.type = "checkbox", s.checked = !a, s.dataset.setIdx = String(n), s.dataset.docTitle = t, s.addEventListener("change", (e) => {
+						let n = i.excludedDocs || [];
+						e.target.checked ? i.excludedDocs = n.filter((e) => Nn(e) !== Nn(t)) : n.some((e) => Nn(e) === Nn(t)) || (i.excludedDocs = [...n, t]), this._renderMultiSetSummary();
+					}), o.appendChild(s), r.appendChild(o);
+				}
+				i.appendChild(r);
+			});
+		}
+		this._renderMultiSetSummary();
+	}
+	_renderMultiSetSummary() {
+		let e = document.getElementById("printMultiSetSummaryText");
+		if (!e || !this.draftSetConfig) return;
+		let t = this._getMultiSetTargetDocTitles().map((e) => ({
+			docType: e,
+			name: e
+		})), { activeSetsCount: n, totalDocItems: r, separatorPagesCount: i } = this.engine.resolveSetPrintSequence(t, this.draftSetConfig).summary;
+		e.textContent = `${n} Active Set(s) • ${r} Docs + ${i} Separator(s) = ${r + i} Print Sheets`;
+	}
+	async _renderDocRenderedImages(e, t = 1.6) {
+		if (await this._hydrateDocMedia(e), e.isPdf && e.pdfDoc) {
+			let n = e.totalPages || e.pdfDoc.numPages || 1, r = [];
+			for (let i = 1; i <= n; i++) {
+				let n = await e.pdfDoc.getPage(i), a = n.getViewport({
+					scale: t,
+					rotation: e.rotation || 0
+				}), o = document.createElement("canvas");
+				o.width = Math.round(a.width), o.height = Math.round(a.height), await n.render({
+					canvasContext: o.getContext("2d"),
+					viewport: a
+				}).promise, r.push({
+					kind: "canvas",
+					dataUrl: o.toDataURL("image/png"),
+					width: o.width,
+					height: o.height
+				});
+			}
+			return r;
+		}
+		return e.url ? [{
+			kind: "img",
+			src: e.url,
+			alt: e.name,
+			rotation: e.rotation || 0
+		}] : [];
+	}
+	_createRenderedSheetNode(e, t = !0) {
+		let n = W("div", t ? "print-preview-a4-sheet" : "print-studio-a4-page"), r = W("img", "");
+		return r.src = e.kind === "canvas" ? e.dataUrl : e.src, r.alt = e.alt || "Document Sheet", e.kind === "img" && e.rotation && (r.style.transform = `rotate(${e.rotation}deg)`), n.appendChild(r), n;
+	}
+	_createSeparatorSheetNode(e, t = !0) {
+		let n = W("div", t ? "print-preview-separator-sheet" : "print-studio-separator-page");
+		return n.appendChild(W("div", "print-separator-corner-tag", e || "NEXT SET START")), n;
+	}
 	async handlePrint() {
 		await this.openPrintPreviewModal();
 	}
@@ -14450,34 +14675,30 @@ var Rn = class {
 		}
 		let e = document.getElementById("printStudioPreviewModal"), t = document.getElementById("printPreviewSheetsHost"), n = document.getElementById("printPreviewSheetBadge");
 		if (!e || !t) return this._executeNativePrint();
-		for (; t.firstChild;) t.removeChild(t.firstChild);
-		let r = 0;
-		for (let e = 0; e < this.documents.length; e++) {
-			let n = this.documents[e];
-			if (await this._hydrateDocMedia(n), n.isPdf && n.pdfDoc) {
-				let e = n.totalPages || n.pdfDoc.numPages || 1;
-				for (let i = 1; i <= e; i++) {
-					r++;
-					let e = await n.pdfDoc.getPage(i), a = e.getViewport({
-						scale: 1.6,
-						rotation: n.rotation || 0
-					}), o = document.createElement("canvas");
-					o.width = Math.round(a.width), o.height = Math.round(a.height), await e.render({
-						canvasContext: o.getContext("2d"),
-						viewport: a
-					}).promise;
-					let s = W("div", "print-preview-a4-sheet");
-					s.appendChild(o), t.appendChild(s);
-				}
-			} else if (n.url) {
-				r++;
-				let e = W("div", "print-preview-a4-sheet"), i = W("img", "");
-				i.src = n.url, i.alt = n.name, n.rotation && (i.style.transform = `rotate(${n.rotation}deg)`), e.appendChild(i), t.appendChild(e);
-			}
+		let r = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+		if (r.items.length === 0) {
+			f.show("All Docs Excluded", "Every loaded document is unchecked in the current Multi-Set Matrix.", "warning");
+			return;
 		}
-		n && (n.textContent = `Total: ${r} ${r === 1 ? "Sheet" : "Sheets"}`), this._applyPreviewZoom(), e.classList.remove("hidden");
-		let i = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-		typeof i == "function" && i("set_print_preview_active", { active: !0 }).catch(() => {});
+		for (; t.firstChild;) t.removeChild(t.firstChild);
+		let i = /* @__PURE__ */ new Map(), a = 0;
+		for (let e of r.items) {
+			if (e.isSeparator) {
+				a++, t.appendChild(this._createSeparatorSheetNode(e.cornerText, !0));
+				continue;
+			}
+			let n = e.doc;
+			i.has(n.id) || i.set(n.id, await this._renderDocRenderedImages(n, 1.6)), (i.get(n.id) || []).forEach((e) => {
+				a++, t.appendChild(this._createRenderedSheetNode(e, !0));
+			});
+		}
+		if (n) {
+			let e = r.summary.activeSetsCount > 1 ? ` (${r.summary.activeSetsCount} Sets)` : "";
+			n.textContent = `Total: ${a} ${a === 1 ? "Sheet" : "Sheets"}${e}`;
+		}
+		this._applyPreviewZoom(), e.classList.remove("hidden");
+		let o = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+		typeof o == "function" && o("set_print_preview_active", { active: !0 }).catch(() => {});
 	}
 	closePrintPreviewModal() {
 		let e = document.getElementById("printStudioPreviewModal"), t = document.getElementById("printPreviewSheetsHost");
@@ -14491,42 +14712,40 @@ var Rn = class {
 			return;
 		}
 		if (this.isPrinting) return;
-		let e = document.getElementById("printStudioBatchContainer");
-		if (!e) return;
+		let e = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+		if (e.items.length === 0) {
+			f.show("All Docs Excluded", "Every loaded document is unchecked in the current Multi-Set Matrix.", "warning");
+			return;
+		}
+		let t = document.getElementById("printStudioBatchContainer");
+		if (!t) return;
 		this.isPrinting = !0;
-		let t = e.parentNode;
-		for (t !== document.body && document.body.appendChild(e); e.firstChild;) e.removeChild(e.firstChild);
-		f.show("Preparing Print Window", `Rendering ${this.documents.length} document(s) for A4 Print...`, "info");
+		let n = t.parentNode;
+		for (n !== document.body && document.body.appendChild(t); t.firstChild;) t.removeChild(t.firstChild);
+		f.show("Preparing Print Window", `Rendering ${e.summary.activeSetsCount} Set(s) for A4 Print...`, "info");
 		try {
-			for (let t of this.documents) if (await this._hydrateDocMedia(t), t.isPdf && t.pdfDoc) {
-				let n = t.totalPages || t.pdfDoc.numPages || 1;
-				for (let r = 1; r <= n; r++) {
-					let n = await t.pdfDoc.getPage(r), i = n.getViewport({
-						scale: 2,
-						rotation: t.rotation || 0
-					}), a = document.createElement("canvas");
-					a.width = Math.round(i.width), a.height = Math.round(i.height), await n.render({
-						canvasContext: a.getContext("2d"),
-						viewport: i
-					}).promise;
-					let o = W("div", "print-studio-a4-page");
-					o.appendChild(a), e.appendChild(o);
+			let r = /* @__PURE__ */ new Map();
+			for (let n of e.items) {
+				if (n.isSeparator) {
+					t.appendChild(this._createSeparatorSheetNode(n.cornerText, !1));
+					continue;
 				}
-			} else if (t.url) {
-				let n = W("div", "print-studio-a4-page"), r = W("img", "");
-				r.src = t.url, r.alt = t.name, t.rotation && (r.style.transform = `rotate(${t.rotation}deg)`), n.appendChild(r), e.appendChild(n);
+				let e = n.doc;
+				r.has(e.id) || r.set(e.id, await this._renderDocRenderedImages(e, 2)), (r.get(e.id) || []).forEach((e) => {
+					t.appendChild(this._createRenderedSheetNode(e, !1));
+				});
 			}
 			document.body.classList.add("print-studio-is-printing");
-			let n = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-			typeof n == "function" && n("set_print_preview_active", { active: !0 }).catch(() => {});
-			let r = () => {
-				for (document.body.classList.remove("print-studio-is-printing"); e.firstChild;) e.removeChild(e.firstChild);
-				t && t !== document.body && t.appendChild(e);
-				let i = document.getElementById("printStudioPreviewModal");
-				(!i || i.classList.contains("hidden")) && typeof n == "function" && n("set_print_preview_active", { active: !1 }).catch(() => {}), this.isPrinting = !1, window.removeEventListener("afterprint", r);
+			let i = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+			typeof i == "function" && i("set_print_preview_active", { active: !0 }).catch(() => {});
+			let a = () => {
+				for (document.body.classList.remove("print-studio-is-printing"); t.firstChild;) t.removeChild(t.firstChild);
+				n && n !== document.body && n.appendChild(t);
+				let e = document.getElementById("printStudioPreviewModal");
+				(!e || e.classList.contains("hidden")) && typeof i == "function" && i("set_print_preview_active", { active: !1 }).catch(() => {}), this.isPrinting = !1, window.removeEventListener("afterprint", a);
 			};
-			window.addEventListener("afterprint", r, { once: !0 }), await new Promise((e) => requestAnimationFrame(() => requestAnimationFrame(e))), window.print(), setTimeout(() => {
-				this.isPrinting && r();
+			window.addEventListener("afterprint", a, { once: !0 }), await new Promise((e) => requestAnimationFrame(() => requestAnimationFrame(e))), window.print(), setTimeout(() => {
+				this.isPrinting && a();
 			}, 2500);
 		} catch (e) {
 			document.body.classList.remove("print-studio-is-printing"), this.isPrinting = !1, f.show("Print Error", e.message, "error");
@@ -28995,9 +29214,9 @@ function Hd() {
 }
 // src/core/build-info.js
 var Ud = {
-	version: "1.6.0",
-	checkpoint: "CP-100",
-	checkpointNumber: 100,
+	version: "1.6.1",
+	checkpoint: "CP-101",
+	checkpointNumber: 101,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Wd = Ud.version, Gd = Ud.checkpoint, Kd = Ud.repo, qd = `https://api.github.com/repos/${Kd}/releases?per_page=1`;

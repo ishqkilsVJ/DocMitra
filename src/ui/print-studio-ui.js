@@ -41,18 +41,23 @@ export class PrintStudioUIManager {
     this.isPrinting = false;
     this.settingsEditPresetName = '';
     this.editingPoolDocId = null;
+    this.activeSetConfig = null;
+    this.draftSetConfig = null;
     this._mediaLoadSeq = 0;
   }
 
   init() {
     this.engine.init();
     this.settingsEditPresetName = this.engine.activePreset;
+    this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
     this.previewZoomScale = 0.72;
     this._bindControls();
     this._bindSettingsModal();
+    this._bindMultiSetModal();
     this._bindPrintPreviewModal();
     this._bindKeyboardShortcuts();
     this.renderPresetSelector();
+    this._updateMultiSetButtonBadge();
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
@@ -70,7 +75,9 @@ export class PrintStudioUIManager {
         const chosen = e.target.value;
         this.engine.setActivePreset(chosen);
         this.settingsEditPresetName = chosen;
+        this.activeSetConfig = this.engine.getPresetSetConfig(chosen);
         this._updateActivePresetLabels();
+        this._updateMultiSetButtonBadge();
 
         if (this.lastLoadedRawFiles.length > 0) {
           this.loadFilesUsingActivePreset(this.lastLoadedRawFiles, true);
@@ -151,6 +158,7 @@ export class PrintStudioUIManager {
     });
 
     document.getElementById('primaryPrintBtn')?.addEventListener('click', () => this.handlePrint());
+    document.getElementById('printMultiSetBtn')?.addEventListener('click', () => this.openMultiSetModal());
     document.getElementById('printSettingsBtn')?.addEventListener('click', () => this.openSettingsModal());
   }
 
@@ -158,6 +166,15 @@ export class PrintStudioUIManager {
     window.addEventListener('keydown', (e) => {
       const printView = document.getElementById('view-print-studio');
       if (!printView || printView.classList.contains('hidden')) return;
+
+      const multiSetModal = document.getElementById('printMultiSetModal');
+      if (multiSetModal && !multiSetModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closeMultiSetModal();
+        }
+        return;
+      }
 
       const docEditorModal = document.getElementById('printDocEditorModal');
       if (docEditorModal && !docEditorModal.classList.contains('hidden')) {
@@ -1518,6 +1535,259 @@ export class PrintStudioUIManager {
     host.style.zoom = String(this.previewZoomScale || 0.72);
   }
 
+  /* ========================================================================
+     6B. Multi-Set Matrix Modal (1–10 Sets + Doc Exclusions + Separator Sheet)
+     ======================================================================== */
+
+  _updateMultiSetButtonBadge() {
+    const btn = document.getElementById('printMultiSetBtn');
+    const lbl = document.getElementById('printMultiSetBtnLabel');
+    const cfg = this.activeSetConfig || this.engine.getPresetSetConfig();
+    const hasCustomSkip = (cfg.sets || []).some(s => (s.excludedDocs || []).length > 0);
+    const isMulti = (cfg.setCount || 1) > 1 || hasCustomSkip;
+
+    if (lbl) {
+      lbl.textContent = isMulti
+        ? `Sets: ${cfg.setCount}${cfg.insertSeparator && cfg.setCount > 1 ? ' • Sep' : ''}`
+        : 'Sets: 1';
+    }
+    if (btn) {
+      btn.className = isMulti
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/60 text-[12px] font-bold transition-all cursor-pointer shrink-0'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0';
+    }
+  }
+
+  _bindMultiSetModal() {
+    document.getElementById('printBtnMultiSetCloseTop')?.addEventListener('click', () => this.closeMultiSetModal());
+    document.getElementById('printBtnMultiSetCancel')?.addEventListener('click', () => this.closeMultiSetModal());
+
+    document.getElementById('printBtnQuick2Set')?.addEventListener('click', () => {
+      if (!this.draftSetConfig) return;
+      const curSet1 = this.draftSetConfig.sets?.[0] || { label: 'Set 1 (Original)', excludedDocs: [] };
+      this.draftSetConfig = this.engine.normalizeSetConfig({
+        setCount: 2,
+        insertSeparator: true,
+        sets: [
+          { label: curSet1.label === 'Set 1' ? 'Set 1 (Original)' : curSet1.label, excludedDocs: [...(curSet1.excludedDocs || [])] },
+          { label: 'Set 2 (Full)', excludedDocs: [] }
+        ]
+      });
+      this._renderMultiSetModal();
+    });
+
+    document.getElementById('chkPrintSeparatorPage')?.addEventListener('change', (e) => {
+      if (!this.draftSetConfig) return;
+      this.draftSetConfig.insertSeparator = Boolean(e.target.checked);
+      this._renderMultiSetSummary();
+    });
+
+    document.getElementById('printBtnApplyMultiSetTemp')?.addEventListener('click', () => {
+      this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig);
+      this._updateMultiSetButtonBadge();
+      this.closeMultiSetModal();
+      toast.show('Temporary Sets Applied', `${this.activeSetConfig.setCount} set(s) ready for this print session.`, 'info');
+    });
+
+    document.getElementById('printBtnSaveMultiSetPreset')?.addEventListener('click', () => {
+      this.activeSetConfig = this.engine.savePresetSetConfig(this.engine.activePreset, this.draftSetConfig);
+      this._updateMultiSetButtonBadge();
+      this.closeMultiSetModal();
+      toast.show('Saved to Preset', `Saved ${this.activeSetConfig.setCount}-Set Matrix into "${this.engine.activePreset}".`, 'success');
+    });
+  }
+
+  openMultiSetModal() {
+    this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig || this.engine.getPresetSetConfig());
+    document.getElementById('printMultiSetModal')?.classList.remove('hidden');
+    this._renderMultiSetModal();
+  }
+
+  closeMultiSetModal() {
+    this.draftSetConfig = null;
+    document.getElementById('printMultiSetModal')?.classList.add('hidden');
+  }
+
+  _getMultiSetTargetDocTitles() {
+    if (this.documents.length > 0) {
+      return Array.from(new Set(this.documents.map(d => String(d.docType || d.name || '').toUpperCase().trim()).filter(Boolean)));
+    }
+    return this.engine.getPresetDocs(this.engine.activePreset);
+  }
+
+  _renderMultiSetModal() {
+    const cfg = this.draftSetConfig;
+    if (!cfg) return;
+
+    const pillsHost = document.getElementById('printMultiSetPillsHost');
+    if (pillsHost) {
+      while (pillsHost.firstChild) pillsHost.removeChild(pillsHost.firstChild);
+      for (let n = 1; n <= 10; n++) {
+        const isAct = cfg.setCount === n;
+        const pill = createEl(
+          'button',
+          `w-7 h-7 rounded-lg font-mono-code text-[11.5px] font-bold border transition-all cursor-pointer ${
+            isAct
+              ? 'bg-primary text-on-primary border-primary shadow-xs'
+              : 'bg-surface hover:bg-surface-container text-on-surface border-outline-variant/50'
+          }`,
+          String(n)
+        );
+        pill.type = 'button';
+        pill.dataset.setCount = String(n);
+        pill.addEventListener('click', () => {
+          this.draftSetConfig = this.engine.normalizeSetConfig({ ...cfg, setCount: n });
+          this._renderMultiSetModal();
+        });
+        pillsHost.appendChild(pill);
+      }
+    }
+
+    const chkSep = document.getElementById('chkPrintSeparatorPage');
+    if (chkSep) chkSep.checked = cfg.insertSeparator !== false;
+
+    const thead = document.getElementById('printMultiSetMatrixHead');
+    const tbody = document.getElementById('printMultiSetMatrixBody');
+    const docTitles = this._getMultiSetTargetDocTitles();
+
+    if (thead) {
+      while (thead.firstChild) thead.removeChild(thead.firstChild);
+      const tr = createEl('tr');
+      tr.appendChild(createEl('th', 'py-2 px-3 w-10 text-center border-r border-outline-variant/30', '#'));
+      tr.appendChild(createEl('th', 'py-2 px-3 min-w-[200px] border-r border-outline-variant/30', 'Document Name'));
+
+      for (let s = 0; s < cfg.setCount; s++) {
+        const setObj = cfg.sets[s];
+        const th = createEl('th', 'py-2 px-2 text-center min-w-[105px] border-r border-outline-variant/25');
+        const colWrap = createEl('div', 'flex flex-col items-center gap-1');
+
+        const lblInput = createEl('input', 'w-24 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case');
+        lblInput.type = 'text';
+        lblInput.value = setObj.label;
+        lblInput.addEventListener('input', (e) => {
+          setObj.label = e.target.value;
+          this._renderMultiSetSummary();
+        });
+        colWrap.appendChild(lblInput);
+
+        const quickRow = createEl('div', 'flex items-center gap-1 text-[9.5px] font-bold');
+        const btnAll = createEl('button', 'px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer', 'All ✓');
+        btnAll.type = 'button';
+        btnAll.addEventListener('click', () => {
+          setObj.excludedDocs = [];
+          this._renderMultiSetModal();
+        });
+        const btnNone = createEl('button', 'px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer', 'None ✗');
+        btnNone.type = 'button';
+        btnNone.addEventListener('click', () => {
+          setObj.excludedDocs = [...docTitles];
+          this._renderMultiSetModal();
+        });
+        quickRow.appendChild(btnAll);
+        quickRow.appendChild(btnNone);
+        colWrap.appendChild(quickRow);
+
+        th.appendChild(colWrap);
+        tr.appendChild(th);
+      }
+      thead.appendChild(tr);
+    }
+
+    if (tbody) {
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+      if (docTitles.length === 0) {
+        const emptyTr = createEl('tr');
+        const emptyTd = createEl('td', 'py-8 text-center text-secondary text-[12px]', 'No documents available in Queue or active Preset.');
+        emptyTd.colSpan = 2 + cfg.setCount;
+        emptyTr.appendChild(emptyTd);
+        tbody.appendChild(emptyTr);
+      } else {
+        docTitles.forEach((docTitle, rIdx) => {
+          const tr = createEl('tr', 'hover:bg-surface-container-low/70');
+          tr.appendChild(createEl('td', 'py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25', String(rIdx + 1)));
+          tr.appendChild(createEl('td', 'py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25', docTitle));
+
+          for (let s = 0; s < cfg.setCount; s++) {
+            const setObj = cfg.sets[s];
+            const isExcluded = (setObj.excludedDocs || []).some(ex => canonicalizeDocKey(ex) === canonicalizeDocKey(docTitle));
+            const td = createEl('td', 'py-2 px-2 text-center border-r border-outline-variant/20');
+            const chk = createEl('input', 'w-4 h-4 rounded accent-primary cursor-pointer');
+            chk.type = 'checkbox';
+            chk.checked = !isExcluded;
+            chk.dataset.setIdx = String(s);
+            chk.dataset.docTitle = docTitle;
+            chk.addEventListener('change', (e) => {
+              const exList = setObj.excludedDocs || [];
+              if (e.target.checked) {
+                setObj.excludedDocs = exList.filter(ex => canonicalizeDocKey(ex) !== canonicalizeDocKey(docTitle));
+              } else if (!exList.some(ex => canonicalizeDocKey(ex) === canonicalizeDocKey(docTitle))) {
+                setObj.excludedDocs = [...exList, docTitle];
+              }
+              this._renderMultiSetSummary();
+            });
+            td.appendChild(chk);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    this._renderMultiSetSummary();
+  }
+
+  _renderMultiSetSummary() {
+    const summaryEl = document.getElementById('printMultiSetSummaryText');
+    if (!summaryEl || !this.draftSetConfig) return;
+    const sampleDocs = this._getMultiSetTargetDocTitles().map(t => ({ docType: t, name: t }));
+    const res = this.engine.resolveSetPrintSequence(sampleDocs, this.draftSetConfig);
+    const { activeSetsCount, totalDocItems, separatorPagesCount } = res.summary;
+    const totalSheets = totalDocItems + separatorPagesCount;
+    summaryEl.textContent = `${activeSetsCount} Active Set(s) • ${totalDocItems} Docs + ${separatorPagesCount} Separator(s) = ${totalSheets} Print Sheets`;
+  }
+
+  async _renderDocRenderedImages(doc, scale = 1.6) {
+    await this._hydrateDocMedia(doc);
+    if (doc.isPdf && doc.pdfDoc) {
+      const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
+      const pageUrls = [];
+      for (let p = 1; p <= numPages; p++) {
+        const page = await doc.pdfDoc.getPage(p);
+        const viewport = page.getViewport({ scale, rotation: doc.rotation || 0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        pageUrls.push({ kind: 'canvas', dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height });
+      }
+      return pageUrls;
+    }
+    if (doc.url) {
+      return [{ kind: 'img', src: doc.url, alt: doc.name, rotation: doc.rotation || 0 }];
+    }
+    return [];
+  }
+
+  _createRenderedSheetNode(renderedPage, isPreviewModal = true) {
+    const cls = isPreviewModal ? 'print-preview-a4-sheet' : 'print-studio-a4-page';
+    const card = createEl('div', cls);
+    const img = createEl('img', '');
+    img.src = renderedPage.kind === 'canvas' ? renderedPage.dataUrl : renderedPage.src;
+    img.alt = renderedPage.alt || 'Document Sheet';
+    if (renderedPage.kind === 'img' && renderedPage.rotation) {
+      img.style.transform = `rotate(${renderedPage.rotation}deg)`;
+    }
+    card.appendChild(img);
+    return card;
+  }
+
+  _createSeparatorSheetNode(cornerText, isPreviewModal = true) {
+    const cls = isPreviewModal ? 'print-preview-separator-sheet' : 'print-studio-separator-page';
+    const card = createEl('div', cls);
+    card.appendChild(createEl('div', 'print-separator-corner-tag', cornerText || 'NEXT SET START'));
+    return card;
+  }
+
   async handlePrint() {
     await this.openPrintPreviewModal();
   }
@@ -1535,42 +1805,37 @@ export class PrintStudioUIManager {
       return this._executeNativePrint();
     }
 
+    const plan = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+    if (plan.items.length === 0) {
+      toast.show('All Docs Excluded', 'Every loaded document is unchecked in the current Multi-Set Matrix.', 'warning');
+      return;
+    }
+
     while (host.firstChild) host.removeChild(host.firstChild);
+    const cache = new Map();
     let sheetCount = 0;
 
-    for (let dIdx = 0; dIdx < this.documents.length; dIdx++) {
-      const doc = this.documents[dIdx];
-      await this._hydrateDocMedia(doc);
-
-      if (doc.isPdf && doc.pdfDoc) {
-        const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
-        for (let p = 1; p <= numPages; p++) {
-          sheetCount++;
-          const page = await doc.pdfDoc.getPage(p);
-          const viewport = page.getViewport({ scale: 1.6, rotation: doc.rotation || 0 });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(viewport.width);
-          canvas.height = Math.round(viewport.height);
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-
-          const card = createEl('div', 'print-preview-a4-sheet');
-          card.appendChild(canvas);
-          host.appendChild(card);
-        }
-      } else if (doc.url) {
+    for (const item of plan.items) {
+      if (item.isSeparator) {
         sheetCount++;
-        const card = createEl('div', 'print-preview-a4-sheet');
-        const img = createEl('img', '');
-        img.src = doc.url;
-        img.alt = doc.name;
-        if (doc.rotation) img.style.transform = `rotate(${doc.rotation}deg)`;
-        card.appendChild(img);
-        host.appendChild(card);
+        host.appendChild(this._createSeparatorSheetNode(item.cornerText, true));
+        continue;
       }
+
+      const doc = item.doc;
+      if (!cache.has(doc.id)) {
+        cache.set(doc.id, await this._renderDocRenderedImages(doc, 1.6));
+      }
+      const renderedPages = cache.get(doc.id) || [];
+      renderedPages.forEach(rp => {
+        sheetCount++;
+        host.appendChild(this._createRenderedSheetNode(rp, true));
+      });
     }
 
     if (badge) {
-      badge.textContent = `Total: ${sheetCount} ${sheetCount === 1 ? 'Sheet' : 'Sheets'}`;
+      const setNote = plan.summary.activeSetsCount > 1 ? ` (${plan.summary.activeSetsCount} Sets)` : '';
+      badge.textContent = `Total: ${sheetCount} ${sheetCount === 1 ? 'Sheet' : 'Sheets'}${setNote}`;
     }
 
     this._applyPreviewZoom();
@@ -1602,6 +1867,12 @@ export class PrintStudioUIManager {
     }
     if (this.isPrinting) return;
 
+    const plan = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+    if (plan.items.length === 0) {
+      toast.show('All Docs Excluded', 'Every loaded document is unchecked in the current Multi-Set Matrix.', 'warning');
+      return;
+    }
+
     const container = document.getElementById('printStudioBatchContainer');
     if (!container) return;
 
@@ -1612,35 +1883,23 @@ export class PrintStudioUIManager {
     }
 
     while (container.firstChild) container.removeChild(container.firstChild);
-    toast.show('Preparing Print Window', `Rendering ${this.documents.length} document(s) for A4 Print...`, 'info');
+    toast.show('Preparing Print Window', `Rendering ${plan.summary.activeSetsCount} Set(s) for A4 Print...`, 'info');
 
     try {
-      for (const doc of this.documents) {
-        await this._hydrateDocMedia(doc);
-
-        if (doc.isPdf && doc.pdfDoc) {
-          const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
-          for (let p = 1; p <= numPages; p++) {
-            const page = await doc.pdfDoc.getPage(p);
-            const viewport = page.getViewport({ scale: 2.0, rotation: doc.rotation || 0 });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(viewport.width);
-            canvas.height = Math.round(viewport.height);
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-
-            const sheet = createEl('div', 'print-studio-a4-page');
-            sheet.appendChild(canvas);
-            container.appendChild(sheet);
-          }
-        } else if (doc.url) {
-          const sheet = createEl('div', 'print-studio-a4-page');
-          const img = createEl('img', '');
-          img.src = doc.url;
-          img.alt = doc.name;
-          if (doc.rotation) img.style.transform = `rotate(${doc.rotation}deg)`;
-          sheet.appendChild(img);
-          container.appendChild(sheet);
+      const cache = new Map();
+      for (const item of plan.items) {
+        if (item.isSeparator) {
+          container.appendChild(this._createSeparatorSheetNode(item.cornerText, false));
+          continue;
         }
+        const doc = item.doc;
+        if (!cache.has(doc.id)) {
+          cache.set(doc.id, await this._renderDocRenderedImages(doc, 2.0));
+        }
+        const renderedPages = cache.get(doc.id) || [];
+        renderedPages.forEach(rp => {
+          container.appendChild(this._createRenderedSheetNode(rp, false));
+        });
       }
 
       document.body.classList.add('print-studio-is-printing');

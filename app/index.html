@@ -201,7 +201,7 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.5.7</span>
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.6.1</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
 
@@ -282,7 +282,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.5.7</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.6.1</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
@@ -2465,6 +2465,12 @@
 
       <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
         <div class="bottom-toast-slot flex-1 min-w-0 flex items-center justify-end pr-1" aria-live="polite"></div>
+        <button id="printMultiSetBtn" type="button"
+          title="Configure 1 to 10 Print Sets with per-set document skip checkboxes & Separator Page"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[16px] text-amber-400">layers</span>
+          <span id="printMultiSetBtnLabel">Sets: 1</span>
+        </button>
         <button id="primaryPrintBtn" type="button"
           class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-[12.5px] font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0">
           <span class="material-symbols-outlined text-[17px]">print</span>
@@ -2701,6 +2707,80 @@
             class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer">Cancel</button>
           <button id="printCustomPromptConfirm" type="button"
             class="px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-[12px] font-bold cursor-pointer">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Set Print Matrix Modal (1..10 Sets + Per-Set Doc Skip Checkboxes + White Corner-Labeled Separator) -->
+    <div id="printMultiSetModal"
+      class="hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+      <div class="w-full max-w-5xl max-h-[90vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[22px] text-primary">layers</span>
+            <div>
+              <h3 class="text-[14.5px] font-extrabold text-on-surface">Multi-Set Print Matrix (1–10 Sets)</h3>
+              <p class="text-[11px] text-secondary">Tick which documents print in each Set (Save to Preset permanently or Apply for this print only)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="printBtnQuick2Set" type="button"
+              class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              title="Quickly configure 2 Sets (Set 1 + Set 2 Full)">
+              <span class="material-symbols-outlined text-[15px]">filter_2</span>
+              <span>Quick 2 Sets</span>
+            </button>
+            <button id="printBtnMultiSetCloseTop" type="button"
+              class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Set Count Selector & Separator Toggle -->
+        <div class="px-5 py-3 border-b border-outline-variant/30 bg-surface-container/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11.5px] font-bold text-on-surface">Total Sets:</span>
+            <div id="printMultiSetPillsHost" class="flex items-center gap-1">
+              <!-- Populated dynamically: 1..10 pills -->
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 cursor-pointer">
+            <input id="chkPrintSeparatorPage" type="checkbox" checked class="w-4 h-4 rounded accent-primary">
+            <span class="text-[11.5px] font-bold text-on-surface">Separator Page Between Sets</span>
+            <span class="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-300 font-mono-code text-[9.5px] font-bold text-slate-600">SET 2 START</span>
+          </label>
+        </div>
+
+        <!-- Doc x Set Checkbox Matrix Table -->
+        <div class="flex-1 min-h-0 overflow-auto p-4">
+          <div class="border border-outline-variant/40 rounded-xl overflow-x-auto bg-surface">
+            <table class="w-full text-left text-[12px] border-collapse">
+              <thead id="printMultiSetMatrixHead" class="bg-surface-container text-secondary text-[11px] font-bold uppercase sticky top-0 z-10">
+                <!-- Dynamic Set Columns -->
+              </thead>
+              <tbody id="printMultiSetMatrixBody" class="divide-y divide-outline-variant/25">
+                <!-- Dynamic Document Rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Footer Summary & Save/Apply Actions -->
+        <div class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <span id="printMultiSetSummaryText" class="text-[11.5px] font-mono-code font-bold text-primary">
+            Set 1 (0 Docs) = 0 Sheets
+          </span>
+          <div class="flex items-center gap-2">
+            <button id="printBtnMultiSetCancel" type="button"
+              class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer">Cancel</button>
+            <button id="printBtnApplyMultiSetTemp" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold cursor-pointer">Apply (This Print Only)</button>
+            <button id="printBtnSaveMultiSetPreset" type="button"
+              class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer">Save to Preset &amp; Apply</button>
+          </div>
         </div>
       </div>
     </div>
@@ -5258,7 +5338,7 @@
                     Administrative Suite</span>
                 </div>
                 <span id="aboutInstalledVersionBadge"
-                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-097 (v1.5.7)</span>
+                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-101 (v1.6.1)</span>
               </div>
 
               <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -5269,7 +5349,7 @@
                       <span class="material-symbols-outlined text-[18px] text-primary">system_update_alt</span>
                       <span>Software Updates (GitHub Checkpoint Sync)</span>
                     </span>
-                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-097 (v1.5.7)</span>
+                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-101 (v1.6.1)</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="checkUpdatesSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors">

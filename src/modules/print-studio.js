@@ -10,7 +10,8 @@ import { showToast } from '../ui/ui-library.js';
 export const PRINT_STORAGE_KEYS = {
   PRESETS: 'docmitra_print_presets',
   ACTIVE_PRESET: 'docmitra_print_active_preset',
-  DOC_POOL: 'docmitra_print_doc_pool'
+  DOC_POOL: 'docmitra_print_doc_pool',
+  SET_CONFIGS: 'docmitra_print_set_configs'
 };
 
 export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
@@ -1087,11 +1088,13 @@ export class PrintStudioEngine {
     this.presets = {};
     this.activePreset = 'DEOMOGRA NURSING';
     this.docPool = [];
+    this.setConfigs = {};
   }
 
   init() {
     this.loadDocPool();
     this.loadPresets();
+    this.loadSetConfigs();
     return this;
   }
 
@@ -1299,8 +1302,12 @@ export class PrintStudioEngine {
       suffix++;
     }
     this.presets[target] = [...srcDocs];
+    if (this.setConfigs[sourceName]) {
+      this.setConfigs[target] = JSON.parse(JSON.stringify(this.setConfigs[sourceName]));
+    }
     this.activePreset = target;
     this.savePresets();
+    this.saveSetConfigs();
     return target;
   }
 
@@ -1313,6 +1320,11 @@ export class PrintStudioEngine {
       next[k === oldName ? cleanNew : k] = v;
     }
     this.presets = next;
+    if (this.setConfigs[oldName]) {
+      this.setConfigs[cleanNew] = this.setConfigs[oldName];
+      delete this.setConfigs[oldName];
+      this.saveSetConfigs();
+    }
     if (this.activePreset === oldName) this.activePreset = cleanNew;
     this.savePresets();
     return true;
@@ -1322,6 +1334,10 @@ export class PrintStudioEngine {
     const keys = Object.keys(this.presets);
     if (keys.length <= 1 || !this.presets[name]) return false;
     delete this.presets[name];
+    if (this.setConfigs[name]) {
+      delete this.setConfigs[name];
+      this.saveSetConfigs();
+    }
     if (this.activePreset === name) {
       this.activePreset = Object.keys(this.presets)[0];
     }
@@ -1511,6 +1527,111 @@ export class PrintStudioEngine {
       matchedPresetDocsCount: matchedPresetIndices.size,
       matchedEntries,
       skippedFiles
+    };
+  }
+
+  loadSetConfigs() {
+    let loaded = {};
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.SET_CONFIGS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') loaded = parsed;
+        }
+      } catch (e) {
+        console.warn('[PrintStudio] Failed reading set configs:', e);
+      }
+    }
+    this.setConfigs = loaded;
+    return this.setConfigs;
+  }
+
+  saveSetConfigs() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.SET_CONFIGS, JSON.stringify(this.setConfigs));
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving set configs:', e);
+    }
+  }
+
+  normalizeSetConfig(config = null) {
+    const safeCount = Math.max(1, Math.min(10, parseInt(config?.setCount, 10) || 1));
+    const insertSeparator = config?.insertSeparator !== false;
+    const rawSets = Array.isArray(config?.sets) ? config.sets : [];
+    const sets = [];
+    for (let i = 0; i < safeCount; i++) {
+      const existing = rawSets[i] || {};
+      const label = String(existing.label || `Set ${i + 1}`).trim() || `Set ${i + 1}`;
+      const excludedDocs = Array.isArray(existing.excludedDocs)
+        ? Array.from(new Set(existing.excludedDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)))
+        : [];
+      sets.push({ label, excludedDocs });
+    }
+    return { setCount: safeCount, insertSeparator, sets };
+  }
+
+  getPresetSetConfig(presetName = this.activePreset) {
+    return this.normalizeSetConfig(this.setConfigs[presetName]);
+  }
+
+  savePresetSetConfig(presetName = this.activePreset, config = {}) {
+    if (!presetName) return null;
+    const clean = this.normalizeSetConfig(config);
+    this.setConfigs[presetName] = clean;
+    this.saveSetConfigs();
+    return this.getPresetSetConfig(presetName);
+  }
+
+  resolveSetPrintSequence(docs = [], setConfig = null) {
+    const cfg = this.normalizeSetConfig(setConfig || this.getPresetSetConfig());
+    const safeDocs = Array.isArray(docs) ? docs : [];
+    const items = [];
+    let activeSetsCount = 0;
+    let totalDocItems = 0;
+    let separatorPagesCount = 0;
+
+    for (let s = 0; s < cfg.setCount; s++) {
+      const setObj = cfg.sets[s] || { label: `Set ${s + 1}`, excludedDocs: [] };
+      const excluded = setObj.excludedDocs || [];
+      const includedDocs = safeDocs.filter(doc => {
+        const docTitle = doc?.docType || doc?.name || '';
+        return !excluded.some(ex => isPresetRuleMatch(ex, docTitle) || canonicalizeDocKey(ex) === canonicalizeDocKey(docTitle));
+      });
+
+      if (includedDocs.length === 0) continue;
+
+      if (activeSetsCount > 0 && cfg.insertSeparator) {
+        separatorPagesCount++;
+        items.push({
+          isSeparator: true,
+          setNumber: s + 1,
+          setLabel: setObj.label || `Set ${s + 1}`,
+          cornerText: `${String(setObj.label || `Set ${s + 1}`).toUpperCase()} START`
+        });
+      }
+
+      activeSetsCount++;
+      includedDocs.forEach(doc => {
+        totalDocItems++;
+        items.push({
+          isSeparator: false,
+          setNumber: s + 1,
+          setLabel: setObj.label || `Set ${s + 1}`,
+          doc
+        });
+      });
+    }
+
+    return {
+      items,
+      summary: {
+        configuredSets: cfg.setCount,
+        activeSetsCount,
+        totalDocItems,
+        separatorPagesCount
+      }
     };
   }
 }

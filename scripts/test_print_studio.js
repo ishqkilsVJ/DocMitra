@@ -141,7 +141,53 @@ function runTests() {
   assert.ok(engine.getPresetNames().includes('CUSTOM RENAMER CHECKLIST'));
   console.log('  ✓ Document Pool CRUD & External Preset Read-Only Sync verified.');
 
-  console.log('\n🎉 ALL 6 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  // Test 7: Multi-Set Matrix (2 Sets + 10 Sets), Skip Originals & Separator Page ON/OFF
+  console.log('\nTest 7: Multi-Set Matrix (1-10 Sets), Per-Set Skip & Separator Page');
+  const setDocs = [
+    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf' },
+    { docType: '10TH MARKSHEET', name: '10th.pdf' },
+    { docType: 'INCOME CERTIFICATE', name: 'income.pdf' },
+    { docType: 'CET APPLICATION FORM', name: 'cet_app.pdf' }
+  ];
+
+  // 2-Set Recipe: Set 1 skips Income & CET Form; Set 2 prints ALL 4 + Corner-Labeled Separator
+  engine.savePresetSetConfig('DEOMOGRA NURSING', {
+    setCount: 2,
+    insertSeparator: true,
+    sets: [
+      { label: 'Original Set', excludedDocs: ['INCOME CERTIFICATE', 'CET APPLICATION FORM'] },
+      { label: 'Xerox Full Set', excludedDocs: [] }
+    ]
+  });
+  const savedCfg = engine.getPresetSetConfig('DEOMOGRA NURSING');
+  assert.strictEqual(savedCfg.setCount, 2);
+  const seq2 = engine.resolveSetPrintSequence(setDocs, savedCfg);
+  assert.strictEqual(seq2.summary.activeSetsCount, 2);
+  assert.strictEqual(seq2.summary.totalDocItems, 6, '2 docs in Set 1 + 4 docs in Set 2 = 6 docs');
+  assert.strictEqual(seq2.summary.separatorPagesCount, 1, '1 separator sheet between Set 1 and Set 2');
+  assert.strictEqual(seq2.items[2].isSeparator, true);
+  assert.strictEqual(seq2.items[2].cornerText, 'XEROX FULL SET START');
+
+  // 10-Set Matrix with different exclusions and Separator OFF
+  const sets10 = Array.from({ length: 10 }, (_, idx) => ({
+    label: `Set ${idx + 1}`,
+    excludedDocs: idx === 0 ? ['AADHAAR CARD'] : (idx === 9 ? ['INCOME CERTIFICATE'] : [])
+  }));
+  const seq10 = engine.resolveSetPrintSequence(setDocs, { setCount: 10, insertSeparator: false, sets: sets10 });
+  assert.strictEqual(seq10.summary.configuredSets, 10);
+  assert.strictEqual(seq10.summary.activeSetsCount, 10);
+  assert.strictEqual(seq10.summary.separatorPagesCount, 0, 'Separator OFF inserts 0 separators');
+  assert.strictEqual(seq10.summary.totalDocItems, 38, '8 sets * 4 + 2 sets * 3 = 38 items');
+
+  // Preset duplicate & rename preserve setConfig
+  const copyWithSet = engine.duplicatePreset('DEOMOGRA NURSING', 'DEOMOGRA 2SET COPY');
+  assert.strictEqual(engine.getPresetSetConfig(copyWithSet).setCount, 2);
+  assert.strictEqual(engine.renamePreset(copyWithSet, 'DEOMOGRA FINAL'), true);
+  assert.strictEqual(engine.getPresetSetConfig('DEOMOGRA FINAL').setCount, 2);
+  engine.deletePreset('DEOMOGRA FINAL');
+  console.log('  ✓ Multi-Set 2-Set & 10-Set Matrix, Exclusions, Separators & Preset Sync verified.');
+
+  console.log('\n🎉 ALL 7 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();
