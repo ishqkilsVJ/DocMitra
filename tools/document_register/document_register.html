@@ -32,8 +32,8 @@
           class="flex items-center gap-1.5 px-3 py-1 bg-surface-container rounded-xl border border-outline-variant/40 hover:bg-surface-container-high hover:border-outline-variant/60 transition-all shadow-2xs cursor-pointer text-[11px] font-bold text-on-surface">
           <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
           <span class="text-secondary text-[10px] font-bold tracking-wide">DOCUMENT PRESET:</span>
-          <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[165px]">DEOMOGRA
-            NURSING</span>
+          <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[165px]">ADMISSION
+            STANDARD</span>
           <span id="docregCurrentPresetDefaultStar" class="hidden text-amber-500 text-[11px]"
             title="Active Default Template for new students">★</span>
           <span class="material-symbols-outlined text-[15px] text-secondary">arrow_drop_down</span>
@@ -725,7 +725,7 @@
               </div>
               <span id="docregModalActiveTemplateBadge"
                 class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-indigo-300 text-indigo-800 dark:text-indigo-200 font-mono-code text-[11px] font-bold">Active:
-                Deomogra Classic Navy</span>
+                Imperial Gold Diploma</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -1144,8 +1144,8 @@
               <h2 class="text-[14px] font-extrabold tracking-wide">Visual A4 Layout Studio (2-Column Master Designer)
               </h2>
               <span id="docregStudioActiveThemeBadge"
-                class="px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/50 text-indigo-200 font-mono-code text-[10px] font-bold">Deomogra
-                Classic Navy</span>
+                class="px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/50 text-indigo-200 font-mono-code text-[10px] font-bold">Imperial
+                Gold Diploma</span>
             </div>
             <p class="text-[10.5px] text-slate-400">Left Settings (Minimize/Maximize sections) ➔ Live Auto-Synced to
               Right A4 Preview &amp; Main Template.</p>
@@ -1395,50 +1395,107 @@
                 </div>
               </div>
 
-              <!-- Top-Right Badge Shape & Source -->
-              <div class="space-y-2">
-                <span class="text-[10.5px] font-bold text-secondary block">Top-Right Badge Shape</span>
-                <div class="grid grid-cols-3 gap-2">
-                  <button id="badgeShapeCircle" type="button"
-                    class="badge-shape-btn docreg-studio-btn text-center">Circle</button>
-                  <button id="badgeShapeBox" type="button"
-                    class="badge-shape-btn docreg-studio-btn text-center">Box</button>
-                  <button id="badgeShapeStamp" type="button"
-                    class="badge-shape-btn docreg-studio-btn text-center">Stamp</button>
+              <!-- Top-Right Corner Badge Designer (Shape, Border, Number Font Size & Colors) -->
+              <div class="space-y-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-outline-variant/30">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Top-Right Corner Badge (Roll / No.)</span>
+                  <span class="text-[9.5px] font-mono-code text-primary font-bold">Live on A4 &amp; Print</span>
                 </div>
-                <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button id="badgeShapeCircle" type="button"
+                    class="badge-shape-btn docreg-studio-btn text-center px-1">Circle</button>
+                  <button id="badgeShapeRounded" type="button"
+                    class="badge-shape-btn docreg-studio-btn text-center px-1">Rounded</button>
+                  <button id="badgeShapeBox" type="button"
+                    class="badge-shape-btn docreg-studio-btn text-center px-1">Square</button>
+                  <button id="badgeShapeStamp" type="button"
+                    class="badge-shape-btn docreg-studio-btn text-center px-1">Stamp</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-0.5">
                   <label class="space-y-1">
-                    <span class="text-[10.5px] font-bold text-secondary block">Badge Prefix</span>
-                    <input id="docregMasterBadgeLabel" type="text" value="NO." placeholder="NO."
+                    <span class="text-[10px] font-bold text-secondary block">Badge Prefix</span>
+                    <input id="docregMasterBadgeLabel" type="text" value="ROLL NO." placeholder="ROLL NO."
                       class="docreg-studio-input w-full">
                   </label>
                   <label class="space-y-1">
-                    <span class="text-[10.5px] font-bold text-secondary block">Number Source</span>
+                    <span class="text-[10px] font-bold text-secondary block">Number Source</span>
                     <select id="docregBadgeValueSourceSelect" class="docreg-studio-select w-full">
-                      <option value="receiptNo">Receipt No.</option>
                       <option value="rollNo">Roll No.</option>
+                      <option value="receiptNo">Receipt No.</option>
                       <option value="admNo">Adm No.</option>
                     </select>
+                  </label>
+                  <label class="space-y-1">
+                    <span class="text-[10px] font-bold text-secondary block">Border Style</span>
+                    <select id="studioBadgeBorderStyle" class="docreg-studio-select w-full">
+                      <option value="dashed">Dashed</option>
+                      <option value="solid">Solid</option>
+                      <option value="dotted">Dotted</option>
+                      <option value="double">Double</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid grid-cols-4 gap-2 pt-0.5">
+                  <label class="space-y-1">
+                    <span class="text-[10px] font-bold text-secondary block">No. Size (px)</span>
+                    <input id="studioBadgeNumSize" type="number" min="9" max="28" step="0.5" value="15.5"
+                      class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-1">
+                    <span class="text-[10px] font-bold text-secondary block">Prefix Color</span>
+                    <input id="studioBadgeLblColor" type="color" value="#78350f"
+                      class="docreg-studio-color-picker w-full" title="Badge Prefix Label Color">
+                  </label>
+                  <label class="space-y-1">
+                    <span class="text-[10px] font-bold text-secondary block">No. Color</span>
+                    <input id="studioBadgeNumColor" type="color" value="#1c1917"
+                      class="docreg-studio-color-picker w-full" title="Badge Number Color">
+                  </label>
+                  <label class="space-y-1">
+                    <span class="text-[10px] font-bold text-secondary block">Border Color</span>
+                    <input id="studioBadgeBorderColor" type="color" value="#b45309"
+                      class="docreg-studio-color-picker w-full" title="Badge Border Color">
                   </label>
                 </div>
               </div>
 
-              <!-- Copy 1 & Copy 2 Custom Badge Labels & Colors -->
-              <div class="space-y-2 pt-2.5 border-t border-outline-variant/30">
-                <span class="text-[10.5px] font-bold text-secondary block">Print Copy Badge Labels &amp; Colors</span>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="Copy 1 Label"
-                      class="docreg-studio-input flex-1 min-w-0 uppercase">
-                    <input id="studioInputStudentCopyColor" type="color" value="#1d4ed8"
-                      class="docreg-studio-color-picker" title="Copy 1 Badge Color">
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="Copy 2 Label"
-                      class="docreg-studio-input flex-1 min-w-0 uppercase">
-                    <input id="studioInputCollegeCopyColor" type="color" value="#be123c"
-                      class="docreg-studio-color-picker" title="Copy 2 Badge Color">
-                  </div>
+              <!-- Copy 1 & Copy 2 Custom Badge Designer + Live Studio Pill Preview (Hidden on Main Screen, Injected on Print) -->
+              <div class="space-y-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-outline-variant/30">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Print Copy Badges (Student &amp; College Copy)</span>
+                  <span class="text-[9.5px] font-mono-code text-emerald-700 dark:text-emerald-300 font-bold">Auto-added on Print</span>
+                </div>
+                <!-- Studio Live Mini-Preview Bar -->
+                <div id="studioCopyBadgesPreview"
+                  class="flex flex-wrap items-center justify-center gap-3 py-2 px-3 rounded-lg bg-white border border-dashed border-outline-variant/60">
+                </div>
+                <!-- Copy 1 Controls -->
+                <div class="grid grid-cols-12 gap-1.5 items-center">
+                  <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="Copy 1 Label"
+                    class="docreg-studio-input col-span-5 uppercase">
+                  <select id="studioSelectStudentCopyStyle" class="docreg-studio-select col-span-3" title="Copy 1 Pill Style">
+                    <option value="outline">Outline</option>
+                    <option value="solid">Solid Fill</option>
+                    <option value="stamp">Stamp</option>
+                  </select>
+                  <input id="studioInputStudentCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
+                    class="docreg-studio-input col-span-2 font-mono-code" title="Copy 1 Font Size (px)">
+                  <input id="studioInputStudentCopyColor" type="color" value="#1d4ed8"
+                    class="docreg-studio-color-picker col-span-2 w-full" title="Copy 1 Badge Color">
+                </div>
+                <!-- Copy 2 Controls -->
+                <div class="grid grid-cols-12 gap-1.5 items-center">
+                  <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="Copy 2 Label"
+                    class="docreg-studio-input col-span-5 uppercase">
+                  <select id="studioSelectCollegeCopyStyle" class="docreg-studio-select col-span-3" title="Copy 2 Pill Style">
+                    <option value="outline">Outline</option>
+                    <option value="solid">Solid Fill</option>
+                    <option value="stamp">Stamp</option>
+                  </select>
+                  <input id="studioInputCollegeCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
+                    class="docreg-studio-input col-span-2 font-mono-code" title="Copy 2 Font Size (px)">
+                  <input id="studioInputCollegeCopyColor" type="color" value="#be123c"
+                    class="docreg-studio-color-picker col-span-2 w-full" title="Copy 2 Badge Color">
                 </div>
               </div>
             </div>

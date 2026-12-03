@@ -294,10 +294,20 @@ export class DocumentRegisterUI {
     this.badgeShapeBtns = document.querySelectorAll('.badge-shape-btn');
     this.elMasterBadgeLabel = document.getElementById('docregMasterBadgeLabel');
     this.elBadgeValueSourceSelect = document.getElementById('docregBadgeValueSourceSelect');
+    this.elStudioBadgeBorderStyle = document.getElementById('studioBadgeBorderStyle');
+    this.elStudioBadgeNumSize = document.getElementById('studioBadgeNumSize');
+    this.elStudioBadgeLblColor = document.getElementById('studioBadgeLblColor');
+    this.elStudioBadgeNumColor = document.getElementById('studioBadgeNumColor');
+    this.elStudioBadgeBorderColor = document.getElementById('studioBadgeBorderColor');
+    this.elStudioCopyBadgesPreview = document.getElementById('studioCopyBadgesPreview');
     this.elInputStudentCopyLabel = document.getElementById('docregInputStudentCopyLabel');
     this.elInputCollegeCopyLabel = document.getElementById('docregInputCollegeCopyLabel');
     this.elStudioInputStudentCopyColor = document.getElementById('studioInputStudentCopyColor');
     this.elStudioInputCollegeCopyColor = document.getElementById('studioInputCollegeCopyColor');
+    this.elStudioSelectStudentCopyStyle = document.getElementById('studioSelectStudentCopyStyle');
+    this.elStudioSelectCollegeCopyStyle = document.getElementById('studioSelectCollegeCopyStyle');
+    this.elStudioInputStudentCopySize = document.getElementById('studioInputStudentCopySize');
+    this.elStudioInputCollegeCopySize = document.getElementById('studioInputCollegeCopySize');
 
     // In-App Custom Prompt Modal (Replaces native window.prompt / tauri.localhost dialogs)
     this.elCustomPromptModal = document.getElementById('docregCustomPromptModal');
@@ -1022,68 +1032,103 @@ export class DocumentRegisterUI {
       toast.info('College logo removed');
     });
 
+    const refreshAfterBadgeOrCopyChange = () => {
+      this._renderCopyTogglesState();
+      this._renderStudioCopyBadgesPreview();
+      this._renderTab3LivePreviews();
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    };
+
+    const updateBadgeStyleProp = (patch) => {
+      const cur = { ...(DEFAULT_SETTINGS.badgeStyle || {}), ...(this.engine.settings.badgeStyle || {}) };
+      const next = { ...cur, ...patch };
+      this.engine.saveSettings({
+        badgeShape: next.shape || this.engine.settings.badgeShape || 'stamp',
+        badgeStyle: next
+      });
+      refreshAfterBadgeOrCopyChange();
+    };
+
     this.badgeShapeBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const shape = btn.id.replace('badgeShape', '').toLowerCase();
-        this.engine.saveSettings({ badgeShape: shape });
+        const defaultBorder = shape === 'stamp' ? 'dashed' : 'solid';
+        updateBadgeStyleProp({ shape, borderStyle: defaultBorder });
         this._renderHeaderAndFooterTab();
-        this._renderLayoutStudioCanvas();
-        this._renderLiveReceiptPreview();
       });
+    });
+
+    this.elStudioBadgeBorderStyle?.addEventListener('change', (e) => {
+      updateBadgeStyleProp({ borderStyle: e.target.value || 'dashed' });
+    });
+
+    this.elStudioBadgeNumSize?.addEventListener('input', (e) => {
+      const sz = parseFloat(e.target.value);
+      if (!Number.isNaN(sz)) updateBadgeStyleProp({ numberFontSize: Math.max(9, Math.min(28, sz)) });
+    });
+
+    this.elStudioBadgeLblColor?.addEventListener('input', (e) => {
+      updateBadgeStyleProp({ labelColor: e.target.value });
+    });
+
+    this.elStudioBadgeNumColor?.addEventListener('input', (e) => {
+      updateBadgeStyleProp({ numberColor: e.target.value });
+    });
+
+    this.elStudioBadgeBorderColor?.addEventListener('input', (e) => {
+      updateBadgeStyleProp({ borderColor: e.target.value });
     });
 
     this.elMasterBadgeLabel?.addEventListener('input', (e) => {
       this.engine.saveSettings({ badgeLabel: e.target.value.trim().toUpperCase() });
-      this._renderTab3LivePreviews();
-      this._renderLayoutStudioCanvas();
-      this._renderLiveReceiptPreview();
+      refreshAfterBadgeOrCopyChange();
     });
 
     this.elBadgeValueSourceSelect?.addEventListener('change', (e) => {
-      this.engine.saveSettings({ badgeValueSource: e.target.value || 'schoolNo' });
-      this._renderTab3LivePreviews();
-      this._renderLayoutStudioCanvas();
-      this._renderLiveReceiptPreview();
+      this.engine.saveSettings({ badgeValueSource: e.target.value || 'rollNo' });
+      refreshAfterBadgeOrCopyChange();
       toast.success('Top-Right Badge source updated!');
     });
 
+    const updateCopyOptionProp = (key, val) => {
+      const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+      cur[key] = val;
+      this.engine.saveSettings({ copyOptions: cur });
+      refreshAfterBadgeOrCopyChange();
+    };
+
     const bindCopyLabelInput = (el, key, fallbackLabel) => {
       el?.addEventListener('input', (e) => {
-        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
-        cur[key] = e.target.value;
-        this.engine.saveSettings({ copyOptions: cur });
-        this._renderCopyTogglesState();
-        this._renderTab3LivePreviews();
-        this._renderLayoutStudioCanvas();
-        this._renderLiveReceiptPreview();
+        updateCopyOptionProp(key, e.target.value);
       });
       el?.addEventListener('blur', (e) => {
         if (!e.target.value.trim()) {
-          const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
-          cur[key] = fallbackLabel;
           e.target.value = fallbackLabel;
-          this.engine.saveSettings({ copyOptions: cur });
-          this._renderCopyTogglesState();
-          this._renderLayoutStudioCanvas();
-          this._renderLiveReceiptPreview();
+          updateCopyOptionProp(key, fallbackLabel);
         }
       });
     };
     bindCopyLabelInput(this.elInputStudentCopyLabel, 'studentCopyLabel', 'STUDENT COPY');
     bindCopyLabelInput(this.elInputCollegeCopyLabel, 'collegeCopyLabel', 'COLLEGE COPY');
 
-    const bindCopyColorInput = (el, key) => {
-      el?.addEventListener('input', (e) => {
-        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
-        cur[key] = e.target.value;
-        this.engine.saveSettings({ copyOptions: cur });
-        this._renderCopyTogglesState();
-        this._renderLayoutStudioCanvas();
-        this._renderLiveReceiptPreview();
+    const bindCopyPropInput = (el, key, evt = 'input', transform = v => v) => {
+      el?.addEventListener(evt, (e) => {
+        updateCopyOptionProp(key, transform(e.target.value));
       });
     };
-    bindCopyColorInput(this.elStudioInputStudentCopyColor, 'studentCopyColor');
-    bindCopyColorInput(this.elStudioInputCollegeCopyColor, 'collegeCopyColor');
+    bindCopyPropInput(this.elStudioInputStudentCopyColor, 'studentCopyColor');
+    bindCopyPropInput(this.elStudioInputCollegeCopyColor, 'collegeCopyColor');
+    bindCopyPropInput(this.elStudioSelectStudentCopyStyle, 'studentCopyStyle', 'change');
+    bindCopyPropInput(this.elStudioSelectCollegeCopyStyle, 'collegeCopyStyle', 'change');
+    bindCopyPropInput(this.elStudioInputStudentCopySize, 'studentCopyFontSize', 'input', v => {
+      const n = parseFloat(v);
+      return Number.isNaN(n) ? 8.5 : Math.max(7, Math.min(15, n));
+    });
+    bindCopyPropInput(this.elStudioInputCollegeCopySize, 'collegeCopyFontSize', 'input', v => {
+      const n = parseFloat(v);
+      return Number.isNaN(n) ? 8.5 : Math.max(7, Math.min(15, n));
+    });
 
     this.elBtnMasterAddHeaderLine?.addEventListener('click', () => {
       const lines = [...(this.engine.settings.headerLines || [])];
@@ -1147,9 +1192,9 @@ export class DocumentRegisterUI {
         clerk: {
           ...s.signatures.clerk,
           enabled: this.chkFooterClerkEnabled?.checked ?? true,
-          title: this.inputFooterClerkTitle?.value || 'Dealing Clerk / Receiver',
-          label: this.inputFooterClerkTitle?.value || 'Dealing Clerk / Receiver',
-          clerkName: this.inputFooterClerkName?.value || 'VIJAY YADAV',
+          title: this.inputFooterClerkTitle?.value || 'Clerk / Receiver',
+          label: this.inputFooterClerkTitle?.value || 'Clerk / Receiver',
+          clerkName: this.inputFooterClerkName?.value || 'RAJESH PATIL',
           subtitle: this.inputFooterClerkSubtitle?.value ?? ''
         },
         student: {
@@ -1162,10 +1207,10 @@ export class DocumentRegisterUI {
         },
         principal: {
           ...s.signatures.principal,
-          enabled: this.chkFooterPrincipalEnabled?.checked ?? false,
-          title: this.inputFooterPrincipalTitle?.value || 'Principal / Competent Authority',
-          label: this.inputFooterPrincipalTitle?.value || 'Principal / Competent Authority',
-          subtitle: this.inputFooterPrincipalSubtitle?.value ?? ''
+          enabled: this.chkFooterPrincipalEnabled?.checked ?? true,
+          title: this.inputFooterPrincipalTitle?.value || 'PRINCIPAL',
+          label: this.inputFooterPrincipalTitle?.value || 'PRINCIPAL',
+          subtitle: this.inputFooterPrincipalSubtitle?.value ?? 'DR. S. K. DESHMUKH'
         }
       };
       const dateBlock = {
@@ -1208,10 +1253,9 @@ export class DocumentRegisterUI {
 
     this.elBtnModalResetCanvas?.addEventListener('click', () => {
       this.engine.resetCanvasLayout();
-      this.engine.applyBuiltInPremiumTemplate('deomogra-classic');
       this._renderDesignerTab();
       this._renderLiveReceiptPreview();
-      toast.info('Reset layout to Deomogra Classic Crisp');
+      toast.info('Reset layout to Default Imperial Gold');
     });
 
     // Dedicated Visual Layout Studio Modal Bindings
@@ -1219,10 +1263,9 @@ export class DocumentRegisterUI {
     this.elBtnStudioLockAndApply?.addEventListener('click', () => this._lockAndApplyStudioLayout());
     this.elBtnStudioResetLayout?.addEventListener('click', () => {
       this.engine.resetCanvasLayout();
-      this.engine.applyBuiltInPremiumTemplate('deomogra-classic');
       this._renderLayoutStudioModal();
       this._renderLiveReceiptPreview();
-      toast.info('Reset Studio layout to Deomogra Classic Crisp');
+      toast.info('Reset Studio layout to Default Imperial Gold');
     });
     this.elBtnStudioFit1Page?.addEventListener('click', () => {
       this._handleFit1Page();
@@ -2987,15 +3030,22 @@ export class DocumentRegisterUI {
     const s = this.engine.settings;
     if (this.elChkShowBatchLine) this.elChkShowBatchLine.checked = s.showBatchLine !== false;
     if (this.elMasterBatchYearInput) this.elMasterBatchYearInput.value = this.engine.academicYear || '2026-27';
-    if (this.elMasterBadgeLabel) this.elMasterBadgeLabel.value = s.badgeLabel || 'NO.';
+    if (this.elMasterBadgeLabel) this.elMasterBadgeLabel.value = s.badgeLabel || 'ROLL NO.';
 
-    const shape = s.badgeShape || 'circle';
+    const badgeSt = { ...(DEFAULT_SETTINGS.badgeStyle || {}), ...(s.badgeStyle || {}) };
+    const shape = s.badgeShape || badgeSt.shape || 'stamp';
     this.badgeShapeBtns.forEach(btn => {
       const btnShape = btn.id.replace('badgeShape', '').toLowerCase();
-      btn.className = (btnShape === shape)
-        ? 'badge-shape-btn docreg-studio-btn border-primary bg-primary/10 text-primary text-center'
-        : 'badge-shape-btn docreg-studio-btn bg-surface text-secondary hover:bg-surface-container text-center';
+      btn.className = (btnShape === shape || (shape === 'square' && btnShape === 'box'))
+        ? 'badge-shape-btn docreg-studio-btn border-primary bg-primary/10 text-primary text-center px-1'
+        : 'badge-shape-btn docreg-studio-btn bg-surface text-secondary hover:bg-surface-container text-center px-1';
     });
+
+    if (this.elStudioBadgeBorderStyle) this.elStudioBadgeBorderStyle.value = badgeSt.borderStyle || (shape === 'stamp' ? 'dashed' : 'solid');
+    if (this.elStudioBadgeNumSize) this.elStudioBadgeNumSize.value = badgeSt.numberFontSize ?? 15.5;
+    if (this.elStudioBadgeLblColor) this.elStudioBadgeLblColor.value = badgeSt.labelColor || '#78350f';
+    if (this.elStudioBadgeNumColor) this.elStudioBadgeNumColor.value = badgeSt.numberColor || '#1c1917';
+    if (this.elStudioBadgeBorderColor) this.elStudioBadgeBorderColor.value = badgeSt.borderColor || '#b45309';
 
     if (this.elBadgeValueSourceSelect) {
       const customCols = s.customColumns || [];
@@ -3007,7 +3057,7 @@ export class DocumentRegisterUI {
         { val: 'year', label: 'Academic Year' }
       ];
       const customOpts = customCols.map(c => ({ val: c.key, label: `${c.label} [Custom Column]` }));
-      const curSrc = s.badgeValueSource || 'schoolNo';
+      const curSrc = s.badgeValueSource || 'rollNo';
       this.elBadgeValueSourceSelect.innerHTML = [...builtInOpts, ...customOpts].map(o => `
         <option value="${this._escapeHtml(o.val)}" ${curSrc === o.val ? 'selected' : ''}>${this._escapeHtml(o.label)}</option>
       `).join('');
@@ -3019,15 +3069,92 @@ export class DocumentRegisterUI {
     if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
     if (this.elStudioInputStudentCopyColor) this.elStudioInputStudentCopyColor.value = copyOpts.studentCopyColor || '#1d4ed8';
     if (this.elStudioInputCollegeCopyColor) this.elStudioInputCollegeCopyColor.value = copyOpts.collegeCopyColor || '#be123c';
+    if (this.elStudioSelectStudentCopyStyle) this.elStudioSelectStudentCopyStyle.value = copyOpts.studentCopyStyle || 'outline';
+    if (this.elStudioSelectCollegeCopyStyle) this.elStudioSelectCollegeCopyStyle.value = copyOpts.collegeCopyStyle || 'outline';
+    if (this.elStudioInputStudentCopySize) this.elStudioInputStudentCopySize.value = copyOpts.studentCopyFontSize ?? 8.5;
+    if (this.elStudioInputCollegeCopySize) this.elStudioInputCollegeCopySize.value = copyOpts.collegeCopyFontSize ?? 8.5;
+
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
 
+    this._renderStudioCopyBadgesPreview();
     this._renderLogoPreviews();
     this._renderHeaderLinesRepeater();
     this._renderReceiptFieldToggles();
     this._renderFooterControls();
     this._renderTab3LivePreviews();
+  }
+
+  _buildCopyPillHtml(copyBadgeLabel, copyBadgeKey = 'student', settings = this.engine.settings) {
+    const label = String(copyBadgeLabel || '').trim();
+    if (!label) return '';
+    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(settings?.copyOptions || {}) };
+    const isCollege = copyBadgeKey === 'college';
+    const color = isCollege ? (copyOpts.collegeCopyColor || '#be123c') : (copyOpts.studentCopyColor || '#1d4ed8');
+    const styleKind = isCollege ? (copyOpts.collegeCopyStyle || 'outline') : (copyOpts.studentCopyStyle || 'outline');
+    const fontSize = Number(isCollege ? (copyOpts.collegeCopyFontSize ?? 8.5) : (copyOpts.studentCopyFontSize ?? 8.5)) || 8.5;
+
+    let styleCss = '';
+    let styleCls = 'is-copy-outline';
+    if (styleKind === 'solid') {
+      styleCls = 'is-copy-solid';
+      styleCss = `background-color: ${color}; color: #ffffff; border-color: ${color}; font-size: ${fontSize}px;`;
+    } else if (styleKind === 'stamp') {
+      styleCls = 'is-copy-stamp';
+      styleCss = `background-color: transparent; color: ${color}; border-color: ${color}; font-size: ${fontSize}px;`;
+    } else {
+      styleCss = `color: ${color}; border-color: ${color}; background-color: ${color}14; font-size: ${fontSize}px;`;
+    }
+
+    const copyVariantCls = isCollege ? 'is-copy-college' : 'is-copy-student';
+    return `<div class="docreg-copy-pill ${copyVariantCls} ${styleCls}" style="${styleCss}">${this._escapeHtml(label)}</div>`;
+  }
+
+  _buildCornerBadgeHtml(student, settings = this.engine.settings) {
+    const badgeVal = this.engine.getBadgeDisplayValue(student);
+    const badgeSt = { ...(DEFAULT_SETTINGS.badgeStyle || {}), ...(settings?.badgeStyle || {}) };
+    const rawShape = settings?.badgeShape || badgeSt.shape || 'stamp';
+    const shapeCls = rawShape === 'square' ? 'box' : rawShape;
+    const badgeLabel = settings?.badgeLabel || 'ROLL NO.';
+    const borderStyle = badgeSt.borderStyle || (shapeCls === 'stamp' ? 'dashed' : 'solid');
+    const borderColor = badgeSt.borderColor || settings?.sheetTheme?.borderColor || '#b45309';
+    const lblColor = badgeSt.labelColor || settings?.sheetTheme?.accentColor || '#78350f';
+    const numColor = badgeSt.numberColor || '#1c1917';
+    const lblSize = Number(badgeSt.labelFontSize ?? 8) || 8;
+    const numSize = Number(badgeSt.numberFontSize ?? 15.5) || 15.5;
+
+    const wrapStyle = `border-style: ${borderStyle}; border-color: ${borderColor};`;
+    const lblStyle = `font-size: ${lblSize}px; color: ${lblColor};`;
+    const numStyle = `font-size: ${numSize}px; color: ${numColor};`;
+
+    return `
+      <div class="serial badge-shape-${shapeCls}" style="${wrapStyle}" title="Badge Value (${this._escapeHtml(settings?.badgeValueSource || 'rollNo')})">
+        <span class="badge-lbl" style="${lblStyle}">${this._escapeHtml(badgeLabel)}</span>
+        <span class="badge-num" style="${numStyle}">${this._escapeHtml(badgeVal)}</span>
+      </div>
+    `;
+  }
+
+  _renderStudioCopyBadgesPreview() {
+    if (!this.elStudioCopyBadgesPreview) return;
+    const s = this.engine.settings;
+    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(s.copyOptions || {}) };
+    const copy1Label = copyOpts.studentCopyLabel || 'STUDENT COPY';
+    const copy2Label = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
+    const p1 = this._buildCopyPillHtml(copy1Label, 'student', s);
+    const p2 = this._buildCopyPillHtml(copy2Label, 'college', s);
+    this.elStudioCopyBadgesPreview.innerHTML = `
+      <div class="flex flex-col items-center gap-0.5">
+        <span class="text-[8.5px] font-bold text-slate-400 uppercase">${copyOpts.studentCopyEnabled ? 'Copy 1 (Active)' : 'Copy 1 (Off)'}</span>
+        <div class="${copyOpts.studentCopyEnabled ? '' : 'opacity-45'}">${p1}</div>
+      </div>
+      <div class="w-px h-6 bg-slate-200"></div>
+      <div class="flex flex-col items-center gap-0.5">
+        <span class="text-[8.5px] font-bold text-slate-400 uppercase">${copyOpts.collegeCopyEnabled ? 'Copy 2 (Active)' : 'Copy 2 (Off)'}</span>
+        <div class="${copyOpts.collegeCopyEnabled ? '' : 'opacity-45'}">${p2}</div>
+      </div>
+    `;
   }
 
   _renderTab3LivePreviews() {
@@ -3539,18 +3666,18 @@ export class DocumentRegisterUI {
     const dateBlock = this.engine.settings.dateBlock || { enabled: true, label: 'DATE OF ADMISSION :' };
 
     if (this.chkFooterClerkEnabled) this.chkFooterClerkEnabled.checked = sig.clerk?.enabled !== false;
-    if (this.inputFooterClerkTitle) this.inputFooterClerkTitle.value = sig.clerk?.title || sig.clerk?.label || 'Dealing Clerk / Receiver';
-    if (this.inputFooterClerkName) this.inputFooterClerkName.value = sig.clerk?.clerkName || 'VIJAY YADAV';
-    if (this.inputFooterClerkSubtitle) this.inputFooterClerkSubtitle.value = sig.clerk?.subtitle ?? 'Administrative Desk Officer';
+    if (this.inputFooterClerkTitle) this.inputFooterClerkTitle.value = sig.clerk?.title || sig.clerk?.label || 'Clerk / Receiver';
+    if (this.inputFooterClerkName) this.inputFooterClerkName.value = sig.clerk?.clerkName || 'RAJESH PATIL';
+    if (this.inputFooterClerkSubtitle) this.inputFooterClerkSubtitle.value = sig.clerk?.subtitle ?? '';
 
     if (this.chkFooterStudentEnabled) this.chkFooterStudentEnabled.checked = sig.student?.enabled !== false;
     if (this.inputFooterStudentTitle) this.inputFooterStudentTitle.value = sig.student?.title || sig.student?.label || "Candidate's Signature";
     if (this.chkFooterStudentAutoName) this.chkFooterStudentAutoName.checked = sig.student?.autoSyncName !== false;
     if (this.inputFooterStudentSubtitle) this.inputFooterStudentSubtitle.value = sig.student?.subtitle || '';
 
-    if (this.chkFooterPrincipalEnabled) this.chkFooterPrincipalEnabled.checked = Boolean(sig.principal?.enabled);
-    if (this.inputFooterPrincipalTitle) this.inputFooterPrincipalTitle.value = sig.principal?.title || sig.principal?.label || 'Principal / Competent Authority';
-    if (this.inputFooterPrincipalSubtitle) this.inputFooterPrincipalSubtitle.value = sig.principal?.subtitle ?? 'SEAL & SIGN';
+    if (this.chkFooterPrincipalEnabled) this.chkFooterPrincipalEnabled.checked = sig.principal?.enabled !== false;
+    if (this.inputFooterPrincipalTitle) this.inputFooterPrincipalTitle.value = sig.principal?.title || sig.principal?.label || 'PRINCIPAL';
+    if (this.inputFooterPrincipalSubtitle) this.inputFooterPrincipalSubtitle.value = sig.principal?.subtitle ?? 'DR. S. K. DESHMUKH';
 
     if (this.chkFooterDateEnabled) this.chkFooterDateEnabled.checked = dateBlock.enabled !== false;
     if (this.inputFooterDateLabel) this.inputFooterDateLabel.value = dateBlock.label || 'DATE OF ADMISSION :';
@@ -3564,7 +3691,7 @@ export class DocumentRegisterUI {
     const canvas = s.canvasTemplate || {};
 
     if (this.elModalActiveTemplateBadge) {
-      this.elModalActiveTemplateBadge.textContent = `Active: ${canvas.activeMasterTemplateName || 'Deomogra Classic Crisp'}`;
+      this.elModalActiveTemplateBadge.textContent = `Active: ${canvas.activeMasterTemplateName || 'Imperial Gold Diploma'}`;
     }
 
     if (this.elMasterTemplateSelect) {
@@ -3575,7 +3702,7 @@ export class DocumentRegisterUI {
       const savedHtml = savedNames.map(n => `
         <option value="${this._escapeHtml(n)}" ${n === canvas.activeMasterTemplateName ? 'selected' : ''}>Saved: ${this._escapeHtml(n)}</option>
       `).join('');
-      this.elMasterTemplateSelect.innerHTML = `<option value="Deomogra Classic Flow">Default: Deomogra Classic Flow</option>${builtInHtml}${savedHtml}`;
+      this.elMasterTemplateSelect.innerHTML = `<option value="Default Imperial Gold">Default: Imperial Gold Diploma</option>${builtInHtml}${savedHtml}`;
     }
 
     // Dynamic 1-to-1 Synced Student Field Labels (Built-in + Custom Columns)
@@ -3778,7 +3905,7 @@ export class DocumentRegisterUI {
     const canvas = s.canvasTemplate || {};
 
     if (this.elStudioActiveThemeBadge) {
-      this.elStudioActiveThemeBadge.textContent = canvas.activeMasterTemplateName || 'Deomogra Classic Navy';
+      this.elStudioActiveThemeBadge.textContent = canvas.activeMasterTemplateName || 'Imperial Gold Diploma';
     }
     if (this.elStudioInputBorderColor) this.elStudioInputBorderColor.value = theme.borderColor || '#111827';
     if (this.elStudioLabelBorderColor) this.elStudioLabelBorderColor.textContent = theme.borderColor || '#111827';
@@ -4358,9 +4485,6 @@ export class DocumentRegisterUI {
     const dateBlock = settings.dateBlock || { enabled: true, label: 'DATE OF ADMISSION :' };
     const showUnderline = settings.showUnderline !== false;
     const underlineClass = showUnderline ? `has-underline underline-${settings.underlineStyle || 'dotted'}` : '';
-    const badgeVal = this.engine.getBadgeDisplayValue(student);
-    const badgeShape = settings.badgeShape || 'circle';
-    const badgeLabel = settings.badgeLabel || 'NO.';
     const selectedId = explicitSelectedId !== null ? explicitSelectedId : this.selectedCanvasElementId;
 
     const wrapEl = (id, innerHtml, extraStyle = '') => {
@@ -4381,7 +4505,7 @@ export class DocumentRegisterUI {
     // 2. College Name
     const headerBg = settings.sheetTheme?.headerBg;
     const headerExtra = (headerBg && headerBg !== 'transparent') ? `background-color: ${headerBg}; padding: 3px 6px; border-radius: 4px;` : '';
-    parts.push(wrapEl('collegeName', `<div>${this._escapeHtml(settings.collegeName || 'DEOMOGRA SCHOOL OF NURSING')}</div>`, headerExtra));
+    parts.push(wrapEl('collegeName', `<div>${this._escapeHtml(settings.collegeName || 'SUNRISE INSTITUTE OF NURSING, PUNE')}</div>`, headerExtra));
 
     // 3. Header Subtitles (skip line 0 since rendered by collegeName, filter batch line toggle)
     const subLines = (settings.headerLines || []).slice(1).filter(l => {
@@ -4394,21 +4518,13 @@ export class DocumentRegisterUI {
           ? `<div style="font-size:18px;">BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : '');
     parts.push(wrapEl('headerSubtitles', subLinesHtml));
 
-    // 4. Dynamic Top-Right Badge (School No / Roll No / Adm No / Custom Column) + Bold Colored Copy Badge Below
-    const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
-    const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
-    const copyOpts = { ...DEFAULT_SETTINGS.copyOptions, ...(settings.copyOptions || {}) };
-    const copyCustomColor = copyBadgeKey === 'college'
-      ? (copyOpts.collegeCopyColor || '#be123c')
-      : (copyOpts.studentCopyColor || '#1d4ed8');
-    const copyBadgeStyle = `color: ${copyCustomColor}; border-color: ${copyCustomColor}; background-color: ${copyCustomColor}14;`;
+    // 4. Dynamic Top-Right Corner Badge + Styled Print Copy Pill Below (on Print/Preview only)
+    const cornerBadgeHtml = this._buildCornerBadgeHtml(student, settings);
+    const copyPillHtml = this._buildCopyPillHtml(copyBadgeLabel, copyBadgeKey, settings);
     parts.push(wrapEl('badge', `
       <div class="flex flex-col items-center gap-1.5">
-        <div class="serial badge-shape-${badgeShape}">
-          <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-          <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
-        </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}" style="${copyBadgeStyle}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${cornerBadgeHtml}
+        ${copyPillHtml}
       </div>
     `));
 
@@ -4491,8 +4607,8 @@ export class DocumentRegisterUI {
     }
 
     if (sig.principal?.enabled) {
-      const title = sig.principal?.title || sig.principal?.label || 'Principal / Competent Authority';
-      const sub = sig.principal?.subtitle || 'SEAL & SIGN';
+      const title = sig.principal?.title || sig.principal?.label || 'PRINCIPAL';
+      const sub = sig.principal?.subtitle ?? 'DR. S. K. DESHMUKH';
       parts.push(wrapEl('sigPrincipal', `
         <div class="sig-line" style="border-bottom: 1px solid #111; margin-bottom: 3px;"></div>
         <div style="font-weight: bold;">${this._escapeHtml(title)}</div>
@@ -4549,9 +4665,6 @@ export class DocumentRegisterUI {
   }
 
   _buildClassicReceiptHtml(student, receipt, docs, settings, customTitle, forPdfExport = false, copyBadgeLabel = null, copyBadgeKey = 'student') {
-    const badgeVal = this.engine.getBadgeDisplayValue(student);
-    const badgeShape = settings.badgeShape || 'circle';
-    const badgeLabel = settings.badgeLabel || 'NO.';
     const labels = settings.labels || {};
     const visible = settings.visibleReceiptFields || {};
     const sig = settings.signatures || {};
@@ -4564,21 +4677,11 @@ export class DocumentRegisterUI {
       ? `<img src="${settings.logoDataUrl}" class="logo" alt="Logo">`
       : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: 24mm; height: 24mm;">SEAL</div>`;
 
-    // Badge + Vibrant Copy Badge cleanly below NO. Box
-    const resolvedCopyLabel = copyBadgeLabel !== null ? copyBadgeLabel : '';
-    const copyVariantCls = copyBadgeKey === 'college' ? 'is-copy-college' : 'is-copy-student';
-    const copyOptsClassic = { ...DEFAULT_SETTINGS.copyOptions, ...(settings.copyOptions || {}) };
-    const copyCustomColorClassic = copyBadgeKey === 'college'
-      ? (copyOptsClassic.collegeCopyColor || '#be123c')
-      : (copyOptsClassic.studentCopyColor || '#1d4ed8');
-    const copyBadgeStyleClassic = `color: ${copyCustomColorClassic}; border-color: ${copyCustomColorClassic}; background-color: ${copyCustomColorClassic}14;`;
+    // Badge + Styled Copy Pill cleanly below NO. Box
     const serialBadgeHtml = `
       <div class="docreg-badge-wrap">
-        <div class="serial badge-shape-${badgeShape}" title="Badge Value (${this._escapeHtml(settings.badgeValueSource || 'schoolNo')})">
-          <span class="badge-lbl">${this._escapeHtml(badgeLabel)}</span>
-          <span class="badge-num">${this._escapeHtml(badgeVal)}</span>
-        </div>
-        ${resolvedCopyLabel ? `<div class="docreg-copy-pill ${copyVariantCls}" style="${copyBadgeStyleClassic}">${this._escapeHtml(resolvedCopyLabel)}</div>` : ''}
+        ${this._buildCornerBadgeHtml(student, settings)}
+        ${this._buildCopyPillHtml(copyBadgeLabel, copyBadgeKey, settings)}
       </div>
     `;
 

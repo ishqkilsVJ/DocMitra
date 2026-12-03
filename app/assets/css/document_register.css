@@ -285,27 +285,24 @@ body > #view-document-register.view-pane {
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
-  max-width: 34mm;
+  max-width: 38mm;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #ffffff;
-  background: #1d4ed8;
-  border: 1.5px solid #1e3a8a;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  border-width: 1.5px;
+  border-style: solid;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
   -webkit-print-color-adjust: exact !important;
   print-color-adjust: exact !important;
 }
 
-.document-register-scope .docreg-copy-pill.is-copy-student {
-  background: #1d4ed8 !important;
-  color: #ffffff !important;
-  border-color: #1e3a8a !important;
+.document-register-scope .docreg-copy-pill.is-copy-stamp {
+  border-style: dashed;
+  border-radius: 3px;
 }
 
-.document-register-scope .docreg-copy-pill.is-copy-college {
-  background: #be123c !important;
-  color: #ffffff !important;
-  border-color: #881337 !important;
+.document-register-scope .docreg-copy-pill.is-copy-solid {
+  border-style: solid;
+  border-radius: 5px;
 }
 
 /* Selectable School / Serial Badge Shapes */
@@ -320,66 +317,65 @@ body > #view-document-register.view-pane {
   font-family: Arial, Helvetica, sans-serif;
   color: #111111;
   background: #ffffff;
-  padding: 2px 4px;
+  padding: 2px 5px;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
 
 /* Circle Badge */
 .document-register-scope .serial.badge-shape-circle {
-  width: 15mm;
-  height: 15mm;
-  border: 2px solid #111111;
+  width: 16mm;
+  height: 16mm;
+  border-width: 2px;
+  border-style: solid;
+  border-color: #111111;
   border-radius: 50%;
 }
-.document-register-scope .serial.badge-shape-circle .badge-lbl {
-  font-size: 7px;
-  font-weight: 800;
-  line-height: 1.25;
-  margin-bottom: 1px;
-  text-transform: uppercase;
-}
-.document-register-scope .serial.badge-shape-circle .badge-num {
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.2;
+
+/* Rounded Pill / Card Badge */
+.document-register-scope .serial.badge-shape-rounded {
+  min-width: 17mm;
+  min-height: 14.5mm;
+  border-width: 2px;
+  border-style: solid;
+  border-color: #111111;
+  border-radius: 9px;
 }
 
 /* Rounded Stamp Badge */
 .document-register-scope .serial.badge-shape-stamp {
   min-width: 18mm;
-  min-height: 14mm;
-  border: 2px dashed #111111;
+  min-height: 14.5mm;
+  border-width: 2px;
+  border-style: dashed;
+  border-color: #111111;
   border-radius: 6px;
 }
-.document-register-scope .serial.badge-shape-stamp .badge-lbl {
-  font-size: 7.5px;
-  font-weight: 800;
-  line-height: 1.25;
-  margin-bottom: 1px;
-  letter-spacing: 0.5px;
-}
-.document-register-scope .serial.badge-shape-stamp .badge-num {
-  font-size: 13px;
-  font-weight: 900;
-  line-height: 1.2;
-}
 
-/* Crisp Box Badge */
-.document-register-scope .serial.badge-shape-box {
+/* Crisp Square / Box Badge */
+.document-register-scope .serial.badge-shape-box,
+.document-register-scope .serial.badge-shape-square {
   min-width: 16mm;
-  min-height: 14mm;
-  border: 2px solid #111111;
+  min-height: 14.5mm;
+  border-width: 2px;
+  border-style: solid;
+  border-color: #111111;
   border-radius: 2px;
 }
-.document-register-scope .serial.badge-shape-box .badge-lbl {
+
+.document-register-scope .serial .badge-lbl {
   font-size: 7.5px;
   font-weight: 800;
   line-height: 1.25;
   margin-bottom: 1px;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
 }
-.document-register-scope .serial.badge-shape-box .badge-num {
-  font-size: 13px;
+
+.document-register-scope .serial .badge-num {
+  font-size: 14px;
   font-weight: 900;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 /* Dynamic Header Lines */

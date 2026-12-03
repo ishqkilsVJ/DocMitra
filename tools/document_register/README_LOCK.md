@@ -2,8 +2,8 @@
 
 > [!IMPORTANT]
 > **STRICT PRODUCTION FREEZE ACTIVE (`CP-099`)**  
+> **Milestone Target:** `CP-104` (Document Register V5.8: Live Imperial Gold + 2-Col CET APP/AIR NO Built-In Defaults with Generic Names, Updated 13-Doc List, Corner Badge Designer & Copy Pill Live Studio Preview — Dual-MCP Verified)  
 > **Status:** `LOCKED`  
-> **Milestone Target:** `CP-099` (Document Register Single 13-Doc Preset, Today's Date on Print, Remove Submit Receipt & Bottom Status Clutter, Footer Toaster Slot, Zero Native Prompts -> In-App Modals, Strict Studio Save Guard, Bold Dark Black Merged Values & Copy Colors + Print Studio 3-Column Light Overhaul)  
 > **Authorized Action:** Clickable `ask_question` approval (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`)  
 
 ---

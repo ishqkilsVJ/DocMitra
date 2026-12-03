@@ -27,9 +27,9 @@ export const STORAGE_KEYS = {
 // Official 13-Document Checklist Sequence (User Standard Batch Master List)
 export const DEOMOGRA_DEFAULT_DOCS = [
   ['AADHAAR CARD', '✓', ''],
-  ['10TH MARKSHEET', '✓', ''],
+  ['10TH MARKSHEET CERTIFICATE', '✓', ''],
   ['10TH PASSING CERTIFICATE', '✓', ''],
-  ['12TH MARKSHEET', '✓', ''],
+  ['12TH MARKSHEET CERTIFICATE', '✓', ''],
   ['12TH PASSING CUM CERTIFICATE', '✓', ''],
   ['12TH LEAVING CERTIFICATE', '✓', ''],
   ['CASTE CERTIFICATE', '✓', ''],
@@ -43,8 +43,10 @@ export const DEOMOGRA_DEFAULT_DOCS = [
 
 export const DEFAULT_DOCUMENT_BADGES = {
   'AADHAAR CARD': 'necessary',
+  '10TH MARKSHEET CERTIFICATE': 'necessary',
   '10TH MARKSHEET': 'necessary',
   '10TH PASSING CERTIFICATE': 'necessary',
+  '12TH MARKSHEET CERTIFICATE': 'necessary',
   '12TH MARKSHEET': 'necessary',
   '12TH PASSING CUM CERTIFICATE': 'necessary',
   '12TH LEAVING CERTIFICATE': 'necessary',
@@ -59,28 +61,30 @@ export const DEFAULT_DOCUMENT_BADGES = {
 
 // Single Clean Default Built-in Preset (Users can create extra presets anytime)
 export const BUILTIN_PRESETS = {
-  "DEOMOGRA NURSING": DEOMOGRA_DEFAULT_DOCS.map(d => d[0])
+  "ADMISSION STANDARD": DEOMOGRA_DEFAULT_DOCS.map(d => d[0])
 };
 
 export const DEFAULT_CANVAS_ELEMENTS = {
   logo: { id: "logo", label: "College Logo", xMm: 12, yMm: 10, wMm: 24, hMm: 24, fontSize: 10, bold: true, italic: false, color: "#64748b", align: "center" },
-  collegeName: { id: "collegeName", label: "College Name", xMm: 36, yMm: 11, wMm: 138, fontSize: 20, bold: true, italic: false, color: "#0d3859", align: "center" },
-  headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 36, yMm: 20, wMm: 138, fontSize: 18, bold: true, italic: false, color: "#111827", align: "center" },
-  badge: { id: "badge", label: "Number Badge", xMm: 180, yMm: 11, wMm: 18, hMm: 16, fontSize: 14, bold: true, italic: false, color: "#111111", align: "center" },
-  photo: { id: "photo", label: "Student Photo", xMm: 174, yMm: 36, wMm: 24, hMm: 28, fontSize: 9, bold: true, italic: false, color: "#64748b", align: "center" },
-  field_name: { id: "field_name", label: "{Student Name}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_course: { id: "field_course", label: "{Course}", xMm: 12, yMm: 44, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 51, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_dob: { id: "field_dob", label: "{DOB}", xMm: 96, yMm: 51, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 12, yMm: 58, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_category: { id: "field_category", label: "{Category}", xMm: 96, yMm: 58, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 64, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", valueStyle: { bold: true, color: "#000000" } },
-  docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 70, wMm: 186, fontSize: 12.5, bold: false, italic: false, color: "#111111", align: "left" },
-  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 14, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
-  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
-  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 144, yMm: 248, wMm: 52, fontSize: 12, bold: true, italic: false, color: "#111111", align: "center" },
-  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 14, yMm: 274, wMm: 85, fontSize: 12, bold: true, italic: false, color: "#111111", align: "left" }
+  collegeName: { id: "collegeName", label: "College Name", xMm: 42, yMm: 11, wMm: 132, fontSize: 20, bold: true, italic: false, color: "#78350f", align: "center" },
+  headerSubtitles: { id: "headerSubtitles", label: "Header Subtitles", xMm: 42, yMm: 20, wMm: 132, fontSize: 20, bold: true, italic: false, color: "#ff0000", align: "center" },
+  badge: { id: "badge", label: "Number Badge", xMm: 182, yMm: 11, wMm: 16, hMm: 16, fontSize: 15.5, bold: true, italic: false, color: "#1c1917", align: "center" },
+  photo: { id: "photo", label: "Student Photo", xMm: 176, yMm: 35.5, wMm: 24, hMm: 28, fontSize: 9, bold: true, italic: false, color: "#64748b", align: "center" },
+  field_name: { id: "field_name", label: "{NAME OF STUDENT}", xMm: 12, yMm: 37, wMm: 158, fontSize: 12, bold: true, italic: false, color: "#92400e", align: "left", labelStyle: { fontSize: 13, color: "#92400e", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 14.5, color: "#1c1917", bold: true, italic: false, underline: false } },
+  field_course: { id: "field_course", label: "{Course}", xMm: 96, yMm: 58, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { color: "#92400e", bold: true, italic: false }, valueStyle: { color: "#1c1917", bold: false, italic: false, underline: true } },
+  field_rollNo: { id: "field_rollNo", label: "{Roll No}", xMm: 96, yMm: 65, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { color: "#92400e", bold: true, italic: false }, valueStyle: { color: "#1c1917", bold: false, italic: false, underline: true } },
+  field_aadhaarNo: { id: "field_aadhaarNo", label: "{Aadhaar No}", xMm: 12, yMm: 44, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { fontSize: 13, color: "#92400e", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 13, color: "#1c1917", bold: false, italic: false, underline: false } },
+  field_dob: { id: "field_dob", label: "{Date of Birth}", xMm: 12, yMm: 65, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { fontSize: 13, color: "#92400e", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 13, color: "#1c1917", bold: false, italic: false, underline: false } },
+  field_admissionNo: { id: "field_admissionNo", label: "{Admission No}", xMm: 96, yMm: 44, wMm: 74, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { fontSize: 13, color: "#92400e", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 13, color: "#1c1917", bold: false, italic: false, underline: false } },
+  field_category: { id: "field_category", label: "{Category}", xMm: 12, yMm: 58, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { color: "#92400e", bold: true, italic: false }, valueStyle: { color: "#1c1917", bold: false, italic: false, underline: true } },
+  field_year: { id: "field_year", label: "{Year}", xMm: 12, yMm: 72, wMm: 82, fontSize: 11, bold: false, italic: false, color: "#92400e", align: "left", labelStyle: { color: "#92400e", bold: true, italic: false }, valueStyle: { color: "#1c1917", bold: false, italic: false, underline: true } },
+  field_custom_cet_app: { id: "field_custom_cet_app", label: "{CET APP.}", xMm: 12, yMm: 51, wMm: 82, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", labelStyle: { fontSize: 13, color: "#953309", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 13, color: "#0f0f0f", bold: false, italic: false, underline: true } },
+  field_custom_air_no: { id: "field_custom_air_no", label: "{AIR NO.}", xMm: 96, yMm: 51, wMm: 74, fontSize: 12, bold: false, italic: false, color: "#111111", align: "left", labelStyle: { fontSize: 13, color: "#852e00", bold: true, italic: false, underline: false }, valueStyle: { fontSize: 13, color: "#111111", bold: false, italic: false, underline: false } },
+  docTable: { id: "docTable", label: "Document Table", xMm: 12, yMm: 66, wMm: 186, fontSize: 12.5, bold: false, italic: false, color: "#1c1917", align: "left" },
+  sigClerk: { id: "sigClerk", label: "Clerk Signature", xMm: 13, yMm: 262.5, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#78350f", align: "center" },
+  sigStudent: { id: "sigStudent", label: "Candidate Signature", xMm: 79.5, yMm: 263.5, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#1c1917", align: "center" },
+  sigPrincipal: { id: "sigPrincipal", label: "Principal Signature", xMm: 145, yMm: 262.5, wMm: 52, fontSize: 11, bold: true, italic: false, color: "#78350f", align: "center" },
+  dateRow: { id: "dateRow", label: "Admission Date Row", xMm: 11, yMm: 276.5, wMm: 85, fontSize: 11, bold: true, italic: false, color: "#78350f", align: "left" }
 };
 
 // 14 Crisp White-Paper Designer A4 Themes (Rich colored Headers, Tables, Borders & Typography — zero pink/grey sheet wash)
@@ -183,7 +187,7 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
     tableStyle: "academic",
     photoPosition: "right",
     badgeShape: "stamp",
-    studentFieldsLayout: "1-col"
+    studentFieldsLayout: "2-col"
   },
   {
     id: "burgundy-crest",
@@ -437,53 +441,66 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
   }
 ];
 
-// Default Settings & Template Configuration (V5.1 White-Paper Studio & Unified Fields)
+// Default Settings & Template Configuration (V5.8 Imperial Gold Studio & Unified Fields)
 export const DEFAULT_SETTINGS = {
-  collegeName: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR",
+  collegeName: "SUNRISE INSTITUTE OF NURSING, PUNE",
   docTitle: "LIST OF DOCUMENT (ORIGNAL)",
   batchTitle: "BATCH YEAR",
   academicYear: "2026-27",
   showBatchLine: true,
   schoolNo: "45",
-  badgeShape: "circle", // 'circle' | 'stamp' | 'box'
-  badgeLabel: "NO.",    // 'NO.' | 'ADM. NO.' | 'ROLL NO.' | 'FORM NO.'
-  badgeValueSource: "schoolNo", // 'schoolNo' | 'rollNo' | 'admissionNo' | 'category' | 'year' | customKey
+  badgeShape: "stamp", // 'circle' | 'rounded' | 'box' | 'stamp'
+  badgeLabel: "ROLL NO.", // 'NO.' | 'ADM. NO.' | 'ROLL NO.' | 'FORM NO.'
+  badgeValueSource: "rollNo", // 'schoolNo' | 'rollNo' | 'admissionNo' | 'category' | 'year' | customKey
+  badgeStyle: {
+    shape: "stamp",        // 'circle' | 'rounded' | 'box' | 'stamp'
+    borderStyle: "dashed", // 'solid' | 'dashed' | 'dotted' | 'double'
+    labelFontSize: 8,
+    numberFontSize: 15.5,
+    labelColor: "#78350f",
+    numberColor: "#1c1917",
+    borderColor: "#b45309"
+  },
   sheetTheme: {
-    id: "deomogra-classic",
+    id: "heritage-gold",
     sheetBg: "#ffffff",
-    headerBg: "transparent",
-    borderColor: "#111827",
+    headerBg: "#fef9c3",
+    borderColor: "#b45309",
     borderStyle: "double",
-    accentColor: "#0d3859",
-    textColor: "#111827",
-    tableHeaderBg: "#e2e8f0",
-    tableHeaderColor: "#0f172a",
+    accentColor: "#78350f",
+    textColor: "#1c1917",
+    tableHeaderBg: "#fef3c7",
+    tableHeaderColor: "#78350f",
     tableStripeBg: "#ffffff",
-    tableBorderColor: "#1e293b",
-    fieldLabelColor: "#0d3859",
-    fieldValueColor: "#000000",
-    photoBorderColor: "#1e293b",
-    underlineColor: "#475569",
+    tableBorderColor: "#d97706",
+    fieldLabelColor: "#92400e",
+    fieldValueColor: "#1c1917",
+    photoBorderColor: "#b45309",
+    underlineColor: "#d97706",
     fontFamily: "serif"
   },
-  showDateColumn: true, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & Print
+  showDateColumn: false, // Stage Toolbar Toggle: Date Col ON / OFF across Preview & Print
   documentBadges: { ...DEFAULT_DOCUMENT_BADGES }, // Global Priority Badges: { [CANONICAL_UPPER_TITLE]: 'necessary' | 'optional' | 'na' | '' }
   copyOptions: {
     studentCopyEnabled: true,
     studentCopyLabel: "STUDENT COPY",
     studentCopyColor: "#1d4ed8",
-    collegeCopyEnabled: false,
+    studentCopyStyle: "outline", // 'outline' | 'solid' | 'stamp'
+    studentCopyFontSize: 8.5,
+    collegeCopyEnabled: true,
     collegeCopyLabel: "COLLEGE COPY",
-    collegeCopyColor: "#be123c"
+    collegeCopyColor: "#be123c",
+    collegeCopyStyle: "outline", // 'outline' | 'solid' | 'stamp'
+    collegeCopyFontSize: 8.5
   },
   studentLabel: "NAME OF STUDENT",
   rollLabel: "ROLL NO.",
   aadharLabel: "AADHAAR CARD NO.",
   clerkLabel: "CLERK NAME",
-  dateLabel: "DATE OF ADMISSION :",
-  showRoll: true,
+  dateLabel: "DATE OF ADMISSION",
+  showRoll: false,
   showAadhar: true,
-  showPhoto: true,      // Hybrid Deomogra + Photo Box
+  showPhoto: true,      // Photo Box ON
   showUnderline: true,  // Underline toggle for student details
   underlineStyle: "dotted", // 'dotted' | 'solid'
   labels: {
@@ -496,84 +513,98 @@ export const DEFAULT_SETTINGS = {
     course: "COURSE",
     category: "CATEGORY",
     year: "ACADEMIC YEAR",
-    batch: "BATCH YEAR"
+    batch: "BATCH YEAR",
+    custom_air_no: "AIR NO.",
+    custom_cet_app: "CET APP."
   },
-  customColumns: [], // Array of { id, key, label }
+  customColumns: [
+    { id: "col_default_air_no", key: "custom_air_no", label: "AIR NO." },
+    { id: "col_default_cet_app", key: "custom_cet_app", label: "CET APP." }
+  ],
   deletedBuiltInFields: [], // Built-in column/field keys removed from both Student List & Receipt Fields (restorable)
-  fieldColumnLabels: {}, // 1-to-1 custom display names for built-in Student List columns (synced with labels)
+  fieldColumnLabels: {
+    name: "NAME OF STUDENT",
+    dob: "Date of Birth"
+  },
   studentFieldsArrangement: {
-    linesCount: 2, // 1 | 2 | 3 lines on Receipt metadata band
-    order: ["name", "rollNo", "category", "course", "admissionNo", "dob", "aadhaarNo", "year"],
+    linesCount: 2, // 1 | 2 lines on Receipt metadata band
+    order: ["name", "aadhaarNo", "category", "course", "admissionNo", "dob", "rollNo", "year", "custom_cet_app", "custom_air_no"],
     lines: {
       name: 1,
-      rollNo: 1,
+      rollNo: 2,
       category: 1,
-      course: 2,
+      course: 1,
       admissionNo: 2,
       dob: 2,
-      aadhaarNo: 2,
-      year: 2
+      aadhaarNo: 1,
+      year: 3,
+      custom_air_no: 2,
+      custom_cet_app: 2
     }
   },
   visibleReceiptFields: {
     name: true,
-    course: true,
+    course: false,
     aadhaarNo: true,
-    rollNo: true,
-    admissionNo: false,
-    dob: true,
+    rollNo: false,
+    admissionNo: true,
+    dob: false,
     category: false,
     year: false,
-    photo: true
+    photo: true,
+    custom_air_no: true,
+    custom_cet_app: true
   },
   headerFontScale: 1.0,
   studentFontScale: 1.0,
   photoPosition: "right", // 'right' | 'left' | 'none'
   logoPosition: "left",   // 'left' | 'center' | 'right'
   tableStyle: "academic", // 'academic' | 'bento' | 'minimalist' | 'compact' | 'ledger'
-  tableSide: 6,         // mm
-  rowHeight: 9.0,       // mm
+  tableSide: 5,         // mm
+  rowHeight: 10.0,      // mm
   tableFontSize: 12.5,  // px
   headerSpacing: 2.0,   // mm
-  signatureGap: 45,     // mm
-  studentFieldsLayout: "1-col", // '1-col' | '2-col'
+  signatureGap: 56,     // mm
+  studentFieldsLayout: "2-col", // '1-col' | '2-col'
   logoDataUrl: "",
   layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
   headerLines: [
-    { id: "1", text: "DEOMOGRA SCHOOL OF NURSING, NANDURBAR", size: 20, bold: true, color: "#0d3859", enabled: true },
-    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 18, bold: true, color: "#111111", enabled: true },
-    { id: "3", text: "BATCH YEAR 2026-27", size: 18, bold: true, color: "#334155", enabled: true }
+    { id: "1", text: "SUNRISE INSTITUTE OF NURSING, PUNE", size: 20, bold: true, color: "#78350f", enabled: true },
+    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 20, bold: true, color: "#ff0000", enabled: true },
+    { id: "3", text: "BATCH YEAR 2026-27", size: 20, bold: true, color: "#0011ff", enabled: true }
   ],
   enabledFields: [
     { key: "admissionNo", label: "Admission No", enabled: true, required: true },
-    { key: "rollNo", label: "Roll No", enabled: false, required: false },
-    { key: "name", label: "Student Full Name", enabled: true, required: true },
+    { key: "rollNo", label: "Roll No", enabled: true, required: false },
+    { key: "name", label: "NAME OF STUDENT", enabled: true, required: true },
     { key: "year", label: "Academic Year (1st/2nd/3rd)", enabled: true, required: false },
     { key: "category", label: "Category / Caste", enabled: true, required: false },
     { key: "dob", label: "Date of Birth", enabled: true, required: false },
     { key: "aadhaarNo", label: "Aadhaar Card No", enabled: true, required: false },
     { key: "panNo", label: "PAN Card No", enabled: false, required: false },
     { key: "mobile", label: "Mobile / Contact", enabled: true, required: false },
-    { key: "course", label: "Course / Branch", enabled: true, required: false }
+    { key: "course", label: "Course / Branch", enabled: true, required: false },
+    { key: "custom_air_no", label: "AIR NO.", enabled: true, required: false, isCustom: true },
+    { key: "custom_cet_app", label: "CET APP.", enabled: true, required: false, isCustom: true }
   ],
   signatures: {
-    clerk: { enabled: true, title: "Dealing Clerk / Receiver", label: "Dealing Clerk / Receiver", clerkName: "VIJAY YADAV", subtitle: "Administrative Desk Officer" },
+    clerk: { enabled: true, title: "Clerk / Receiver", label: "Clerk / Receiver", clerkName: "RAJESH PATIL", subtitle: "" },
     student: { enabled: true, title: "Candidate's Signature", label: "Candidate's Signature", subtitle: "", autoSyncName: true },
-    principal: { enabled: false, title: "Principal / Competent Authority", label: "Principal / Competent Authority", subtitle: "SEAL & SIGN" }
+    principal: { enabled: true, title: "PRINCIPAL", label: "PRINCIPAL", subtitle: "DR. S. K. DESHMUKH" }
   },
   dateBlock: {
     enabled: true,
     label: "DATE OF ADMISSION :"
   },
   canvasTemplate: {
-    useCustomLayout: false,
+    useCustomLayout: true,
     unlocked: false,
-    activeMasterTemplateName: "Deomogra Classic Flow",
+    activeMasterTemplateName: "Imperial Gold Diploma",
     elements: JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS))
   },
   savedTemplatePresets: {},
-  showSealBox: false,
-  defaultPresetName: "DEOMOGRA NURSING",
+  showSealBox: true,
+  defaultPresetName: "ADMISSION STANDARD",
   acknowledgementText: "Received the above original / attested photocopies of documents from the candidate for verification and institutional admission record."
 };
 
@@ -591,8 +622,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-06-15",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113251", custom_air_no: "1241" }
   },
   {
     name: "SNEHA SURESH DESHMUKH",
@@ -604,11 +636,12 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-08-22",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113252", custom_air_no: "1242" }
   },
   {
-    name: "VIJAY PUNVASI YADAV",
+    name: "ROHAN SUNIL PAWAR",
     admissionNo: "ADM-2026-0003",
     rollNo: "103",
     year: "1st Year",
@@ -617,8 +650,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2004-12-10",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113253", custom_air_no: "1243" }
   },
   {
     name: "POOJA SANTOSH SHINDE",
@@ -630,8 +664,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-03-18",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113254", custom_air_no: "1244" }
   },
   {
     name: "AMIT KUMAR SHARMA",
@@ -643,8 +678,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-01-25",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113255", custom_air_no: "1245" }
   },
   {
     name: "KIRAN DILIP JADHAV",
@@ -656,8 +692,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-07-30",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113256", custom_air_no: "1246" }
   },
   {
     name: "MANISH MOHAN KALE",
@@ -669,8 +706,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2004-11-05",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113257", custom_air_no: "1247" }
   },
   {
     name: "ANJALI SURESH PADVI",
@@ -682,8 +720,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-09-12",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113258", custom_air_no: "1248" }
   },
   {
     name: "ROHAN SUNITA GAIKWAD",
@@ -695,8 +734,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-04-03",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113259", custom_air_no: "1249" }
   },
   {
     name: "KAVITA SANJAY SHINDE",
@@ -708,8 +748,9 @@ export const DEFAULT_STUDENTS_LIST = [
     course: "GNM Nursing",
     dob: "2005-10-20",
     admissionDate: "",
-    clerkName: "VIJAY YADAV",
-    photoDataUrl: ""
+    clerkName: "RAJESH PATIL",
+    photoDataUrl: "",
+    customFields: { custom_cet_app: "262113260", custom_air_no: "1250" }
   }
 ];
 
@@ -769,11 +810,11 @@ export class DocumentRegisterEngine {
   constructor() {
     this.students = [];
     this.settings = { ...DEFAULT_SETTINGS };
-    this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
+    this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
     this.records = {}; // studentId_preset -> ReceiptRecord
     this.recycleBin = []; // Array of { binId, type, studentId, studentName, presetName, deletedAt, receiptData?, studentData?, relatedRecords? }
     this.activeStudentId = null;
-    this.activePreset = "DEOMOGRA NURSING";
+    this.activePreset = "ADMISSION STANDARD";
     this.schoolNo = "45";
     this.academicYear = "2026-27";
   }
@@ -823,9 +864,9 @@ export class DocumentRegisterEngine {
           labels: { ...DEFAULT_SETTINGS.labels, ...(parsed.labels || {}) },
           visibleReceiptFields: { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) },
           dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
-          customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [],
+          customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [...DEFAULT_SETTINGS.customColumns],
           deletedBuiltInFields: Array.isArray(parsed.deletedBuiltInFields) ? parsed.deletedBuiltInFields : [],
-          fieldColumnLabels: { ...(parsed.fieldColumnLabels || {}) },
+          fieldColumnLabels: { ...DEFAULT_SETTINGS.fieldColumnLabels, ...(parsed.fieldColumnLabels || {}) },
           studentFieldsArrangement: {
             linesCount: Math.min(2, parsed.studentFieldsArrangement?.linesCount || DEFAULT_SETTINGS.studentFieldsArrangement.linesCount),
             order: Array.isArray(parsed.studentFieldsArrangement?.order)
@@ -836,11 +877,16 @@ export class DocumentRegisterEngine {
               ...(parsed.studentFieldsArrangement?.lines || {})
             }
           },
-          showDateColumn: parsed.showDateColumn !== undefined ? Boolean(parsed.showDateColumn) : true,
+          showDateColumn: parsed.showDateColumn !== undefined ? Boolean(parsed.showDateColumn) : DEFAULT_SETTINGS.showDateColumn,
           documentBadges: { ...DEFAULT_DOCUMENT_BADGES, ...(parsed.documentBadges || {}) },
           copyOptions: {
             ...DEFAULT_SETTINGS.copyOptions,
             ...(parsed.copyOptions || {})
+          },
+          badgeStyle: {
+            ...DEFAULT_SETTINGS.badgeStyle,
+            ...(parsed.badgeStyle || {}),
+            shape: parsed.badgeShape || parsed.badgeStyle?.shape || DEFAULT_SETTINGS.badgeStyle.shape
           },
           savedTemplatePresets: parsed.savedTemplatePresets || {},
           badgeValueSource: parsed.badgeValueSource || DEFAULT_SETTINGS.badgeValueSource,
@@ -1353,7 +1399,9 @@ export class DocumentRegisterEngine {
       underlineStyle: s.underlineStyle,
       badgeShape: s.badgeShape,
       badgeLabel: s.badgeLabel,
-      badgeValueSource: s.badgeValueSource || "schoolNo"
+      badgeValueSource: s.badgeValueSource || "rollNo",
+      badgeStyle: { ...(s.badgeStyle || DEFAULT_SETTINGS.badgeStyle) },
+      copyOptions: { ...(s.copyOptions || DEFAULT_SETTINGS.copyOptions) }
     };
 
     const presets = { ...(s.savedTemplatePresets || {}), [cleanName]: snapshot };
@@ -1530,7 +1578,7 @@ export class DocumentRegisterEngine {
   }
 
   applyMasterTemplatePreset(presetName) {
-    if (!presetName || presetName === "Deomogra Classic Flow") {
+    if (!presetName || presetName === "Default Imperial Gold" || presetName === "Deomogra Classic Flow") {
       return this.resetCanvasLayout();
     }
     // Check built-in premium templates first
@@ -1560,6 +1608,8 @@ export class DocumentRegisterEngine {
       badgeShape: snapshot.badgeShape || this.settings.badgeShape,
       badgeLabel: snapshot.badgeLabel || this.settings.badgeLabel,
       badgeValueSource: snapshot.badgeValueSource || this.settings.badgeValueSource,
+      badgeStyle: snapshot.badgeStyle ? { ...DEFAULT_SETTINGS.badgeStyle, ...snapshot.badgeStyle } : this.settings.badgeStyle,
+      copyOptions: snapshot.copyOptions ? { ...DEFAULT_SETTINGS.copyOptions, ...snapshot.copyOptions } : this.settings.copyOptions,
       canvasTemplate: {
         useCustomLayout: true,
         unlocked: false,
@@ -1596,10 +1646,17 @@ export class DocumentRegisterEngine {
     });
 
     return this.saveSettings({
+      sheetTheme: { ...DEFAULT_SETTINGS.sheetTheme },
+      badgeShape: DEFAULT_SETTINGS.badgeShape,
+      badgeStyle: { ...DEFAULT_SETTINGS.badgeStyle },
+      tableStyle: DEFAULT_SETTINGS.tableStyle,
+      rowHeight: DEFAULT_SETTINGS.rowHeight,
+      tableFontSize: DEFAULT_SETTINGS.tableFontSize,
+      studentFieldsLayout: DEFAULT_SETTINGS.studentFieldsLayout,
       canvasTemplate: {
-        useCustomLayout: false,
+        useCustomLayout: true,
         unlocked: false,
-        activeMasterTemplateName: "Deomogra Classic Flow",
+        activeMasterTemplateName: "Imperial Gold Diploma",
         elements: {
           ...JSON.parse(JSON.stringify(DEFAULT_CANVAS_ELEMENTS)),
           ...customElements
@@ -1626,20 +1683,20 @@ export class DocumentRegisterEngine {
             cleaned[k] = v;
           }
         });
-        // Keep DEOMOGRA NURSING synced to latest clean 13-doc list if untouched or empty
+        // Keep ADMISSION STANDARD synced to latest clean 13-doc list if untouched or empty
         this.presets = {
           ...cleaned,
-          "DEOMOGRA NURSING": Array.isArray(cleaned["DEOMOGRA NURSING"]) && cleaned["DEOMOGRA NURSING"].length > 0 && cleaned["DEOMOGRA NURSING"].length <= 13
-            ? cleaned["DEOMOGRA NURSING"]
-            : [...BUILTIN_PRESETS["DEOMOGRA NURSING"]]
+          "ADMISSION STANDARD": Array.isArray(cleaned["ADMISSION STANDARD"]) && cleaned["ADMISSION STANDARD"].length > 0 && cleaned["ADMISSION STANDARD"].length <= 13
+            ? cleaned["ADMISSION STANDARD"]
+            : [...BUILTIN_PRESETS["ADMISSION STANDARD"]]
         };
         this.savePresets();
       } else {
-        this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
+        this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
       }
     } catch (e) {
       console.warn('[DocRegister] Failed to load presets:', e);
-      this.presets = { "DEOMOGRA NURSING": [...BUILTIN_PRESETS["DEOMOGRA NURSING"]] };
+      this.presets = { "ADMISSION STANDARD": [...BUILTIN_PRESETS["ADMISSION STANDARD"]] };
     }
   }
 
@@ -1670,7 +1727,7 @@ export class DocumentRegisterEngine {
     const def = this.settings.defaultPresetName;
     if (def && this.presets[def]) return def;
     const first = Object.keys(this.presets)[0];
-    return first || "DEOMOGRA NURSING";
+    return first || "ADMISSION STANDARD";
   }
 
   setDefaultPreset(presetName) {
@@ -1928,7 +1985,7 @@ export class DocumentRegisterEngine {
       delete this.presets[presetName];
       this.savePresets();
       if (this.activePreset === presetName) {
-        this.activePreset = Object.keys(this.presets)[0] || "DEOMOGRA NURSING";
+        this.activePreset = Object.keys(this.presets)[0] || "ADMISSION STANDARD";
         localStorage.setItem(STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
       }
       if (this.settings.defaultPresetName === presetName) {
@@ -2026,7 +2083,7 @@ export class DocumentRegisterEngine {
       mobile: studentData.mobile || '',
       course: studentData.course || 'GNM Nursing',
       admissionDate: studentData.admissionDate || getTodayDisplayDate(),
-      clerkName: studentData.clerkName || this.settings.signatures.clerk.clerkName || 'VIJAY YADAV',
+      clerkName: studentData.clerkName || this.settings.signatures.clerk.clerkName || 'RAJESH PATIL',
       photoDataUrl: studentData.photoDataUrl || '',
       customFields: { ...(studentData.customFields || {}) },
       createdAt: new Date().toISOString()
@@ -2331,7 +2388,7 @@ export class DocumentRegisterEngine {
 
     // If no existing record, initialize fresh unchecked document list from preset
     if (!record) {
-      const presetDocs = this.presets[presetName] || this.presets[this.getDefaultPresetName()] || BUILTIN_PRESETS["DEOMOGRA NURSING"] || [];
+      const presetDocs = this.presets[presetName] || this.presets[this.getDefaultPresetName()] || BUILTIN_PRESETS["ADMISSION STANDARD"] || [];
       const documents = presetDocs.map((docName, idx) => ({
         id: generateUUID(),
         name: String(docName || '').trim(),
