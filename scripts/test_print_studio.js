@@ -211,7 +211,50 @@ function runTests() {
   assert.strictEqual(dedupRes.skippedFiles.length, 1);
   console.log('  ✓ Per-row Copy Expansion (1-5) & Duplicate Document Filtering verified.');
 
-  console.log('\n🎉 ALL 8 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  // Test 9: Missing Docs Inline Sequence + Green/Red Borders + Direct Update + Auto-Numbered Set Preset
+  console.log('\nTest 9: Missing Docs Analyzer, Direct Update & Auto-Numbered Multi-Set Preset (2, 3...)');
+  engine.createPreset('SAMPLE 5', ['AADHAAR CARD', '10TH MARKSHEET', '12TH MARKSHEET', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
+  const partialQueue = [
+    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf' },
+    { docType: '12TH MARKSHEET', name: '12th.pdf' },
+    { docType: 'BANK PASSBOOK', name: 'bank.pdf' } // Extra manual doc NOT in SAMPLE 5
+  ];
+  const analysis = engine.analyzeQueueAgainstPreset(partialQueue, 'SAMPLE 5');
+  assert.strictEqual(analysis.matchedCount, 2);
+  assert.strictEqual(analysis.extraCount, 1);
+  assert.deepStrictEqual(analysis.loadedStates.map(s => s.inPreset), [true, true, false]);
+  assert.deepStrictEqual(analysis.missingRules.map(m => m.ruleName), ['10TH MARKSHEET', 'CASTE CERTIFICATE', 'INCOME CERTIFICATE']);
+  assert.strictEqual(analysis.displaySlots[1].isMissingDummy, true);
+  assert.strictEqual(analysis.displaySlots[1].docType, '10TH MARKSHEET');
+
+  // Direct Save into Existing Preset updates docs without adding Sets
+  engine.updatePresetDocs('SAMPLE 5', ['AADHAAR CARD', '12TH MARKSHEET', 'BANK PASSBOOK']);
+  const afterDirectSave = engine.analyzeQueueAgainstPreset(partialQueue, 'SAMPLE 5');
+  assert.strictEqual(afterDirectSave.extraCount, 0);
+  assert.strictEqual(afterDirectSave.missingRules.length, 0);
+  assert.strictEqual(engine.getPresetSetConfig('SAMPLE 5').setCount, 1);
+
+  // Save This Preset from Multi-Set Modal creates auto-numbered <BASE> 2, 3 with persisted Sets
+  const set2Cfg = {
+    setCount: 2,
+    insertSeparator: true,
+    sets: [
+      { label: 'Set 1', excludedDocs: [] },
+      { label: 'Set 2', excludedDocs: ['BANK PASSBOOK'] }
+    ]
+  };
+  const autoP2 = engine.createAutoNumberedSetPreset('SAMPLE 5', ['AADHAAR CARD', '12TH MARKSHEET', 'BANK PASSBOOK'], set2Cfg);
+  const autoP3 = engine.createAutoNumberedSetPreset(autoP2, ['AADHAAR CARD', '12TH MARKSHEET'], set2Cfg);
+  assert.strictEqual(autoP2, 'SAMPLE 5 2');
+  assert.strictEqual(autoP3, 'SAMPLE 5 3');
+
+  const reloaded = new PrintStudioEngine().init();
+  assert.strictEqual(reloaded.getPresetSetConfig('SAMPLE 5').setCount, 1);
+  assert.strictEqual(reloaded.getPresetSetConfig('SAMPLE 5 2').setCount, 2);
+  assert.deepStrictEqual(reloaded.getPresetSetConfig('SAMPLE 5 2').sets[1].excludedDocs, ['BANK PASSBOOK']);
+  console.log('  ✓ Inline Missing Placeholders, Green/Red Border States, Direct Preset Update & Auto-Numbered Multi-Set Presets verified.');
+
+  console.log('\n🎉 ALL 9 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();

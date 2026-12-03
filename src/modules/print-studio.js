@@ -1291,6 +1291,40 @@ export class PrintStudioEngine {
     return clean;
   }
 
+  updatePresetDocs(presetName = this.activePreset, docs = []) {
+    const cleanName = String(presetName || '').toUpperCase().trim();
+    if (!cleanName) return false;
+    const uniqueDocs = Array.from(new Set((docs || []).map(d => String(d || '').toUpperCase().trim()).filter(Boolean)));
+    this.presets[cleanName] = uniqueDocs;
+    this.activePreset = cleanName;
+    this.savePresets();
+    return true;
+  }
+
+  createAutoNumberedSetPreset(basePresetName = this.activePreset, docs = [], setConfig = {}) {
+    const rawBase = String(basePresetName || 'CUSTOM PRESET').toUpperCase().trim() || 'CUSTOM PRESET';
+    const stripped = rawBase.replace(/\s+\d+$/, '').trim();
+    const baseRoot = (stripped && stripped !== rawBase && this.presets[stripped]) ? stripped : rawBase;
+    let suffix = 2;
+    let candidate = `${baseRoot} ${suffix}`;
+    while (this.presets[candidate]) {
+      suffix++;
+      candidate = `${baseRoot} ${suffix}`;
+    }
+
+    const fallbackDocs = (Array.isArray(docs) && docs.length > 0)
+      ? docs
+      : (this.presets[rawBase] || []);
+    const uniqueDocs = Array.from(new Set(fallbackDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)));
+
+    this.presets[candidate] = uniqueDocs;
+    this.setConfigs[candidate] = this.normalizeSetConfig(setConfig);
+    this.activePreset = candidate;
+    this.savePresets();
+    this.saveSetConfigs();
+    return candidate;
+  }
+
   duplicatePreset(sourceName, newName) {
     const srcDocs = this.presets[sourceName];
     if (!srcDocs) return false;
@@ -1551,13 +1585,29 @@ export class PrintStudioEngine {
   }
 
   loadSetConfigs() {
-    // Session-only Multi-Set behavior: always start clean at 1 Set on app launch / reload
-    this.setConfigs = {};
+    let loaded = {};
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.SET_CONFIGS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') loaded = parsed;
+        }
+      } catch (e) {
+        console.warn('[PrintStudio] Failed reading set configs:', e);
+      }
+    }
+    this.setConfigs = loaded;
     return this.setConfigs;
   }
 
   saveSetConfigs() {
-    // Session-only Multi-Set Matrix: intentionally not persisted into Presets/localStorage
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.SET_CONFIGS, JSON.stringify(this.setConfigs));
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving set configs:', e);
+    }
   }
 
   normalizeSetConfig(config = null) {
@@ -1576,12 +1626,107 @@ export class PrintStudioEngine {
     return { setCount: safeCount, insertSeparator, sets };
   }
 
-  getPresetSetConfig(_presetName = this.activePreset) {
-    return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+  getPresetSetConfig(presetName = this.activePreset) {
+    return this.normalizeSetConfig(this.setConfigs[presetName]);
   }
 
-  savePresetSetConfig(_presetName = this.activePreset, config = {}) {
-    return this.normalizeSetConfig(config);
+  savePresetSetConfig(presetName = this.activePreset, config = {}) {
+    if (!presetName) return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+    const clean = this.normalizeSetConfig(config);
+    this.setConfigs[presetName] = clean;
+    this.saveSetConfigs();
+    return this.getPresetSetConfig(presetName);
+  }
+
+  analyzeQueueAgainstPreset(loadedDocs = [], presetName = this.activePreset) {
+    const presetRules = this.getPresetDocs(presetName);
+    const safeDocs = Array.isArray(loadedDocs) ? loadedDocs : [];
+
+    if (safeDocs.length === 0) {
+      return {
+        presetName,
+        presetRules,
+        loadedStates: [],
+        matchedCount: 0,
+        extraCount: 0,
+        missingRules: [],
+        displaySlots: []
+      };
+    }
+
+    const matchedRuleSet = new Set();
+    const docMatchRuleIdx = new Array(safeDocs.length).fill(-1);
+    const loadedStates = safeDocs.map((doc, idx) => {
+      const docTitle = doc?.docType || doc?.name || '';
+      const rIdx = presetRules.findIndex(ruleName =>
+        isPresetRuleMatch(ruleName, docTitle) || canonicalizeDocKey(ruleName) === canonicalizeDocKey(docTitle)
+      );
+      if (rIdx !== -1) {
+        matchedRuleSet.add(rIdx);
+        docMatchRuleIdx[idx] = rIdx;
+      }
+      return {
+        docIdx: idx,
+        inPreset: rIdx !== -1,
+        presetRuleIndex: rIdx
+      };
+    });
+
+    const missingRules = [];
+    presetRules.forEach((ruleName, idx) => {
+      if (!matchedRuleSet.has(idx)) {
+        missingRules.push({ ruleName, presetIndex: idx });
+      }
+    });
+
+    const emittedMissing = new Set();
+    const displaySlots = [];
+    let ruleCursor = 0;
+
+    safeDocs.forEach((doc, idx) => {
+      const rIdx = docMatchRuleIdx[idx];
+      if (rIdx !== -1 && rIdx >= ruleCursor) {
+        for (let m = ruleCursor; m < rIdx; m++) {
+          if (!matchedRuleSet.has(m) && !emittedMissing.has(m)) {
+            emittedMissing.add(m);
+            displaySlots.push({
+              isMissingDummy: true,
+              docType: presetRules[m],
+              presetIndex: m
+            });
+          }
+        }
+        ruleCursor = rIdx + 1;
+      }
+      displaySlots.push({
+        isMissingDummy: false,
+        docIdx: idx,
+        doc,
+        inPreset: rIdx !== -1,
+        presetRuleIndex: rIdx
+      });
+    });
+
+    for (let m = 0; m < presetRules.length; m++) {
+      if (!matchedRuleSet.has(m) && !emittedMissing.has(m)) {
+        emittedMissing.add(m);
+        displaySlots.push({
+          isMissingDummy: true,
+          docType: presetRules[m],
+          presetIndex: m
+        });
+      }
+    }
+
+    return {
+      presetName,
+      presetRules,
+      loadedStates,
+      matchedCount: matchedRuleSet.size,
+      extraCount: loadedStates.filter(s => !s.inPreset).length,
+      missingRules,
+      displaySlots
+    };
   }
 
   resolveSetPrintSequence(docs = [], setConfig = null) {

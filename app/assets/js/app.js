@@ -13636,6 +13636,18 @@ var Ln = class {
 		let n = String(e || "").toUpperCase().trim();
 		return !n || this.presets[n] ? !1 : (this.presets[n] = Array.from(new Set(t.map((e) => String(e).toUpperCase().trim()).filter(Boolean))), this.activePreset = n, this.savePresets(), n);
 	}
+	updatePresetDocs(e = this.activePreset, t = []) {
+		let n = String(e || "").toUpperCase().trim();
+		if (!n) return !1;
+		let r = Array.from(new Set((t || []).map((e) => String(e || "").toUpperCase().trim()).filter(Boolean)));
+		return this.presets[n] = r, this.activePreset = n, this.savePresets(), !0;
+	}
+	createAutoNumberedSetPreset(e = this.activePreset, t = [], n = {}) {
+		let r = String(e || "CUSTOM PRESET").toUpperCase().trim() || "CUSTOM PRESET", i = r.replace(/\s+\d+$/, "").trim(), a = i && i !== r && this.presets[i] ? i : r, o = 2, s = `${a} ${o}`;
+		for (; this.presets[s];) o++, s = `${a} ${o}`;
+		let c = Array.isArray(t) && t.length > 0 ? t : this.presets[r] || [], l = Array.from(new Set(c.map((e) => String(e || "").toUpperCase().trim()).filter(Boolean)));
+		return this.presets[s] = l, this.setConfigs[s] = this.normalizeSetConfig(n), this.activePreset = s, this.savePresets(), this.saveSetConfigs(), s;
+	}
 	duplicatePreset(e, t) {
 		let n = this.presets[e];
 		if (!n) return !1;
@@ -13825,9 +13837,25 @@ var Ln = class {
 		};
 	}
 	loadSetConfigs() {
-		return this.setConfigs = {}, this.setConfigs;
+		let e = {};
+		if (typeof localStorage < "u") try {
+			let t = localStorage.getItem(wn.SET_CONFIGS);
+			if (t) {
+				let n = JSON.parse(t);
+				n && typeof n == "object" && (e = n);
+			}
+		} catch (e) {
+			console.warn("[PrintStudio] Failed reading set configs:", e);
+		}
+		return this.setConfigs = e, this.setConfigs;
 	}
-	saveSetConfigs() {}
+	saveSetConfigs() {
+		if (typeof localStorage < "u") try {
+			localStorage.setItem(wn.SET_CONFIGS, JSON.stringify(this.setConfigs));
+		} catch (e) {
+			console.warn("[PrintStudio] Failed saving set configs:", e);
+		}
+	}
 	normalizeSetConfig(e = null) {
 		let t = Math.max(1, Math.min(10, parseInt(e?.setCount, 10) || 1)), n = e?.insertSeparator !== !1, r = Array.isArray(e?.sets) ? e.sets : [], i = [];
 		for (let e = 0; e < t; e++) {
@@ -13844,13 +13872,74 @@ var Ln = class {
 		};
 	}
 	getPresetSetConfig(e = this.activePreset) {
-		return this.normalizeSetConfig({
+		return this.normalizeSetConfig(this.setConfigs[e]);
+	}
+	savePresetSetConfig(e = this.activePreset, t = {}) {
+		if (!e) return this.normalizeSetConfig({
 			setCount: 1,
 			insertSeparator: !0
 		});
+		let n = this.normalizeSetConfig(t);
+		return this.setConfigs[e] = n, this.saveSetConfigs(), this.getPresetSetConfig(e);
 	}
-	savePresetSetConfig(e = this.activePreset, t = {}) {
-		return this.normalizeSetConfig(t);
+	analyzeQueueAgainstPreset(e = [], t = this.activePreset) {
+		let n = this.getPresetDocs(t), r = Array.isArray(e) ? e : [];
+		if (r.length === 0) return {
+			presetName: t,
+			presetRules: n,
+			loadedStates: [],
+			matchedCount: 0,
+			extraCount: 0,
+			missingRules: [],
+			displaySlots: []
+		};
+		let i = /* @__PURE__ */ new Set(), a = Array(r.length).fill(-1), o = r.map((e, t) => {
+			let r = e?.docType || e?.name || "", o = n.findIndex((e) => In(e, r) || Nn(e) === Nn(r));
+			return o !== -1 && (i.add(o), a[t] = o), {
+				docIdx: t,
+				inPreset: o !== -1,
+				presetRuleIndex: o
+			};
+		}), s = [];
+		n.forEach((e, t) => {
+			i.has(t) || s.push({
+				ruleName: e,
+				presetIndex: t
+			});
+		});
+		let c = /* @__PURE__ */ new Set(), l = [], u = 0;
+		r.forEach((e, t) => {
+			let r = a[t];
+			if (r !== -1 && r >= u) {
+				for (let e = u; e < r; e++) !i.has(e) && !c.has(e) && (c.add(e), l.push({
+					isMissingDummy: !0,
+					docType: n[e],
+					presetIndex: e
+				}));
+				u = r + 1;
+			}
+			l.push({
+				isMissingDummy: !1,
+				docIdx: t,
+				doc: e,
+				inPreset: r !== -1,
+				presetRuleIndex: r
+			});
+		});
+		for (let e = 0; e < n.length; e++) !i.has(e) && !c.has(e) && (c.add(e), l.push({
+			isMissingDummy: !0,
+			docType: n[e],
+			presetIndex: e
+		}));
+		return {
+			presetName: t,
+			presetRules: n,
+			loadedStates: o,
+			matchedCount: i.size,
+			extraCount: o.filter((e) => !e.inPreset).length,
+			missingRules: s,
+			displaySlots: l
+		};
 	}
 	resolveSetPrintSequence(e = [], t = null) {
 		let n = this.normalizeSetConfig(t || this.getPresetSetConfig()), r = Array.isArray(e) ? e : [], i = [], a = 0, o = 0, s = 0;
@@ -13900,14 +13989,14 @@ var Rn = class {
 		this.engine = new Ln(), this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.zoomLevel = 100, this.isPrinting = !1, this.settingsEditPresetName = "", this.editingPoolDocId = null, this.activeSetConfig = null, this.draftSetConfig = null, this._mediaLoadSeq = 0;
 	}
 	init() {
-		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset), this.previewZoomScale = .72, this._bindControls(), this._bindSettingsModal(), this._bindMultiSetModal(), this._bindPrintPreviewModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V3 Workstation initialized.");
+		this.engine.init(), this.settingsEditPresetName = this.engine.activePreset, this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset), this.previewZoomScale = .72, this._bindControls(), this._bindSettingsModal(), this._bindMultiSetModal(), this._bindPrintPreviewModal(), this._bindKeyboardShortcuts(), this.renderPresetSelector(), this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), console.info("[DocMitra Print Studio] Print Studio V3.3 Workstation initialized.");
 	}
 	_bindControls() {
 		let e = document.getElementById("sequencePresetSelect");
 		e && e.addEventListener("change", (e) => {
 			let t = e.target.value;
-			this.engine.setActivePreset(t), this.settingsEditPresetName = t, this.activeSetConfig = this.engine.getPresetSetConfig(t), this._updateActivePresetLabels(), this._updateMultiSetButtonBadge(), this.lastLoadedRawFiles.length > 0 ? this.loadFilesUsingActivePreset(this.lastLoadedRawFiles, !0) : this.documents.length > 0 ? this.resequenceCurrentQueueByPreset() : f.show("Preset Selected", t, "info");
-		}), document.getElementById("browseBtn")?.addEventListener("click", () => this.handleBrowseFolder()), document.getElementById("addAutoSeqBtn")?.addEventListener("click", () => this.handleSmartPresetLoad()), document.getElementById("addAsIsBtn")?.addEventListener("click", () => this.handleManualAddFiles()), document.getElementById("btnSavePreset")?.addEventListener("click", () => this.handleSaveCurrentQueueAsPreset()), [document.getElementById("clearQueueBtn"), document.getElementById("dockClearBtn")].forEach((e) => {
+			this.engine.setActivePreset(t), this.settingsEditPresetName = t, this.activeSetConfig = this.engine.getPresetSetConfig(t), this._updateActivePresetLabels(), this._updateMultiSetButtonBadge(), this.lastLoadedRawFiles.length > 0 ? this.loadFilesUsingActivePreset(this.lastLoadedRawFiles, !0) : this.documents.length > 0 ? this.resequenceCurrentQueueByPreset() : (this.renderDocumentList(), f.show("Preset Selected", t, "info"));
+		}), document.getElementById("browseBtn")?.addEventListener("click", () => this.handleBrowseFolder()), document.getElementById("addAutoSeqBtn")?.addEventListener("click", () => this.handleSmartPresetLoad()), document.getElementById("addAsIsBtn")?.addEventListener("click", () => this.handleManualAddFiles()), document.getElementById("printMissingRescanBtn")?.addEventListener("click", () => this.handleSmartPresetLoad()), document.getElementById("printMissingAddBtn")?.addEventListener("click", () => this.handleManualAddFiles()), document.getElementById("btnSavePreset")?.addEventListener("click", () => this.handleSaveCurrentQueueAsPreset()), [document.getElementById("clearQueueBtn"), document.getElementById("dockClearBtn")].forEach((e) => {
 			e && e.addEventListener("click", () => this.handleClearQueue());
 		}), document.getElementById("zoomInBtn")?.addEventListener("click", () => {
 			this.zoomLevel = Math.min(200, this.zoomLevel + 10), this._applyZoomTransform();
@@ -14077,36 +14166,25 @@ var Rn = class {
 		};
 	}
 	handleClearQueue() {
-		this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.activeSetConfig = this.engine.normalizeSetConfig({
-			setCount: 1,
-			insertSeparator: !0
-		}), this.draftSetConfig = null, this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), f.show("Queue Cleared", "All files & Sets reset back to 1.", "info");
+		this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset), this.draftSetConfig = null, this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), f.show("Queue Cleared", "Files cleared. Ready for next student.", "info");
 	}
 	_updateSavePresetLockState() {
 		let e = document.getElementById("btnSavePreset");
 		if (!e) return;
 		let t = this.documents.some((e) => (e.copies || 1) > 1);
-		e.disabled = t, t ? (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap", e.title = "Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset") : (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap", e.title = "Save current document order as reusable preset");
+		e.disabled = t, t ? (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap", e.title = "Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset") : (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap", e.title = "Save current queue documents directly into the active Preset (does not save Sets)");
 	}
-	async handleSaveCurrentQueueAsPreset() {
+	handleSaveCurrentQueueAsPreset() {
 		if (this.documents.length === 0) {
-			f.show("Queue Empty", "Load documents first before saving their sequence as a Preset.", "warning");
+			f.show("Queue Empty", "Load documents first before saving into Preset.", "warning");
 			return;
 		}
 		if (this.documents.some((e) => (e.copies || 1) > 1)) {
-			f.show("Multi-Copy Active", "Set all document copies back to 1 before saving as Preset.", "warning");
+			f.show("Multi-Copy Active", "Set all document copies back to 1 before saving into Preset.", "warning");
 			return;
 		}
-		let e = `${this.engine.activePreset} CUSTOM`, t = await this._openInAppPrompt({
-			title: "Save Sequence as Preset",
-			label: "Preset Name",
-			placeholder: "e.g. B.SC NURSING 2026",
-			defaultValue: e,
-			confirmText: "Save Preset"
-		});
-		if (!t || !t.trim()) return;
-		let n = Array.from(new Set(this.documents.map((e) => e.docType).filter(Boolean)));
-		this.engine.createPreset(t.trim(), n) || (this.engine.presets[t.trim().toUpperCase()] = n, this.engine.setActivePreset(t.trim().toUpperCase())), this.renderPresetSelector(), f.show("Preset Saved", `Saved "${t.trim().toUpperCase()}" (${n.length} documents).`, "success");
+		let e = Array.from(new Set(this.documents.map((e) => e.docType).filter(Boolean))), t = this.engine.activePreset;
+		this.engine.updatePresetDocs(t, e), this.renderPresetSelector(), this.renderDocumentList(), f.show("Preset Updated", `Saved ${e.length} doc(s) directly to "${t}".`, "success");
 	}
 	_openInAppPrompt({ title: e = "Input Required", label: t = "Value", placeholder: n = "", defaultValue: r = "", confirmText: i = "Confirm" } = {}) {
 		return new Promise((a) => {
@@ -14241,53 +14319,88 @@ var Rn = class {
 	}
 	renderDocumentList() {
 		let e = document.getElementById("documentList"), t = document.getElementById("queueCounterBadge"), n = document.getElementById("queueSummaryText"), r = document.getElementById("dockQueueSummaryText"), i = document.getElementById("seqStatusBadge"), a = this.documents.reduce((e, t) => e + (t.totalPages || 1), 0);
-		if (t && (t.textContent = String(this.documents.length)), n && (n.textContent = this.documents.length > 0 ? `${this.documents.length} Documents Loaded • ${a} Printable Pages` : "0 Documents Loaded • Ready to Import"), r && (r.textContent = `${this.documents.length} Documents (${a} Pages Loaded)`), i && (i.textContent = this.documents.length > 0 ? "READY IN ORDER" : "QUEUE EMPTY"), e) {
+		t && (t.textContent = String(this.documents.length)), n && (n.textContent = this.documents.length > 0 ? `${this.documents.length} Documents Loaded • ${a} Printable Pages` : "0 Documents Loaded • Ready to Import"), r && (r.textContent = `${this.documents.length} Documents (${a} Pages Loaded)`), i && (i.textContent = this.documents.length > 0 ? "READY IN ORDER" : "QUEUE EMPTY");
+		let o = this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset);
+		if (this.renderMissingDocsPanel(o), e) {
 			for (; e.firstChild;) e.removeChild(e.firstChild);
 			if (this.documents.length === 0) {
 				let t = W("div", "py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5");
 				t.appendChild(W("span", "material-symbols-outlined text-[28px] text-outline-variant", "folder_open")), t.appendChild(W("span", "font-semibold text-on-surface", "Queue Empty")), t.appendChild(W("span", "text-[10.5px] text-secondary leading-snug", "Click \"Auto Add Files\" to match & sort by Preset, or \"Manual Add Files\".")), e.appendChild(t), this._updateSavePresetLockState();
-			} else this.documents.forEach((t, n) => {
-				let r = n === this.activeDocIndex, i = W("div", `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing ${r ? "bg-primary-container/15 border-primary ring-1 ring-primary/40 shadow-xs" : "bg-surface-container-lowest border-outline-variant/40 hover:bg-surface-container-low"}`);
-				i.dataset.idx = String(n), i.addEventListener("click", (e) => {
+			} else o.displaySlots.forEach((t) => {
+				if (t.isMissingDummy) {
+					let n = W("div", "print-queue-missing-dummy flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border-2 border-dashed border-rose-300 bg-rose-50/45 select-none");
+					n.title = `${t.docType} is missing from Queue (will NOT be printed)`;
+					let r = W("div", "flex items-center gap-1.5 min-w-0 flex-1 blur-[0.3px] opacity-80");
+					r.appendChild(W("span", "w-5 h-5 rounded bg-rose-100 text-rose-700 font-mono-code text-[9.5px] font-bold flex items-center justify-center shrink-0", "—")), r.appendChild(W("span", "px-1.5 py-0.5 rounded bg-rose-600 text-white font-mono-code text-[8.5px] font-extrabold shrink-0 animate-pulse", "MISSING")), r.appendChild(W("span", "text-[11px] font-bold text-rose-900 truncate", t.docType)), n.appendChild(r);
+					let i = W("button", "px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-[10px] shrink-0 cursor-pointer transition-colors", "+ Add");
+					i.type = "button", i.title = `Select missing file for ${t.docType}`, i.addEventListener("click", (e) => {
+						e.stopPropagation(), this.handleManualAddFiles();
+					}), n.appendChild(i), e.appendChild(n);
+					return;
+				}
+				let n = t.docIdx, r = t.doc, i = n === this.activeDocIndex, a = !!t.inPreset, o = W("div", `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg cursor-grab active:cursor-grabbing ${a ? i ? "border-2 border-emerald-500 bg-emerald-50/55 ring-2 ring-primary/35 shadow-xs" : "border-2 border-emerald-400 bg-emerald-50/15 hover:bg-emerald-50/35" : i ? "border-2 border-rose-500 bg-rose-50/65 ring-2 ring-primary/35 shadow-xs" : "border-2 border-rose-400 bg-rose-50/30 hover:bg-rose-50/50"}`);
+				o.dataset.idx = String(n), o.title = a ? `${r.docType} (In Active Preset)` : `${r.docType} (Not in Active Preset — Click Save Preset to include)`, o.addEventListener("click", (e) => {
 					e.target.closest("button") || (this.activeDocIndex = n, this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails());
 				});
-				let a = W("div", "flex items-center gap-1.5 min-w-0 flex-1");
-				a.appendChild(W("span", "material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0", "drag_indicator"));
-				let o = W("span", r ? "w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0" : "w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0", `#${n + 1}`);
-				a.appendChild(o);
-				let s = t.ext.replace(".", "").toUpperCase() || "FILE", c = t.isPdf ? "bg-rose-600 text-white" : s === "PNG" ? "bg-indigo-600 text-white" : "bg-amber-600 text-white";
-				a.appendChild(W("span", `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${c}`, s));
-				let l = W("div", "flex flex-col min-w-0 flex-1"), u = W("div", "flex items-center gap-1 min-w-0");
-				u.appendChild(W("span", "text-[11px] font-bold text-on-surface truncate leading-tight", t.docType)), (t.totalPages || 1) > 1 && u.appendChild(W("span", "px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0", `${t.totalPages}p`)), l.appendChild(u), l.appendChild(W("span", "text-[9.5px] font-mono-code text-secondary truncate leading-tight", t.name)), a.appendChild(l), i.appendChild(a);
-				let d = W("div", "flex items-center gap-0.5 shrink-0"), f = Math.max(1, Math.min(5, parseInt(t.copies, 10) || 1)), p = W("div", `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${f > 1 ? "bg-amber-50 border-amber-400 text-amber-800" : "bg-surface border-outline-variant/50 text-secondary"}`);
-				p.title = "Copies for this document (1 to 5)";
-				let m = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${f <= 1 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "−");
-				m.type = "button", m.title = "Decrease copies", m.addEventListener("click", (e) => {
-					e.stopPropagation(), (t.copies || 1) > 1 && (t.copies = (t.copies || 1) - 1, this.renderDocumentList());
+				let s = W("div", "flex items-center gap-1.5 min-w-0 flex-1");
+				s.appendChild(W("span", "material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0", "drag_indicator"));
+				let c = W("span", i ? "w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0" : "w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0", `#${n + 1}`);
+				s.appendChild(c);
+				let l = r.ext.replace(".", "").toUpperCase() || "FILE", u = r.isPdf ? "bg-rose-600 text-white" : l === "PNG" ? "bg-indigo-600 text-white" : "bg-amber-600 text-white";
+				s.appendChild(W("span", `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${u}`, l));
+				let d = W("div", "flex flex-col min-w-0 flex-1"), f = W("div", "flex items-center gap-1 min-w-0");
+				f.appendChild(W("span", "text-[11px] font-bold text-on-surface truncate leading-tight", r.docType)), a || f.appendChild(W("span", "px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0", "EXTRA")), (r.totalPages || 1) > 1 && f.appendChild(W("span", "px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0", `${r.totalPages}p`)), d.appendChild(f), d.appendChild(W("span", "text-[9.5px] font-mono-code text-secondary truncate leading-tight", r.name)), s.appendChild(d), o.appendChild(s);
+				let p = W("div", "flex items-center gap-0.5 shrink-0"), m = Math.max(1, Math.min(5, parseInt(r.copies, 10) || 1)), h = W("div", `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${m > 1 ? "bg-amber-50 border-amber-400 text-amber-800" : "bg-surface border-outline-variant/50 text-secondary"}`);
+				h.title = "Copies for this document (1 to 5)";
+				let g = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${m <= 1 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "−");
+				g.type = "button", g.title = "Decrease copies", g.addEventListener("click", (e) => {
+					e.stopPropagation(), (r.copies || 1) > 1 && (r.copies = (r.copies || 1) - 1, this.renderDocumentList());
 				});
-				let h = W("span", `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${f > 1 ? "text-amber-800" : "text-on-surface"}`, String(f)), g = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${f >= 5 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "+");
-				g.type = "button", g.title = "Increase copies (disables Save Preset)", g.addEventListener("click", (e) => {
-					e.stopPropagation(), (t.copies || 1) < 5 && (t.copies = (t.copies || 1) + 1, this.renderDocumentList());
-				}), p.appendChild(m), p.appendChild(h), p.appendChild(g), d.appendChild(p);
-				let _ = (e, t, n, r) => {
+				let _ = W("span", `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${m > 1 ? "text-amber-800" : "text-on-surface"}`, String(m)), v = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${m >= 5 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "+");
+				v.type = "button", v.title = "Increase copies (disables Save Preset)", v.addEventListener("click", (e) => {
+					e.stopPropagation(), (r.copies || 1) < 5 && (r.copies = (r.copies || 1) + 1, this.renderDocumentList());
+				}), h.appendChild(g), h.appendChild(_), h.appendChild(v), p.appendChild(h);
+				let y = (e, t, n, r) => {
 					let i = W("button", `p-0.5 rounded transition-colors cursor-pointer ${n}`);
 					return i.type = "button", i.title = t, i.appendChild(W("span", "material-symbols-outlined text-[14px]", e)), i.addEventListener("click", (e) => {
 						e.stopPropagation(), r();
 					}), i;
 				};
-				d.appendChild(_("arrow_upward", "Move Up", n === 0 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n - 1))), d.appendChild(_("arrow_downward", "Move Down", n === this.documents.length - 1 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n + 1))), d.appendChild(_("rotate_right", "Rotate 90°", "text-secondary hover:text-primary hover:bg-surface-container", async () => {
-					t.rotation = (t.rotation + 90) % 360, t.thumbUrl = "", await this._hydrateDocMedia(t), this.renderThumbnails(), await this.renderActivePreview();
-				})), d.appendChild(_("close", "Remove from Queue", "text-secondary hover:text-error hover:bg-error-container/40", () => {
+				p.appendChild(y("arrow_upward", "Move Up", n === 0 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n - 1))), p.appendChild(y("arrow_downward", "Move Down", n === this.documents.length - 1 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n + 1))), p.appendChild(y("rotate_right", "Rotate 90°", "text-secondary hover:text-primary hover:bg-surface-container", async () => {
+					r.rotation = (r.rotation + 90) % 360, r.thumbUrl = "", await this._hydrateDocMedia(r), this.renderThumbnails(), await this.renderActivePreview();
+				})), p.appendChild(y("close", "Remove from Queue", "text-secondary hover:text-error hover:bg-error-container/40", () => {
 					this.documents.splice(n, 1), this.activeDocIndex >= this.documents.length && (this.activeDocIndex = Math.max(0, this.documents.length - 1)), this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderThumbnails(), this.renderActivePreview();
-				})), i.appendChild(d), e.appendChild(i), this._attachPointerDrag({
-					element: i,
+				})), o.appendChild(p), e.appendChild(o), this._attachPointerDrag({
+					element: o,
 					idx: n,
 					container: e,
 					selector: ".print-queue-row",
 					orientation: "vertical",
-					ghostLabel: `#${n + 1} ${t.docType}`
+					ghostLabel: `#${n + 1} ${r.docType}`
 				});
 			}), this._updateSavePresetLockState();
+		}
+	}
+	renderMissingDocsPanel(e = null) {
+		let t = e || this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset), n = document.getElementById("printLoadedCountText"), r = document.getElementById("printMissingCountText"), i = document.getElementById("printMissingPulseDot"), a = document.getElementById("printMissingDocsList"), o = this.documents.length, s = t.missingRules.length;
+		if (n && (n.textContent = `${o} Docs`), r && (r.textContent = `${s} Docs`), i && i.classList.toggle("hidden", s === 0), a) {
+			for (; a.firstChild;) a.removeChild(a.firstChild);
+			if (o === 0) {
+				let e = W("div", "py-8 px-3 text-center text-secondary flex flex-col items-center gap-1.5");
+				e.appendChild(W("span", "material-symbols-outlined text-[26px] text-outline-variant", "fact_check")), e.appendChild(W("span", "text-[11.5px] font-bold text-on-surface", "Missing Docs Watch")), e.appendChild(W("span", "text-[10.5px] leading-snug", `Add student files to compare against ${t.presetRules.length} docs in "${t.presetName}".`)), a.appendChild(e);
+			} else if (s === 0) {
+				let e = W("div", "p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center gap-2");
+				e.appendChild(W("span", "material-symbols-outlined text-[20px] text-emerald-600 shrink-0", "check_circle"));
+				let n = W("div", "min-w-0");
+				n.appendChild(W("div", "text-[11.5px] font-extrabold", "All Preset Docs Loaded")), n.appendChild(W("div", "text-[10px] text-emerald-700", `Every required doc from "${t.presetName}" is present.`)), e.appendChild(n), a.appendChild(e);
+			} else t.missingRules.forEach((e) => {
+				let t = W("div", "print-missing-alert-card flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-rose-300 bg-rose-50/75 shadow-2xs"), n = W("div", "flex items-center gap-1.5 min-w-0 flex-1"), r = W("span", "relative flex h-2 w-2 shrink-0");
+				r.appendChild(W("span", "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80")), r.appendChild(W("span", "relative inline-flex rounded-full h-2 w-2 bg-rose-600")), n.appendChild(r);
+				let i = W("div", "min-w-0 flex-1");
+				i.appendChild(W("div", "text-[10.5px] font-extrabold text-rose-900 truncate", e.ruleName)), i.appendChild(W("div", "text-[9px] font-mono-code font-bold text-rose-700", `Preset Slot #${e.presetIndex + 1} • Missing`)), n.appendChild(i), t.appendChild(n);
+				let o = W("button", "px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-bold shrink-0 cursor-pointer", "+ Add");
+				o.type = "button", o.title = `Add missing ${e.ruleName}`, o.addEventListener("click", () => this.handleManualAddFiles()), t.appendChild(o), a.appendChild(t);
+			});
 		}
 	}
 	_applyZoomTransform() {
@@ -14584,6 +14697,9 @@ var Rn = class {
 			this.draftSetConfig && (this.draftSetConfig.insertSeparator = !!e.target.checked, this._renderMultiSetSummary());
 		}), document.getElementById("printBtnApplyMultiSetTemp")?.addEventListener("click", () => {
 			this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Sets Applied", `${this.activeSetConfig.setCount} set(s) ready for this print session only.`, "info");
+		}), document.getElementById("printBtnSaveMultiSetPreset")?.addEventListener("click", () => {
+			let e = this._getMultiSetTargetDocTitles(), t = this.engine.createAutoNumberedSetPreset(this.engine.activePreset, e, this.draftSetConfig);
+			this.settingsEditPresetName = t, this.activeSetConfig = this.engine.getPresetSetConfig(t), this.renderPresetSelector(), this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.closeMultiSetModal(), f.show("Saved Multi-Set Preset", `Created "${t}" with ${this.activeSetConfig.setCount} saved Set(s). Rename anytime in Settings.`, "success");
 		});
 	}
 	openMultiSetModal() {
@@ -29248,9 +29364,9 @@ function Hd() {
 }
 // src/core/build-info.js
 var Ud = {
-	version: "1.6.2",
-	checkpoint: "CP-102",
-	checkpointNumber: 102,
+	version: "1.6.3",
+	checkpoint: "CP-103",
+	checkpointNumber: 103,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Wd = Ud.version, Gd = Ud.checkpoint, Kd = Ud.repo, qd = `https://api.github.com/repos/${Kd}/releases?per_page=1`;
