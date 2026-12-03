@@ -141,17 +141,19 @@ function runTests() {
   assert.ok(engine.getPresetNames().includes('CUSTOM RENAMER CHECKLIST'));
   console.log('  ✓ Document Pool CRUD & External Preset Read-Only Sync verified.');
 
-  // Test 7: Multi-Set Matrix (2 Sets + 10 Sets), Skip Originals & Separator Page ON/OFF
-  console.log('\nTest 7: Multi-Set Matrix (1-10 Sets), Per-Set Skip & Separator Page');
+  // Test 7: Session-Only Multi-Set Matrix (1-10 Sets), Exclusions & Bottom-Corner Dot Separator
+  console.log('\nTest 7: Session-Only Multi-Set Matrix (1-10 Sets), Per-Set Skip & Dot Separator');
   const setDocs = [
-    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf' },
-    { docType: '10TH MARKSHEET', name: '10th.pdf' },
-    { docType: 'INCOME CERTIFICATE', name: 'income.pdf' },
-    { docType: 'CET APPLICATION FORM', name: 'cet_app.pdf' }
+    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf', copies: 1 },
+    { docType: '10TH MARKSHEET', name: '10th.pdf', copies: 1 },
+    { docType: 'INCOME CERTIFICATE', name: 'income.pdf', copies: 1 },
+    { docType: 'CET APPLICATION FORM', name: 'cet_app.pdf', copies: 1 }
   ];
 
-  // 2-Set Recipe: Set 1 skips Income & CET Form; Set 2 prints ALL 4 + Corner-Labeled Separator
-  engine.savePresetSetConfig('DEOMOGRA NURSING', {
+  // Presets always initialize clean at Sets: 1 (no permanent Multi-Set persistence in Presets)
+  assert.strictEqual(engine.getPresetSetConfig('DEOMOGRA NURSING').setCount, 1);
+
+  const sessionCfg = engine.normalizeSetConfig({
     setCount: 2,
     insertSeparator: true,
     sets: [
@@ -159,14 +161,12 @@ function runTests() {
       { label: 'Xerox Full Set', excludedDocs: [] }
     ]
   });
-  const savedCfg = engine.getPresetSetConfig('DEOMOGRA NURSING');
-  assert.strictEqual(savedCfg.setCount, 2);
-  const seq2 = engine.resolveSetPrintSequence(setDocs, savedCfg);
+  const seq2 = engine.resolveSetPrintSequence(setDocs, sessionCfg);
   assert.strictEqual(seq2.summary.activeSetsCount, 2);
   assert.strictEqual(seq2.summary.totalDocItems, 6, '2 docs in Set 1 + 4 docs in Set 2 = 6 docs');
   assert.strictEqual(seq2.summary.separatorPagesCount, 1, '1 separator sheet between Set 1 and Set 2');
   assert.strictEqual(seq2.items[2].isSeparator, true);
-  assert.strictEqual(seq2.items[2].cornerText, 'XEROX FULL SET START');
+  assert.strictEqual(seq2.items[2].cornerText, '.', 'Separator sheet must render single bottom-corner dot (.)');
 
   // 10-Set Matrix with different exclusions and Separator OFF
   const sets10 = Array.from({ length: 10 }, (_, idx) => ({
@@ -178,16 +178,40 @@ function runTests() {
   assert.strictEqual(seq10.summary.activeSetsCount, 10);
   assert.strictEqual(seq10.summary.separatorPagesCount, 0, 'Separator OFF inserts 0 separators');
   assert.strictEqual(seq10.summary.totalDocItems, 38, '8 sets * 4 + 2 sets * 3 = 38 items');
+  console.log('  ✓ Session-Only 2-Set & 10-Set Matrix, Exclusions & Bottom Dot Separator verified.');
 
-  // Preset duplicate & rename preserve setConfig
-  const copyWithSet = engine.duplicatePreset('DEOMOGRA NURSING', 'DEOMOGRA 2SET COPY');
-  assert.strictEqual(engine.getPresetSetConfig(copyWithSet).setCount, 2);
-  assert.strictEqual(engine.renamePreset(copyWithSet, 'DEOMOGRA FINAL'), true);
-  assert.strictEqual(engine.getPresetSetConfig('DEOMOGRA FINAL').setCount, 2);
-  engine.deletePreset('DEOMOGRA FINAL');
-  console.log('  ✓ Multi-Set 2-Set & 10-Set Matrix, Exclusions, Separators & Preset Sync verified.');
+  // Test 8: Per-Row Copies (1-5) Expansion & Strict Preset Slot Deduplication
+  console.log('\nTest 8: Per-Row Copy Multiplier (1-5) & Preset Slot Deduplication');
+  const copyDocs = [
+    { docType: 'AADHAAR CARD', name: 'aadhaar.pdf', copies: 1 },
+    { docType: '12TH PASSING CUM CERTIFICATE', name: 'passing.pdf', copies: 2 },
+    { docType: 'INCOME CERTIFICATE', name: 'income.pdf', copies: 3 }
+  ];
+  const copyPlan = engine.resolveSetPrintSequence(copyDocs, { setCount: 1, insertSeparator: false });
+  assert.strictEqual(copyPlan.summary.totalDocItems, 6, '1 + 2 + 3 copies = 6 print sheets');
+  assert.deepStrictEqual(
+    copyPlan.items.map(it => it.doc.docType),
+    [
+      'AADHAAR CARD',
+      '12TH PASSING CUM CERTIFICATE',
+      '12TH PASSING CUM CERTIFICATE',
+      'INCOME CERTIFICATE',
+      'INCOME CERTIFICATE',
+      'INCOME CERTIFICATE'
+    ]
+  );
 
-  console.log('\n🎉 ALL 7 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  const dupFolder = [
+    { name: 'aadhaar_front.pdf', path: 'C:/docs/aadhaar_front.pdf' },
+    { name: 'ADR_copy_2.jpg', path: 'C:/docs/ADR_copy_2.jpg' },
+    { name: '10th_marksheet.pdf', path: 'C:/docs/10th_marksheet.pdf' }
+  ];
+  const dedupRes = engine.filterAndSequenceFiles(dupFolder, 'DEOMOGRA NURSING');
+  assert.strictEqual(dedupRes.matchedEntries.length, 2, 'Duplicate Aadhaar file skipped cleanly');
+  assert.strictEqual(dedupRes.skippedFiles.length, 1);
+  console.log('  ✓ Per-row Copy Expansion (1-5) & Duplicate Document Filtering verified.');
+
+  console.log('\n🎉 ALL 8 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();

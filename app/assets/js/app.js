@@ -13771,28 +13771,45 @@ var Ln = class {
 		};
 	}
 	filterAndSequenceFiles(e = [], t = this.activePreset) {
-		let n = this.presets[t] || [], r = (e || []).filter((e) => jn(e?.name || e?.path || "")), i = [], a = [], o = /* @__PURE__ */ new Set();
+		let n = this.presets[t] || [], r = (e || []).filter((e) => jn(e?.name || e?.path || "")), i = [], a = [], o = /* @__PURE__ */ new Set(), s = /* @__PURE__ */ new Set(), c = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Set();
 		for (let e of r) {
-			let r = this.resolveDocumentMatch(e.name);
-			if (!r.matchedDocType) {
+			let r = String(e.path || e.name || "").toLowerCase().trim();
+			if (r && l.has(r)) {
+				a.push({
+					file: e,
+					reason: "Duplicate file skipped (use Queue copies or Sets)"
+				});
+				continue;
+			}
+			let u = this.resolveDocumentMatch(e.name);
+			if (!u.matchedDocType) {
 				a.push({
 					file: e,
 					reason: "Unrecognized document type"
 				});
 				continue;
 			}
-			let s = n.findIndex((e) => In(e, r.matchedDocType));
-			s === -1 ? a.push({
+			let d = n.findIndex((e) => In(e, u.matchedDocType));
+			if (d === -1) {
+				a.push({
+					file: e,
+					matchedDocType: u.matchedDocType,
+					reason: `Not in "${t}" preset`
+				});
+				continue;
+			}
+			let f = Nn(n[d] || u.matchedDocType);
+			s.has(d) || f && c.has(f) ? a.push({
 				file: e,
-				matchedDocType: r.matchedDocType,
-				reason: `Not in "${t}" preset`
-			}) : (o.add(s), i.push({
+				matchedDocType: u.matchedDocType,
+				reason: "Duplicate document skipped (use Queue copies or Sets)"
+			}) : (r && l.add(r), s.add(d), f && c.add(f), o.add(d), i.push({
 				file: e,
-				ruleIdx: s,
-				presetLabel: n[s],
-				matchedDocType: r.matchedDocType,
-				confidence: r.confidence,
-				studentName: r.studentName
+				ruleIdx: d,
+				presetLabel: n[d],
+				matchedDocType: u.matchedDocType,
+				confidence: u.confidence,
+				studentName: u.studentName
 			}));
 		}
 		return i.sort((e, t) => e.ruleIdx === t.ruleIdx ? String(e.file.name || "").localeCompare(String(t.file.name || ""), void 0, {
@@ -13808,25 +13825,9 @@ var Ln = class {
 		};
 	}
 	loadSetConfigs() {
-		let e = {};
-		if (typeof localStorage < "u") try {
-			let t = localStorage.getItem(wn.SET_CONFIGS);
-			if (t) {
-				let n = JSON.parse(t);
-				n && typeof n == "object" && (e = n);
-			}
-		} catch (e) {
-			console.warn("[PrintStudio] Failed reading set configs:", e);
-		}
-		return this.setConfigs = e, this.setConfigs;
+		return this.setConfigs = {}, this.setConfigs;
 	}
-	saveSetConfigs() {
-		if (typeof localStorage < "u") try {
-			localStorage.setItem(wn.SET_CONFIGS, JSON.stringify(this.setConfigs));
-		} catch (e) {
-			console.warn("[PrintStudio] Failed saving set configs:", e);
-		}
-	}
+	saveSetConfigs() {}
 	normalizeSetConfig(e = null) {
 		let t = Math.max(1, Math.min(10, parseInt(e?.setCount, 10) || 1)), n = e?.insertSeparator !== !1, r = Array.isArray(e?.sets) ? e.sets : [], i = [];
 		for (let e = 0; e < t; e++) {
@@ -13843,12 +13844,13 @@ var Ln = class {
 		};
 	}
 	getPresetSetConfig(e = this.activePreset) {
-		return this.normalizeSetConfig(this.setConfigs[e]);
+		return this.normalizeSetConfig({
+			setCount: 1,
+			insertSeparator: !0
+		});
 	}
 	savePresetSetConfig(e = this.activePreset, t = {}) {
-		if (!e) return null;
-		let n = this.normalizeSetConfig(t);
-		return this.setConfigs[e] = n, this.saveSetConfigs(), this.getPresetSetConfig(e);
+		return this.normalizeSetConfig(t);
 	}
 	resolveSetPrintSequence(e = [], t = null) {
 		let n = this.normalizeSetConfig(t || this.getPresetSetConfig()), r = Array.isArray(e) ? e : [], i = [], a = 0, o = 0, s = 0;
@@ -13864,12 +13866,15 @@ var Ln = class {
 				isSeparator: !0,
 				setNumber: e + 1,
 				setLabel: t.label || `Set ${e + 1}`,
-				cornerText: `${String(t.label || `Set ${e + 1}`).toUpperCase()} START`
+				cornerText: "."
 			})), a++, l.forEach((n) => {
-				o++, i.push({
+				let r = Math.max(1, Math.min(5, parseInt(n?.copies, 10) || 1));
+				for (let a = 0; a < r; a++) o++, i.push({
 					isSeparator: !1,
 					setNumber: e + 1,
 					setLabel: t.label || `Set ${e + 1}`,
+					copyIndex: a + 1,
+					totalCopies: r,
 					doc: n
 				});
 			}));
@@ -14033,14 +14038,19 @@ var Rn = class {
 				f.show("Invalid File Type", "Only PDF, JPG, and PNG files are supported in Print Studio.", "warning");
 				return;
 			}
-			let n = this.documents.length, r = t.map((e, t) => {
-				let r = this.engine.resolveDocumentMatch(e.name);
-				return this._buildDocEntry(e, n + t, {
-					docType: r.matchedDocType || e.name.replace(/\.[^/.]+$/, "").toUpperCase(),
-					studentName: r.studentName || ""
-				});
-			});
-			this.documents.push(...r), n === 0 && (this.activeDocIndex = 0, this.activePdfInnerPage = 1), await this._hydrateAllQueueMedia(), f.show("Files Appended", `Added ${r.length} file(s) to bottom of queue.`, "success");
+			let n = this.documents.length, r = new Set(this.documents.map((e) => String(e.path || e.name || "").toLowerCase().trim()).filter(Boolean)), i = new Set(this.documents.filter((e) => !!(e.matchedType || e.docType)).map((e) => Nn(e.docType)).filter(Boolean)), a = [], o = 0;
+			if (t.forEach((e, t) => {
+				let s = String(e.path || e.name || "").toLowerCase().trim(), c = this.engine.resolveDocumentMatch(e.name), l = c.matchedDocType || "", u = l ? Nn(l) : "";
+				s && r.has(s) || u && i.has(u) ? o++ : (s && r.add(s), u && i.add(u), a.push(this._buildDocEntry(e, n + a.length + t, {
+					docType: l || e.name.replace(/\.[^/.]+$/, "").toUpperCase(),
+					studentName: c.studentName || "",
+					matchedType: !!l
+				})));
+			}), a.length === 0) {
+				o > 0 && f.show("Duplicate Skipped", "Already in Queue. Use [-] 1 [+] on the row or Sets for extra copies.", "warning");
+				return;
+			}
+			this.documents.push(...a), n === 0 && (this.activeDocIndex = 0, this.activePdfInnerPage = 1), await this._hydrateAllQueueMedia(), f.show("Files Added", `Added ${a.length} file(s)${o > 0 ? ` (skipped ${o} duplicate)` : ""}.`, "success");
 		} catch (e) {
 			f.show("Add Error", e.message, "error");
 		}
@@ -14055,21 +14065,36 @@ var Rn = class {
 			isPdf: r === ".pdf",
 			docType: n.docType || String(e.name || "Document").replace(/\.[^/.]+$/, "").toUpperCase(),
 			studentName: n.studentName || "",
+			matchedType: n.matchedType === void 0 || !!n.matchedType,
 			url: e.url || "",
 			fileObj: e.fileObj || null,
 			bytes: null,
 			pdfDoc: null,
 			thumbUrl: "",
 			totalPages: 1,
-			rotation: 0
+			rotation: 0,
+			copies: Math.max(1, Math.min(5, parseInt(n.copies, 10) || 1))
 		};
 	}
 	handleClearQueue() {
-		this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), f.show("Queue Cleared", "Ready for next student folder.", "info");
+		this.documents = [], this.lastLoadedRawFiles = [], this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.activeSetConfig = this.engine.normalizeSetConfig({
+			setCount: 1,
+			insertSeparator: !0
+		}), this.draftSetConfig = null, this._updateMultiSetButtonBadge(), this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), f.show("Queue Cleared", "All files & Sets reset back to 1.", "info");
+	}
+	_updateSavePresetLockState() {
+		let e = document.getElementById("btnSavePreset");
+		if (!e) return;
+		let t = this.documents.some((e) => (e.copies || 1) > 1);
+		e.disabled = t, t ? (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap", e.title = "Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset") : (e.className = "flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap", e.title = "Save current document order as reusable preset");
 	}
 	async handleSaveCurrentQueueAsPreset() {
 		if (this.documents.length === 0) {
 			f.show("Queue Empty", "Load documents first before saving their sequence as a Preset.", "warning");
+			return;
+		}
+		if (this.documents.some((e) => (e.copies || 1) > 1)) {
+			f.show("Multi-Copy Active", "Set all document copies back to 1 before saving as Preset.", "warning");
 			return;
 		}
 		let e = `${this.engine.activePreset} CUSTOM`, t = await this._openInAppPrompt({
@@ -14220,7 +14245,7 @@ var Rn = class {
 			for (; e.firstChild;) e.removeChild(e.firstChild);
 			if (this.documents.length === 0) {
 				let t = W("div", "py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5");
-				t.appendChild(W("span", "material-symbols-outlined text-[28px] text-outline-variant", "folder_open")), t.appendChild(W("span", "font-semibold text-on-surface", "Queue Empty")), t.appendChild(W("span", "text-[10.5px] text-secondary leading-snug", "Click \"Auto Add Files\" to match & sort by Preset, or \"Manual Add Files\".")), e.appendChild(t);
+				t.appendChild(W("span", "material-symbols-outlined text-[28px] text-outline-variant", "folder_open")), t.appendChild(W("span", "font-semibold text-on-surface", "Queue Empty")), t.appendChild(W("span", "text-[10.5px] text-secondary leading-snug", "Click \"Auto Add Files\" to match & sort by Preset, or \"Manual Add Files\".")), e.appendChild(t), this._updateSavePresetLockState();
 			} else this.documents.forEach((t, n) => {
 				let r = n === this.activeDocIndex, i = W("div", `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg border cursor-grab active:cursor-grabbing ${r ? "bg-primary-container/15 border-primary ring-1 ring-primary/40 shadow-xs" : "bg-surface-container-lowest border-outline-variant/40 hover:bg-surface-container-low"}`);
 				i.dataset.idx = String(n), i.addEventListener("click", (e) => {
@@ -14234,15 +14259,25 @@ var Rn = class {
 				a.appendChild(W("span", `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${c}`, s));
 				let l = W("div", "flex flex-col min-w-0 flex-1"), u = W("div", "flex items-center gap-1 min-w-0");
 				u.appendChild(W("span", "text-[11px] font-bold text-on-surface truncate leading-tight", t.docType)), (t.totalPages || 1) > 1 && u.appendChild(W("span", "px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0", `${t.totalPages}p`)), l.appendChild(u), l.appendChild(W("span", "text-[9.5px] font-mono-code text-secondary truncate leading-tight", t.name)), a.appendChild(l), i.appendChild(a);
-				let d = W("div", "flex items-center gap-0.5 shrink-0"), f = (e, t, n, r) => {
+				let d = W("div", "flex items-center gap-0.5 shrink-0"), f = Math.max(1, Math.min(5, parseInt(t.copies, 10) || 1)), p = W("div", `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${f > 1 ? "bg-amber-50 border-amber-400 text-amber-800" : "bg-surface border-outline-variant/50 text-secondary"}`);
+				p.title = "Copies for this document (1 to 5)";
+				let m = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${f <= 1 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "−");
+				m.type = "button", m.title = "Decrease copies", m.addEventListener("click", (e) => {
+					e.stopPropagation(), (t.copies || 1) > 1 && (t.copies = (t.copies || 1) - 1, this.renderDocumentList());
+				});
+				let h = W("span", `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${f > 1 ? "text-amber-800" : "text-on-surface"}`, String(f)), g = W("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${f >= 5 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "+");
+				g.type = "button", g.title = "Increase copies (disables Save Preset)", g.addEventListener("click", (e) => {
+					e.stopPropagation(), (t.copies || 1) < 5 && (t.copies = (t.copies || 1) + 1, this.renderDocumentList());
+				}), p.appendChild(m), p.appendChild(h), p.appendChild(g), d.appendChild(p);
+				let _ = (e, t, n, r) => {
 					let i = W("button", `p-0.5 rounded transition-colors cursor-pointer ${n}`);
 					return i.type = "button", i.title = t, i.appendChild(W("span", "material-symbols-outlined text-[14px]", e)), i.addEventListener("click", (e) => {
 						e.stopPropagation(), r();
 					}), i;
 				};
-				d.appendChild(f("arrow_upward", "Move Up", n === 0 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n - 1))), d.appendChild(f("arrow_downward", "Move Down", n === this.documents.length - 1 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n + 1))), d.appendChild(f("rotate_right", "Rotate 90°", "text-secondary hover:text-primary hover:bg-surface-container", async () => {
+				d.appendChild(_("arrow_upward", "Move Up", n === 0 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n - 1))), d.appendChild(_("arrow_downward", "Move Down", n === this.documents.length - 1 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(n, n + 1))), d.appendChild(_("rotate_right", "Rotate 90°", "text-secondary hover:text-primary hover:bg-surface-container", async () => {
 					t.rotation = (t.rotation + 90) % 360, t.thumbUrl = "", await this._hydrateDocMedia(t), this.renderThumbnails(), await this.renderActivePreview();
-				})), d.appendChild(f("close", "Remove from Queue", "text-secondary hover:text-error hover:bg-error-container/40", () => {
+				})), d.appendChild(_("close", "Remove from Queue", "text-secondary hover:text-error hover:bg-error-container/40", () => {
 					this.documents.splice(n, 1), this.activeDocIndex >= this.documents.length && (this.activeDocIndex = Math.max(0, this.documents.length - 1)), this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderThumbnails(), this.renderActivePreview();
 				})), i.appendChild(d), e.appendChild(i), this._attachPointerDrag({
 					element: i,
@@ -14252,7 +14287,7 @@ var Rn = class {
 					orientation: "vertical",
 					ghostLabel: `#${n + 1} ${t.docType}`
 				});
-			});
+			}), this._updateSavePresetLockState();
 		}
 	}
 	_applyZoomTransform() {
@@ -14548,9 +14583,7 @@ var Rn = class {
 		}), document.getElementById("chkPrintSeparatorPage")?.addEventListener("change", (e) => {
 			this.draftSetConfig && (this.draftSetConfig.insertSeparator = !!e.target.checked, this._renderMultiSetSummary());
 		}), document.getElementById("printBtnApplyMultiSetTemp")?.addEventListener("click", () => {
-			this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Temporary Sets Applied", `${this.activeSetConfig.setCount} set(s) ready for this print session.`, "info");
-		}), document.getElementById("printBtnSaveMultiSetPreset")?.addEventListener("click", () => {
-			this.activeSetConfig = this.engine.savePresetSetConfig(this.engine.activePreset, this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Saved to Preset", `Saved ${this.activeSetConfig.setCount}-Set Matrix into "${this.engine.activePreset}".`, "success");
+			this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig), this._updateMultiSetButtonBadge(), this.closeMultiSetModal(), f.show("Sets Applied", `${this.activeSetConfig.setCount} set(s) ready for this print session only.`, "info");
 		});
 	}
 	openMultiSetModal() {
@@ -14624,9 +14657,10 @@ var Rn = class {
 	_renderMultiSetSummary() {
 		let e = document.getElementById("printMultiSetSummaryText");
 		if (!e || !this.draftSetConfig) return;
-		let t = this._getMultiSetTargetDocTitles().map((e) => ({
+		let t = this.documents.length > 0 ? this.documents : this._getMultiSetTargetDocTitles().map((e) => ({
 			docType: e,
-			name: e
+			name: e,
+			copies: 1
 		})), { activeSetsCount: n, totalDocItems: r, separatorPagesCount: i } = this.engine.resolveSetPrintSequence(t, this.draftSetConfig).summary;
 		e.textContent = `${n} Active Set(s) • ${r} Docs + ${i} Separator(s) = ${r + i} Print Sheets`;
 	}
@@ -14663,7 +14697,7 @@ var Rn = class {
 	}
 	_createSeparatorSheetNode(e, t = !0) {
 		let n = W("div", t ? "print-preview-separator-sheet" : "print-studio-separator-page");
-		return n.appendChild(W("div", "print-separator-corner-tag", e || "NEXT SET START")), n;
+		return n.appendChild(W("div", "print-separator-corner-tag", e || ".")), n;
 	}
 	async handlePrint() {
 		await this.openPrintPreviewModal();
@@ -29214,9 +29248,9 @@ function Hd() {
 }
 // src/core/build-info.js
 var Ud = {
-	version: "1.6.1",
-	checkpoint: "CP-101",
-	checkpointNumber: 101,
+	version: "1.6.2",
+	checkpoint: "CP-102",
+	checkpointNumber: 102,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Wd = Ud.version, Gd = Ud.checkpoint, Kd = Ud.repo, qd = `https://api.github.com/repos/${Kd}/releases?per_page=1`;

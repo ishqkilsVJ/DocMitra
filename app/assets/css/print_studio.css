@@ -66,7 +66,7 @@
   display: block;
 }
 
-/* White Top-Corner Labeled Separator Sheet (In-App Preview & Native Print) */
+/* White Bottom-Corner Single-Dot Separator Sheet (In-App Preview & Native Print) */
 .print-preview-separator-sheet {
   width: 210mm;
   height: 297mm;
@@ -80,18 +80,14 @@
 
 .print-separator-corner-tag {
   position: absolute;
-  top: 7mm;
-  right: 9mm;
+  bottom: 6mm;
+  right: 8mm;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
   color: #475569;
-  padding: 2px 7px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  background: #ffffff;
-  text-transform: uppercase;
+  background: transparent;
 }
 
 #view-print-studio .print-thumb-card {
@@ -213,10 +209,16 @@
 
   .print-studio-separator-page .print-separator-corner-tag {
     position: absolute !important;
-    top: 7mm !important;
-    right: 9mm !important;
+    bottom: 6mm !important;
+    right: 8mm !important;
+    top: auto !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
     color: #334155 !important;
-    border: 1px solid #94a3b8 !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

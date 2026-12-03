@@ -355,13 +355,46 @@ export class PrintStudioUIManager {
       }
 
       const startLen = this.documents.length;
-      const appended = files.map((file, i) => {
+      const seenFileSig = new Set(
+        this.documents.map(d => String(d.path || d.name || '').toLowerCase().trim()).filter(Boolean)
+      );
+      const seenCanonDoc = new Set(
+        this.documents
+          .filter(d => Boolean(d.matchedType || d.docType))
+          .map(d => canonicalizeDocKey(d.docType))
+          .filter(Boolean)
+      );
+
+      const appended = [];
+      let skippedDuplicates = 0;
+
+      files.forEach((file, i) => {
+        const fileSig = String(file.path || file.name || '').toLowerCase().trim();
         const match = this.engine.resolveDocumentMatch(file.name);
-        return this._buildDocEntry(file, startLen + i, {
-          docType: match.matchedDocType || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
-          studentName: match.studentName || ''
-        });
+        const resolvedDocType = match.matchedDocType || '';
+        const canonType = resolvedDocType ? canonicalizeDocKey(resolvedDocType) : '';
+
+        if ((fileSig && seenFileSig.has(fileSig)) || (canonType && seenCanonDoc.has(canonType))) {
+          skippedDuplicates++;
+          return;
+        }
+
+        if (fileSig) seenFileSig.add(fileSig);
+        if (canonType) seenCanonDoc.add(canonType);
+
+        appended.push(this._buildDocEntry(file, startLen + appended.length + i, {
+          docType: resolvedDocType || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
+          studentName: match.studentName || '',
+          matchedType: Boolean(resolvedDocType)
+        }));
       });
+
+      if (appended.length === 0) {
+        if (skippedDuplicates > 0) {
+          toast.show('Duplicate Skipped', 'Already in Queue. Use [-] 1 [+] on the row or Sets for extra copies.', 'warning');
+        }
+        return;
+      }
 
       this.documents.push(...appended);
       if (startLen === 0) {
@@ -369,7 +402,11 @@ export class PrintStudioUIManager {
         this.activePdfInnerPage = 1;
       }
       await this._hydrateAllQueueMedia();
-      toast.show('Files Appended', `Added ${appended.length} file(s) to bottom of queue.`, 'success');
+      toast.show(
+        'Files Added',
+        `Added ${appended.length} file(s)${skippedDuplicates > 0 ? ` (skipped ${skippedDuplicates} duplicate)` : ''}.`,
+        'success'
+      );
     } catch (err) {
       toast.show('Add Error', err.message, 'error');
     }
@@ -385,13 +422,15 @@ export class PrintStudioUIManager {
       isPdf: ext === '.pdf',
       docType: meta.docType || String(file.name || 'Document').replace(/\.[^/.]+$/, '').toUpperCase(),
       studentName: meta.studentName || '',
+      matchedType: meta.matchedType !== undefined ? Boolean(meta.matchedType) : true,
       url: file.url || '',
       fileObj: file.fileObj || null,
       bytes: null,
       pdfDoc: null,
       thumbUrl: '',
       totalPages: 1,
-      rotation: 0
+      rotation: 0,
+      copies: Math.max(1, Math.min(5, parseInt(meta.copies, 10) || 1))
     };
   }
 
@@ -400,15 +439,36 @@ export class PrintStudioUIManager {
     this.lastLoadedRawFiles = [];
     this.activeDocIndex = 0;
     this.activePdfInnerPage = 1;
+    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+    this.draftSetConfig = null;
+    this._updateMultiSetButtonBadge();
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
-    toast.show('Queue Cleared', 'Ready for next student folder.', 'info');
+    toast.show('Queue Cleared', 'All files & Sets reset back to 1.', 'info');
+  }
+
+  _updateSavePresetLockState() {
+    const btn = document.getElementById('btnSavePreset');
+    if (!btn) return;
+    const hasMultiCopy = this.documents.some(d => (d.copies || 1) > 1);
+    btn.disabled = hasMultiCopy;
+    if (hasMultiCopy) {
+      btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap';
+      btn.title = 'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset';
+    } else {
+      btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap';
+      btn.title = 'Save current document order as reusable preset';
+    }
   }
 
   async handleSaveCurrentQueueAsPreset() {
     if (this.documents.length === 0) {
       toast.show('Queue Empty', 'Load documents first before saving their sequence as a Preset.', 'warning');
+      return;
+    }
+    if (this.documents.some(d => (d.copies || 1) > 1)) {
+      toast.show('Multi-Copy Active', 'Set all document copies back to 1 before saving as Preset.', 'warning');
       return;
     }
     const defaultName = `${this.engine.activePreset} CUSTOM`;
@@ -766,6 +826,7 @@ export class PrintStudioUIManager {
       emptyBox.appendChild(createEl('span', 'font-semibold text-on-surface', 'Queue Empty'));
       emptyBox.appendChild(createEl('span', 'text-[10.5px] text-secondary leading-snug', 'Click "Auto Add Files" to match & sort by Preset, or "Manual Add Files".'));
       list.appendChild(emptyBox);
+      this._updateSavePresetLockState();
       return;
     }
 
@@ -821,6 +882,60 @@ export class PrintStudioUIManager {
 
       const actions = createEl('div', 'flex items-center gap-0.5 shrink-0');
 
+      const copiesVal = Math.max(1, Math.min(5, parseInt(doc.copies, 10) || 1));
+      const stepper = createEl(
+        'div',
+        `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${
+          copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
+        }`
+      );
+      stepper.title = 'Copies for this document (1 to 5)';
+
+      const decBtn = createEl(
+        'button',
+        `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${
+          copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+        }`,
+        '−'
+      );
+      decBtn.type = 'button';
+      decBtn.title = 'Decrease copies';
+      decBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if ((doc.copies || 1) > 1) {
+          doc.copies = (doc.copies || 1) - 1;
+          this.renderDocumentList();
+        }
+      });
+
+      const countLbl = createEl(
+        'span',
+        `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${copiesVal > 1 ? 'text-amber-800' : 'text-on-surface'}`,
+        String(copiesVal)
+      );
+
+      const incBtn = createEl(
+        'button',
+        `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${
+          copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+        }`,
+        '+'
+      );
+      incBtn.type = 'button';
+      incBtn.title = 'Increase copies (disables Save Preset)';
+      incBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if ((doc.copies || 1) < 5) {
+          doc.copies = (doc.copies || 1) + 1;
+          this.renderDocumentList();
+        }
+      });
+
+      stepper.appendChild(decBtn);
+      stepper.appendChild(countLbl);
+      stepper.appendChild(incBtn);
+      actions.appendChild(stepper);
+
       const mkBtn = (icon, title, cls, onClick) => {
         const b = createEl('button', `p-0.5 rounded transition-colors cursor-pointer ${cls}`);
         b.type = 'button';
@@ -865,6 +980,8 @@ export class PrintStudioUIManager {
         ghostLabel: `#${idx + 1} ${doc.docType}`
       });
     });
+
+    this._updateSavePresetLockState();
   }
 
   _applyZoomTransform() {
@@ -1586,14 +1703,7 @@ export class PrintStudioUIManager {
       this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig);
       this._updateMultiSetButtonBadge();
       this.closeMultiSetModal();
-      toast.show('Temporary Sets Applied', `${this.activeSetConfig.setCount} set(s) ready for this print session.`, 'info');
-    });
-
-    document.getElementById('printBtnSaveMultiSetPreset')?.addEventListener('click', () => {
-      this.activeSetConfig = this.engine.savePresetSetConfig(this.engine.activePreset, this.draftSetConfig);
-      this._updateMultiSetButtonBadge();
-      this.closeMultiSetModal();
-      toast.show('Saved to Preset', `Saved ${this.activeSetConfig.setCount}-Set Matrix into "${this.engine.activePreset}".`, 'success');
+      toast.show('Sets Applied', `${this.activeSetConfig.setCount} set(s) ready for this print session only.`, 'info');
     });
   }
 
@@ -1739,7 +1849,9 @@ export class PrintStudioUIManager {
   _renderMultiSetSummary() {
     const summaryEl = document.getElementById('printMultiSetSummaryText');
     if (!summaryEl || !this.draftSetConfig) return;
-    const sampleDocs = this._getMultiSetTargetDocTitles().map(t => ({ docType: t, name: t }));
+    const sampleDocs = this.documents.length > 0
+      ? this.documents
+      : this._getMultiSetTargetDocTitles().map(t => ({ docType: t, name: t, copies: 1 }));
     const res = this.engine.resolveSetPrintSequence(sampleDocs, this.draftSetConfig);
     const { activeSetsCount, totalDocItems, separatorPagesCount } = res.summary;
     const totalSheets = totalDocItems + separatorPagesCount;
@@ -1784,7 +1896,7 @@ export class PrintStudioUIManager {
   _createSeparatorSheetNode(cornerText, isPreviewModal = true) {
     const cls = isPreviewModal ? 'print-preview-separator-sheet' : 'print-studio-separator-page';
     const card = createEl('div', cls);
-    card.appendChild(createEl('div', 'print-separator-corner-tag', cornerText || 'NEXT SET START'));
+    card.appendChild(createEl('div', 'print-separator-corner-tag', cornerText || '.'));
     return card;
   }
 

@@ -1491,7 +1491,17 @@ export class PrintStudioEngine {
     const skippedFiles = [];
     const matchedPresetIndices = new Set();
 
+    const seenRuleIdx = new Set();
+    const seenCanonDoc = new Set();
+    const seenFileSig = new Set();
+
     for (const file of printable) {
+      const fileSig = String(file.path || file.name || '').toLowerCase().trim();
+      if (fileSig && seenFileSig.has(fileSig)) {
+        skippedFiles.push({ file, reason: 'Duplicate file skipped (use Queue copies or Sets)' });
+        continue;
+      }
+
       const res = this.resolveDocumentMatch(file.name);
       if (!res.matchedDocType) {
         skippedFiles.push({ file, reason: 'Unrecognized document type' });
@@ -1503,6 +1513,16 @@ export class PrintStudioEngine {
         skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: `Not in "${presetName}" preset` });
         continue;
       }
+
+      const canonKey = canonicalizeDocKey(rules[ruleIdx] || res.matchedDocType);
+      if (seenRuleIdx.has(ruleIdx) || (canonKey && seenCanonDoc.has(canonKey))) {
+        skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: 'Duplicate document skipped (use Queue copies or Sets)' });
+        continue;
+      }
+
+      if (fileSig) seenFileSig.add(fileSig);
+      seenRuleIdx.add(ruleIdx);
+      if (canonKey) seenCanonDoc.add(canonKey);
 
       matchedPresetIndices.add(ruleIdx);
       matchedEntries.push({
@@ -1531,29 +1551,13 @@ export class PrintStudioEngine {
   }
 
   loadSetConfigs() {
-    let loaded = {};
-    if (typeof localStorage !== 'undefined') {
-      try {
-        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.SET_CONFIGS);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') loaded = parsed;
-        }
-      } catch (e) {
-        console.warn('[PrintStudio] Failed reading set configs:', e);
-      }
-    }
-    this.setConfigs = loaded;
+    // Session-only Multi-Set behavior: always start clean at 1 Set on app launch / reload
+    this.setConfigs = {};
     return this.setConfigs;
   }
 
   saveSetConfigs() {
-    if (typeof localStorage === 'undefined') return;
-    try {
-      localStorage.setItem(PRINT_STORAGE_KEYS.SET_CONFIGS, JSON.stringify(this.setConfigs));
-    } catch (e) {
-      console.warn('[PrintStudio] Failed saving set configs:', e);
-    }
+    // Session-only Multi-Set Matrix: intentionally not persisted into Presets/localStorage
   }
 
   normalizeSetConfig(config = null) {
@@ -1572,16 +1576,12 @@ export class PrintStudioEngine {
     return { setCount: safeCount, insertSeparator, sets };
   }
 
-  getPresetSetConfig(presetName = this.activePreset) {
-    return this.normalizeSetConfig(this.setConfigs[presetName]);
+  getPresetSetConfig(_presetName = this.activePreset) {
+    return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
   }
 
-  savePresetSetConfig(presetName = this.activePreset, config = {}) {
-    if (!presetName) return null;
-    const clean = this.normalizeSetConfig(config);
-    this.setConfigs[presetName] = clean;
-    this.saveSetConfigs();
-    return this.getPresetSetConfig(presetName);
+  savePresetSetConfig(_presetName = this.activePreset, config = {}) {
+    return this.normalizeSetConfig(config);
   }
 
   resolveSetPrintSequence(docs = [], setConfig = null) {
@@ -1608,19 +1608,24 @@ export class PrintStudioEngine {
           isSeparator: true,
           setNumber: s + 1,
           setLabel: setObj.label || `Set ${s + 1}`,
-          cornerText: `${String(setObj.label || `Set ${s + 1}`).toUpperCase()} START`
+          cornerText: '.'
         });
       }
 
       activeSetsCount++;
       includedDocs.forEach(doc => {
-        totalDocItems++;
-        items.push({
-          isSeparator: false,
-          setNumber: s + 1,
-          setLabel: setObj.label || `Set ${s + 1}`,
-          doc
-        });
+        const copies = Math.max(1, Math.min(5, parseInt(doc?.copies, 10) || 1));
+        for (let c = 0; c < copies; c++) {
+          totalDocItems++;
+          items.push({
+            isSeparator: false,
+            setNumber: s + 1,
+            setLabel: setObj.label || `Set ${s + 1}`,
+            copyIndex: c + 1,
+            totalCopies: copies,
+            doc
+          });
+        }
       });
     }
 
