@@ -305,8 +305,6 @@ export class DocumentRegisterUI {
     this.elTab3FooterLivePreview = document.getElementById('docregTab3FooterLivePreview');
     this.elTab3NewFieldInput = document.getElementById('docregTab3NewFieldInput');
     this.elBtnTab3AddCustomField = document.getElementById('docregBtnTab3AddCustomField');
-    this.elChkShowBatchLine = document.getElementById('chkShowBatchLine');
-    this.elMasterBatchYearInput = document.getElementById('docregMasterBatchYearInput');
     this.elMasterLogoPreview = document.getElementById('docregMasterLogoPreview');
     this.elBtnMasterUploadLogo = document.getElementById('docregBtnMasterUploadLogo');
     this.elBtnMasterRemoveLogo = document.getElementById('docregBtnMasterRemoveLogo');
@@ -323,11 +321,45 @@ export class DocumentRegisterUI {
     this.elInputStudentCopyLabel = document.getElementById('docregInputStudentCopyLabel');
     this.elInputCollegeCopyLabel = document.getElementById('docregInputCollegeCopyLabel');
     this.elStudioInputStudentCopyColor = document.getElementById('studioInputStudentCopyColor');
+    this.elStudioInputStudentCopyBg = document.getElementById('studioInputStudentCopyBg');
+    this.elStudioInputStudentCopyBorder = document.getElementById('studioInputStudentCopyBorder');
     this.elStudioInputCollegeCopyColor = document.getElementById('studioInputCollegeCopyColor');
+    this.elStudioInputCollegeCopyBg = document.getElementById('studioInputCollegeCopyBg');
+    this.elStudioInputCollegeCopyBorder = document.getElementById('studioInputCollegeCopyBorder');
     this.elStudioSelectStudentCopyStyle = document.getElementById('studioSelectStudentCopyStyle');
     this.elStudioSelectCollegeCopyStyle = document.getElementById('studioSelectCollegeCopyStyle');
     this.elStudioInputStudentCopySize = document.getElementById('studioInputStudentCopySize');
     this.elStudioInputCollegeCopySize = document.getElementById('studioInputCollegeCopySize');
+
+    // Studio Partition Inline Geometry & Style Controls
+    this.studioHdrTargetId = 'collegeName';
+    this.studioHdrTargetBtns = document.querySelectorAll('.studio-hdr-target-btn');
+    this.elStudioHdrPosX = document.getElementById('studioHdrPosX');
+    this.elStudioHdrPosY = document.getElementById('studioHdrPosY');
+    this.elStudioHdrWidthMm = document.getElementById('studioHdrWidthMm');
+    this.elStudioHdrAlign = document.getElementById('studioHdrAlign');
+    this.elStudioLogoPosX = document.getElementById('studioLogoPosX');
+    this.elStudioLogoPosY = document.getElementById('studioLogoPosY');
+    this.elStudioLogoWidthMm = document.getElementById('studioLogoWidthMm');
+    this.elStudioBadgePosX = document.getElementById('studioBadgePosX');
+    this.elStudioBadgePosY = document.getElementById('studioBadgePosY');
+    this.elStudioBadgeWidthMm = document.getElementById('studioBadgeWidthMm');
+    this.elStudioPhotoPosX = document.getElementById('studioPhotoPosX');
+    this.elStudioPhotoPosY = document.getElementById('studioPhotoPosY');
+    this.elStudioPhotoWidthMm = document.getElementById('studioPhotoWidthMm');
+    this.elStudioPhotoBorderColor = document.getElementById('studioPhotoBorderColor');
+    this.elStudioTablePosX = document.getElementById('studioTablePosX');
+    this.elStudioTablePosY = document.getElementById('studioTablePosY');
+    this.elStudioTableWidthMm = document.getElementById('studioTableWidthMm');
+    this.elStudioFooterTargetSelect = document.getElementById('studioFooterTargetSelect');
+    this.elStudioFtrFontSize = document.getElementById('studioFtrFontSize');
+    this.elStudioFtrColor = document.getElementById('studioFtrColor');
+    this.elStudioFtrBtnBold = document.getElementById('studioFtrBtnBold');
+    this.elStudioFtrBtnItalic = document.getElementById('studioFtrBtnItalic');
+    this.elStudioFtrPosX = document.getElementById('studioFtrPosX');
+    this.elStudioFtrPosY = document.getElementById('studioFtrPosY');
+    this.elStudioFtrWidthMm = document.getElementById('studioFtrWidthMm');
+    this.elStudioInlineFieldEditorCard = document.getElementById('studioInlineFieldEditorCard');
 
     // In-App Custom Prompt Modal (Replaces native window.prompt / tauri.localhost dialogs)
     this.elCustomPromptModal = document.getElementById('docregCustomPromptModal');
@@ -396,7 +428,6 @@ export class DocumentRegisterUI {
     this.elStudioSelectTableStyle = document.getElementById('studioSelectTableStyle');
     this.elStudioSelectFontFamily = document.getElementById('studioSelectFontFamily');
     this.elStudioSelectPhotoPosition = document.getElementById('studioSelectPhotoPosition');
-    this.elStudioSelectFieldsLayout = document.getElementById('studioSelectFieldsLayout');
     this.elStudioLeftSettingsPane = document.getElementById('docregStudioLeftSettingsPane');
     this.elStudioSelectedElBadge = document.getElementById('studioSelectedElBadge');
     this.elStudioFieldStyleTargetTabs = document.getElementById('studioFieldStyleTargetTabs');
@@ -486,7 +517,6 @@ export class DocumentRegisterUI {
 
     this.elInputAcademicYear?.addEventListener('input', (e) => {
       this.engine.setAcademicYear(e.target.value);
-      if (this.elMasterBatchYearInput) this.elMasterBatchYearInput.value = e.target.value;
       this._renderLiveReceiptPreview();
     });
 
@@ -698,8 +728,8 @@ export class DocumentRegisterUI {
       }
     });
 
-    // Sub-Header Settings & Unlock Layout Toggle
-    this.elBtnOpenMasterSettings?.addEventListener('click', () => this._openMasterSettingsModal('docregPanelStudents'));
+    // Sub-Header Settings & Unlock Layout Toggle (Opens directly to Visual A4 Layout Studio — Single Gate Architecture)
+    this.elBtnOpenMasterSettings?.addEventListener('click', () => this._openMasterSettingsModal('docregPanelDesigner'));
     this.elBtnCloseMasterSettingsModalTop?.addEventListener('click', () => this._closeMasterSettingsModal());
     this.elBtnCloseMasterSettingsModalFooter?.addEventListener('click', () => this._closeMasterSettingsModal());
 
@@ -1014,22 +1044,7 @@ export class DocumentRegisterUI {
       }
     });
 
-    // Tab 3 Section A: Header, Logo, Badge & Fields (Live Preview + Studio Canvas Sync)
-    this.elChkShowBatchLine?.addEventListener('change', (e) => {
-      this.engine.saveSettings({ showBatchLine: e.target.checked });
-      this._renderTab3LivePreviews();
-      this._renderLayoutStudioCanvas();
-      this._renderLiveReceiptPreview();
-    });
-
-    this.elMasterBatchYearInput?.addEventListener('input', (e) => {
-      this.engine.setAcademicYear(e.target.value);
-      if (this.elInputAcademicYear) this.elInputAcademicYear.value = e.target.value;
-      this._renderTab3LivePreviews();
-      this._renderLayoutStudioCanvas();
-      this._renderLiveReceiptPreview();
-    });
-
+    // Tab 3 Section A: Logo, Badge & Header (Live Preview + Studio Canvas Sync)
     this.elBtnMasterUploadLogo?.addEventListener('click', () => this.elHiddenLogoInput?.click());
     this.elHiddenLogoInput?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -1137,10 +1152,42 @@ export class DocumentRegisterUI {
         updateCopyOptionProp(key, transform(e.target.value));
       });
     };
+    const bindCopyStyleSelect = (el, prefix) => {
+      el?.addEventListener('change', (e) => {
+        const styleKind = e.target.value;
+        const cur = { ...(this.engine.settings.copyOptions || DEFAULT_SETTINGS.copyOptions) };
+        const defaultAccent = prefix === 'studentCopy' ? '#1d4ed8' : '#be123c';
+        const defaultTint = prefix === 'studentCopy' ? '#eff6ff' : '#fff1f2';
+        const borderCol = cur[`${prefix}Border`] || cur[`${prefix}Color`] || defaultAccent;
+        const nextPatch = { [`${prefix}Style`]: styleKind };
+        if (styleKind === 'solid') {
+          nextPatch[`${prefix}Bg`] = borderCol === '#ffffff' ? defaultAccent : borderCol;
+          nextPatch[`${prefix}Color`] = '#ffffff';
+          nextPatch[`${prefix}Border`] = borderCol === '#ffffff' ? defaultAccent : borderCol;
+        } else if (styleKind === 'stamp') {
+          const inkCol = cur[`${prefix}Border`] && cur[`${prefix}Border`] !== '#ffffff' ? cur[`${prefix}Border`] : defaultAccent;
+          nextPatch[`${prefix}Bg`] = '#ffffff';
+          nextPatch[`${prefix}Color`] = inkCol;
+          nextPatch[`${prefix}Border`] = inkCol;
+        } else {
+          const inkCol = cur[`${prefix}Border`] && cur[`${prefix}Border`] !== '#ffffff' ? cur[`${prefix}Border`] : defaultAccent;
+          nextPatch[`${prefix}Bg`] = defaultTint;
+          nextPatch[`${prefix}Color`] = inkCol;
+          nextPatch[`${prefix}Border`] = inkCol;
+        }
+        this.engine.saveSettings({ copyOptions: { ...cur, ...nextPatch } });
+        this._renderHeaderAndFooterTab();
+        refreshAfterBadgeOrCopyChange();
+      });
+    };
     bindCopyPropInput(this.elStudioInputStudentCopyColor, 'studentCopyColor');
+    bindCopyPropInput(this.elStudioInputStudentCopyBg, 'studentCopyBg');
+    bindCopyPropInput(this.elStudioInputStudentCopyBorder, 'studentCopyBorder');
     bindCopyPropInput(this.elStudioInputCollegeCopyColor, 'collegeCopyColor');
-    bindCopyPropInput(this.elStudioSelectStudentCopyStyle, 'studentCopyStyle', 'change');
-    bindCopyPropInput(this.elStudioSelectCollegeCopyStyle, 'collegeCopyStyle', 'change');
+    bindCopyPropInput(this.elStudioInputCollegeCopyBg, 'collegeCopyBg');
+    bindCopyPropInput(this.elStudioInputCollegeCopyBorder, 'collegeCopyBorder');
+    bindCopyStyleSelect(this.elStudioSelectStudentCopyStyle, 'studentCopy');
+    bindCopyStyleSelect(this.elStudioSelectCollegeCopyStyle, 'collegeCopy');
     bindCopyPropInput(this.elStudioInputStudentCopySize, 'studentCopyFontSize', 'input', v => {
       const n = parseFloat(v);
       return Number.isNaN(n) ? 8.5 : Math.max(7, Math.min(15, n));
@@ -1152,12 +1199,14 @@ export class DocumentRegisterUI {
 
     this.elBtnMasterAddHeaderLine?.addEventListener('click', () => {
       const lines = [...(this.engine.settings.headerLines || [])];
+      const themeColor = this.engine.settings.sheetTheme?.textColor || this.engine.settings.sheetTheme?.accentColor || '#111827';
       lines.push({
         id: String(Date.now()),
         text: "NEW HEADER SUB-TITLE",
-        size: 18,
+        size: 16,
         bold: false,
-        color: "#334155",
+        italic: false,
+        color: themeColor,
         enabled: true
       });
       this.engine.saveSettings({ headerLines: lines });
@@ -1176,8 +1225,13 @@ export class DocumentRegisterUI {
       }
       const col = this.engine.addCustomColumn(label);
       if (this.elTab3NewFieldInput) this.elTab3NewFieldInput.value = '';
+      if (col?.key) {
+        this.studioSelectedFieldElId = `field_${col.key}`;
+        this.studioSelectedElId = this.studioSelectedFieldElId;
+      }
       this._renderAll();
       this._renderHeaderAndFooterTab();
+      this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
       toast.success(col?.restoredBuiltIn
         ? `Restored "${col.label}" to both Student List & Receipt Fields!`
@@ -1198,7 +1252,6 @@ export class DocumentRegisterUI {
         this.engine.setFieldArrangement({ linesCount: count });
         this.engine.syncFieldArrangementToCanvas(colsMode);
         this._renderHeaderAndFooterTab();
-        if (this.elStudioSelectFieldsLayout) this.elStudioSelectFieldsLayout.value = colsMode;
         this._renderLayoutStudioCanvas();
         this._renderLiveReceiptPreview();
         toast.info(`Switched metadata grid to ${count} Column${count > 1 ? 's' : ''} (Student Name alone on Line 1)`);
@@ -1353,29 +1406,31 @@ export class DocumentRegisterUI {
     this.elStudioSelectPhotoPosition?.addEventListener('change', (e) => {
       const pos = e.target.value;
       const visible = { ...(this.engine.settings.visibleReceiptFields || {}), photo: pos !== 'none' };
-      this.engine.saveSettings({ photoPosition: pos, showPhoto: pos !== 'none', visibleReceiptFields: visible });
-      this._renderLayoutStudioFieldsChecklist();
-      this._renderLayoutStudioCanvas();
-      this._renderLiveReceiptPreview();
-    });
-    this.elStudioSelectFieldsLayout?.addEventListener('change', (e) => {
-      const colsMode = e.target.value === '2-col' ? '2-col' : '1-col';
-      this.engine.setFieldArrangement({ linesCount: colsMode === '2-col' ? 2 : 1 });
-      this.engine.syncFieldArrangementToCanvas(colsMode);
-      this._renderHeaderAndFooterTab();
+      const canvasEls = JSON.parse(JSON.stringify(this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS));
+      if (canvasEls.photo) {
+        if (pos === 'left') canvasEls.photo.xMm = 12;
+        else if (pos === 'right') canvasEls.photo.xMm = 176;
+      }
+      this.engine.saveSettings({
+        photoPosition: pos,
+        showPhoto: pos !== 'none',
+        visibleReceiptFields: visible,
+        canvasTemplate: { ...(this.engine.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate), elements: canvasEls }
+      });
+      this._renderStudioSectionGeometryState();
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
 
-    // Studio Element Inspector Live Controls (with independent Field Label vs Merged Value styling)
-    const isFieldEl = () => Boolean(this.studioSelectedElId && this.studioSelectedElId.startsWith('field_'));
-    const applyStylePatchToSelected = (patch) => {
-      if (!this.studioSelectedElId) return;
-      if (isFieldEl()) {
-        this.engine.updateCanvasFieldStyle(this.studioSelectedElId, this.studioFieldStyleTarget, patch);
-      } else {
-        this.engine.updateCanvasElement(this.studioSelectedElId, patch);
-      }
+    // Studio Inline Field Editor Card Controls (Single Source for Field Label vs Merged Value Styling)
+    const getFieldTargetId = () => {
+      if (this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith('field_')) return this.studioSelectedFieldElId;
+      if (this.studioSelectedElId && this.studioSelectedElId.startsWith('field_')) return this.studioSelectedElId;
+      return 'field_name';
+    };
+    const applyStylePatchToSelectedField = (patch) => {
+      const targetId = getFieldTargetId();
+      this.engine.updateCanvasFieldStyle(targetId, this.studioFieldStyleTarget, patch);
     };
 
     this.elStudioBtnTargetLabelStyle?.addEventListener('click', () => {
@@ -1387,8 +1442,8 @@ export class DocumentRegisterUI {
       this._renderStudioInspectorState();
     });
     this.elStudioElRenameInput?.addEventListener('input', (e) => {
-      if (!isFieldEl()) return;
-      const fieldKey = this.studioSelectedElId.replace(/^field_/, '');
+      const targetId = getFieldTargetId();
+      const fieldKey = targetId.replace(/^field_/, '');
       const val = e.target.value;
       if (val.trim()) {
         this.engine.renameReceiptField(fieldKey, val.trim());
@@ -1399,10 +1454,11 @@ export class DocumentRegisterUI {
       }
     });
     this.elStudioBtnDeleteField?.addEventListener('click', () => {
-      if (!isFieldEl()) return;
-      const fieldKey = this.studioSelectedElId.replace(/^field_/, '');
+      const targetId = getFieldTargetId();
+      const fieldKey = targetId.replace(/^field_/, '');
       if (this.engine.deleteReceiptField(fieldKey)) {
-        this.studioSelectedElId = 'collegeName';
+        this.studioSelectedFieldElId = 'field_name';
+        this.studioSelectedElId = 'field_name';
         this._renderLayoutStudioModal();
         this._renderAll();
         toast.info('Removed field from Receipt & Student List cleanly.');
@@ -1410,68 +1466,119 @@ export class DocumentRegisterUI {
     });
 
     this.elStudioElFontSize?.addEventListener('input', (e) => {
-      if (!this.studioSelectedElId) return;
-      applyStylePatchToSelected({ fontSize: parseFloat(e.target.value) || 11 });
+      applyStylePatchToSelectedField({ fontSize: parseFloat(e.target.value) || 11 });
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElWidthMm?.addEventListener('input', (e) => {
-      if (!this.studioSelectedElId) return;
-      this.engine.updateCanvasElement(this.studioSelectedElId, { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) });
+      this.engine.updateCanvasElement(getFieldTargetId(), { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) });
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElColor?.addEventListener('input', (e) => {
-      if (!this.studioSelectedElId) return;
-      applyStylePatchToSelected({ color: e.target.value });
+      applyStylePatchToSelectedField({ color: e.target.value });
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElPosX?.addEventListener('input', (e) => {
-      if (!this.studioSelectedElId) return;
-      this.engine.updateCanvasElement(this.studioSelectedElId, { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) });
+      this.engine.updateCanvasElement(getFieldTargetId(), { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) });
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElPosY?.addEventListener('input', (e) => {
-      if (!this.studioSelectedElId) return;
-      this.engine.updateCanvasElement(this.studioSelectedElId, { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) });
+      this.engine.updateCanvasElement(getFieldTargetId(), { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) });
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnBold?.addEventListener('click', () => {
-      if (!this.studioSelectedElId) return;
-      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-      applyStylePatchToSelected({ bold: !cur.bold });
+      const cur = this._getEffectiveInspectorStyle(getFieldTargetId());
+      applyStylePatchToSelectedField({ bold: !cur.bold });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnItalic?.addEventListener('click', () => {
-      if (!this.studioSelectedElId) return;
-      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-      applyStylePatchToSelected({ italic: !cur.italic });
+      const cur = this._getEffectiveInspectorStyle(getFieldTargetId());
+      applyStylePatchToSelectedField({ italic: !cur.italic });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.elStudioElBtnUnderline?.addEventListener('click', () => {
-      if (!this.studioSelectedElId) return;
-      const cur = this._getEffectiveInspectorStyle(this.studioSelectedElId);
-      applyStylePatchToSelected({ underline: !cur.underline });
+      const cur = this._getEffectiveInspectorStyle(getFieldTargetId());
+      applyStylePatchToSelectedField({ underline: !cur.underline });
       this._renderStudioInspectorState();
       this._renderLayoutStudioCanvas();
       this._renderLiveReceiptPreview();
     });
     this.studioAlignBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        if (!this.studioSelectedElId) return;
-        this.engine.updateCanvasElement(this.studioSelectedElId, { align: btn.dataset.align });
+        this.engine.updateCanvasElement(getFieldTargetId(), { align: btn.dataset.align });
         this._renderStudioInspectorState();
         this._renderLayoutStudioCanvas();
         this._renderLiveReceiptPreview();
       });
     });
+
+    // Studio Partition Inline Geometry & Style Bindings (Zero Separate Inspector!)
+    const updateElGeo = (elId, patch) => {
+      if (!elId) return;
+      this.engine.updateCanvasElement(elId, patch);
+      this._renderStudioSectionGeometryState();
+      this._renderLayoutStudioCanvas();
+      this._renderLiveReceiptPreview();
+    };
+    this.studioHdrTargetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.studioHdrTargetId = btn.dataset.elId || 'collegeName';
+        this.studioSelectedElId = this.studioHdrTargetId;
+        this._renderStudioSectionGeometryState();
+        this._renderLayoutStudioCanvas();
+      });
+    });
+    this.elStudioHdrPosX?.addEventListener('input', (e) => updateElGeo(this.studioHdrTargetId || 'collegeName', { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) }));
+    this.elStudioHdrPosY?.addEventListener('input', (e) => updateElGeo(this.studioHdrTargetId || 'collegeName', { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) }));
+    this.elStudioHdrWidthMm?.addEventListener('input', (e) => updateElGeo(this.studioHdrTargetId || 'collegeName', { wMm: Math.max(20, Math.min(200, parseFloat(e.target.value) || 132)) }));
+    this.elStudioHdrAlign?.addEventListener('change', (e) => updateElGeo(this.studioHdrTargetId || 'collegeName', { align: e.target.value || 'center' }));
+
+    this.elStudioLogoPosX?.addEventListener('input', (e) => updateElGeo('logo', { xMm: Math.max(0, Math.min(190, parseFloat(e.target.value) || 0)) }));
+    this.elStudioLogoPosY?.addEventListener('input', (e) => updateElGeo('logo', { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) }));
+    this.elStudioLogoWidthMm?.addEventListener('input', (e) => updateElGeo('logo', { wMm: Math.max(10, Math.min(60, parseFloat(e.target.value) || 24)) }));
+
+    this.elStudioBadgePosX?.addEventListener('input', (e) => updateElGeo('badge', { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) }));
+    this.elStudioBadgePosY?.addEventListener('input', (e) => updateElGeo('badge', { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) }));
+    this.elStudioBadgeWidthMm?.addEventListener('input', (e) => updateElGeo('badge', { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 16)) }));
+
+    this.elStudioPhotoPosX?.addEventListener('input', (e) => updateElGeo('photo', { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) }));
+    this.elStudioPhotoPosY?.addEventListener('input', (e) => updateElGeo('photo', { yMm: Math.max(0, Math.min(200, parseFloat(e.target.value) || 0)) }));
+    this.elStudioPhotoWidthMm?.addEventListener('input', (e) => updateElGeo('photo', { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 24)) }));
+    this.elStudioPhotoBorderColor?.addEventListener('input', (e) => updateThemeField({ id: 'custom-studio', photoBorderColor: e.target.value }));
+
+    this.elStudioTablePosX?.addEventListener('input', (e) => updateElGeo('docTable', { xMm: Math.max(4, Math.min(60, parseFloat(e.target.value) || 12)) }));
+    this.elStudioTablePosY?.addEventListener('input', (e) => updateElGeo('docTable', { yMm: Math.max(40, Math.min(150, parseFloat(e.target.value) || 66)) }));
+    this.elStudioTableWidthMm?.addEventListener('input', (e) => updateElGeo('docTable', { wMm: Math.max(100, Math.min(200, parseFloat(e.target.value) || 186)) }));
+
+    const getFtrId = () => this.elStudioFooterTargetSelect?.value || 'sigClerk';
+    this.elStudioFooterTargetSelect?.addEventListener('change', () => {
+      this.studioSelectedElId = getFtrId();
+      this._renderStudioSectionGeometryState();
+      this._renderLayoutStudioCanvas();
+    });
+    this.elStudioFtrFontSize?.addEventListener('input', (e) => updateElGeo(getFtrId(), { fontSize: Math.max(7, Math.min(20, parseFloat(e.target.value) || 11)) }));
+    this.elStudioFtrColor?.addEventListener('input', (e) => updateElGeo(getFtrId(), { color: e.target.value }));
+    this.elStudioFtrBtnBold?.addEventListener('click', () => {
+      const id = getFtrId();
+      const cur = this.engine.settings.canvasTemplate?.elements?.[id];
+      updateElGeo(id, { bold: !cur?.bold });
+    });
+    this.elStudioFtrBtnItalic?.addEventListener('click', () => {
+      const id = getFtrId();
+      const cur = this.engine.settings.canvasTemplate?.elements?.[id];
+      updateElGeo(id, { italic: !cur?.italic });
+    });
+    this.elStudioFtrPosX?.addEventListener('input', (e) => updateElGeo(getFtrId(), { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 14)) }));
+    this.elStudioFtrPosY?.addEventListener('input', (e) => updateElGeo(getFtrId(), { yMm: Math.max(180, Math.min(288, parseFloat(e.target.value) || 248)) }));
+    this.elStudioFtrWidthMm?.addEventListener('input', (e) => updateElGeo(getFtrId(), { wMm: Math.max(20, Math.min(190, parseFloat(e.target.value) || 52)) }));
 
     const syncStudioClerk = () => {
       const s = this.engine.settings;
@@ -3048,8 +3155,6 @@ export class DocumentRegisterUI {
 
   _renderHeaderAndFooterTab() {
     const s = this.engine.settings;
-    if (this.elChkShowBatchLine) this.elChkShowBatchLine.checked = s.showBatchLine !== false;
-    if (this.elMasterBatchYearInput) this.elMasterBatchYearInput.value = this.engine.academicYear || '2026-27';
     if (this.elMasterBadgeLabel) this.elMasterBadgeLabel.value = s.badgeLabel || 'ROLL NO.';
 
     const badgeSt = { ...(DEFAULT_SETTINGS.badgeStyle || {}), ...(s.badgeStyle || {}) };
@@ -3088,7 +3193,11 @@ export class DocumentRegisterUI {
     if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
     if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
     if (this.elStudioInputStudentCopyColor) this.elStudioInputStudentCopyColor.value = copyOpts.studentCopyColor || '#1d4ed8';
+    if (this.elStudioInputStudentCopyBg) this.elStudioInputStudentCopyBg.value = copyOpts.studentCopyBg || '#eff6ff';
+    if (this.elStudioInputStudentCopyBorder) this.elStudioInputStudentCopyBorder.value = copyOpts.studentCopyBorder || copyOpts.studentCopyColor || '#1d4ed8';
     if (this.elStudioInputCollegeCopyColor) this.elStudioInputCollegeCopyColor.value = copyOpts.collegeCopyColor || '#be123c';
+    if (this.elStudioInputCollegeCopyBg) this.elStudioInputCollegeCopyBg.value = copyOpts.collegeCopyBg || '#fff1f2';
+    if (this.elStudioInputCollegeCopyBorder) this.elStudioInputCollegeCopyBorder.value = copyOpts.collegeCopyBorder || copyOpts.collegeCopyColor || '#be123c';
     if (this.elStudioSelectStudentCopyStyle) this.elStudioSelectStudentCopyStyle.value = copyOpts.studentCopyStyle || 'outline';
     if (this.elStudioSelectCollegeCopyStyle) this.elStudioSelectCollegeCopyStyle.value = copyOpts.collegeCopyStyle || 'outline';
     if (this.elStudioInputStudentCopySize) this.elStudioInputStudentCopySize.value = copyOpts.studentCopyFontSize ?? 8.5;
@@ -3113,19 +3222,15 @@ export class DocumentRegisterUI {
     const isCollege = copyBadgeKey === 'college';
     const color = isCollege ? (copyOpts.collegeCopyColor || '#be123c') : (copyOpts.studentCopyColor || '#1d4ed8');
     const styleKind = isCollege ? (copyOpts.collegeCopyStyle || 'outline') : (copyOpts.studentCopyStyle || 'outline');
+    const borderCol = isCollege ? (copyOpts.collegeCopyBorder || color) : (copyOpts.studentCopyBorder || color);
+    const fallbackBg = styleKind === 'solid' ? color : (styleKind === 'stamp' ? 'transparent' : `${color}14`);
+    const bgCol = isCollege ? (copyOpts.collegeCopyBg || fallbackBg) : (copyOpts.studentCopyBg || fallbackBg);
     const fontSize = Number(isCollege ? (copyOpts.collegeCopyFontSize ?? 8.5) : (copyOpts.studentCopyFontSize ?? 8.5)) || 8.5;
 
-    let styleCss = '';
     let styleCls = 'is-copy-outline';
-    if (styleKind === 'solid') {
-      styleCls = 'is-copy-solid';
-      styleCss = `background-color: ${color}; color: #ffffff; border-color: ${color}; font-size: ${fontSize}px;`;
-    } else if (styleKind === 'stamp') {
-      styleCls = 'is-copy-stamp';
-      styleCss = `background-color: transparent; color: ${color}; border-color: ${color}; font-size: ${fontSize}px;`;
-    } else {
-      styleCss = `color: ${color}; border-color: ${color}; background-color: ${color}14; font-size: ${fontSize}px;`;
-    }
+    if (styleKind === 'solid') styleCls = 'is-copy-solid';
+    else if (styleKind === 'stamp') styleCls = 'is-copy-stamp';
+    const styleCss = `background-color: ${bgCol}; color: ${color}; border-color: ${borderCol}; font-size: ${fontSize}px;`;
 
     const copyVariantCls = isCollege ? 'is-copy-college' : 'is-copy-student';
     return `<div class="docreg-copy-pill ${copyVariantCls} ${styleCls}" style="${styleCss}">${this._escapeHtml(label)}</div>`;
@@ -3192,13 +3297,9 @@ export class DocumentRegisterUI {
         : (s.badgeShape === 'box' ? 'rounded-sm border-2 px-2.5 py-1' : 'w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center');
       const headerBg = (s.sheetTheme?.headerBg && s.sheetTheme.headerBg !== 'transparent') ? s.sheetTheme.headerBg : 'transparent';
 
-      const lines = (s.headerLines || []).filter(l => {
-        if (l.enabled === false) return false;
-        if (s.showBatchLine === false && String(l.text || '').toUpperCase().includes('BATCH')) return false;
-        return true;
-      });
+      const lines = (s.headerLines || []).filter(l => l.enabled !== false);
       const linesHtml = lines.map((l, i) => `
-        <div style="font-size: ${Math.max(11, Math.min(18, l.size || 14))}px; font-weight: ${l.bold ? 'bold' : 'normal'}; color: ${l.color || '#111'}; line-height: 1.25;">${this._escapeHtml(i === 0 ? (s.collegeName || l.text) : l.text)}</div>
+        <div style="font-size: ${Math.max(11, Math.min(18, l.size || 14))}px; font-weight: ${l.bold ? 'bold' : 'normal'}; font-style: ${l.italic ? 'italic' : 'normal'}; color: ${l.color || '#111'}; line-height: 1.25;">${this._escapeHtml(i === 0 ? (s.collegeName || l.text) : l.text)}</div>
       `).join('');
 
       const copyBadgeTxt = this.engine.getActiveReceiptCopies(s)[0]?.label || '';
@@ -3276,12 +3377,14 @@ export class DocumentRegisterUI {
 
     this.elMasterHeaderLinesList.innerHTML = lines.map((line, idx) => `
       <div class="p-1.5 bg-surface-container/60 rounded-lg border border-outline-variant/40 text-[10px] space-y-1" data-idx="${idx}">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <input type="checkbox" class="chk-line-enabled rounded text-primary shrink-0" ${line.enabled !== false ? 'checked' : ''} title="Toggle Line">
           <span class="px-1 py-0.5 rounded bg-surface text-[9px] font-mono-code font-bold text-secondary shrink-0">${idx === 0 ? 'College' : 'L' + (idx + 1)}</span>
           <input type="number" class="input-line-size w-12 px-1 py-0.5 text-center rounded bg-surface border border-outline-variant/40 font-mono-code text-[10px]" value="${line.size || (idx === 0 ? 20 : 18)}" min="9" max="32" title="Font Size (px)">
           <span class="text-[9px] text-secondary">px</span>
           <input type="color" class="input-line-color w-6 h-5 p-0 rounded border border-outline-variant/40 cursor-pointer" value="${line.color || '#111111'}" title="Text Color">
+          <button type="button" class="btn-line-bold px-1.5 py-0.5 rounded border text-[9.5px] font-extrabold cursor-pointer ${line.bold ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary border-outline-variant/40'}" title="Toggle Bold">B</button>
+          <button type="button" class="btn-line-italic px-1.5 py-0.5 rounded border text-[9.5px] italic font-serif cursor-pointer ${line.italic ? 'bg-primary text-white border-primary' : 'bg-surface text-secondary border-outline-variant/40'}" title="Toggle Italic">I</button>
           <button type="button" class="btn-remove-line ml-auto p-0.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="${idx === 0 ? 'Primary College Name cannot be deleted' : 'Delete Line'}">
             <span class="material-symbols-outlined text-[14px]">delete</span>
           </button>
@@ -3297,6 +3400,7 @@ export class DocumentRegisterUI {
         canvasEls.collegeName.fontSize = lines[0].size || 20;
         canvasEls.collegeName.color = lines[0].color || '#0d3859';
         canvasEls.collegeName.bold = lines[0].bold !== false;
+        canvasEls.collegeName.italic = Boolean(lines[0].italic);
       }
       if (lines[1] && canvasEls.headerSubtitles) {
         canvasEls.headerSubtitles.fontSize = lines[1].size || 18;
@@ -3336,6 +3440,24 @@ export class DocumentRegisterUI {
       row.querySelector('.chk-line-enabled')?.addEventListener('change', (e) => {
         lines[idx].enabled = e.target.checked;
         this.engine.saveSettings({ headerLines: lines });
+        this._renderTab3LivePreviews();
+        this._renderLayoutStudioCanvas();
+        this._renderLiveReceiptPreview();
+      });
+
+      row.querySelector('.btn-line-bold')?.addEventListener('click', () => {
+        lines[idx].bold = !lines[idx].bold;
+        this.engine.saveSettings({ headerLines: lines, canvasTemplate: syncHeaderToCanvasEls() });
+        this._renderHeaderLinesRepeater();
+        this._renderTab3LivePreviews();
+        this._renderLayoutStudioCanvas();
+        this._renderLiveReceiptPreview();
+      });
+
+      row.querySelector('.btn-line-italic')?.addEventListener('click', () => {
+        lines[idx].italic = !lines[idx].italic;
+        this.engine.saveSettings({ headerLines: lines, canvasTemplate: syncHeaderToCanvasEls() });
+        this._renderHeaderLinesRepeater();
         this._renderTab3LivePreviews();
         this._renderLayoutStudioCanvas();
         this._renderLiveReceiptPreview();
@@ -3620,9 +3742,26 @@ export class DocumentRegisterUI {
       this.elReceiptFieldCheckboxes.querySelectorAll('.chk-receipt-field-toggle').forEach(chk => {
         chk.addEventListener('change', () => {
           this.engine.toggleReceiptField(chk.dataset.fieldKey, chk.checked);
+          if (chk.dataset.fieldKey && chk.dataset.fieldKey !== 'photo') {
+            this.studioSelectedFieldElId = `field_${chk.dataset.fieldKey}`;
+            this.studioSelectedElId = this.studioSelectedFieldElId;
+            this._renderStudioInspectorState();
+          }
           this._renderReceiptFieldToggles();
           this._renderLayoutStudioCanvas();
           this._renderLiveReceiptPreview();
+        });
+      });
+
+      this.elReceiptFieldCheckboxes.querySelectorAll('.input-receipt-field-label').forEach(inp => {
+        inp.addEventListener('focus', () => {
+          const fk = inp.dataset.fieldKey;
+          if (fk && fk !== 'photo') {
+            this.studioSelectedFieldElId = `field_${fk}`;
+            this.studioSelectedElId = this.studioSelectedFieldElId;
+            this._renderStudioInspectorState();
+            this._renderLayoutStudioCanvas();
+          }
         });
       });
 
@@ -3785,7 +3924,11 @@ export class DocumentRegisterUI {
     if (this.elInputStudentCopyLabel) this.elInputStudentCopyLabel.value = copyOpts.studentCopyLabel || 'STUDENT COPY';
     if (this.elInputCollegeCopyLabel) this.elInputCollegeCopyLabel.value = copyOpts.collegeCopyLabel || 'COLLEGE COPY';
     if (this.elStudioInputStudentCopyColor) this.elStudioInputStudentCopyColor.value = copyOpts.studentCopyColor || '#1d4ed8';
+    if (this.elStudioInputStudentCopyBg) this.elStudioInputStudentCopyBg.value = copyOpts.studentCopyBg || '#eff6ff';
+    if (this.elStudioInputStudentCopyBorder) this.elStudioInputStudentCopyBorder.value = copyOpts.studentCopyBorder || copyOpts.studentCopyColor || '#1d4ed8';
     if (this.elStudioInputCollegeCopyColor) this.elStudioInputCollegeCopyColor.value = copyOpts.collegeCopyColor || '#be123c';
+    if (this.elStudioInputCollegeCopyBg) this.elStudioInputCollegeCopyBg.value = copyOpts.collegeCopyBg || '#fff1f2';
+    if (this.elStudioInputCollegeCopyBorder) this.elStudioInputCollegeCopyBorder.value = copyOpts.collegeCopyBorder || copyOpts.collegeCopyColor || '#be123c';
     const currentUnderline = s.underlineStyle || 'dotted';
     this.underlineRadios.forEach(r => { r.checked = r.value === currentUnderline; });
     if (this.elPhotoPositionSelect) this.elPhotoPositionSelect.value = s.photoPosition || 'right';
@@ -3944,14 +4087,102 @@ export class DocumentRegisterUI {
     if (this.elStudioSelectTableStyle) this.elStudioSelectTableStyle.value = s.tableStyle || 'academic';
     if (this.elStudioSelectFontFamily) this.elStudioSelectFontFamily.value = theme.fontFamily || 'serif';
     if (this.elStudioSelectPhotoPosition) this.elStudioSelectPhotoPosition.value = s.photoPosition || 'right';
-    if (this.elStudioSelectFieldsLayout) this.elStudioSelectFieldsLayout.value = s.studentFieldsLayout || '2-col';
 
     this._renderHeaderAndFooterTab();
     this._renderLayoutStudioThemesGrid();
     this._renderLayoutStudioCustomThemesList();
+    this._renderStudioSectionGeometryState();
     this._renderStudioInspectorState();
     this._renderLayoutStudioCanvas();
     requestAnimationFrame(() => this._fitStudioCanvasZoom());
+  }
+
+  _routeCanvasElementToAccordion(elId) {
+    if (!elId) return;
+    if (elId === 'collegeName' || elId === 'headerSubtitles') {
+      this.studioHdrTargetId = elId;
+      this._setStudioActiveAccordion('header');
+    } else if (elId === 'logo' || elId === 'badge') {
+      this._setStudioActiveAccordion('logo');
+    } else if (elId === 'photo' || elId.startsWith('field_')) {
+      if (elId.startsWith('field_')) {
+        this.studioSelectedFieldElId = elId;
+      }
+      this._setStudioActiveAccordion('fields');
+      if (elId.startsWith('field_')) {
+        this.elStudioInlineFieldEditorCard?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    } else if (elId === 'docTable') {
+      this._setStudioActiveAccordion('table');
+    } else if (elId === 'sigClerk' || elId === 'sigStudent' || elId === 'sigPrincipal' || elId === 'dateRow') {
+      if (this.elStudioFooterTargetSelect) this.elStudioFooterTargetSelect.value = elId;
+      this._setStudioActiveAccordion('footer');
+    }
+    this._renderStudioSectionGeometryState();
+    this._renderStudioInspectorState();
+  }
+
+  _renderStudioSectionGeometryState() {
+    const els = this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS;
+    const theme = this.engine.settings.sheetTheme || {};
+
+    // Header target toggle & geometry
+    const hdrId = this.studioHdrTargetId || 'collegeName';
+    const hdrEl = els[hdrId] || DEFAULT_CANVAS_ELEMENTS.collegeName;
+    this.studioHdrTargetBtns?.forEach(btn => {
+      const active = btn.dataset.elId === hdrId;
+      btn.className = active
+        ? 'studio-hdr-target-btn px-2 py-0.5 rounded bg-primary text-white cursor-pointer'
+        : 'studio-hdr-target-btn px-2 py-0.5 rounded text-secondary cursor-pointer';
+    });
+    if (this.elStudioHdrPosX) this.elStudioHdrPosX.value = Math.round((hdrEl.xMm ?? 42) * 2) / 2;
+    if (this.elStudioHdrPosY) this.elStudioHdrPosY.value = Math.round((hdrEl.yMm ?? 11) * 2) / 2;
+    if (this.elStudioHdrWidthMm) this.elStudioHdrWidthMm.value = Math.round(hdrEl.wMm ?? 132);
+    if (this.elStudioHdrAlign) this.elStudioHdrAlign.value = hdrEl.align || 'center';
+
+    // Logo geometry
+    const logoEl = els.logo || DEFAULT_CANVAS_ELEMENTS.logo;
+    if (this.elStudioLogoPosX) this.elStudioLogoPosX.value = Math.round((logoEl.xMm ?? 12) * 2) / 2;
+    if (this.elStudioLogoPosY) this.elStudioLogoPosY.value = Math.round((logoEl.yMm ?? 10) * 2) / 2;
+    if (this.elStudioLogoWidthMm) this.elStudioLogoWidthMm.value = Math.round(logoEl.wMm ?? 24);
+
+    // Badge geometry
+    const badgeEl = els.badge || DEFAULT_CANVAS_ELEMENTS.badge;
+    if (this.elStudioBadgePosX) this.elStudioBadgePosX.value = Math.round((badgeEl.xMm ?? 182) * 2) / 2;
+    if (this.elStudioBadgePosY) this.elStudioBadgePosY.value = Math.round((badgeEl.yMm ?? 11) * 2) / 2;
+    if (this.elStudioBadgeWidthMm) this.elStudioBadgeWidthMm.value = Math.round(badgeEl.wMm ?? 16);
+
+    // Photo geometry & border color
+    const photoEl = els.photo || DEFAULT_CANVAS_ELEMENTS.photo;
+    if (this.elStudioPhotoPosX) this.elStudioPhotoPosX.value = Math.round((photoEl.xMm ?? 176) * 2) / 2;
+    if (this.elStudioPhotoPosY) this.elStudioPhotoPosY.value = Math.round((photoEl.yMm ?? 35.5) * 2) / 2;
+    if (this.elStudioPhotoWidthMm) this.elStudioPhotoWidthMm.value = Math.round(photoEl.wMm ?? 24);
+    if (this.elStudioPhotoBorderColor) this.elStudioPhotoBorderColor.value = theme.photoBorderColor || theme.borderColor || '#b45309';
+
+    // Table geometry
+    const tblEl = els.docTable || DEFAULT_CANVAS_ELEMENTS.docTable;
+    if (this.elStudioTablePosX) this.elStudioTablePosX.value = Math.round((tblEl.xMm ?? 12) * 2) / 2;
+    if (this.elStudioTablePosY) this.elStudioTablePosY.value = Math.round((tblEl.yMm ?? 66) * 2) / 2;
+    if (this.elStudioTableWidthMm) this.elStudioTableWidthMm.value = Math.round(tblEl.wMm ?? 186);
+
+    // Footer geometry & style
+    const ftrId = this.elStudioFooterTargetSelect?.value || 'sigClerk';
+    const ftrEl = els[ftrId] || DEFAULT_CANVAS_ELEMENTS[ftrId] || DEFAULT_CANVAS_ELEMENTS.sigClerk;
+    if (this.elStudioFtrFontSize) this.elStudioFtrFontSize.value = ftrEl.fontSize || 11;
+    if (this.elStudioFtrColor) this.elStudioFtrColor.value = ftrEl.color || '#78350f';
+    if (this.elStudioFtrPosX) this.elStudioFtrPosX.value = Math.round((ftrEl.xMm ?? 14) * 2) / 2;
+    if (this.elStudioFtrPosY) this.elStudioFtrPosY.value = Math.round((ftrEl.yMm ?? 248) * 2) / 2;
+    if (this.elStudioFtrWidthMm) this.elStudioFtrWidthMm.value = Math.round(ftrEl.wMm ?? 52);
+    if (this.elStudioFtrBtnBold) {
+      this.elStudioFtrBtnBold.className = ftrEl.bold
+        ? 'docreg-studio-btn bg-primary text-white border-primary font-extrabold'
+        : 'docreg-studio-btn bg-surface text-on-surface font-extrabold';
+    }
+    if (this.elStudioFtrBtnItalic) {
+      this.elStudioFtrBtnItalic.className = ftrEl.italic
+        ? 'docreg-studio-btn bg-primary text-white border-primary italic font-serif'
+        : 'docreg-studio-btn bg-surface text-on-surface italic font-serif';
+    }
   }
 
   _renderLayoutStudioThemesGrid() {
@@ -4076,31 +4307,32 @@ export class DocumentRegisterUI {
 
   _renderStudioInspectorState() {
     const els = this.engine.settings.canvasTemplate?.elements || DEFAULT_CANVAS_ELEMENTS;
-    const elCfg = els[this.studioSelectedElId];
-    const isField = Boolean(this.studioSelectedElId && this.studioSelectedElId.startsWith('field_'));
-    const fieldKey = isField ? this.studioSelectedElId.replace(/^field_/, '') : '';
+    const fieldTargetId = (this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith('field_'))
+      ? this.studioSelectedFieldElId
+      : (this.studioSelectedElId && this.studioSelectedElId.startsWith('field_') ? this.studioSelectedElId : 'field_name');
+    this.studioSelectedFieldElId = fieldTargetId;
+    const elCfg = els[fieldTargetId] || els.field_name;
+    const fieldKey = fieldTargetId.replace(/^field_/, '');
 
     if (this.elStudioSelectedElBadge) {
-      this.elStudioSelectedElBadge.textContent = elCfg ? (elCfg.label || this.studioSelectedElId) : 'Click element';
+      this.elStudioSelectedElBadge.textContent = elCfg ? (elCfg.label || fieldTargetId) : 'Select field';
     }
     if (this.elStudioFieldStyleTargetTabs) {
-      this.elStudioFieldStyleTargetTabs.classList.toggle('hidden', !isField);
-      if (isField) {
-        if (this.elStudioBtnTargetLabelStyle) {
-          this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === 'label'
-            ? 'h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors'
-            : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
-        }
-        if (this.elStudioBtnTargetValueStyle) {
-          this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === 'value'
-            ? 'h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors'
-            : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
-        }
+      this.elStudioFieldStyleTargetTabs.classList.remove('hidden');
+      if (this.elStudioBtnTargetLabelStyle) {
+        this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === 'label'
+          ? 'h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors'
+          : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
+      }
+      if (this.elStudioBtnTargetValueStyle) {
+        this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === 'value'
+          ? 'h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors'
+          : 'h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors';
       }
     }
     if (this.elStudioFieldRenameRow) {
-      this.elStudioFieldRenameRow.classList.toggle('hidden', !isField);
-      if (isField && this.elStudioElRenameInput) {
+      this.elStudioFieldRenameRow.classList.remove('hidden');
+      if (this.elStudioElRenameInput) {
         const labels = this.engine.settings.labels || {};
         this.elStudioElRenameInput.value = labels[fieldKey] || (fieldKey === 'name' ? (labels.studentName || 'NAME OF STUDENT') : fieldKey.toUpperCase());
       }
@@ -4111,7 +4343,7 @@ export class DocumentRegisterUI {
     }
 
     if (!elCfg) return;
-    const st = this._getEffectiveInspectorStyle(this.studioSelectedElId);
+    const st = this._getEffectiveInspectorStyle(fieldTargetId);
     if (this.elStudioElFontSize) this.elStudioElFontSize.value = st.fontSize || 11;
     if (this.elStudioElWidthMm) this.elStudioElWidthMm.value = Math.round(elCfg.wMm || 80);
     if (this.elStudioElColor) this.elStudioElColor.value = st.color || '#111111';
@@ -4192,8 +4424,7 @@ export class DocumentRegisterUI {
         }
         this.elStudioA4Page.querySelectorAll('.docreg-canvas-el').forEach(n => n.classList.remove('is-selected'));
         el.classList.add('is-selected');
-        this._setStudioActiveAccordion('inspector');
-        this._renderStudioInspectorState();
+        this._routeCanvasElementToAccordion(elId);
 
         const startX = e.clientX;
         const startY = e.clientY;
@@ -4219,6 +4450,7 @@ export class DocumentRegisterUI {
           window.removeEventListener('pointerup', onUp);
           if (currentXMm !== origLeftMm || currentYMm !== origTopMm) {
             this.engine.updateCanvasElement(elId, { xMm: currentXMm, yMm: currentYMm });
+            this._renderStudioSectionGeometryState();
             this._renderStudioInspectorState();
             this._renderLiveReceiptPreview();
           }
@@ -4517,9 +4749,10 @@ export class DocumentRegisterUI {
     const parts = [];
 
     // 1. Logo
+    const logoW = els.logo?.wMm || 24;
     const logoInner = settings.logoDataUrl
-      ? `<img src="${settings.logoDataUrl}" class="logo" style="width: 24mm; height: 24mm; object-fit: contain;" alt="Logo">`
-      : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: 24mm; height: 24mm;">SEAL</div>`;
+      ? `<img src="${settings.logoDataUrl}" class="logo" style="width: ${logoW}mm; height: ${logoW}mm; object-fit: contain;" alt="Logo">`
+      : `<div class="logo flex items-center justify-center bg-slate-100 border border-slate-300 rounded text-slate-500 font-bold text-[10px]" style="width: ${logoW}mm; height: ${logoW}mm;">SEAL</div>`;
     parts.push(wrapEl('logo', logoInner));
 
     // 2. College Name
@@ -4527,15 +4760,9 @@ export class DocumentRegisterUI {
     const headerExtra = (headerBg && headerBg !== 'transparent') ? `background-color: ${headerBg}; padding: 3px 6px; border-radius: 4px;` : '';
     parts.push(wrapEl('collegeName', `<div>${this._escapeHtml(settings.collegeName || 'SUNRISE INSTITUTE OF NURSING, PUNE')}</div>`, headerExtra));
 
-    // 3. Header Subtitles (skip line 0 since rendered by collegeName, filter batch line toggle)
-    const subLines = (settings.headerLines || []).slice(1).filter(l => {
-      if (l.enabled === false) return false;
-      if (settings.showBatchLine === false && String(l.text || '').toUpperCase().includes('BATCH')) return false;
-      return true;
-    });
-    const subLinesHtml = subLines.map(l => `<div style="font-size:${l.size || 18}px; font-weight:${l.bold ? 'bold' : 'normal'}; color:${l.color || '#111111'}; line-height:1.25;">${this._escapeHtml(l.text)}</div>`).join('')
-      + (settings.showBatchLine !== false && !subLines.some(l => String(l.text || '').toUpperCase().includes('BATCH'))
-          ? `<div style="font-size:18px;">BATCH YEAR ${this._escapeHtml(this.engine.academicYear)}</div>` : '');
+    // 3. Header Subtitles (skip line 0 since rendered by collegeName)
+    const subLines = (settings.headerLines || []).slice(1).filter(l => l.enabled !== false);
+    const subLinesHtml = subLines.map(l => `<div style="font-size:${l.size || 18}px; font-weight:${l.bold ? 'bold' : 'normal'}; font-style:${l.italic ? 'italic' : 'normal'}; color:${l.color || '#111111'}; line-height:1.25;">${this._escapeHtml(l.text)}</div>`).join('');
     parts.push(wrapEl('headerSubtitles', subLinesHtml));
 
     // 4. Dynamic Top-Right Corner Badge + Styled Print Copy Pill Below (on Print/Preview only)
@@ -4550,9 +4777,11 @@ export class DocumentRegisterUI {
 
     // 5. Student Photo
     if (visible.photo !== false && settings.photoPosition !== 'none') {
+      const photoW = els.photo?.wMm || 24;
+      const photoH = Math.round(photoW * 1.16 * 2) / 2;
       const photoInner = student.photoDataUrl
-        ? `<div class="student-photo-box"><img src="${student.photoDataUrl}" alt=""></div>`
-        : `<div class="student-photo-box"><span style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
+        ? `<div class="student-photo-box" style="width:${photoW}mm; height:${photoH}mm;"><img src="${student.photoDataUrl}" alt=""></div>`
+        : `<div class="student-photo-box" style="width:${photoW}mm; height:${photoH}mm;"><span style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
       parts.push(wrapEl('photo', photoInner));
     }
 
@@ -4705,15 +4934,11 @@ export class DocumentRegisterUI {
       </div>
     `;
 
-    // Header Lines (Batch line toggle respected)
-    const headerLines = (settings.headerLines || []).filter(l => {
-      if (l.enabled === false) return false;
-      if (settings.showBatchLine === false && String(l.text || '').toUpperCase().includes('BATCH')) return false;
-      return true;
-    });
+    // Header Lines
+    const headerLines = (settings.headerLines || []).filter(l => l.enabled !== false);
     let headerLinesHtml = headerLines.map((l, i) => {
       const txt = i === 0 ? (settings.collegeName || l.text) : l.text;
-      return `<div class="header-line" style="font-size: ${l.size || 14}px; font-weight: ${l.bold ? 'bold' : 'normal'}; color: ${l.color || '#111'};">${this._escapeHtml(txt)}</div>`;
+      return `<div class="header-line" style="font-size: ${l.size || 14}px; font-weight: ${l.bold ? 'bold' : 'normal'}; font-style: ${l.italic ? 'italic' : 'normal'}; color: ${l.color || '#111'};">${this._escapeHtml(txt)}</div>`;
     }).join('');
     if (!headerLinesHtml) {
       headerLinesHtml = `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(settings.collegeName)}</div>`;
@@ -4982,9 +5207,11 @@ export class DocumentRegisterUI {
       }
 
       if (tabEl) {
+        const isDeprecatedTab = p.tab === 'docregTabBtnStudents' || p.tab === 'docregTabBtnPresets';
         tabEl.className = isTarget
           ? 'master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors'
           : 'master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors';
+        if (isDeprecatedTab) tabEl.classList.add('hidden');
       }
     });
 

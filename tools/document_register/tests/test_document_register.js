@@ -794,7 +794,47 @@ async function runTests() {
   assert.strictEqual(afterCombOff[1].submitted, true, 'Manually remarked sibling must stay intact');
   console.log('  ✓ Document Register Unified Linking Auto-OK & VIA Remarks verified.');
 
-  console.log('\n🎉 ALL 33 UNIT TESTS PASSED 100%! (Document Register Full Verification)\n');
+  // --- Test 34: Active Theme Inheritance on New Custom Columns, Theme Badge Sync & Copy Fill/Border Colors ---
+  console.log('\nTest 34: Active Theme Inheritance on addCustomColumn & Copy Badge Fill/Border Colors');
+  localStorage.clear();
+  const themeEngine = new DocumentRegisterEngine();
+  themeEngine.init();
+  themeEngine.applyBuiltInPremiumTemplate('burgundy-crest');
+  assert.strictEqual(themeEngine.settings.sheetTheme.id, 'burgundy-crest');
+  assert.strictEqual(themeEngine.settings.badgeStyle.borderColor, '#9f1239', 'Badge border must harmonize with applied theme');
+
+  const srCol = themeEngine.addCustomColumn('SR NO');
+  assert.ok(srCol && srCol.key === 'custom_sr_no');
+  const srCanvasEl = themeEngine.settings.canvasTemplate.elements[`field_${srCol.key}`];
+  assert.strictEqual(srCanvasEl.color, '#9f1239', 'New custom field must inherit active theme fieldLabelColor');
+  assert.strictEqual(srCanvasEl.labelStyle.color, '#9f1239', 'New custom field labelStyle must match active theme');
+  assert.strictEqual(srCanvasEl.valueStyle.color, '#000000', 'New custom field merged value must stay crisp #000000');
+  assert.strictEqual(srCanvasEl.valueStyle.bold, true, 'New custom field merged value must stay bold');
+
+  themeEngine.saveSettings({
+    copyOptions: {
+      studentCopyEnabled: true,
+      studentCopyLabel: 'STUDENT COPY',
+      studentCopyColor: '#ffffff',
+      studentCopyBg: '#065f46',
+      studentCopyBorder: '#047857',
+      studentCopyStyle: 'solid',
+      collegeCopyEnabled: true,
+      collegeCopyLabel: 'OFFICE COPY',
+      collegeCopyColor: '#9f1239',
+      collegeCopyBg: '#fff1f2',
+      collegeCopyBorder: '#be123c',
+      collegeCopyStyle: 'outline'
+    }
+  });
+  const c34 = themeEngine.getActiveReceiptCopies();
+  assert.strictEqual(c34[0].bg, '#065f46', 'Copy 1 inner fill background must persist');
+  assert.strictEqual(c34[0].border, '#047857', 'Copy 1 border color must persist');
+  assert.strictEqual(c34[1].bg, '#fff1f2', 'Copy 2 inner fill background must persist');
+  assert.strictEqual(c34[1].border, '#be123c', 'Copy 2 border color must persist');
+  console.log('  ✓ Active Theme Inheritance & Independent Copy Badge Fill/Border Colors verified.');
+
+  console.log('\n🎉 ALL 34 UNIT TESTS PASSED 100%! (Document Register Full Verification)\n');
 }
 
 runTests().catch(err => {

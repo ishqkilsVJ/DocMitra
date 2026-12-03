@@ -201,7 +201,7 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.8.0</span>
+        <span class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.8.1</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative Workstation</p>
 
@@ -282,7 +282,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.8.0</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.8.1</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
@@ -2326,24 +2326,9 @@
             <div class="relative flex-1 min-w-0">
               <select id="sequencePresetSelect"
                 class="w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-8 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate">
-                <option selected value="ADMISSION STANDARD">ADMISSION STANDARD (13 Docs)</option>
+                <option selected value="ADMISSION">ADMISSION (13 Docs)</option>
               </select>
               <span class="material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none">expand_more</span>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <label for="printActiveStudentSelect"
-              class="text-[10.5px] uppercase tracking-wider text-secondary font-bold flex items-center gap-1 shrink-0">
-              <span class="material-symbols-outlined text-[15px] text-emerald-600">person</span>
-              <span>Student</span>
-            </label>
-            <div class="relative flex-1 min-w-0">
-              <select id="printActiveStudentSelect"
-                class="w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1 pr-8 text-[11px] text-on-surface font-semibold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate">
-                <option value="">— Pick Master Student (Optional) —</option>
-              </select>
-              <span class="material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1 pointer-events-none">expand_more</span>
             </div>
           </div>
 
@@ -3492,24 +3477,31 @@
         class="px-6 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="material-symbols-outlined text-[20px] text-primary">tune</span>
-          <div>
-            <h2 class="text-[14px] font-bold text-on-surface">Master Settings — Document Register</h2>
-            <p class="text-[11px] text-secondary">Student List &amp; Columns, Document Master List, and Unified
-              All-in-One Visual A4 Layout Studio</p>
+            <div>
+              <h2 class="text-[14px] font-bold text-on-surface">Visual A4 Layout Studio — Document Register</h2>
+              <p class="text-[11px] text-secondary">Customize Receipt A4 Theme, Fonts, Badges &amp; Signatures (Students &amp; Docs managed in Master Data Hub)</p>
+            </div>
           </div>
-        </div>
-        <button id="docregBtnCloseMasterSettingsModalTop" type="button"
-          class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer"
-          title="Close Settings">
-          <span class="material-symbols-outlined text-[18px]">close</span>
-        </button>
+          <div class="flex items-center gap-2">
+            <button id="docregBtnJumpMasterHub" type="button"
+              onclick="document.getElementById('docregBtnCloseMasterSettingsModalTop')?.click(); window.masterHubUI?.open('students');"
+              class="px-3 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">hub</span>
+              <span>Manage Students &amp; Docs in Master Hub</span>
+            </button>
+            <button id="docregBtnCloseMasterSettingsModalTop" type="button"
+              class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer"
+              title="Close Settings">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
       </div>
 
-      <!-- 3 Clean Bento Navigation Tabs Bar (Unified Layout Studio replaces old Header/Footer tab) -->
+      <!-- Single Visual Studio Header Tab (Duplicate Student/Doc Tabs Consolidated into Master Data Hub) -->
       <div
         class="px-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center gap-1 shrink-0 overflow-x-auto">
         <button id="docregTabBtnStudents" type="button"
-          class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors">
+          class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-bold flex items-center gap-1.5 border-b-2 border-transparent text-secondary cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">groups</span>
           <span>Student List</span>
           <span id="docregMasterRosterCountBadge"
@@ -3517,13 +3509,13 @@
         </button>
 
         <button id="docregTabBtnPresets" type="button"
-          class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
+          class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">checklist</span>
           <span>Document Master List</span>
         </button>
 
         <button id="docregTabBtnDesigner" type="button"
-          class="master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface flex items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
+          class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold text-primary flex items-center gap-1.5 border-b-2 border-primary cursor-pointer transition-colors">
           <span class="material-symbols-outlined text-[16px]">design_services</span>
           <span>Visual Layout Studio (All-in-One)</span>
         </button>
@@ -4324,173 +4316,110 @@
             </div>
           </div>
 
-          <!-- ACCORDION 2: ELEMENT INSPECTOR & LIVE STYLING (Auto-Opens on A4 Element Click) -->
-          <div class="docreg-studio-acc-item" data-studio-sec="inspector">
-            <button type="button" class="docreg-studio-acc-header">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="material-symbols-outlined text-[18px] text-amber-600">tune</span>
-                <div class="min-w-0">
-                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Element Inspector (Font, Size,
-                    Position)</div>
-                  <div class="text-[10px] text-secondary font-medium truncate">Click any element on Right A4 sheet to
-                    edit Font px, Width mm &amp; Coords</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span id="studioSelectedElBadge"
-                  class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 font-mono-code text-[10px] font-bold max-w-[130px] truncate">{Student
-                  Name}</span>
-                <span class="docreg-studio-acc-state" aria-hidden="true">+</span>
-              </div>
-            </button>
-            <div class="docreg-studio-acc-body space-y-3">
-              <!-- Sub-Target Switcher (Label Style vs Merged Value Style) -->
-              <div id="studioFieldStyleTargetTabs"
-                class="hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-outline-variant/40">
-                <button id="studioBtnTargetLabelStyle" type="button"
-                  class="h-8 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white cursor-pointer transition-colors"
-                  title="Customize the Field Label part (e.g. COURSE :-)">Field Label Style</button>
-                <button id="studioBtnTargetValueStyle" type="button"
-                  class="h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
-                  title="Customize the Merged Data Value part (e.g. GNM Nursing)">Merged Value Style</button>
-              </div>
-
-              <!-- Inline Field Rename & Delete Controls -->
-              <div id="studioFieldRenameRow" class="hidden flex items-center gap-2">
-                <input id="studioElRenameInput" type="text" placeholder="Field Display Label..."
-                  class="docreg-studio-input flex-1 min-w-0">
-                <button id="studioBtnDeleteField" type="button"
-                  class="docreg-studio-btn bg-rose-600 hover:bg-rose-500 text-white border-rose-600 shrink-0"
-                  title="Delete / Hide this field cleanly across Receipt & Student List">
-                  <span class="material-symbols-outlined text-[15px]">delete</span>
-                  <span>Remove Field</span>
-                </button>
-              </div>
-
-              <!-- Uniform Editable Dimension & Style Grid -->
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Font Size (px)</span>
-                  <input id="studioElFontSize" type="number" min="7" max="36" step="0.5" value="12"
-                    class="docreg-studio-input w-full font-mono-code">
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Width (mm)</span>
-                  <input id="studioElWidthMm" type="number" min="10" max="200" step="1" value="80"
-                    class="docreg-studio-input w-full font-mono-code">
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Text Color</span>
-                  <div class="docreg-studio-color-box">
-                    <input id="studioElColor" type="color" value="#111111" class="docreg-studio-color-picker">
-                    <span class="text-[10.5px] font-mono-code text-secondary">Ink</span>
-                  </div>
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Pos X (mm)</span>
-                  <input id="studioElPosX" type="number" min="0" max="195" step="0.5" value="12"
-                    class="docreg-studio-input w-full font-mono-code">
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Pos Y (mm)</span>
-                  <input id="studioElPosY" type="number" min="0" max="285" step="0.5" value="37"
-                    class="docreg-studio-input w-full font-mono-code">
-                </label>
-                <div class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Text Emphasis</span>
-                  <div class="grid grid-cols-3 gap-1">
-                    <button id="studioElBtnBold" type="button"
-                      class="docreg-studio-btn bg-surface text-on-surface font-extrabold">B</button>
-                    <button id="studioElBtnItalic" type="button"
-                      class="docreg-studio-btn bg-surface text-on-surface italic font-serif">I</button>
-                    <button id="studioElBtnUnderline" type="button"
-                      class="docreg-studio-btn bg-surface text-on-surface underline font-bold"
-                      title="Toggle Underline on selected Label / Value">U</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Uniform Alignment Segmented Row -->
-              <div class="space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Horizontal Alignment</span>
-                <div class="grid grid-cols-3 gap-2">
-                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface"
-                    data-align="left">Left</button>
-                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface"
-                    data-align="center">Center</button>
-                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface"
-                    data-align="right">Right</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ACCORDION 3: HEADER LINES & BATCH YEAR -->
+          <!-- ACCORDION 2: HEADER LINES -->
           <div class="docreg-studio-acc-item" data-studio-sec="header">
             <button type="button" class="docreg-studio-acc-header">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="material-symbols-outlined text-[18px] text-primary">title</span>
                 <div class="min-w-0">
-                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Header Lines &amp; Batch Year</div>
-                  <div class="text-[10px] text-secondary font-medium truncate">Edit College Name, Subtitles, Font Sizes
-                    &amp; Batch Toggle</div>
+                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Header Lines</div>
+                  <div class="text-[10px] text-secondary font-medium truncate">College Name, Subtitles, Bold/Italic, Colors &amp; Header Position</div>
                 </div>
               </div>
               <span class="docreg-studio-acc-state" aria-hidden="true">+</span>
             </button>
             <div class="docreg-studio-acc-body space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/30">
-                <label class="flex items-center gap-2 cursor-pointer text-[11.5px] font-bold text-on-surface">
-                  <input id="chkShowBatchLine" type="checkbox" checked class="w-4 h-4 rounded accent-primary">
-                  <span>Show Batch Year Line</span>
-                </label>
-                <div class="flex items-center gap-2">
-                  <input id="docregMasterBatchYearInput" type="text" value="2026-27"
-                    class="docreg-studio-input w-24 font-mono-code text-center">
-                  <button id="docregBtnMasterAddHeaderLine" type="button"
-                    class="docreg-studio-btn bg-primary text-white border-primary hover:bg-primary-container"
-                    title="Add extra header line">+ Add Line</button>
-                </div>
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
+                <span class="text-[10.5px] font-bold text-secondary">Edit any line directly (L1 College Name, L2 Title, L3 Batch Year)</span>
+                <button id="docregBtnMasterAddHeaderLine" type="button"
+                  class="docreg-studio-btn bg-primary text-white border-primary hover:bg-primary-container shrink-0"
+                  title="Add extra header line (inherits active theme)">+ Add Line</button>
               </div>
               <div id="docregMasterHeaderLinesList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
                 <!-- Populated dynamically with headerLines[] controls -->
               </div>
+              <!-- Header Canvas Block Geometry -->
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-outline-variant/30 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-extrabold uppercase text-secondary tracking-wide">Header Block Geometry</span>
+                  <div class="inline-flex rounded-md bg-surface border border-outline-variant/40 p-0.5 text-[10px] font-bold gap-0.5">
+                    <button type="button" class="studio-hdr-target-btn px-2 py-0.5 rounded bg-primary text-white cursor-pointer" data-el-id="collegeName">College Name</button>
+                    <button type="button" class="studio-hdr-target-btn px-2 py-0.5 rounded text-secondary cursor-pointer" data-el-id="headerSubtitles">Subtitles</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">X (mm)</span>
+                    <input id="studioHdrPosX" type="number" min="0" max="195" step="0.5" value="42" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Y (mm)</span>
+                    <input id="studioHdrPosY" type="number" min="0" max="120" step="0.5" value="11" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Width (mm)</span>
+                    <input id="studioHdrWidthMm" type="number" min="20" max="200" step="1" value="132" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Align</span>
+                    <select id="studioHdrAlign" class="docreg-studio-select w-full">
+                      <option value="center">Center</option>
+                      <option value="left">Left</option>
+                      <option value="right">Right</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- ACCORDION 4: LOGO, TOP-RIGHT BADGE & COPY LABELS -->
+          <!-- ACCORDION 3: LOGO, TOP-RIGHT BADGE & COPY BADGES -->
           <div class="docreg-studio-acc-item" data-studio-sec="logo">
             <button type="button" class="docreg-studio-acc-header">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="material-symbols-outlined text-[18px] text-indigo-600">verified</span>
                 <div class="min-w-0">
-                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Logo, Badge &amp; Copy Labels</div>
-                  <div class="text-[10px] text-secondary font-medium truncate">College Seal/Logo, Receipt Number Badge
-                    &amp; Student/College Copy Tags</div>
+                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Logo, Badge &amp; Copy Badges</div>
+                  <div class="text-[10px] text-secondary font-medium truncate">College Seal, Top-Right Number Badge &amp; Student/College Copy Fill/Border Colors</div>
                 </div>
               </div>
               <span class="docreg-studio-acc-state" aria-hidden="true">+</span>
             </button>
             <div class="docreg-studio-acc-body space-y-3.5">
               <!-- College Logo -->
-              <div
-                class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-outline-variant/30">
-                <div id="docregMasterLogoPreview"
-                  class="w-12 h-12 rounded-lg border border-outline-variant/50 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-secondary font-bold">
-                  SEAL
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-outline-variant/30 space-y-2">
+                <div class="flex items-center gap-3">
+                  <div id="docregMasterLogoPreview"
+                    class="w-12 h-12 rounded-lg border border-outline-variant/50 bg-white flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-secondary font-bold">
+                    SEAL
+                  </div>
+                  <div class="flex-1 flex flex-wrap gap-2">
+                    <button id="docregBtnMasterUploadLogo" type="button"
+                      class="docreg-studio-btn bg-primary text-white border-primary">Upload Logo</button>
+                    <button id="docregBtnMasterRemoveLogo" type="button"
+                      class="docreg-studio-btn bg-surface text-secondary hover:text-rose-600">Clear Logo</button>
+                  </div>
                 </div>
-                <div class="flex-1 flex flex-wrap gap-2">
-                  <button id="docregBtnMasterUploadLogo" type="button"
-                    class="docreg-studio-btn bg-primary text-white border-primary">Upload Logo</button>
-                  <button id="docregBtnMasterRemoveLogo" type="button"
-                    class="docreg-studio-btn bg-surface text-secondary hover:text-rose-600">Clear Logo</button>
+                <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-outline-variant/25">
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Logo X (mm)</span>
+                    <input id="studioLogoPosX" type="number" min="0" max="190" step="0.5" value="12" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Logo Y (mm)</span>
+                    <input id="studioLogoPosY" type="number" min="0" max="120" step="0.5" value="10" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Size W (mm)</span>
+                    <input id="studioLogoWidthMm" type="number" min="10" max="60" step="1" value="24" class="docreg-studio-input w-full font-mono-code">
+                  </label>
                 </div>
               </div>
 
-              <!-- Top-Right Corner Badge Designer (Shape, Border, Number Font Size & Colors) -->
+              <!-- Top-Right Corner Badge Designer -->
               <div class="space-y-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-outline-variant/30">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Top-Right Corner Badge (Roll / No.)</span>
+                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Top-Right Corner Badge</span>
                   <span class="text-[9.5px] font-mono-code text-primary font-bold">Live on A4 &amp; Print</span>
                 </div>
                 <div class="grid grid-cols-4 gap-1.5">
@@ -4512,9 +4441,9 @@
                   <label class="space-y-1">
                     <span class="text-[10px] font-bold text-secondary block">Number Source</span>
                     <select id="docregBadgeValueSourceSelect" class="docreg-studio-select w-full">
-                      <option value="rollNo">Roll No.</option>
-                      <option value="receiptNo">Receipt No.</option>
-                      <option value="admNo">Adm No.</option>
+                      <option value="rollNo">Student Roll / PRN No.</option>
+                      <option value="schoolNo">Fixed School Form No.</option>
+                      <option value="admissionNo">Student Admission No.</option>
                     </select>
                   </label>
                   <label class="space-y-1">
@@ -4549,59 +4478,99 @@
                       class="docreg-studio-color-picker w-full" title="Badge Border Color">
                   </label>
                 </div>
+                <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-outline-variant/25">
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Badge X (mm)</span>
+                    <input id="studioBadgePosX" type="number" min="0" max="195" step="0.5" value="182" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Badge Y (mm)</span>
+                    <input id="studioBadgePosY" type="number" min="0" max="120" step="0.5" value="11" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Width (mm)</span>
+                    <input id="studioBadgeWidthMm" type="number" min="12" max="50" step="1" value="16" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                </div>
               </div>
 
-              <!-- Copy 1 & Copy 2 Custom Badge Designer + Live Studio Pill Preview (Hidden on Main Screen, Injected on Print) -->
+              <!-- Print Copy Badges (Student Copy & College Copy with Text, Fill BG & Border Colors) -->
               <div class="space-y-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-outline-variant/30">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Print Copy Badges (Student &amp; College Copy)</span>
+                  <span class="text-[10.5px] font-extrabold text-on-surface uppercase tracking-wide">Print Copy Badges (Text, Fill &amp; Border)</span>
                   <span class="text-[9.5px] font-mono-code text-emerald-700 dark:text-emerald-300 font-bold">Auto-added on Print</span>
                 </div>
-                <!-- Studio Live Mini-Preview Bar -->
                 <div id="studioCopyBadgesPreview"
                   class="flex flex-wrap items-center justify-center gap-3 py-2 px-3 rounded-lg bg-white border border-dashed border-outline-variant/60">
                 </div>
-                <!-- Copy 1 Controls -->
-                <div class="grid grid-cols-12 gap-1.5 items-center">
-                  <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="Copy 1 Label"
-                    class="docreg-studio-input col-span-5 uppercase">
-                  <select id="studioSelectStudentCopyStyle" class="docreg-studio-select col-span-3" title="Copy 1 Pill Style">
-                    <option value="outline">Outline</option>
-                    <option value="solid">Solid Fill</option>
-                    <option value="stamp">Stamp</option>
-                  </select>
-                  <input id="studioInputStudentCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
-                    class="docreg-studio-input col-span-2 font-mono-code" title="Copy 1 Font Size (px)">
-                  <input id="studioInputStudentCopyColor" type="color" value="#1d4ed8"
-                    class="docreg-studio-color-picker col-span-2 w-full" title="Copy 1 Badge Color">
+                <!-- Copy 1 (Student Copy) -->
+                <div class="p-2 rounded-lg bg-surface border border-outline-variant/40 space-y-1.5">
+                  <div class="grid grid-cols-12 gap-1.5 items-center">
+                    <input id="docregInputStudentCopyLabel" type="text" value="STUDENT COPY" placeholder="Copy 1 Label"
+                      class="docreg-studio-input col-span-6 uppercase font-bold">
+                    <select id="studioSelectStudentCopyStyle" class="docreg-studio-select col-span-4" title="Copy 1 Pill Style">
+                      <option value="outline">Outline</option>
+                      <option value="solid">Solid Fill</option>
+                      <option value="stamp">Stamp</option>
+                    </select>
+                    <input id="studioInputStudentCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
+                      class="docreg-studio-input col-span-2 font-mono-code text-center" title="Copy 1 Font Size (px)">
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputStudentCopyColor" type="color" value="#1d4ed8" class="docreg-studio-color-picker shrink-0" title="Copy 1 Text Ink">
+                      <span class="text-[9.5px] font-bold text-secondary">Text</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputStudentCopyBg" type="color" value="#eff6ff" class="docreg-studio-color-picker shrink-0" title="Copy 1 Inner Fill Background">
+                      <span class="text-[9.5px] font-bold text-secondary">Fill BG</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputStudentCopyBorder" type="color" value="#1d4ed8" class="docreg-studio-color-picker shrink-0" title="Copy 1 Border Color">
+                      <span class="text-[9.5px] font-bold text-secondary">Border</span>
+                    </label>
+                  </div>
                 </div>
-                <!-- Copy 2 Controls -->
-                <div class="grid grid-cols-12 gap-1.5 items-center">
-                  <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="Copy 2 Label"
-                    class="docreg-studio-input col-span-5 uppercase">
-                  <select id="studioSelectCollegeCopyStyle" class="docreg-studio-select col-span-3" title="Copy 2 Pill Style">
-                    <option value="outline">Outline</option>
-                    <option value="solid">Solid Fill</option>
-                    <option value="stamp">Stamp</option>
-                  </select>
-                  <input id="studioInputCollegeCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
-                    class="docreg-studio-input col-span-2 font-mono-code" title="Copy 2 Font Size (px)">
-                  <input id="studioInputCollegeCopyColor" type="color" value="#be123c"
-                    class="docreg-studio-color-picker col-span-2 w-full" title="Copy 2 Badge Color">
+                <!-- Copy 2 (College Copy) -->
+                <div class="p-2 rounded-lg bg-surface border border-outline-variant/40 space-y-1.5">
+                  <div class="grid grid-cols-12 gap-1.5 items-center">
+                    <input id="docregInputCollegeCopyLabel" type="text" value="COLLEGE COPY" placeholder="Copy 2 Label"
+                      class="docreg-studio-input col-span-6 uppercase font-bold">
+                    <select id="studioSelectCollegeCopyStyle" class="docreg-studio-select col-span-4" title="Copy 2 Pill Style">
+                      <option value="outline">Outline</option>
+                      <option value="solid">Solid Fill</option>
+                      <option value="stamp">Stamp</option>
+                    </select>
+                    <input id="studioInputCollegeCopySize" type="number" min="7" max="15" step="0.5" value="8.5"
+                      class="docreg-studio-input col-span-2 font-mono-code text-center" title="Copy 2 Font Size (px)">
+                  </div>
+                  <div class="grid grid-cols-3 gap-2">
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputCollegeCopyColor" type="color" value="#be123c" class="docreg-studio-color-picker shrink-0" title="Copy 2 Text Ink">
+                      <span class="text-[9.5px] font-bold text-secondary">Text</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputCollegeCopyBg" type="color" value="#fff1f2" class="docreg-studio-color-picker shrink-0" title="Copy 2 Inner Fill Background">
+                      <span class="text-[9.5px] font-bold text-secondary">Fill BG</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-2 py-1 rounded border border-outline-variant/30">
+                      <input id="studioInputCollegeCopyBorder" type="color" value="#be123c" class="docreg-studio-color-picker shrink-0" title="Copy 2 Border Color">
+                      <span class="text-[9.5px] font-bold text-secondary">Border</span>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- ACCORDION 5: TABLE, COLORS, PHOTO & PAGE FIT (With Editable Number Inputs + Sliders) -->
+          <!-- ACCORDION 4: TABLE, COLORS & PAGE FRAME -->
           <div class="docreg-studio-acc-item" data-studio-sec="table">
             <button type="button" class="docreg-studio-acc-header">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="material-symbols-outlined text-[18px] text-teal-600">table_chart</span>
                 <div class="min-w-0">
-                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Table, Colors &amp; Page Fit</div>
-                  <div class="text-[10px] text-secondary font-medium truncate">Row Height (mm), Table Font (px), Colors,
-                    Borders &amp; Photo Side</div>
+                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Table, Colors &amp; Page Frame</div>
+                  <div class="text-[10px] text-secondary font-medium truncate">Row Height (mm), Table Font (px), Table Style &amp; Page Borders</div>
                 </div>
               </div>
               <span class="docreg-studio-acc-state" aria-hidden="true">+</span>
@@ -4647,7 +4616,7 @@
               </div>
 
               <!-- Uniform Selects Grid -->
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-outline-variant/30">
+              <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-outline-variant/30">
                 <label class="space-y-1">
                   <span class="text-[10.5px] font-bold text-secondary block">Border Style</span>
                   <select id="studioSelectBorderStyle" class="docreg-studio-select w-full">
@@ -4672,21 +4641,6 @@
                   <select id="studioSelectFontFamily" class="docreg-studio-select w-full">
                     <option value="serif">Classic Times Serif</option>
                     <option value="sans">Modern Sans</option>
-                  </select>
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Photo Side</span>
-                  <select id="studioSelectPhotoPosition" class="docreg-studio-select w-full">
-                    <option value="right">Right Side</option>
-                    <option value="left">Left Side</option>
-                    <option value="none">Hidden</option>
-                  </select>
-                </label>
-                <label class="space-y-1">
-                  <span class="text-[10.5px] font-bold text-secondary block">Meta Columns</span>
-                  <select id="studioSelectFieldsLayout" class="docreg-studio-select w-full">
-                    <option value="1-col">1 Column</option>
-                    <option value="2-col">2 Columns</option>
                   </select>
                 </label>
               </div>
@@ -4721,23 +4675,68 @@
                     class="w-full accent-primary cursor-pointer">
                 </div>
               </div>
+
+              <!-- Table Block Position & Width -->
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant/30">
+                <label class="space-y-0.5">
+                  <span class="text-[9.5px] font-bold text-secondary block">Table X (mm)</span>
+                  <input id="studioTablePosX" type="number" min="4" max="60" step="0.5" value="12" class="docreg-studio-input w-full font-mono-code">
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-[9.5px] font-bold text-secondary block">Table Y (mm)</span>
+                  <input id="studioTablePosY" type="number" min="40" max="150" step="0.5" value="66" class="docreg-studio-input w-full font-mono-code">
+                </label>
+                <label class="space-y-0.5">
+                  <span class="text-[9.5px] font-bold text-secondary block">Table Width (mm)</span>
+                  <input id="studioTableWidthMm" type="number" min="100" max="200" step="1" value="186" class="docreg-studio-input w-full font-mono-code">
+                </label>
+              </div>
             </div>
           </div>
 
-          <!-- ACCORDION 6: STUDENT FIELDS, LABELS & GRID ARRANGEMENT -->
+          <!-- ACCORDION 5: STUDENT INFO, PHOTO & GRID FIELDS -->
           <div class="docreg-studio-acc-item" data-studio-sec="fields">
             <button type="button" class="docreg-studio-acc-header">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="material-symbols-outlined text-[18px] text-primary">badge</span>
                 <div class="min-w-0">
-                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Student Fields &amp; Grid Layout</div>
-                  <div class="text-[10px] text-secondary font-medium truncate">Add/Toggle Fields, Custom Columns,
-                    1/2-Col Grid Order &amp; Underlines</div>
+                  <div class="text-[12px] font-extrabold tracking-wide uppercase">Student Info, Photo &amp; Grid Fields</div>
+                  <div class="text-[10px] text-secondary font-medium truncate">Photo Side, Add/Reorder Fields, Label vs Value Style &amp; Underlines</div>
                 </div>
               </div>
               <span class="docreg-studio-acc-state" aria-hidden="true">+</span>
             </button>
             <div class="docreg-studio-acc-body space-y-3">
+              <!-- Student Photo Single-Source Controls -->
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-outline-variant/30 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-extrabold uppercase text-secondary tracking-wide">Student Photo Box</span>
+                  <select id="studioSelectPhotoPosition" class="docreg-studio-select w-32">
+                    <option value="right">Right Side</option>
+                    <option value="left">Left Side</option>
+                    <option value="none">Hidden</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">X (mm)</span>
+                    <input id="studioPhotoPosX" type="number" min="0" max="195" step="0.5" value="176" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Y (mm)</span>
+                    <input id="studioPhotoPosY" type="number" min="0" max="200" step="0.5" value="35.5" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">W (mm)</span>
+                    <input id="studioPhotoWidthMm" type="number" min="12" max="50" step="1" value="24" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Border</span>
+                    <input id="studioPhotoBorderColor" type="color" value="#b45309" class="docreg-studio-color-picker w-full" title="Student Photo Border Color">
+                  </label>
+                </div>
+              </div>
+
               <div class="flex items-center gap-2">
                 <input id="docregTab3NewFieldInput" type="text" placeholder="New Custom Field (e.g. Father Name)..."
                   class="docreg-studio-input flex-1 min-w-0">
@@ -4781,10 +4780,76 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Inline Selected Field Style & Geometry Card (Single Source for Field Styling) -->
+              <div id="studioInlineFieldEditorCard" class="p-2.5 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-primary/35 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-extrabold uppercase text-primary tracking-wide">Selected Field Styling</span>
+                  <span id="studioSelectedElBadge"
+                    class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-200 font-mono-code text-[10px] font-bold max-w-[150px] truncate">{Student Name}</span>
+                </div>
+                <div id="studioFieldStyleTargetTabs"
+                  class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-outline-variant/40">
+                  <button id="studioBtnTargetLabelStyle" type="button"
+                    class="h-8 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white cursor-pointer transition-colors"
+                    title="Customize the Field Label part (e.g. COURSE :-)">Field Label Style</button>
+                  <button id="studioBtnTargetValueStyle" type="button"
+                    class="h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
+                    title="Customize the Merged Data Value part (e.g. GNM Nursing)">Merged Value Style</button>
+                </div>
+                <div id="studioFieldRenameRow" class="flex items-center gap-2">
+                  <input id="studioElRenameInput" type="text" placeholder="Field Display Label..."
+                    class="docreg-studio-input flex-1 min-w-0">
+                  <button id="studioBtnDeleteField" type="button"
+                    class="docreg-studio-btn bg-rose-600 hover:bg-rose-500 text-white border-rose-600 shrink-0"
+                    title="Remove this field cleanly across Receipt & Student List">
+                    <span class="material-symbols-outlined text-[15px]">delete</span>
+                    <span>Remove</span>
+                  </button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Font (px)</span>
+                    <input id="studioElFontSize" type="number" min="7" max="36" step="0.5" value="12" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Width (mm)</span>
+                    <input id="studioElWidthMm" type="number" min="10" max="200" step="1" value="80" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Ink Color</span>
+                    <div class="docreg-studio-color-box">
+                      <input id="studioElColor" type="color" value="#111111" class="docreg-studio-color-picker">
+                      <span class="text-[10px] font-mono-code text-secondary">Ink</span>
+                    </div>
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Pos X (mm)</span>
+                    <input id="studioElPosX" type="number" min="0" max="195" step="0.5" value="12" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Pos Y (mm)</span>
+                    <input id="studioElPosY" type="number" min="0" max="285" step="0.5" value="37" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <div class="space-y-0.5">
+                    <span class="text-[10px] font-bold text-secondary block">Emphasis</span>
+                    <div class="grid grid-cols-3 gap-1">
+                      <button id="studioElBtnBold" type="button" class="docreg-studio-btn bg-surface text-on-surface font-extrabold">B</button>
+                      <button id="studioElBtnItalic" type="button" class="docreg-studio-btn bg-surface text-on-surface italic font-serif">I</button>
+                      <button id="studioElBtnUnderline" type="button" class="docreg-studio-btn bg-surface text-on-surface underline font-bold" title="Toggle Underline">U</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface" data-align="left">Left</button>
+                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface" data-align="center">Center</button>
+                  <button type="button" class="studio-el-align-btn docreg-studio-btn bg-surface text-on-surface" data-align="right">Right</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- ACCORDION 7: FOOTER SIGNATURES & DATE BLOCK -->
+          <!-- ACCORDION 6: FOOTER SIGNATURES & DATE BLOCK -->
           <div class="docreg-studio-acc-item" data-studio-sec="footer">
             <button type="button" class="docreg-studio-acc-header">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -4860,6 +4925,48 @@
                 </label>
                 <input id="inputFooterDateLabel" type="text" value="DATE OF ADMISSION :"
                   class="docreg-studio-input flex-1 min-w-0">
+              </div>
+
+              <!-- Footer Element Typography & Position -->
+              <div class="p-2.5 rounded-xl bg-emerald-50/50 dark:bg-slate-800/50 border border-emerald-500/30 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-300 tracking-wide">Footer Element Style &amp; Pos</span>
+                  <select id="studioFooterTargetSelect" class="docreg-studio-select w-36">
+                    <option value="sigClerk">Clerk Signature</option>
+                    <option value="sigStudent">Candidate Signature</option>
+                    <option value="sigPrincipal">Principal Signature</option>
+                    <option value="dateRow">Admission Date Row</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Font (px)</span>
+                    <input id="studioFtrFontSize" type="number" min="7" max="20" step="0.5" value="11" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Ink Color</span>
+                    <input id="studioFtrColor" type="color" value="#78350f" class="docreg-studio-color-picker w-full">
+                  </label>
+                  <div class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Style</span>
+                    <div class="grid grid-cols-2 gap-1">
+                      <button id="studioFtrBtnBold" type="button" class="docreg-studio-btn bg-surface text-on-surface font-extrabold">B</button>
+                      <button id="studioFtrBtnItalic" type="button" class="docreg-studio-btn bg-surface text-on-surface italic font-serif">I</button>
+                    </div>
+                  </div>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">X (mm)</span>
+                    <input id="studioFtrPosX" type="number" min="0" max="195" step="0.5" value="14" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Y (mm)</span>
+                    <input id="studioFtrPosY" type="number" min="180" max="288" step="0.5" value="248" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                  <label class="space-y-0.5">
+                    <span class="text-[9.5px] font-bold text-secondary block">Width (mm)</span>
+                    <input id="studioFtrWidthMm" type="number" min="20" max="190" step="1" value="52" class="docreg-studio-input w-full font-mono-code">
+                  </label>
+                </div>
               </div>
             </div>
           </div>
@@ -5065,23 +5172,30 @@
           <div class="flex flex-col gap-space-xs">
             <div
               class="px-space-xs py-1 text-on-surface-variant font-mono-code text-[10px] uppercase font-bold tracking-wider">
-              Configuration Sections</div><button type="button"
-              class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg bg-surface-container-lowest text-primary font-semibold shadow-xs border-l-[3px] border-primary text-left transition-all"
+              System &amp; Updates</div>
+            <button type="button"
+              onclick="document.getElementById('closeSettingsBtn')?.click(); window.masterHubUI?.open('docs');"
+              class="w-full flex items-center gap-2 px-space-sm py-2.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-bold text-left transition-colors cursor-pointer mb-1">
+              <span class="material-symbols-outlined text-[17px]">hub</span>
+              <span class="font-label-md text-label-md">Open Master Data Hub</span>
+            </button>
+            <button type="button"
+              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
               data-target-section="settings-section-canonical">
               <div class="flex items-center gap-space-xs"><span class="text-[15px]">🏷️</span><span
                   class="font-label-md text-label-md">Canonical Rename</span></div>
             </button><button type="button"
-              class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-left transition-colors"
+              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
               data-target-section="settings-section-keywords">
               <div class="flex items-center gap-space-xs"><span class="text-[15px]">⌨️</span><span
                   class="font-label-md text-label-md">Keyword &amp; Matcher</span></div>
             </button><button type="button"
-              class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-left transition-colors"
+              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
               data-target-section="settings-section-checklists">
               <div class="flex items-center gap-space-xs"><span class="text-[15px]">📋</span><span
                   class="font-label-md text-label-md">Maharashtra Checklists</span></div>
             </button><button type="button"
-              class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-left transition-colors"
+              class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg bg-surface-container-lowest text-primary font-semibold shadow-xs border-l-[3px] border-primary text-left transition-all"
               data-target-section="settings-section-backup">
               <div class="flex items-center gap-space-xs"><span class="text-[15px]">💾</span><span
                   class="font-label-md text-label-md">Backup &amp; Restore</span></div>
@@ -5099,7 +5213,7 @@
         <!-- Main Content Scrollable Area (Submenu Content) -->
         <div
           class="flex-1 overflow-y-auto px-space-xl py-space-lg flex flex-col gap-space-lg bg-surface-container-lowest">
-          <div id="settings-section-canonical" class="settings-section flex flex-col gap-space-lg">
+          <div id="settings-section-canonical" class="settings-section hidden flex flex-col gap-space-lg">
             <!-- Info / Formula Banner -->
 
 
@@ -5415,7 +5529,7 @@
             </div>
 
             <!-- Section 4: Backup, Export & Import -->
-            <div id="settings-section-backup" class="settings-section hidden flex flex-col gap-space-lg">
+            <div id="settings-section-backup" class="settings-section flex flex-col gap-space-lg">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-space-xs">
                   <span class="material-symbols-outlined text-primary text-[20px]">cloud_sync</span>
@@ -5485,7 +5599,7 @@
                     Administrative Suite</span>
                 </div>
                 <span id="aboutInstalledVersionBadge"
-                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-107 (v1.8.0)</span>
+                  class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop CP-108 (v1.8.1)</span>
               </div>
 
               <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -5496,7 +5610,7 @@
                       <span class="material-symbols-outlined text-[18px] text-primary">system_update_alt</span>
                       <span>Software Updates (GitHub Checkpoint Sync)</span>
                     </span>
-                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-107 (v1.8.0)</span>
+                    <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed: CP-108 (v1.8.1)</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="checkUpdatesSettingsBtn" type="button" class="px-3.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[12px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors">

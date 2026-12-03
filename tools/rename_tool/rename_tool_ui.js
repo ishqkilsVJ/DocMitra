@@ -4473,41 +4473,27 @@ export class RenamerUIManager {
     const masterDocs = masterRegistry.getDocuments();
     const docByTitle = new Map(masterDocs.map(d => [d.officialName, d]));
 
-    // 1. Merge Master Docs into Renamer shortcuts & matching engine
-    masterDocs.forEach(md => {
+    // 1. Replace Renamer shortcuts strictly from Single-Source Master Docs (Exact 32 Docs + Exact Short Codes)
+    this.shortcuts21 = masterDocs.map(md => {
       const code = md.shortCode || md.officialName.slice(0, 6).replace(/\s+/g, '');
-      const existingIdx = this.shortcuts21.findIndex(s =>
-        cleanDocUpper(s.canonical) === md.officialName ||
-        (md.shortCode && cleanDocUpper(s.code) === md.shortCode)
-      );
       const entry = {
         code,
-        codes: Array.from(new Set([code, ...(md.shortCode ? [md.shortCode] : [])])).filter(Boolean),
+        codes: code ? [code] : [],
         label: md.officialName,
         canonical: md.officialName,
         keywords: Array.isArray(md.keywords) ? [...md.keywords] : []
       };
-      if (existingIdx !== -1) {
-        this.shortcuts21[existingIdx] = {
-          ...this.shortcuts21[existingIdx],
-          ...entry,
-          codes: Array.from(new Set([...(this.shortcuts21[existingIdx].codes || []), ...entry.codes]))
-        };
-      } else {
-        this.shortcuts21.push(entry);
-      }
       updateCanonicalName(md.officialName, md.officialName);
       (md.aliases || []).forEach(al => updateCanonicalName(al, md.officialName));
       updateDocumentPattern(code, md.officialName, entry.keywords);
+      return entry;
     });
 
-    // 2. Merge Unified Master Presets into Renamer documentPresets
+    // 2. Replace Renamer documentPresets strictly from Unified Master Presets (ADMISSION, EXTRA, custom)
     const masterPresets = masterRegistry.getPresetsMap();
-    if (!this.state.documentPresets || typeof this.state.documentPresets !== 'object') {
-      this.state.documentPresets = {};
-    }
+    const nextPresets = {};
     Object.entries(masterPresets).forEach(([pName, titles]) => {
-      this.state.documentPresets[pName] = titles.map(t => {
+      nextPresets[pName] = titles.map(t => {
         const meta = docByTitle.get(cleanDocUpper(t));
         return {
           name: t,
@@ -4516,6 +4502,7 @@ export class RenamerUIManager {
         };
       });
     });
+    this.state.documentPresets = nextPresets;
 
     const masterActive = masterRegistry.getActivePresetName();
     if (masterActive && this.state.documentPresets[masterActive]) {

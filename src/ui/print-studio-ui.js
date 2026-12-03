@@ -58,7 +58,6 @@ export class PrintStudioUIManager {
     this._bindPrintPreviewModal();
     this._bindKeyboardShortcuts();
     this.renderPresetSelector();
-    this.renderStudentSelector();
     this._updateMultiSetButtonBadge();
     this.renderDocumentList();
     this.renderActivePreview();
@@ -70,7 +69,6 @@ export class PrintStudioUIManager {
       this.engine.loadSetConfigs();
       this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
       this.renderPresetSelector();
-      this.renderStudentSelector();
       this._updateMultiSetButtonBadge();
       this.renderDocumentList();
       const sModal = document.getElementById('printStudioSettingsModal');
@@ -180,26 +178,10 @@ export class PrintStudioUIManager {
     document.getElementById('primaryPrintBtn')?.addEventListener('click', () => this.handlePrint());
     document.getElementById('printMultiSetBtn')?.addEventListener('click', () => this.openMultiSetModal());
     document.getElementById('printSettingsBtn')?.addEventListener('click', () => this.openSettingsModal());
-    document.getElementById('printActiveStudentSelect')?.addEventListener('change', (e) => {
-      masterRegistry.setActiveStudentId(e.target.value || '', true);
-    });
   }
 
   renderStudentSelector() {
-    const sel = document.getElementById('printActiveStudentSelect');
-    if (!sel) return;
-    while (sel.firstChild) sel.removeChild(sel.firstChild);
-    const placeholder = createEl('option', '', '— Pick Master Student (Optional) —');
-    placeholder.value = '';
-    sel.appendChild(placeholder);
-
-    const activeId = masterRegistry.getActiveStudentId();
-    masterRegistry.getStudents().forEach(s => {
-      const opt = createEl('option', '', `${s.name}${s.rollNo ? ` • Roll ${s.rollNo}` : ''}`);
-      opt.value = s.id;
-      if (s.id === activeId) opt.selected = true;
-      sel.appendChild(opt);
-    });
+    // Student selector intentionally removed from Print Studio (Document-Only Tool)
   }
 
   _bindKeyboardShortcuts() {

@@ -17,7 +17,7 @@ export const MASTER_STORAGE_KEYS = {
   MIGRATED_VERSION: 'docmitra_master_version'
 };
 
-export const MASTER_SCHEMA_VERSION = 'v1.8.0';
+export const MASTER_SCHEMA_VERSION = 'v1.8.1';
 export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION';
 export const EXTRA_MASTER_PRESET_NAME = 'EXTRA';
 
@@ -231,7 +231,7 @@ export class DocMitraMasterRegistry {
     const storedCols = readStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, null);
     const storedActivePreset = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_PRESET, '');
     const storedActiveStudent = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_STUDENT_ID, '');
-    const isLegacyMasterUpgrade = Boolean(storedVer && storedVer !== MASTER_SCHEMA_VERSION);
+    const isLegacyMasterUpgrade = Boolean(storedVer && !storedVer.startsWith('v1.8'));
 
     // 1. Master Documents
     if (!isLegacyMasterUpgrade && Array.isArray(storedDocs) && storedDocs.length > 0) {

@@ -505,11 +505,15 @@ export const DEFAULT_SETTINGS = {
     studentCopyEnabled: true,
     studentCopyLabel: "STUDENT COPY",
     studentCopyColor: "#1d4ed8",
+    studentCopyBg: "#eff6ff",
+    studentCopyBorder: "#1d4ed8",
     studentCopyStyle: "outline", // 'outline' | 'solid' | 'stamp'
     studentCopyFontSize: 8.5,
     collegeCopyEnabled: true,
     collegeCopyLabel: "COLLEGE COPY",
     collegeCopyColor: "#be123c",
+    collegeCopyBg: "#fff1f2",
+    collegeCopyBorder: "#be123c",
     collegeCopyStyle: "outline", // 'outline' | 'solid' | 'stamp'
     collegeCopyFontSize: 8.5
   },
@@ -1067,10 +1071,13 @@ export class DocumentRegisterEngine {
     };
     cols.push(col);
 
-    // Ensure canvas element slot exists beside field_year (customIndex + 1 avoids (12, 64) collision) and shift docTable safely down
+    // Ensure canvas element slot exists cleanly and inherits Active Theme label style + crisp Black Bold value
     const customIndex = cols.length - 1;
     const slotIdx = customIndex + 1;
     const targetY = 64 + Math.floor(slotIdx / 2) * 7;
+    const activeTheme = this.settings.sheetTheme || DEFAULT_SETTINGS.sheetTheme;
+    const themeLblColor = activeTheme.fieldLabelColor || activeTheme.accentColor || "#111827";
+    const showUnderline = this.settings.showUnderline !== false;
     const canvasEls = { ...(this.settings.canvasTemplate?.elements || {}) };
     canvasEls[`field_${key}`] = {
       id: `field_${key}`,
@@ -1079,10 +1086,24 @@ export class DocumentRegisterEngine {
       yMm: targetY,
       wMm: 78,
       fontSize: 12,
-      bold: false,
+      bold: true,
       italic: false,
-      color: "#111111",
-      align: "left"
+      color: themeLblColor,
+      align: "left",
+      labelStyle: {
+        fontSize: 12,
+        color: themeLblColor,
+        bold: true,
+        italic: false,
+        underline: false
+      },
+      valueStyle: {
+        fontSize: 12,
+        color: "#000000",
+        bold: true,
+        italic: false,
+        underline: showUnderline
+      }
     };
     if (canvasEls.docTable && (canvasEls.docTable.yMm || 70) < targetY + 7) {
       canvasEls.docTable = { ...canvasEls.docTable, yMm: targetY + 8 };
@@ -1157,17 +1178,27 @@ export class DocumentRegisterEngine {
     const opts = { ...DEFAULT_SETTINGS.copyOptions, ...(settings?.copyOptions || {}) };
     const copies = [];
     if (opts.studentCopyEnabled) {
+      const color = opts.studentCopyColor || '#1d4ed8';
       copies.push({
         key: 'student',
         label: String(opts.studentCopyLabel || 'STUDENT COPY').trim() || 'STUDENT COPY',
-        color: opts.studentCopyColor || '#1d4ed8'
+        color,
+        bg: opts.studentCopyBg || '#eff6ff',
+        border: opts.studentCopyBorder || color,
+        style: opts.studentCopyStyle || 'outline',
+        fontSize: Number(opts.studentCopyFontSize ?? 8.5) || 8.5
       });
     }
     if (opts.collegeCopyEnabled) {
+      const color = opts.collegeCopyColor || '#be123c';
       copies.push({
         key: 'college',
         label: String(opts.collegeCopyLabel || 'COLLEGE COPY').trim() || 'COLLEGE COPY',
-        color: opts.collegeCopyColor || '#be123c'
+        color,
+        bg: opts.collegeCopyBg || '#fff1f2',
+        border: opts.collegeCopyBorder || color,
+        style: opts.collegeCopyStyle || 'outline',
+        fontSize: Number(opts.collegeCopyFontSize ?? 8.5) || 8.5
       });
     }
     if (copies.length === 0) {
@@ -1181,10 +1212,10 @@ export class DocumentRegisterEngine {
    */
   getBadgeDisplayValue(student = null) {
     const src = this.settings.badgeValueSource || 'schoolNo';
-    if (src === 'schoolNo') return this.schoolNo || '45';
+    if (src === 'schoolNo' || src === 'receiptNo') return this.schoolNo || '45';
     if (!student) return this.schoolNo || '45';
     if (src === 'rollNo') return student.rollNo || '-';
-    if (src === 'admissionNo') return student.admissionNo || '-';
+    if (src === 'admissionNo' || src === 'admNo') return student.admissionNo || '-';
     if (src === 'category') return student.category || '-';
     if (src === 'year') return student.year || '-';
     if (src.startsWith('custom_') && student.customFields) {
@@ -1518,9 +1549,23 @@ export class DocumentRegisterEngine {
     const orderedForCoords = [...visibleOthers, ...hiddenOthers];
     let maxY = 44;
 
+    const activeTheme = this.settings.sheetTheme || DEFAULT_SETTINGS.sheetTheme;
+    const themeLblColor = activeTheme.fieldLabelColor || activeTheme.accentColor || '#111827';
+    const showUnderline = this.settings.showUnderline !== false;
+
     orderedForCoords.forEach((k, idx) => {
       const elId = `field_${k}`;
-      const existing = canvasEls[elId] || { id: elId, label: `{${k}}`, fontSize: 12, bold: false, italic: false, color: '#111111', align: 'left' };
+      const existing = canvasEls[elId] || {
+        id: elId,
+        label: `{${k}}`,
+        fontSize: 12,
+        bold: true,
+        italic: false,
+        color: themeLblColor,
+        align: 'left',
+        labelStyle: { fontSize: 12, color: themeLblColor, bold: true, italic: false, underline: false },
+        valueStyle: { fontSize: 12, color: '#000000', bold: true, italic: false, underline: showUnderline }
+      };
       const yMm = colsMode === '2-col' ? 44 + Math.floor(idx / 2) * 7 : 44 + idx * 6.5;
       const xMm = colsMode === '2-col' ? (idx % 2 === 0 ? 12 : 96) : 12;
       const wMm = colsMode === '2-col' ? (idx % 2 === 0 ? 82 : 74) : 158;
@@ -1587,6 +1632,16 @@ export class DocumentRegisterEngine {
     this.syncSignatureFooterPositions(currentEls, this.settings.signatures);
 
     const safeLayoutMode = tpl.studentFieldsLayout === '2-col' ? '2-col' : '1-col';
+    const nextBadgeShape = tpl.badgeShape || this.settings.badgeShape || 'stamp';
+    const nextBadgeStyle = {
+      ...(DEFAULT_SETTINGS.badgeStyle || {}),
+      ...(this.settings.badgeStyle || {}),
+      shape: nextBadgeShape,
+      borderStyle: nextBadgeShape === 'stamp' ? 'dashed' : 'solid',
+      labelColor: tpl.accentColor || '#78350f',
+      numberColor: '#000000',
+      borderColor: tpl.borderColor || '#b45309'
+    };
 
     this.saveSettings({
       sheetTheme: {
@@ -1611,7 +1666,8 @@ export class DocumentRegisterEngine {
       tableStyle: tpl.tableStyle || this.settings.tableStyle,
       photoPosition: tpl.photoPosition || this.settings.photoPosition,
       showPhoto: tpl.photoPosition !== 'none',
-      badgeShape: tpl.badgeShape || this.settings.badgeShape,
+      badgeShape: nextBadgeShape,
+      badgeStyle: nextBadgeStyle,
       studentFieldsLayout: safeLayoutMode,
       canvasTemplate: {
         ...(this.settings.canvasTemplate || DEFAULT_SETTINGS.canvasTemplate),
@@ -1676,6 +1732,7 @@ export class DocumentRegisterEngine {
 
   resetCanvasLayout() {
     const customElements = {};
+    const defLblColor = DEFAULT_SETTINGS.sheetTheme.fieldLabelColor || '#92400e';
     (this.settings.customColumns || []).forEach((col, idx) => {
       customElements[`field_${col.key}`] = {
         id: `field_${col.key}`,
@@ -1684,10 +1741,12 @@ export class DocumentRegisterEngine {
         yMm: 64 + Math.floor(idx / 2) * 7,
         wMm: 78,
         fontSize: 12,
-        bold: false,
+        bold: true,
         italic: false,
-        color: "#111111",
-        align: "left"
+        color: defLblColor,
+        align: "left",
+        labelStyle: { fontSize: 12, color: defLblColor, bold: true, italic: false, underline: false },
+        valueStyle: { fontSize: 12, color: "#000000", bold: true, italic: false, underline: true }
       };
     });
 
