@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICT PRODUCTION FREEZE ACTIVE (`CP-109`)**  
-> **Milestone Target:** `CP-110` (Master Data Hub v2.0 + Settings Cleanup + Document Register Visual A4 Studio Fix — Dual-MCP Verified)  
-> **Status:** `LOCKED` (Production Sealed — `CP-110`)  
+> **STRICT PRODUCTION FREEZE ACTIVE (`CP-111`)**  
+> **Milestone Target:** `CP-111` (Bulk Renamer Student Found + OK & Document Register Right Missing Docs Watch Panel — Dual-MCP Verified)  
+> **Status:** `LOCKED` (Production Sealed — `CP-111`)  
 > **Authorized Action:** Clickable `ask_question` approval (`🔓 Yes — Unlock DOCUMENT_REGISTER & Proceed`)  
 
 ---

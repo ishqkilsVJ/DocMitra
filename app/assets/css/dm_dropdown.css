@@ -1,0 +1,450 @@
+/* ==========================================================================
+   DocMitra Global Custom Dropdown Component (dm_dropdown.css)
+   Administrative Bento Workstation Standard
+   ========================================================================== */
+
+/* Hide native <select> visually/interactively while keeping form value & events 100% intact */
+select.dm-native-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.dm-dd-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.dm-dd-wrap.is-full {
+  display: flex;
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+/* Trigger Button */
+.dm-dd-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 9px 5px 11px;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.dm-dd-trigger:hover:not(:disabled) {
+  border-color: #2563eb;
+  background-color: #f8fafc;
+}
+
+.dm-dd-trigger:focus-visible,
+.dm-dd-trigger[aria-expanded="true"] {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.dm-dd-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background-color: #f1f5f9;
+}
+
+/* Compact Variant (Inside Bento Toolbar Pills / A4 Sheet Table Cells) */
+.dm-dd-wrap.is-compact .dm-dd-trigger {
+  min-height: 26px;
+  padding: 2px 7px 2px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+.dm-dd-wrap.is-table-cell .dm-dd-trigger {
+  min-height: 22px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  border-style: dashed;
+  border-color: #94a3b8;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.dm-dd-wrap.is-pill-inline .dm-dd-trigger {
+  min-height: 24px;
+  padding: 1px 6px;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: 11px;
+}
+
+.dm-dd-wrap.is-pill-inline .dm-dd-trigger:hover:not(:disabled),
+.dm-dd-wrap.is-pill-inline .dm-dd-trigger[aria-expanded="true"] {
+  border-color: #2563eb;
+  background-color: #ffffff;
+}
+
+.dm-dd-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dm-dd-value {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-dd-value.is-placeholder {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.dm-dd-chevron {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  color: #64748b;
+  transition: transform 180ms ease, color 150ms ease;
+}
+
+.dm-dd-trigger:hover .dm-dd-chevron,
+.dm-dd-trigger[aria-expanded="true"] .dm-dd-chevron {
+  color: #2563eb;
+}
+
+.dm-dd-trigger[aria-expanded="true"] .dm-dd-chevron {
+  transform: rotate(180deg);
+}
+
+/* Dark Mode Trigger */
+html.dark .dm-dd-trigger {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+html.dark .dm-dd-trigger:hover:not(:disabled) {
+  border-color: #3b82f6;
+  background-color: #1e293b;
+}
+
+html.dark .dm-dd-wrap.is-pill-inline .dm-dd-trigger {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+html.dark .dm-dd-wrap.is-pill-inline .dm-dd-trigger:hover:not(:disabled),
+html.dark .dm-dd-wrap.is-pill-inline .dm-dd-trigger[aria-expanded="true"] {
+  background-color: #1e293b;
+  border-color: #3b82f6;
+}
+
+html.dark .dm-dd-chevron {
+  color: #94a3b8;
+}
+
+/* ==========================================================================
+   Floating Portal Menu Layer (Mounted directly in document.body)
+   ========================================================================== */
+.dm-dd-menu {
+  position: fixed;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  max-width: min(420px, calc(100vw - 16px));
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  transform-origin: top center;
+  animation: dmDropdownFadeSlideDown 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dm-dd-menu.is-flipped {
+  transform-origin: bottom center;
+  animation: dmDropdownFadeSlideUp 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dmDropdownFadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dmDropdownFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Sticky Auto-Search Header (> 8 options) */
+.dm-dd-search-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 7px 8px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dm-dd-search-icon {
+  width: 14px;
+  height: 14px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.dm-dd-search-input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #0f172a;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.dm-dd-search-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+/* Scrollable Options List */
+.dm-dd-list {
+  overflow-y: auto;
+  max-height: 260px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+}
+
+.dm-dd-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.dm-dd-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dm-dd-list::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.dm-dd-list::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dm-dd-group-label {
+  padding: 6px 8px 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+/* Option Row */
+.dm-dd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6.5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background-color: transparent;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dm-dd-option:hover:not(.is-disabled),
+.dm-dd-option.is-highlighted:not(.is-disabled) {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.dm-dd-option.is-selected {
+  background-color: #dbeafe;
+  color: #1e40af;
+  font-weight: 800;
+}
+
+.dm-dd-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dm-dd-opt-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dm-dd-opt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-dd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.dm-dd-badge.is-blue {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.dm-dd-badge.is-green {
+  background-color: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.dm-dd-badge.is-amber {
+  background-color: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.dm-dd-check {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: #1d4ed8;
+}
+
+.dm-dd-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Dark Mode Portal Menu */
+html.dark .dm-dd-menu {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border-color: #334155;
+  box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .dm-dd-search-wrap {
+  background-color: #1e293b;
+  border-bottom-color: #334155;
+}
+
+html.dark .dm-dd-search-input {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+html.dark .dm-dd-option {
+  color: #cbd5e1;
+}
+
+html.dark .dm-dd-option:hover:not(.is-disabled),
+html.dark .dm-dd-option.is-highlighted:not(.is-disabled) {
+  background-color: rgba(37, 99, 235, 0.22);
+  color: #93c5fd;
+}
+
+html.dark .dm-dd-option.is-selected {
+  background-color: rgba(37, 99, 235, 0.35);
+  color: #ffffff;
+}
+
+html.dark .dm-dd-check {
+  color: #60a5fa;
+}
+
+html.dark .dm-dd-badge {
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+@media print {
+  .dm-dd-wrap,
+  .dm-dd-menu {
+    display: none !important;
+  }
+}

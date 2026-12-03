@@ -40,6 +40,26 @@
   ],
   "licenses": [
     {
+      "id": "LIC-1796313720198",
+      "customerName": "hre",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "plan": "TRIAL_15D",
+      "planTitle": "15 Days Tester Trial",
+      "modules": [
+        "Bulk Renamer",
+        "Missing & Follow-up Desk",
+        "PDF Studio",
+        "Image Studio"
+      ],
+      "moduleCode": "RFPI",
+      "issuedAt": "2026-12-03 21:32:00",
+      "expiresAt": "2026-12-18 21:32:00",
+      "licenseKey": "DM-ACT-RFPI-20261218-45F5-B888-1D5D-A1BE",
+      "legacyKey": "DM-LIC-77D5-EBAB-956D-EE2C",
+      "status": "ACTIVE",
+      "notes": ""
+    },
+    {
       "id": "LIC-1796262556630",
       "customerName": "new vj",
       "hwid": "DM-HW-9245-0181-E965-89D1",
@@ -241,6 +261,26 @@
     }
   ],
   "customers": [
+    {
+      "id": "LIC-1796313720198",
+      "customerName": "hre",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "plan": "TRIAL_15D",
+      "planTitle": "15 Days Tester Trial",
+      "modules": [
+        "Bulk Renamer",
+        "Missing & Follow-up Desk",
+        "PDF Studio",
+        "Image Studio"
+      ],
+      "moduleCode": "RFPI",
+      "issuedAt": "2026-12-03 21:32:00",
+      "expiresAt": "2026-12-18 21:32:00",
+      "licenseKey": "DM-ACT-RFPI-20261218-45F5-B888-1D5D-A1BE",
+      "legacyKey": "DM-LIC-77D5-EBAB-956D-EE2C",
+      "status": "ACTIVE",
+      "notes": ""
+    },
     {
       "id": "LIC-1796262556630",
       "customerName": "new vj",
@@ -455,6 +495,14 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "LOG-1796313720198",
+      "timestamp": "2026-12-03 21:32:00",
+      "action": "KEY_GENERATED",
+      "customerName": "hre",
+      "hwid": "DM-HW-9245-0181-E965-89D1",
+      "details": "Issued 15 Days Tester Trial (DM-ACT-RFPI-20261218-45F5-B888-1D5D-A1BE)"
+    },
     {
       "id": "LOG-1796262556630",
       "timestamp": "2026-12-03 07:19:16",

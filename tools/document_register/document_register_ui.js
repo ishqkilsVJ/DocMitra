@@ -5099,6 +5099,7 @@ export class DocumentRegisterUI {
         const idx = parseInt(btn.dataset.idx, 10);
         const res = this.engine.insertDocumentAt(student.id, this.engine.activePreset, idx, 'NEW DOCUMENT');
         this._renderLiveReceiptPreview();
+        this._updateFooterTelemetry();
         if (res) {
           const nextInput = this.elA4Page.querySelector(`.in-sheet-doc-name[data-idx="${res.newIdx}"]`);
           if (nextInput) {
@@ -5287,6 +5288,164 @@ export class DocumentRegisterUI {
         this.elGeneratedStatusGroup.classList.remove('flex');
       }
     }
+
+    this._renderRightMissingPanel();
+  }
+
+  /**
+   * Renders the Print-Studio style Right-Side Read-Only Missing Docs Watch Panel,
+   * reflecting live receipt ticks, unchecks, preset changes & linked satisfaction.
+   */
+  _renderRightMissingPanel() {
+    const loadedEl = document.getElementById('docregRightLoadedCountText');
+    const missingEl = document.getElementById('docregRightMissingCountText');
+    const pulseDot = document.getElementById('docregRightMissingPulseDot');
+    const presetBadge = document.getElementById('docregRightPresetBadge');
+    const host = document.getElementById('docregRightMissingList');
+    if (!loadedEl && !host) return;
+
+    const student = this.engine.getActiveStudent();
+    const activePreset = this.engine.activePreset || 'ADMISSION';
+    if (presetBadge) presetBadge.textContent = activePreset;
+
+    const presetRules = Array.isArray(this.engine.presets?.[activePreset])
+      ? this.engine.presets[activePreset]
+      : (masterRegistry.getPresetsMap()[activePreset] || []);
+    if (!student) {
+      if (loadedEl) loadedEl.textContent = '0 Docs';
+      if (missingEl) missingEl.textContent = `${presetRules.length} Docs`;
+      if (pulseDot) pulseDot.classList.toggle('hidden', presetRules.length === 0);
+      if (host) {
+        host.textContent = '';
+        const box = document.createElement('div');
+        box.className = 'py-8 px-3 text-center text-secondary text-[11px]';
+        box.textContent = 'Select or add a student to inspect missing documents.';
+        host.appendChild(box);
+      }
+      return;
+    }
+
+    const receipt = this.engine.getOrCreateStudentReceipt(student.id, activePreset);
+    const receiptDocs = receipt.documents || [];
+    const submittedRows = receiptDocs.filter(d => d.submitted);
+    const submittedNames = submittedRows.map(d => d.name).filter(Boolean);
+
+    const masterDocMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
+    const missingRules = [];
+    const linkedSatisfied = [];
+
+    presetRules.forEach((ruleName) => {
+      const sat = masterRegistry.resolveSatisfiedDocInfo(ruleName, submittedNames);
+      if (!sat.satisfied) {
+        const meta = masterDocMap.get(masterRegistry.resolveCanonicalDocName(ruleName));
+        missingRules.push({
+          ruleName,
+          shortCode: meta?.shortCode || '',
+          badge: this.engine.getDocumentBadge(ruleName) || meta?.badge || ''
+        });
+      } else if (sat.viaLinked) {
+        linkedSatisfied.push({
+          ruleName,
+          reason: sat.reason || `Via ${sat.viaDoc}`
+        });
+      }
+    });
+
+    const loadedCount = submittedRows.length;
+    const missingCount = missingRules.length;
+
+    if (loadedEl) loadedEl.textContent = `${loadedCount} Docs`;
+    if (missingEl) missingEl.textContent = `${missingCount} Docs`;
+    if (pulseDot) pulseDot.classList.toggle('hidden', missingCount === 0);
+    if (!host) return;
+
+    host.textContent = '';
+
+    if (missingCount === 0) {
+      const doneCard = document.createElement('div');
+      doneCard.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center gap-2';
+      const ic = document.createElement('span');
+      ic.className = 'material-symbols-outlined text-[20px] text-emerald-600 shrink-0';
+      ic.textContent = 'check_circle';
+      doneCard.appendChild(ic);
+
+      const col = document.createElement('div');
+      col.className = 'min-w-0';
+      const t1 = document.createElement('div');
+      t1.className = 'text-[11.5px] font-extrabold';
+      t1.textContent = 'All Preset Docs Submitted';
+      const t2 = document.createElement('div');
+      t2.className = 'text-[10px] text-emerald-700';
+      t2.textContent = `Every required doc from "${activePreset}" is received.`;
+      col.appendChild(t1);
+      col.appendChild(t2);
+      doneCard.appendChild(col);
+      host.appendChild(doneCard);
+    }
+
+    linkedSatisfied.forEach((lk) => {
+      const lCard = document.createElement('div');
+      lCard.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/70';
+      const lLeft = document.createElement('div');
+      lLeft.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+      const ic = document.createElement('span');
+      ic.className = 'material-symbols-outlined text-[16px] text-emerald-600 shrink-0';
+      ic.textContent = 'link';
+      lLeft.appendChild(ic);
+
+      const lCol = document.createElement('div');
+      lCol.className = 'min-w-0 flex-1';
+      const rName = document.createElement('div');
+      rName.className = 'text-[10.5px] font-extrabold text-emerald-950 truncate';
+      rName.textContent = lk.ruleName;
+      const rSub = document.createElement('div');
+      rSub.className = 'text-[9px] font-mono-code font-bold text-emerald-700 truncate';
+      rSub.textContent = `LINKED OK • ${lk.reason}`;
+      lCol.appendChild(rName);
+      lCol.appendChild(rSub);
+      lLeft.appendChild(lCol);
+      lCard.appendChild(lLeft);
+      host.appendChild(lCard);
+    });
+
+    missingRules.forEach((m) => {
+      const item = document.createElement('div');
+      item.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-rose-300 bg-rose-50/75 shadow-2xs';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+
+      const dotWrap = document.createElement('span');
+      dotWrap.className = 'relative flex h-2 w-2 shrink-0';
+      const ping = document.createElement('span');
+      ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80';
+      const dot = document.createElement('span');
+      dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-rose-600';
+      dotWrap.appendChild(ping);
+      dotWrap.appendChild(dot);
+      left.appendChild(dotWrap);
+
+      const col = document.createElement('div');
+      col.className = 'min-w-0 flex-1';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'text-[10.5px] font-extrabold text-rose-900 truncate';
+      titleEl.textContent = m.ruleName;
+      titleEl.title = m.ruleName;
+      col.appendChild(titleEl);
+
+      const metaParts = [];
+      if (m.shortCode) metaParts.push(`[${m.shortCode}]`);
+      if (m.badge) metaParts.push(m.badge.toUpperCase());
+      metaParts.push('NOT RECEIVED');
+      const subEl = document.createElement('div');
+      subEl.className = 'text-[9px] font-mono-code text-rose-700 font-semibold truncate';
+      subEl.textContent = metaParts.join(' • ');
+      col.appendChild(subEl);
+
+      left.appendChild(col);
+      item.appendChild(left);
+      host.appendChild(item);
+    });
   }
 
   _compressPhoto(file, callback) {

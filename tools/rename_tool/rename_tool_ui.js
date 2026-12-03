@@ -4361,73 +4361,23 @@ export class RenamerUIManager {
   }
 
   _bindMasterRegistrySync() {
-    const sel = document.getElementById('renamerMasterStudentSelect');
-    if (sel) {
-      sel.addEventListener('change', (e) => {
-        const stuId = e.target.value;
-        if (!stuId) return;
-        const found = masterRegistry.getStudents().find(s => s.id === stuId);
-        if (!found) return;
-        this.state.studentName = found.name;
-        masterRegistry.setActiveStudentId(found.id, false);
-        const displayFolder = document.getElementById('displayFolderName');
-        if (displayFolder) {
-          displayFolder.textContent = found.name;
-          displayFolder.title = `${found.name}${found.admissionNo ? ` (${found.admissionNo})` : ''}`;
-        }
-        const inputEdit = document.getElementById('inputEditFolderName');
-        if (inputEdit) inputEdit.value = found.name;
-        this._recalculateTargetNames(true);
-        this.renderQueue();
-        this.renderCurrentPreview();
-        toast.show('Master Student Linked', `Renaming files for "${found.name}".`, 'success');
-      });
-    }
-
-    const btnSave = document.getElementById('btnRenamerSaveToMasterStudent');
-    if (btnSave) {
-      btnSave.addEventListener('click', () => {
-        const cleanName = cleanDocUpper(this.state.studentName || this.state.folder?.name || '');
-        if (!cleanName) {
-          toast.show('No Folder Student', 'Open or type a Student Name first.', 'warning');
-          return;
-        }
-        const existing = masterRegistry.findStudentByFolderName(cleanName);
-        if (existing) {
-          masterRegistry.setActiveStudentId(existing.id, true);
-          this._renderMasterStudentSelector(existing.id);
-          toast.show('Already in Master', `"${existing.name}" is already in Master Students.`, 'info');
-          return;
-        }
-        const students = masterRegistry.getStudents();
-        const newId = `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        students.unshift({
-          id: newId,
-          name: cleanName,
-          admissionNo: '',
-          rollNo: '',
-          year: '1st Year',
-          aadhaarNo: '',
-          category: 'OPEN',
-          course: 'GNM Nursing',
-          dob: '',
-          admissionDate: '',
-          clerkName: '',
-          photoDataUrl: '',
-          customFields: {},
-          createdAt: new Date().toISOString()
-        });
-        masterRegistry.setActiveStudentId(newId, false);
-        masterRegistry.setStudents(students, true);
-        this._renderMasterStudentSelector(newId);
-        toast.show('Saved to Master Students', `"${cleanName}" added to Master Directory & Document Register.`, 'success');
+    const btnApplyMatch = document.getElementById('btnApplyMatchedMasterStudent');
+    if (btnApplyMatch) {
+      btnApplyMatch.addEventListener('click', async () => {
+        const targetStudent = this._matchedMasterStudent || masterRegistry.findStudentByFolderName(
+          this.state.folder?.name || this.state.studentName || ''
+        );
+        if (!targetStudent?.name) return;
+        masterRegistry.setActiveStudentId(targetStudent.id, false);
+        await this.applyFolderRename(targetStudent.name);
+        this._renderMatchedStudentBanner(targetStudent);
       });
     }
 
     window.addEventListener('docmitra:master-changed', (ev) => {
       if (this._suppressMasterEmit) return;
       this._syncFromMasterRegistry();
-      this._renderMasterStudentSelector();
+      this._renderMatchedStudentBanner();
       const sc = ev?.detail?.scope;
       if (sc === 'links' || sc === 'all') {
         this.renderLinkedRulesTable();
@@ -4444,24 +4394,45 @@ export class RenamerUIManager {
   }
 
   _renderMasterStudentSelector(explicitId = '') {
-    const sel = document.getElementById('renamerMasterStudentSelect');
-    if (!sel) return;
-    while (sel.firstChild) sel.removeChild(sel.firstChild);
+    const explicit = explicitId
+      ? masterRegistry.getStudents().find(s => s.id === explicitId)
+      : null;
+    this._renderMatchedStudentBanner(explicit);
+  }
 
-    const defOpt = document.createElement('option');
-    defOpt.value = '';
-    defOpt.textContent = 'Master Student: Auto';
-    sel.appendChild(defOpt);
+  _renderMatchedStudentBanner(explicitMatch = null) {
+    const pill = document.getElementById('renamerStudentFoundPill');
+    const prefixEl = document.getElementById('renamerStudentFoundPrefix');
+    const nameEl = document.getElementById('renamerMatchedStudentName');
+    const okBtn = document.getElementById('btnApplyMatchedMasterStudent');
+    if (!pill || !nameEl) return;
 
-    const students = masterRegistry.getStudents();
-    const targetId = explicitId || masterRegistry.findStudentByFolderName(this.state.studentName || '')?.id || '';
-    students.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      opt.textContent = `${s.name}${s.rollNo ? ` (${s.rollNo})` : ''}`;
-      if (s.id === targetId) opt.selected = true;
-      sel.appendChild(opt);
-    });
+    const rawFolder = String(this.state.folder?.name || '').trim();
+    const lookupQuery = rawFolder || String(this.state.studentName || '').trim();
+    const match = explicitMatch || (lookupQuery ? masterRegistry.findStudentByFolderName(lookupQuery) : null);
+    this._matchedMasterStudent = match || null;
+
+    if (!match || !lookupQuery) {
+      pill.classList.add('hidden');
+      pill.classList.remove('flex');
+      return;
+    }
+
+    const folderUpper = cleanDocUpper(rawFolder);
+    const matchUpper = cleanDocUpper(match.name);
+    const isAlreadyExactFolder = Boolean(folderUpper && folderUpper === matchUpper);
+
+    pill.classList.remove('hidden');
+    pill.classList.add('flex');
+    nameEl.textContent = match.name;
+    nameEl.title = `${match.name}${match.rollNo ? ` (Roll ${match.rollNo})` : ''}${match.admissionNo ? ` • ${match.admissionNo}` : ''}`;
+
+    if (prefixEl) {
+      prefixEl.textContent = isAlreadyExactFolder ? 'Verified:' : 'Student Found:';
+    }
+    if (okBtn) {
+      okBtn.classList.toggle('hidden', isAlreadyExactFolder);
+    }
   }
 
   _syncFromMasterRegistry() {
@@ -7295,9 +7266,11 @@ export class RenamerUIManager {
     this.state.subfolders = [];
     this.state.currentSubfolderIndex = 0;
     this.state.studentName = '';
+    this._matchedMasterStudent = null;
     this.state.currentIndex = 0;
     this.state.activePdfDoc = null;
     this.state.activePdfUrl = null;
+    this._renderMatchedStudentBanner();
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
@@ -7719,10 +7692,11 @@ export class RenamerUIManager {
    * Centralized physical folder and student name rename handler
    */
   async applyFolderRename(newName) {
-    const oldFolderName = this.state.studentName || (this.state.folder?.name || '');
+    const curFolderName = this.state.folder?.name || '';
+    const curStudentName = this.state.studentName || '';
     const oldFolderPath = this.state.folder ? (this.state.folder.nativePath || this.state.folder.path || '') : '';
 
-    if (!newName || newName === oldFolderName) return;
+    if (!newName || (newName === curFolderName && newName === curStudentName)) return;
 
     // 1. Exact Typing Casing: Use user's exact typing
     this.state.studentName = newName;
@@ -7793,6 +7767,7 @@ export class RenamerUIManager {
 
     this.updateTelemetry();
     this.updateMissingModal();
+    this._renderMatchedStudentBanner();
     toast.show('Folder Renamed', `Folder name updated to: ${newName}`, 'success');
   }
 

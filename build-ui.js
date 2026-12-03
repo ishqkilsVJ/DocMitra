@@ -40,6 +40,12 @@ async function run() {
     fs.copyFileSync(docRegCss, targetDocRegCss);
   }
 
+  const dmDropdownCss = resolve(__dirname, 'shared/dm_dropdown.css');
+  const targetDmDropdownCss = resolve(__dirname, 'app/assets/css/dm_dropdown.css');
+  if (fs.existsSync(dmDropdownCss)) {
+    fs.copyFileSync(dmDropdownCss, targetDmDropdownCss);
+  }
+
   console.log('[DocMitra] UI bundle built successfully -> app/assets/js/app.js');
 }
 

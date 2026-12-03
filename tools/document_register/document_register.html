@@ -205,10 +205,10 @@
 
       <!-- Stage Sub-Bar: Checklist Quick Status, Prev/Next Student Navigation & Settings Button -->
       <div
-        class="px-4 py-1.5 bg-surface-container-lowest/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-outline-variant/30 flex items-center justify-between gap-2 text-[11px] shrink-0 no-print z-10 shadow-2xs">
-        <div class="flex items-center gap-2 min-w-0 overflow-hidden">
-          <span class="material-symbols-outlined text-[16px] text-primary shrink-0">preview</span>
-          <span class="font-bold text-on-surface truncate">Live A4 Document Checklist</span>
+        class="px-3 py-1.5 bg-surface-container-lowest/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-outline-variant/30 flex flex-wrap items-center justify-between gap-1.5 text-[11px] shrink-0 no-print z-10 shadow-2xs">
+        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span class="hidden 2xl:inline-block material-symbols-outlined text-[16px] text-primary shrink-0">preview</span>
+          <span class="hidden 2xl:inline font-bold text-on-surface truncate">Live A4 Document Checklist</span>
           <span id="docregStageDocCountBadge"
             class="px-2 py-0.2 rounded-full font-mono-code font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 shrink-0">18
             Documents</span>
@@ -347,6 +347,50 @@
       </div>
 
     </main>
+
+    <!-- RIGHT SIDEBAR (~21%): Read-Only Live Missing Docs Watch Panel (Print Studio Clone + Blink Alert) -->
+    <aside id="docregMissingSidebar"
+      class="w-[21%] min-w-[215px] max-w-[260px] shrink-0 bg-surface-container-low border-l border-outline-variant/40 flex flex-col p-2.5 gap-2 min-h-0 overflow-hidden select-none no-print z-10">
+      <div class="grid grid-cols-2 gap-1.5 shrink-0">
+        <div class="bg-surface-container-lowest border border-emerald-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]">verified</span>
+          </div>
+          <div class="min-w-0">
+            <span class="text-[9px] text-secondary uppercase font-bold block leading-tight truncate">Loaded</span>
+            <span id="docregRightLoadedCountText"
+              class="font-mono-code text-[11.5px] font-extrabold text-emerald-800 block leading-tight truncate">0 Docs</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-rose-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 relative">
+            <span class="material-symbols-outlined text-[16px]">pending_actions</span>
+            <span id="docregRightMissingPulseDot" class="hidden absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+            </span>
+          </div>
+          <div class="min-w-0">
+            <span class="text-[9px] text-secondary uppercase font-bold block leading-tight truncate">Missing</span>
+            <span id="docregRightMissingCountText"
+              class="font-mono-code text-[11.5px] font-extrabold text-rose-700 block leading-tight truncate">0 Docs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden">
+        <div class="px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[11px] font-extrabold text-on-surface uppercase tracking-wide">Missing Docs</span>
+          <span id="docregRightPresetBadge"
+            class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9.5px] font-bold truncate max-w-[115px]">ADMISSION</span>
+        </div>
+        <div id="docregRightMissingList" class="flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5"></div>
+        <div class="px-2.5 py-1.5 bg-surface-container-low border-t border-outline-variant/30 text-[10px] text-secondary font-medium text-center shrink-0">
+          Live Read-Only Sync with Table Ticks
+        </div>
+      </div>
+    </aside>
 
   </div>
 

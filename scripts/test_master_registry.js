@@ -201,7 +201,22 @@ function runTests() {
   assert.strictEqual(reloadedV2.getStudents().length, 2);
   console.log('  ✓ Bulk Student Update, Quick Paste, Recycle Bin Restore & Free-Style Link Edit verified.');
 
-  console.log('\n🎉 ALL 6 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 7: Spelling-Tolerant Fuzzy Folder -> Master Student Matcher
+  console.log('\nTest 7: Fuzzy Spelling-Tolerant Student Folder Matching');
+  reloadedV2.setStudents([
+    { id: 'stu_fuzzy_1', name: 'BAHIRAM KANHAIYALAL SHIVDAS', admissionNo: 'ADM-2026-0001', rollNo: '101' },
+    { id: 'stu_fuzzy_2', name: 'DESHMUKH SNEHA SURESH', admissionNo: 'ADM-2026-0002', rollNo: '102' }
+  ], false);
+  const typo1 = reloadedV2.findStudentByFolderName('Bahram Kanhiyalal Shi');
+  assert.ok(typo1 && typo1.id === 'stu_fuzzy_1', 'Must match typo + truncated middle/last token');
+  const typo2 = reloadedV2.findStudentByFolderName('102_Deshmuk_Senha_Batch_2026');
+  assert.ok(typo2 && typo2.id === 'stu_fuzzy_2', 'Must match misspelled surname/first name with noise tokens');
+  const typo3 = reloadedV2.findStudentByFolderName('snehadeshmukh');
+  assert.ok(typo3 && typo3.id === 'stu_fuzzy_2', 'Must match single-token joined folder name');
+  assert.strictEqual(reloadedV2.findStudentByFolderName('New Folder Scan 2026'), null, 'Pure noise folder must not false-match');
+  console.log('  ✓ Spelling mistakes, truncated folder names, spaceless names & noise guard verified.');
+
+  console.log('\n🎉 ALL 7 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests();

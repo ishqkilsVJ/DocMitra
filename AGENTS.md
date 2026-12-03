@@ -76,3 +76,11 @@ After EVERY code change, UI tweak, feature addition, or bug fix across ANY DocMi
 - All development on the Rename Tool is strictly terminated; zero modifications, feature additions, or refactors are permitted in `tools/rename_tool/` unless explicitly approved by the user via clickable **`ask_question`** confirmation (`🔓 Yes — Unlock RENAME_TOOL & Proceed`) or clicking **`Proceed`** on a Plan card.
 - Active development focus is now permanently transitioned to active tools requested by the user (`pdf_studio`, `document_register`, etc.).
 
+---
+
+## 🎨 RULE 8 — Global Custom Dropdown Standard (`DocMitraDropdown` Mandatory Policy)
+- **Raw/unstyled native browser `<select>` UIs are strictly BANNED across the entire DocMitra Suite.**
+- Every dropdown across ALL existing and future modules (Presets, Student selectors, Year/Category filters, Print/Table styles, Layout Studio controls, Settings Modals, Master Data Hub, and any upcoming tools) MUST use the unified shared **`DocMitraDropdown`** component (`shared/dm_dropdown.js` + `shared/dm_dropdown.css`) so the entire workstation maintains a crisp, uniform Administrative Bento look.
+- `DocMitraDropdown.observe(document.body)` + `enhanceAll()` keeps underlying `<select>` values and native `change` event listeners 100% intact via zero-regression sync, automatically provides portal layering (`z-index: 99999`), viewport smart flip, keyboard navigation (`ArrowUp`/`ArrowDown`/`Enter`/`Escape`), and sticky live search whenever options exceed `8`.
+
+

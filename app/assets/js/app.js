@@ -1476,6 +1476,29 @@ var A = new class {
 	setActiveStudentId(e, t = !0) {
 		this.init(), this.activeStudentId = String(e || ""), O(g.ACTIVE_STUDENT_ID, this.activeStudentId), O("docmitra_docreg_active_student_id", this.activeStudentId), t && this._emitChange("students", { activeStudentId: this.activeStudentId });
 	}
+	_levenshtein(e, t) {
+		if (e === t) return 0;
+		let n = e.length, r = t.length;
+		if (n === 0) return r;
+		if (r === 0) return n;
+		let i = Array.from({ length: n + 1 }, () => Array(r + 1).fill(0));
+		for (let e = 0; e <= n; e++) i[e][0] = e;
+		for (let e = 0; e <= r; e++) i[0][e] = e;
+		for (let a = 1; a <= n; a++) for (let n = 1; n <= r; n++) {
+			let r = e[a - 1] === t[n - 1] ? 0 : 1;
+			i[a][n] = Math.min(i[a - 1][n] + 1, i[a][n - 1] + 1, i[a - 1][n - 1] + r), a > 1 && n > 1 && e[a - 1] === t[n - 2] && e[a - 2] === t[n - 1] && (i[a][n] = Math.min(i[a][n], i[a - 2][n - 2] + 1));
+		}
+		return i[n][r];
+	}
+	_tokenSimilarity(e, t) {
+		if (!e || !t) return 0;
+		if (e === t) return 1;
+		let n = Math.min(e.length, t.length), r = Math.max(e.length, t.length);
+		if (n >= 4 && (e.startsWith(t) || t.startsWith(e))) return .85;
+		if (n < 3 || r < 3) return 0;
+		let i = 1 - this._levenshtein(e, t) / r;
+		return i >= .72 ? i : 0;
+	}
 	findStudentByFolderName(e) {
 		let t = String(e || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 		if (!t) return null;
@@ -1485,12 +1508,57 @@ var A = new class {
 			let n = k(e.name).replace(/[^A-Z0-9]+/g, " ").trim(), r = k(e.admissionNo).replace(/[^A-Z0-9]+/g, " ").trim();
 			if (n === t || r && t.includes(r)) return e;
 		}
-		let r = t.split(" ").filter((e) => e.length >= 2), i = null, a = 0;
+		let r = /* @__PURE__ */ new Set([
+			"2024",
+			"2025",
+			"2026",
+			"2027",
+			"BATCH",
+			"ADMISSION",
+			"DOCUMENTS",
+			"DOCUMENT",
+			"DOCS",
+			"FOLDER",
+			"NEW",
+			"SCAN",
+			"GNM",
+			"ANM",
+			"BSC",
+			"CET",
+			"BACKUP",
+			"FILES"
+		]), i = t.split(" ").filter((e) => e.length >= 3 && !/^\d+$/.test(e) && !r.has(e));
+		if (i.length === 0) return null;
+		let a = i.join(""), o = null, s = 0;
 		for (let e of n) {
-			let t = k(e.name).replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter((e) => e.length >= 2).filter((e) => r.includes(e)).length;
-			t >= 2 && t > a && (a = t, i = e);
+			let t = k(e.name).replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter((e) => e.length >= 2);
+			if (t.length === 0) continue;
+			let n = /* @__PURE__ */ new Set(), r = 0, c = 0;
+			for (let e of t) {
+				let t = 0, a = -1;
+				for (let r = 0; r < i.length; r++) {
+					if (n.has(r)) continue;
+					let o = this._tokenSimilarity(e, i[r]);
+					o > t && (t = o, a = r);
+				}
+				t > 0 && a !== -1 && (n.add(a), r++, c += t);
+			}
+			if (r >= 2 && c >= 1.5) {
+				c > s && (s = c, o = e);
+				continue;
+			}
+			let l = t.join("");
+			if (a.length >= 7 && l.length >= 7) {
+				let n = t.filter((e) => e.length >= 4 && a.includes(e)).length;
+				if (n >= 2 && n > s) {
+					s = n, o = e;
+					continue;
+				}
+				let r = 1 - this._levenshtein(a, l) / Math.max(a.length, l.length);
+				r >= .78 && r * 2 > s && (s = r * 2, o = e);
+			}
 		}
-		return i;
+		return o;
 	}
 	_normalizeLinkedRule(e) {
 		if (!e || typeof e != "object") return null;
@@ -10361,65 +10429,31 @@ var Jt = {
 		this.state.linkedRules = A.getLinkedRules(), this.updateLinkedRulesCountBadge();
 	}
 	_bindMasterRegistrySync() {
-		let e = document.getElementById("renamerMasterStudentSelect");
-		e && e.addEventListener("change", (e) => {
-			let t = e.target.value;
-			if (!t) return;
-			let n = A.getStudents().find((e) => e.id === t);
-			if (!n) return;
-			this.state.studentName = n.name, A.setActiveStudentId(n.id, !1);
-			let r = document.getElementById("displayFolderName");
-			r && (r.textContent = n.name, r.title = `${n.name}${n.admissionNo ? ` (${n.admissionNo})` : ""}`);
-			let i = document.getElementById("inputEditFolderName");
-			i && (i.value = n.name), this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview(), f.show("Master Student Linked", `Renaming files for "${n.name}".`, "success");
-		});
-		let t = document.getElementById("btnRenamerSaveToMasterStudent");
-		t && t.addEventListener("click", () => {
-			let e = k(this.state.studentName || this.state.folder?.name || "");
-			if (!e) {
-				f.show("No Folder Student", "Open or type a Student Name first.", "warning");
-				return;
-			}
-			let t = A.findStudentByFolderName(e);
-			if (t) {
-				A.setActiveStudentId(t.id, !0), this._renderMasterStudentSelector(t.id), f.show("Already in Master", `"${t.name}" is already in Master Students.`, "info");
-				return;
-			}
-			let n = A.getStudents(), r = `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-			n.unshift({
-				id: r,
-				name: e,
-				admissionNo: "",
-				rollNo: "",
-				year: "1st Year",
-				aadhaarNo: "",
-				category: "OPEN",
-				course: "GNM Nursing",
-				dob: "",
-				admissionDate: "",
-				clerkName: "",
-				photoDataUrl: "",
-				customFields: {},
-				createdAt: (/* @__PURE__ */ new Date()).toISOString()
-			}), A.setActiveStudentId(r, !1), A.setStudents(n, !0), this._renderMasterStudentSelector(r), f.show("Saved to Master Students", `"${e}" added to Master Directory & Document Register.`, "success");
+		let e = document.getElementById("btnApplyMatchedMasterStudent");
+		e && e.addEventListener("click", async () => {
+			let e = this._matchedMasterStudent || A.findStudentByFolderName(this.state.folder?.name || this.state.studentName || "");
+			e?.name && (A.setActiveStudentId(e.id, !1), await this.applyFolderRename(e.name), this._renderMatchedStudentBanner(e));
 		}), window.addEventListener("docmitra:master-changed", (e) => {
 			if (this._suppressMasterEmit) return;
-			this._syncFromMasterRegistry(), this._renderMasterStudentSelector();
+			this._syncFromMasterRegistry(), this._renderMatchedStudentBanner();
 			let t = e?.detail?.scope;
 			(t === "links" || t === "all") && (this.renderLinkedRulesTable(), this.updateLinkedRulesCountBadge(), this.updateTelemetry()), (t === "docs" || t === "presets" || t === "all") && (this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview(), this.updateTelemetry());
 		});
 	}
 	_renderMasterStudentSelector(e = "") {
-		let t = document.getElementById("renamerMasterStudentSelect");
-		if (!t) return;
-		for (; t.firstChild;) t.removeChild(t.firstChild);
-		let n = document.createElement("option");
-		n.value = "", n.textContent = "Master Student: Auto", t.appendChild(n);
-		let r = A.getStudents(), i = e || A.findStudentByFolderName(this.state.studentName || "")?.id || "";
-		r.forEach((e) => {
-			let n = document.createElement("option");
-			n.value = e.id, n.textContent = `${e.name}${e.rollNo ? ` (${e.rollNo})` : ""}`, e.id === i && (n.selected = !0), t.appendChild(n);
-		});
+		let t = e ? A.getStudents().find((t) => t.id === e) : null;
+		this._renderMatchedStudentBanner(t);
+	}
+	_renderMatchedStudentBanner(e = null) {
+		let t = document.getElementById("renamerStudentFoundPill"), n = document.getElementById("renamerStudentFoundPrefix"), r = document.getElementById("renamerMatchedStudentName"), i = document.getElementById("btnApplyMatchedMasterStudent");
+		if (!t || !r) return;
+		let a = String(this.state.folder?.name || "").trim(), o = a || String(this.state.studentName || "").trim(), s = e || (o ? A.findStudentByFolderName(o) : null);
+		if (this._matchedMasterStudent = s || null, !s || !o) {
+			t.classList.add("hidden"), t.classList.remove("flex");
+			return;
+		}
+		let c = k(a), l = k(s.name), u = !!(c && c === l);
+		t.classList.remove("hidden"), t.classList.add("flex"), r.textContent = s.name, r.title = `${s.name}${s.rollNo ? ` (Roll ${s.rollNo})` : ""}${s.admissionNo ? ` • ${s.admissionNo}` : ""}`, n && (n.textContent = u ? "Verified:" : "Student Found:"), i && i.classList.toggle("hidden", u);
 	}
 	_syncFromMasterRegistry() {
 		A.init();
@@ -11804,7 +11838,7 @@ var Jt = {
 			}
 			e._pdfBytes = null;
 		}
-		this.state.files = [], this.state.folder = null, this.state.subfolders = [], this.state.currentSubfolderIndex = 0, this.state.studentName = "", this.state.currentIndex = 0, this.state.activePdfDoc = null, this.state.activePdfUrl = null, this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), e || f.show("Workspace Cleared", "Intake queue and preview have been reset.", "info");
+		this.state.files = [], this.state.folder = null, this.state.subfolders = [], this.state.currentSubfolderIndex = 0, this.state.studentName = "", this._matchedMasterStudent = null, this.state.currentIndex = 0, this.state.activePdfDoc = null, this.state.activePdfUrl = null, this._renderMatchedStudentBanner(), this.updateTelemetry(), this.renderQueue(), this.renderCurrentPreview(), e || f.show("Workspace Cleared", "Intake queue and preview have been reset.", "info");
 	}
 	renderPreview() {
 		return this.renderCurrentPreview();
@@ -12017,23 +12051,23 @@ var Jt = {
 		u.className = "text-center border-t pt-2 border-outline-variant/30 text-[10px] font-mono-code text-secondary", u.textContent = "Air-Gapped High-Precision Preview Stage", e.appendChild(u);
 	}
 	async applyFolderRename(e) {
-		let t = this.state.studentName || this.state.folder?.name || "", n = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "";
-		if (!e || e === t) return;
+		let t = this.state.folder?.name || "", n = this.state.studentName || "", r = this.state.folder && (this.state.folder.nativePath || this.state.folder.path) || "";
+		if (!e || e === t && e === n) return;
 		this.state.studentName = e;
-		let r = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(e);
-		this.state.folder && (this.state.folder.isBatchFolder = r);
-		let i = document.getElementById("badgeBatchFolder");
-		i && i.classList.toggle("hidden", !r);
-		let a = document.getElementById("displayFolderName");
-		a && (a.textContent = e, a.title = e);
-		let o = document.getElementById("inputEditFolderName");
-		if (o && (o.value = e), n) try {
-			let t = await B(n, e);
+		let i = /\b(20\d{2}|batch|admission|documents?|docs|folder|new folder|scan|gnm|anm|cet|college|backup)\b/i.test(e);
+		this.state.folder && (this.state.folder.isBatchFolder = i);
+		let a = document.getElementById("badgeBatchFolder");
+		a && a.classList.toggle("hidden", !i);
+		let o = document.getElementById("displayFolderName");
+		o && (o.textContent = e, o.title = e);
+		let s = document.getElementById("inputEditFolderName");
+		if (s && (s.value = e), r) try {
+			let t = await B(r, e);
 			if (t && t.success) {
-				let r = t.newPath || t.path;
-				if (r) {
-					let t = n.replace(/\\/g, "/").toLowerCase(), i = r.replace(/\\/g, "/");
-					this.state.folder && (this.state.folder.name = e, this.state.folder.path = r, this.state.folder.nativePath = r);
+				let n = t.newPath || t.path;
+				if (n) {
+					let t = r.replace(/\\/g, "/").toLowerCase(), i = n.replace(/\\/g, "/");
+					this.state.folder && (this.state.folder.name = e, this.state.folder.path = n, this.state.folder.nativePath = n);
 					for (let e of this.state.files) if (e.path) {
 						let n = e.path.replace(/\\/g, "/");
 						n.toLowerCase().startsWith(t) && (e.path = i + n.slice(t.length), e.nativePath &&= e.path);
@@ -12043,8 +12077,8 @@ var Jt = {
 		} catch (e) {
 			console.warn("[DocMitra] Physical folder rename error:", e);
 		}
-		let s = document.getElementById("chkIncludeFolderName");
-		(!s || s.checked) && (this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview()), this.updateTelemetry(), this.updateMissingModal(), f.show("Folder Renamed", `Folder name updated to: ${e}`, "success");
+		let c = document.getElementById("chkIncludeFolderName");
+		(!c || c.checked) && (this._recalculateTargetNames(!0), this.renderQueue(), this.renderCurrentPreview()), this.updateTelemetry(), this.updateMissingModal(), this._renderMatchedStudentBanner(), f.show("Folder Renamed", `Folder name updated to: ${e}`, "success");
 	}
 	async handleImportMissingDocument(e) {
 		if (!this.state.folder?.path) f.show("Select Folder First", "Please select a student folder before importing documents.", "warning");
@@ -13462,18 +13496,11 @@ var jn = class {
 		}));
 	}
 	_bindBentoDropdowns() {
-		let e = document.getElementById("btnBentoJpgDpi"), t = document.getElementById("menuBentoJpgDpi"), n = document.getElementById("labelJpgDpi");
-		e && t && (e.addEventListener("click", (e) => {
-			e.stopPropagation(), t.classList.toggle("hidden");
-		}), t.querySelectorAll("button[data-dpi]").forEach((e) => {
-			e.addEventListener("click", (r) => {
-				r.stopPropagation();
-				let i = parseInt(e.getAttribute("data-dpi"), 10) || 150;
-				this.jpgDpi = i, n && (n.textContent = `${i} DPI ${i === 150 ? "(Fast)" : i === 300 ? "(High Quality)" : "(Web)"}`), t.classList.add("hidden"), this._updateProcessButtonLabel(), f.show("DPI Updated", `PDF to JPG resolution set to ${i} DPI`, "info");
-			});
-		})), document.addEventListener("click", () => {
-			t && !t.classList.contains("hidden") && t.classList.add("hidden");
-		});
+		let e = document.getElementById("pdfJpgDpiSelect");
+		e && (e.value = String(this.jpgDpi || 150), e.addEventListener("change", (e) => {
+			let t = parseInt(e.target.value, 10) || 150;
+			this.jpgDpi = t, this._updateProcessButtonLabel(), f.show("DPI Updated", `PDF to JPG resolution set to ${t} DPI`, "info");
+		}));
 	}
 	_bindMergeControls() {
 		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename"), n = document.getElementById("chkMergeAutoCompress"), r = document.getElementById("mergeTargetSizeSelector"), i = document.getElementById("inputMergeCustomKb"), a = document.querySelectorAll(".merge-preset-btn");
@@ -31280,7 +31307,7 @@ var tf = class {
 			t.addEventListener("click", (n) => {
 				n.stopPropagation();
 				let r = parseInt(t.dataset.idx, 10), i = this.engine.insertDocumentAt(e.id, this.engine.activePreset, r, "NEW DOCUMENT");
-				if (this._renderLiveReceiptPreview(), i) {
+				if (this._renderLiveReceiptPreview(), this._updateFooterTelemetry(), i) {
 					let e = this.elA4Page.querySelector(`.in-sheet-doc-name[data-idx="${i.newIdx}"]`);
 					e && (e.focus(), e.select());
 				}
@@ -31381,6 +31408,86 @@ var tf = class {
 				let e = i.lastSaved ? ef(i.lastSaved.slice(0, 10)) : ef($d());
 				this.elGeneratedDateBadge && (this.elGeneratedDateBadge.textContent = `✓ Generated: ${e}`);
 			} else this.elGeneratedStatusGroup.classList.add("hidden"), this.elGeneratedStatusGroup.classList.remove("flex");
+		}
+		this._renderRightMissingPanel();
+	}
+	_renderRightMissingPanel() {
+		let e = document.getElementById("docregRightLoadedCountText"), t = document.getElementById("docregRightMissingCountText"), n = document.getElementById("docregRightMissingPulseDot"), r = document.getElementById("docregRightPresetBadge"), i = document.getElementById("docregRightMissingList");
+		if (!e && !i) return;
+		let a = this.engine.getActiveStudent(), o = this.engine.activePreset || "ADMISSION";
+		r && (r.textContent = o);
+		let s = Array.isArray(this.engine.presets?.[o]) ? this.engine.presets[o] : A.getPresetsMap()[o] || [];
+		if (!a) {
+			if (e && (e.textContent = "0 Docs"), t && (t.textContent = `${s.length} Docs`), n && n.classList.toggle("hidden", s.length === 0), i) {
+				i.textContent = "";
+				let e = document.createElement("div");
+				e.className = "py-8 px-3 text-center text-secondary text-[11px]", e.textContent = "Select or add a student to inspect missing documents.", i.appendChild(e);
+			}
+			return;
+		}
+		let c = (this.engine.getOrCreateStudentReceipt(a.id, o).documents || []).filter((e) => e.submitted), l = c.map((e) => e.name).filter(Boolean), u = new Map(A.getDocuments().map((e) => [e.officialName, e])), d = [], f = [];
+		s.forEach((e) => {
+			let t = A.resolveSatisfiedDocInfo(e, l);
+			if (t.satisfied) t.viaLinked && f.push({
+				ruleName: e,
+				reason: t.reason || `Via ${t.viaDoc}`
+			});
+			else {
+				let t = u.get(A.resolveCanonicalDocName(e));
+				d.push({
+					ruleName: e,
+					shortCode: t?.shortCode || "",
+					badge: this.engine.getDocumentBadge(e) || t?.badge || ""
+				});
+			}
+		});
+		let p = c.length, m = d.length;
+		if (e && (e.textContent = `${p} Docs`), t && (t.textContent = `${m} Docs`), n && n.classList.toggle("hidden", m === 0), i) {
+			if (i.textContent = "", m === 0) {
+				let e = document.createElement("div");
+				e.className = "p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center gap-2";
+				let t = document.createElement("span");
+				t.className = "material-symbols-outlined text-[20px] text-emerald-600 shrink-0", t.textContent = "check_circle", e.appendChild(t);
+				let n = document.createElement("div");
+				n.className = "min-w-0";
+				let r = document.createElement("div");
+				r.className = "text-[11.5px] font-extrabold", r.textContent = "All Preset Docs Submitted";
+				let a = document.createElement("div");
+				a.className = "text-[10px] text-emerald-700", a.textContent = `Every required doc from "${o}" is received.`, n.appendChild(r), n.appendChild(a), e.appendChild(n), i.appendChild(e);
+			}
+			f.forEach((e) => {
+				let t = document.createElement("div");
+				t.className = "flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50/70";
+				let n = document.createElement("div");
+				n.className = "flex items-center gap-1.5 min-w-0 flex-1";
+				let r = document.createElement("span");
+				r.className = "material-symbols-outlined text-[16px] text-emerald-600 shrink-0", r.textContent = "link", n.appendChild(r);
+				let a = document.createElement("div");
+				a.className = "min-w-0 flex-1";
+				let o = document.createElement("div");
+				o.className = "text-[10.5px] font-extrabold text-emerald-950 truncate", o.textContent = e.ruleName;
+				let s = document.createElement("div");
+				s.className = "text-[9px] font-mono-code font-bold text-emerald-700 truncate", s.textContent = `LINKED OK • ${e.reason}`, a.appendChild(o), a.appendChild(s), n.appendChild(a), t.appendChild(n), i.appendChild(t);
+			}), d.forEach((e) => {
+				let t = document.createElement("div");
+				t.className = "flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-rose-300 bg-rose-50/75 shadow-2xs";
+				let n = document.createElement("div");
+				n.className = "flex items-center gap-1.5 min-w-0 flex-1";
+				let r = document.createElement("span");
+				r.className = "relative flex h-2 w-2 shrink-0";
+				let a = document.createElement("span");
+				a.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80";
+				let o = document.createElement("span");
+				o.className = "relative inline-flex rounded-full h-2 w-2 bg-rose-600", r.appendChild(a), r.appendChild(o), n.appendChild(r);
+				let s = document.createElement("div");
+				s.className = "min-w-0 flex-1";
+				let c = document.createElement("div");
+				c.className = "text-[10.5px] font-extrabold text-rose-900 truncate", c.textContent = e.ruleName, c.title = e.ruleName, s.appendChild(c);
+				let l = [];
+				e.shortCode && l.push(`[${e.shortCode}]`), e.badge && l.push(e.badge.toUpperCase()), l.push("NOT RECEIVED");
+				let u = document.createElement("div");
+				u.className = "text-[9px] font-mono-code text-rose-700 font-semibold truncate", u.textContent = l.join(" • "), s.appendChild(u), n.appendChild(s), t.appendChild(n), i.appendChild(t);
+			});
 		}
 	}
 	_compressPhoto(e, t) {
@@ -31734,9 +31841,9 @@ function of() {
 }
 // src/core/build-info.js
 var sf = {
-	version: "2.0.0",
-	checkpoint: "CP-110",
-	checkpointNumber: 110,
+	version: "2.0.1",
+	checkpoint: "CP-111",
+	checkpointNumber: 111,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, cf = sf.version, lf = sf.checkpoint, uf = sf.repo, df = `https://api.github.com/repos/${uf}/releases?per_page=1`;
@@ -31834,9 +31941,300 @@ var mf = new class {
 	_escape(e) {
 		return String(e || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 	}
-}();
+}(), hf = "<svg class=\"dm-dd-check\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M16.704 5.29a1 1 0 01.006 1.414l-7.25 7.3a1 1 0 01-1.42 0l-3.75-3.775a1 1 0 111.418-1.41l3.04 3.06 6.54-6.584a1 1 0 011.416-.005z\" clip-rule=\"evenodd\"/></svg>", gf = "<svg class=\"dm-dd-chevron\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z\" clip-rule=\"evenodd\"/></svg>", _f = "<svg class=\"dm-dd-search-icon\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path fill-rule=\"evenodd\" d=\"M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z\" clip-rule=\"evenodd\"/></svg>", vf = /^(w-|min-w-|max-w-|col-span-|flex-|shrink|grow|self-)/, yf = /* @__PURE__ */ new WeakMap(), bf = null, xf = null, Sf = !1, Cf = 1;
+function wf(e) {
+	return !!(!e || e.tagName !== "SELECT" || e.dataset.dmDropdown === "off" || e.multiple || Number(e.size) > 1 || e.classList.contains("hidden") && !e.classList.contains("dm-native-select"));
+}
+function Tf(e) {
+	let t = (e.textContent || "").trim(), n = e.dataset?.dmBadge || e.dataset?.badge || "", r = e.dataset?.dmBadgeTone || e.dataset?.badgeTone || "";
+	return n ? {
+		text: t,
+		badge: n,
+		tone: r || "blue"
+	} : t.endsWith(" [Custom Column]") ? {
+		text: t.slice(0, -16),
+		badge: "Custom",
+		tone: "blue"
+	} : {
+		text: t,
+		badge: "",
+		tone: ""
+	};
+}
+function Ef(e) {
+	let t = e.nextElementSibling;
+	if (t && t.tagName === "SPAN" && t.classList.contains("pointer-events-none")) {
+		let e = (t.textContent || "").trim();
+		(e === "expand_more" || e === "keyboard_arrow_down" || e === "arrow_drop_down") && (t.style.display = "none", t.dataset.dmHiddenChevron = "1");
+	}
+}
+var Df = class e {
+	constructor(e, t = {}) {
+		this.select = e, this.options = {
+			searchThreshold: t.searchThreshold ?? 8,
+			searchPlaceholder: t.searchPlaceholder || "Search options..."
+		}, this.id = `dm-dd-${Cf++}`, this.isOpen = !1, this.highlightedIdx = -1, this.searchQuery = "", this.typeAheadBuf = "", this.typeAheadTimer = null, this._mount(), this._hookSelectBindings(), this.syncFromSelect();
+	}
+	_mount() {
+		let e = this.select;
+		Ef(e), this.wrap = document.createElement("div"), this.wrap.className = "dm-dd-wrap";
+		let t = Array.from(e.classList);
+		t.forEach((e) => {
+			vf.test(e) && this.wrap.classList.add(e);
+		}), (t.includes("w-full") || t.includes("flex-1")) && this.wrap.classList.add("is-full"), e.closest(".doc-table") ? this.wrap.classList.add("is-compact", "is-table-cell") : t.includes("bg-transparent") && e.id === "renamerMasterStudentSelect" ? this.wrap.classList.add("is-compact", "is-pill-inline") : (t.includes("docreg-studio-select") || t.includes("sel-global-doc-badge") || e.closest(".h-8") || e.id === "sequencePresetSelect") && this.wrap.classList.add("is-compact"), this.trigger = document.createElement("button"), this.trigger.type = "button", this.trigger.className = "dm-dd-trigger", this.trigger.setAttribute("role", "combobox"), this.trigger.setAttribute("aria-haspopup", "listbox"), this.trigger.setAttribute("aria-expanded", "false"), this.trigger.setAttribute("aria-controls", `${this.id}-listbox`), e.id && (this.trigger.dataset.forSelect = e.id), e.title && (this.trigger.title = e.title), this.labelRow = document.createElement("span"), this.labelRow.className = "dm-dd-label-row", this.valueSpan = document.createElement("span"), this.valueSpan.className = "dm-dd-value", this.triggerBadge = document.createElement("span"), this.triggerBadge.className = "dm-dd-badge hidden", this.labelRow.appendChild(this.valueSpan), this.labelRow.appendChild(this.triggerBadge), this.chevronWrap = document.createElement("span"), this.chevronWrap.className = "inline-flex items-center shrink-0", this.chevronWrap.innerHTML = gf, this.trigger.appendChild(this.labelRow), this.trigger.appendChild(this.chevronWrap), e.parentNode.insertBefore(this.wrap, e), this.wrap.appendChild(this.trigger), this.wrap.appendChild(e), e.classList.add("dm-native-select"), e.tabIndex = -1, e.setAttribute("aria-hidden", "true"), this.trigger.addEventListener("click", (e) => {
+			e.preventDefault(), e.stopPropagation(), this.select.disabled || (this.isOpen ? this.close() : this.open());
+		}), this.trigger.addEventListener("keydown", (e) => this._handleTriggerKeydown(e));
+	}
+	_hookSelectBindings() {
+		let e = this.select, t = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value"), n = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "selectedIndex");
+		if (t && !e._dmValueHooked) {
+			e._dmValueHooked = !0;
+			let r = this;
+			Object.defineProperty(e, "value", {
+				configurable: !0,
+				get() {
+					return t.get.call(this);
+				},
+				set(e) {
+					t.set.call(this, e), r.syncFromSelect();
+				}
+			}), n && Object.defineProperty(e, "selectedIndex", {
+				configurable: !0,
+				get() {
+					return n.get.call(this);
+				},
+				set(e) {
+					n.set.call(this, e), r.syncFromSelect();
+				}
+			});
+		}
+		e.addEventListener("change", () => this.syncFromSelect()), this._observer = new MutationObserver(() => {
+			this.syncFromSelect(), this.isOpen && (this._renderOptions(), this._positionMenu());
+		}), this._observer.observe(e, {
+			childList: !0,
+			subtree: !0,
+			attributes: !0,
+			attributeFilter: ["disabled", "title"]
+		});
+	}
+	syncFromSelect() {
+		let e = this.select;
+		this.trigger.disabled = !!e.disabled, e.title && (this.trigger.title = e.title);
+		let t = Array.from(e.options || []), n = e.selectedIndex >= 0 ? t[e.selectedIndex] : t.find((e) => e.selected) || t[0];
+		if (n) {
+			let e = Tf(n);
+			this.valueSpan.textContent = e.text || "Select...";
+			let t = n.value === "" && n.disabled;
+			this.valueSpan.classList.toggle("is-placeholder", t), e.badge ? (this.triggerBadge.textContent = e.badge, this.triggerBadge.className = `dm-dd-badge ${e.tone ? `is-${e.tone}` : ""}`) : this.triggerBadge.className = "dm-dd-badge hidden";
+		} else this.valueSpan.textContent = "Select...", this.valueSpan.classList.add("is-placeholder"), this.triggerBadge.className = "dm-dd-badge hidden";
+	}
+	_buildMenu() {
+		this.menu && this.menu.remove();
+		let e = document.createElement("div");
+		if (e.id = `${this.id}-listbox`, e.className = "dm-dd-menu", e.setAttribute("role", "listbox"), (this.select.options ? this.select.options.length : 0) > this.options.searchThreshold) {
+			let t = document.createElement("div");
+			t.className = "dm-dd-search-wrap", t.innerHTML = _f;
+			let n = document.createElement("input");
+			n.type = "text", n.className = "dm-dd-search-input", n.placeholder = this.options.searchPlaceholder, n.value = this.searchQuery, n.autocomplete = "off", n.addEventListener("click", (e) => e.stopPropagation()), n.addEventListener("input", (e) => {
+				this.searchQuery = e.target.value, this.highlightedIdx = -1, this._renderOptions(), this._positionMenu();
+			}), n.addEventListener("keydown", (e) => this._handleMenuKeydown(e)), t.appendChild(n), e.appendChild(t), this.searchInput = n;
+		} else this.searchInput = null;
+		this.listEl = document.createElement("div"), this.listEl.className = "dm-dd-list", e.appendChild(this.listEl), e.addEventListener("click", (e) => e.stopPropagation()), this.menu = e, document.body.appendChild(e), this._renderOptions();
+	}
+	_getVisibleItems() {
+		let e = this.searchQuery.trim().toLowerCase(), t = this.select, n = [];
+		return Array.from(t.children || []).forEach((t) => {
+			if (t.tagName === "OPTGROUP") {
+				let r = Array.from(t.children || []).filter((t) => t.tagName === "OPTION" ? !e || (t.textContent || "").toLowerCase().includes(e) : !1);
+				r.length > 0 && (n.push({
+					kind: "group",
+					label: t.label || ""
+				}), r.forEach((e) => n.push({
+					kind: "option",
+					opt: e,
+					disabled: !!(e.disabled || t.disabled)
+				})));
+			} else t.tagName === "OPTION" && (!e || (t.textContent || "").toLowerCase().includes(e)) && n.push({
+				kind: "option",
+				opt: t,
+				disabled: !!t.disabled
+			});
+		}), n;
+	}
+	_renderOptions() {
+		if (!this.listEl) return;
+		this.listEl.innerHTML = "", this.optionButtons = [];
+		let e = this._getVisibleItems(), t = this.select.selectedIndex, n = e.filter((e) => e.kind === "option");
+		if (n.length === 0) {
+			let e = document.createElement("div");
+			e.className = "dm-dd-empty", e.textContent = "No matching options", this.listEl.appendChild(e);
+			return;
+		}
+		if (this.highlightedIdx < 0 || this.highlightedIdx >= n.length) {
+			let e = n.findIndex((e) => e.opt.index === t && !e.disabled);
+			this.highlightedIdx = e >= 0 ? e : n.findIndex((e) => !e.disabled);
+		}
+		let r = 0;
+		e.forEach((e) => {
+			if (e.kind === "group") {
+				let t = document.createElement("div");
+				t.className = "dm-dd-group-label", t.textContent = e.label, this.listEl.appendChild(t);
+				return;
+			}
+			let n = r++, i = e.opt, a = i.index === t, o = Tf(i), s = document.createElement("button");
+			s.type = "button", s.className = "dm-dd-option", s.setAttribute("role", "option"), s.setAttribute("aria-selected", a ? "true" : "false"), e.disabled && s.classList.add("is-disabled"), a && s.classList.add("is-selected"), n === this.highlightedIdx && !e.disabled && s.classList.add("is-highlighted");
+			let c = document.createElement("span");
+			c.className = "dm-dd-opt-main";
+			let l = document.createElement("span");
+			if (l.className = "dm-dd-opt-text", l.textContent = o.text, c.appendChild(l), o.badge) {
+				let e = document.createElement("span");
+				e.className = `dm-dd-badge ${o.tone ? `is-${o.tone}` : ""}`, e.textContent = o.badge, c.appendChild(e);
+			}
+			if (s.appendChild(c), a) {
+				let e = document.createElement("span");
+				e.className = "inline-flex items-center shrink-0", e.innerHTML = hf, s.appendChild(e);
+			}
+			e.disabled || (s.addEventListener("mouseenter", () => {
+				this._setHighlight(n);
+			}), s.addEventListener("click", (e) => {
+				e.preventDefault(), e.stopPropagation(), this._selectOption(i);
+			})), this.listEl.appendChild(s), this.optionButtons.push({
+				btn: s,
+				opt: i,
+				disabled: e.disabled
+			});
+		}), this._scrollHighlightedIntoView();
+	}
+	_setHighlight(e) {
+		this.highlightedIdx = e, (this.optionButtons || []).forEach((t, n) => {
+			t.btn.classList.toggle("is-highlighted", n === e && !t.disabled);
+		});
+	}
+	_scrollHighlightedIntoView() {
+		let e = this.optionButtons?.[this.highlightedIdx];
+		e?.btn && typeof e.btn.scrollIntoView == "function" && e.btn.scrollIntoView({ block: "nearest" });
+	}
+	_selectOption(e) {
+		if (!e || e.disabled) return;
+		let t = this.select.selectedIndex;
+		this.select.selectedIndex = e.index, this.syncFromSelect(), this.close(), this.trigger.focus({ preventScroll: !0 }), t !== e.index && this.select.dispatchEvent(new Event("change", { bubbles: !0 }));
+	}
+	_positionMenu() {
+		if (!this.menu || !this.trigger) return;
+		let e = this.trigger.getBoundingClientRect(), t = Math.max(e.width, 160);
+		this.menu.style.minWidth = `${t}px`, this.menu.style.maxHeight = "", this.listEl && (this.listEl.style.maxHeight = "260px");
+		let n = window.innerHeight - e.bottom - 10, r = e.top - 10;
+		this.menu.style.visibility = "hidden", this.menu.style.top = "0px", this.menu.style.left = "0px";
+		let i = this.menu.getBoundingClientRect(), a = this.searchInput ? 44 : 0, o = i.height, s = !1, c = 260;
+		n < Math.min(o, 210) && r > n ? (s = !0, c = Math.max(110, Math.min(260, r - a - 12))) : c = Math.max(110, Math.min(260, n - a - 12)), this.listEl && (this.listEl.style.maxHeight = `${c}px`);
+		let l = this.menu.getBoundingClientRect(), u = s ? e.top - l.height - 5 : e.bottom + 5;
+		u = Math.max(8, Math.min(window.innerHeight - l.height - 8, u));
+		let d = e.left;
+		d + l.width > window.innerWidth - 8 && (d = Math.max(8, window.innerWidth - l.width - 8)), d = Math.max(8, d), this.menu.classList.toggle("is-flipped", s), this.menu.style.top = `${Math.round(u)}px`, this.menu.style.left = `${Math.round(d)}px`, this.menu.style.visibility = "visible";
+	}
+	open() {
+		if (this.select.disabled) return;
+		typeof this.trigger.scrollIntoView == "function" && this.trigger.scrollIntoView({
+			block: "nearest",
+			inline: "nearest"
+		});
+		let e = this.trigger.getBoundingClientRect();
+		e.width <= 0 || e.height <= 0 || (bf && bf !== this && bf.close(), this.isOpen = !0, this.searchQuery = "", this.highlightedIdx = -1, bf = this, this.trigger.setAttribute("aria-expanded", "true"), this._buildMenu(), this._positionMenu(), requestAnimationFrame(() => {
+			this.searchInput && this.searchInput.focus({ preventScroll: !0 }), this._scrollHighlightedIntoView();
+		}));
+	}
+	close() {
+		this.isOpen && (this.isOpen = !1, this.trigger.setAttribute("aria-expanded", "false"), this.menu && (this.menu.remove(), this.menu = null, this.listEl = null, this.searchInput = null, this.optionButtons = []), bf === this && (bf = null));
+	}
+	_moveHighlight(e) {
+		let t = this.optionButtons || [];
+		if (t.length === 0) return;
+		let n = this.highlightedIdx;
+		for (let r = 0; r < t.length; r++) if (n = (n + e + t.length) % t.length, !t[n].disabled) {
+			this._setHighlight(n), this._scrollHighlightedIntoView();
+			return;
+		}
+	}
+	_handleTriggerKeydown(e) {
+		this.select.disabled || (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " " ? (e.preventDefault(), this.isOpen ? this._handleMenuKeydown(e) : this.open()) : e.key === "Escape" && this.isOpen && (e.preventDefault(), this.close()));
+	}
+	_handleMenuKeydown(e) {
+		if (e.key === "Escape") e.preventDefault(), e.stopPropagation(), this.close(), this.trigger.focus({ preventScroll: !0 });
+		else if (e.key === "ArrowDown") e.preventDefault(), this._moveHighlight(1);
+		else if (e.key === "ArrowUp") e.preventDefault(), this._moveHighlight(-1);
+		else if (e.key === "Home") {
+			e.preventDefault();
+			let t = (this.optionButtons || []).findIndex((e) => !e.disabled);
+			t >= 0 && (this._setHighlight(t), this._scrollHighlightedIntoView());
+		} else if (e.key === "End") {
+			e.preventDefault();
+			let t = this.optionButtons || [];
+			for (let e = t.length - 1; e >= 0; e--) if (!t[e].disabled) {
+				this._setHighlight(e), this._scrollHighlightedIntoView();
+				break;
+			}
+		} else if (e.key === "Enter") {
+			e.preventDefault();
+			let t = this.optionButtons?.[this.highlightedIdx];
+			t && !t.disabled && this._selectOption(t.opt);
+		} else if (!this.searchInput && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			this.typeAheadBuf += e.key.toLowerCase(), clearTimeout(this.typeAheadTimer), this.typeAheadTimer = setTimeout(() => {
+				this.typeAheadBuf = "";
+			}, 650);
+			let t = (this.optionButtons || []).findIndex((e) => !e.disabled && (e.opt.textContent || "").trim().toLowerCase().startsWith(this.typeAheadBuf));
+			t >= 0 && (this._setHighlight(t), this._scrollHighlightedIntoView());
+		}
+	}
+	destroy() {
+		this.close(), this._observer?.disconnect();
+	}
+	static closeAll() {
+		bf && bf.close();
+	}
+	static enhance(t, n = {}) {
+		if (wf(t)) return null;
+		if (yf.has(t)) {
+			let e = yf.get(t);
+			return e.syncFromSelect(), e;
+		}
+		let r = new e(t, n);
+		return yf.set(t, r), e._ensureGlobalListeners(), r;
+	}
+	static enhanceAll(t = document) {
+		if (!t || typeof t.querySelectorAll != "function") return [];
+		let n = [];
+		if (t.tagName === "SELECT") {
+			let r = e.enhance(t);
+			return r && n.push(r), n;
+		}
+		return t.querySelectorAll("select").forEach((t) => {
+			let r = e.enhance(t);
+			r && n.push(r);
+		}), n;
+	}
+	static observe(t = document.body) {
+		e._ensureGlobalListeners(), e.enhanceAll(t), !xf && t && typeof MutationObserver < "u" && (xf = new MutationObserver((t) => {
+			for (let n of t) for (let t of n.addedNodes) t.nodeType === 1 && e.enhanceAll(t);
+		}), xf.observe(t, {
+			childList: !0,
+			subtree: !0
+		}));
+	}
+	static _ensureGlobalListeners() {
+		Sf || typeof window > "u" || (Sf = !0, document.addEventListener("click", (e) => {
+			bf && (bf.wrap?.contains(e.target) || bf.menu?.contains(e.target) || bf.close());
+		}), document.addEventListener("keydown", (e) => {
+			e.key === "Escape" && bf?.isOpen && bf.close();
+		}), window.addEventListener("resize", () => {
+			bf?.isOpen && bf._positionMenu();
+		}), window.addEventListener("scroll", (e) => {
+			bf?.isOpen && (bf.menu?.contains(e.target) || (document.body.contains(bf.trigger) ? bf._positionMenu() : bf.close()));
+		}, !0));
+	}
+};
+typeof window < "u" && (window.DocMitraDropdown = Df);
 // src/ui/index.js
-function hf() {
+function Of() {
 	A.init(), typeof window < "u" && (window.masterRegistry = A);
 	let e = new d();
 	e.init(), new m().init(), en(), N();
@@ -31875,7 +32273,7 @@ function hf() {
 			}
 		], t.state.currentIndex = 0, t.renderQueue();
 	}, 200)), e.onViewChange = (e, n) => {
-		n === "bulk-renamer" && e !== "bulk-renamer" && t.handleClearQueue(!0);
+		Df.closeAll(), n === "bulk-renamer" && e !== "bulk-renamer" && t.handleClearQueue(!0);
 	}, Mn(), Rn(), $n(), tr();
 	let n = of();
 	typeof window < "u" && (window.documentRegisterUI = n), h(), mf.init(), typeof window < "u" && (window.updaterService = mf);
@@ -31884,7 +32282,7 @@ function hf() {
 		document.documentElement.classList.toggle("dark");
 		let e = document.documentElement.classList.contains("dark");
 		f.show(e ? "Dark Theme Enabled" : "Light Theme Enabled", "UI Preference Updated", "info");
-	}), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
+	}), Df.observe(document.body), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", hf) : hf();
-export { hf as initAppShell };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Of) : Of();
+export { Of as initAppShell };

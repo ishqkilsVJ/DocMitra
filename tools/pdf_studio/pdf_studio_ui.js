@@ -717,34 +717,17 @@ export class PdfStudioUIManager {
   }
 
   _bindBentoDropdowns() {
-    // PDF to JPG DPI dropdown
-    const btnDpi = document.getElementById('btnBentoJpgDpi');
-    const menuDpi = document.getElementById('menuBentoJpgDpi');
-    const labelDpi = document.getElementById('labelJpgDpi');
-
-    if (btnDpi && menuDpi) {
-      btnDpi.addEventListener('click', (e) => {
-        e.stopPropagation();
-        menuDpi.classList.toggle('hidden');
-      });
-
-      menuDpi.querySelectorAll('button[data-dpi]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const dpi = parseInt(btn.getAttribute('data-dpi'), 10) || 150;
-          this.jpgDpi = dpi;
-          if (labelDpi) labelDpi.textContent = `${dpi} DPI ${dpi === 150 ? '(Fast)' : dpi === 300 ? '(High Quality)' : '(Web)'}`;
-          menuDpi.classList.add('hidden');
-          this._updateProcessButtonLabel();
-          toast.show('DPI Updated', `PDF to JPG resolution set to ${dpi} DPI`, 'info');
-        });
+    // Unified Global Dropdown: PDF to JPG DPI
+    const selDpi = document.getElementById('pdfJpgDpiSelect');
+    if (selDpi) {
+      selDpi.value = String(this.jpgDpi || 150);
+      selDpi.addEventListener('change', (e) => {
+        const dpi = parseInt(e.target.value, 10) || 150;
+        this.jpgDpi = dpi;
+        this._updateProcessButtonLabel();
+        toast.show('DPI Updated', `PDF to JPG resolution set to ${dpi} DPI`, 'info');
       });
     }
-
-    // Document click to close menus
-    document.addEventListener('click', () => {
-      if (menuDpi && !menuDpi.classList.contains('hidden')) menuDpi.classList.add('hidden');
-    });
   }
 
   _bindMergeControls() {

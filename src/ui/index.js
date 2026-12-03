@@ -18,6 +18,7 @@ import { initPrintStudioUI } from './print-studio-ui.js';
 import { initFollowUpUI } from './followup-ui.js';
 import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
 import { updaterService } from '../services/updater-service.js';
+import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
 export function initAppShell() {
   // Initialize Single-Source Master Registry FIRST before any module loads
@@ -57,6 +58,7 @@ export function initAppShell() {
 
   // Reset Bulk Renamer whenever navigating away to a different tool tab
   nav.onViewChange = (newView, oldView) => {
+    DocMitraDropdown.closeAll();
     if (oldView === 'bulk-renamer' && newView !== 'bulk-renamer') {
       renamerUI.handleClearQueue(true); // silent reset on tab switch
     }
@@ -98,6 +100,9 @@ export function initAppShell() {
       toast.show(isDark ? 'Dark Theme Enabled' : 'Light Theme Enabled', 'UI Preference Updated', 'info');
     });
   }
+
+  // Initialize Global Custom Dropdown Standard across all views, modals & dynamic selects
+  DocMitraDropdown.observe(document.body);
 
   console.info('[DocMitra] UI Shell & Modules initialized successfully.');
 }

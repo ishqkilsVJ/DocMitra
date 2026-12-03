@@ -84,7 +84,8 @@
     <!-- Main Execution Workspace Canvas -->
     <main class="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#f8f9ff]">
       <!-- Sticky Header Stack (Frozen at Top - Zero Scroll) -->
-      <div id="pdfStudioHeaderStack" class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 p-4 pb-2 flex flex-col gap-2 z-20">
+      <div id="pdfStudioHeaderStack"
+        class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 p-4 pb-2 flex flex-col gap-2 z-20">
         <div class="max-w-7xl w-full mx-auto flex flex-col gap-2">
           <!-- Top Unified Status Strip: Formats, Metrics Chips & Actions (Compact Space Saver - Choice 3-A) -->
           <div
@@ -92,7 +93,8 @@
             <!-- Left Group: Formats Pill & Metrics Chips -->
             <div class="flex items-center flex-wrap gap-2 select-none">
               <!-- Supported Formats Pill -->
-              <div class="flex items-center space-x-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-600 shadow-2xs">
+              <div
+                class="flex items-center space-x-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-600 shadow-2xs">
                 <span class="material-symbols-outlined text-[14px] text-blue-600">info</span>
                 <span class="font-semibold text-slate-700 text-[11px]">Formats:</span>
                 <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-slate-800 text-white font-mono">PDF</span>
@@ -103,32 +105,38 @@
               <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
 
               <!-- Metric Chip 1: Loaded Files -->
-              <div class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
+              <div
+                class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
                 <span class="material-symbols-outlined text-[15px] text-blue-600">folder_copy</span>
                 <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Loaded:</span>
                 <span id="summaryPdfCount" class="text-xs font-bold text-slate-800 font-mono">0 Docs</span>
               </div>
 
               <!-- Metric Chip 2: Current Size -->
-              <div id="chipCurrentTotalSize" class="flex items-center space-x-1.5 px-2.5 py-1 bg-amber-50/70 border border-amber-200/70 rounded-lg text-xs">
+              <div id="chipCurrentTotalSize"
+                class="flex items-center space-x-1.5 px-2.5 py-1 bg-amber-50/70 border border-amber-200/70 rounded-lg text-xs">
                 <span class="material-symbols-outlined text-[15px] text-amber-600">storage</span>
                 <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Current:</span>
                 <span id="summaryPdfTotalSize" class="text-xs font-bold text-slate-800 font-mono">0.00 MB</span>
               </div>
 
               <!-- Metric Chip 3: Output Projected Size & Reduction (Compress PDF) -->
-              <div id="chipCompressOutputEstimate" class="flex items-center space-x-1.5 px-2.5 py-1 bg-emerald-50/70 border border-emerald-200/70 rounded-lg text-xs">
+              <div id="chipCompressOutputEstimate"
+                class="flex items-center space-x-1.5 px-2.5 py-1 bg-emerald-50/70 border border-emerald-200/70 rounded-lg text-xs">
                 <span class="material-symbols-outlined text-[15px] text-emerald-600">compress</span>
                 <span class="text-[10px] font-bold text-emerald-800 uppercase font-mono">Output:</span>
                 <span id="summaryPdfProjected" class="text-xs font-bold text-emerald-700 font-mono">~0.00 MB</span>
-                <span id="summaryPdfReductionBadge" class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1 py-0.5 rounded hidden">↓ -0%</span>
+                <span id="summaryPdfReductionBadge"
+                  class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1 py-0.5 rounded hidden">↓ -0%</span>
               </div>
 
               <!-- Metric Chip 3 (Alternative): Merge Total Pages & Size (Merge PDF) -->
-              <div id="chipMergeDossierSummary" class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs hidden">
+              <div id="chipMergeDossierSummary"
+                class="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs hidden">
                 <span class="material-symbols-outlined text-[15px] text-blue-600">layers</span>
                 <span class="text-[10px] font-bold text-blue-800 uppercase font-mono">Total:</span>
-                <span id="summaryMergeDossierStats" class="text-xs font-bold text-blue-700 font-mono">0 Pages • 0 KB</span>
+                <span id="summaryMergeDossierStats" class="text-xs font-bold text-blue-700 font-mono">0 Pages • 0
+                  KB</span>
               </div>
             </div>
 
@@ -136,8 +144,7 @@
             <div class="flex items-center gap-space-xs shrink-0 ml-auto">
               <button id="btnClearPdfQueue"
                 class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-secondary hover:text-error font-label-md font-medium border border-outline-variant/40 hover:border-error/40 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
-                title="Clear loaded documents and reset queue"
-                type="button">
+                title="Clear loaded documents and reset queue" type="button">
                 <span class="material-symbols-outlined text-[16px] text-error">delete_sweep</span>
                 <span>Clear Queue</span>
               </button>
@@ -146,7 +153,8 @@
                 type="button">
                 <span class="material-symbols-outlined text-[16px]">add_circle</span>
                 <span>Add Files</span>
-                <kbd class="px-1.5 py-0.5 rounded bg-surface-container-lowest/20 font-mono-code text-[10px] text-on-primary font-bold shadow-xs">F2</kbd>
+                <kbd
+                  class="px-1.5 py-0.5 rounded bg-surface-container-lowest/20 font-mono-code text-[10px] text-on-primary font-bold shadow-xs">F2</kbd>
               </button>
             </div>
           </div>
@@ -154,7 +162,8 @@
           <!-- Target Size Controls & Contextual Operations Strip (Choice 1-A) -->
           <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
             <!-- Left: Compress Target Size Controls -->
-            <div id="compressTargetControlBar" class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2">
+            <div id="compressTargetControlBar"
+              class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2">
               <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
                 <!-- Static Clean TARGET SIZE Label -->
                 <span class="font-mono text-xs font-black uppercase tracking-wider text-slate-700 select-none py-1">
@@ -162,19 +171,26 @@
                 </span>
 
                 <!-- Mode Radio Switcher (KB Mode vs MB Mode - Choice 1-A) -->
-                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-bold font-mono">
-                  <label id="lblModeKb" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-xs cursor-pointer transition-all">
-                    <input type="radio" name="pdfTargetModeRadio" id="radioModeKb" value="kb" checked class="accent-blue-600 w-3 h-3 cursor-pointer">
+                <div
+                  class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-bold font-mono">
+                  <label id="lblModeKb"
+                    class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-blue-700 shadow-xs cursor-pointer transition-all">
+                    <input type="radio" name="pdfTargetModeRadio" id="radioModeKb" value="kb" checked
+                      class="accent-blue-600 w-3 h-3 cursor-pointer">
                     <span class="mode-pulse-dot relative flex h-2 w-2">
-                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                      <span
+                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                       <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
                     </span>
                     <span>KB Mode</span>
                   </label>
-                  <label id="lblModeMb" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer transition-all">
-                    <input type="radio" name="pdfTargetModeRadio" id="radioModeMb" value="mb" class="accent-indigo-600 w-3 h-3 cursor-pointer">
+                  <label id="lblModeMb"
+                    class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer transition-all">
+                    <input type="radio" name="pdfTargetModeRadio" id="radioModeMb" value="mb"
+                      class="accent-indigo-600 w-3 h-3 cursor-pointer">
                     <span class="mode-pulse-dot relative flex h-2 w-2 hidden">
-                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                      <span
+                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
                       <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-600"></span>
                     </span>
                     <span>MB Mode</span>
@@ -184,51 +200,81 @@
                 <!-- KB Control Section with Prominent Lock Overlay -->
                 <div id="sectionTargetKbControls" class="relative flex items-center flex-wrap gap-2 transition-all">
                   <!-- Presets cluster -->
-                  <div id="targetRadioGroup" class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner space-x-1 flex-shrink-0">
-                    <button type="button" data-kb="100" class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">100 KB</button>
-                    <button type="button" data-kb="200" class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">200 KB</button>
-                    <button id="btnPreset300Kb" type="button" data-kb="300" class="target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer">
+                  <div id="targetRadioGroup"
+                    class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner space-x-1 flex-shrink-0">
+                    <button type="button" data-kb="100"
+                      class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">100
+                      KB</button>
+                    <button type="button" data-kb="200"
+                      class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">200
+                      KB</button>
+                    <button id="btnPreset300Kb" type="button" data-kb="300"
+                      class="target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer">
                       <span class="relative flex h-1.5 w-1.5">
-                        <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
+                        <span
+                          class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
                       </span>
                       <span class="tracking-wide">300 KB</span>
                     </button>
-                    <button type="button" data-kb="400" class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">400 KB</button>
-                    <button type="button" data-kb="500" class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">500 KB</button>
+                    <button type="button" data-kb="400"
+                      class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">400
+                      KB</button>
+                    <button type="button" data-kb="500"
+                      class="target-radio-pill px-2.5 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">500
+                      KB</button>
                   </div>
 
                   <!-- Slider -->
                   <div class="flex items-center space-x-1.5 pl-1 flex-shrink-0">
                     <span class="text-[10px] text-slate-500 font-mono font-bold">50 KB</span>
-                    <input id="sliderTargetKb" class="h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer w-20 sm:w-28 transition-all" max="1000" min="50" type="range" value="300">
+                    <input id="sliderTargetKb"
+                      class="h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer w-20 sm:w-28 transition-all"
+                      max="1000" min="50" type="range" value="300">
                     <span class="text-[10px] text-slate-500 font-mono font-bold">1000 KB</span>
                   </div>
 
                   <!-- Manual KB Input container -->
-                  <div id="wrapManualKb" class="group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all cursor-pointer" title="KB Mode Active">
-                    <input id="inputManualTargetKb" class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0" type="number" min="1" max="102400" placeholder="300" value="300">
-                    <span id="badgeUnitKb" class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1">KB</span>
+                  <div id="wrapManualKb"
+                    class="group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all cursor-pointer"
+                    title="KB Mode Active">
+                    <input id="inputManualTargetKb"
+                      class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0"
+                      type="number" min="1" max="102400" placeholder="300" value="300">
+                    <span id="badgeUnitKb"
+                      class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1">KB</span>
                   </div>
 
                   <!-- Prominent Large Lock Overlay for KB (Choice 1-A) -->
-                  <div id="overlayLockKb" class="absolute inset-0 bg-slate-900/80 backdrop-blur-xs rounded-xl flex items-center justify-center gap-2 z-10 transition-all hidden cursor-pointer" title="Click to unlock KB Mode">
-                    <span class="material-symbols-outlined text-amber-400 text-[20px] drop-shadow animate-pulse">lock</span>
-                    <span class="text-white text-xs font-bold font-mono tracking-wide drop-shadow">KB Controls Locked (Click to Unlock)</span>
+                  <div id="overlayLockKb"
+                    class="absolute inset-0 bg-slate-900/80 backdrop-blur-xs rounded-xl flex items-center justify-center gap-2 z-10 transition-all hidden cursor-pointer"
+                    title="Click to unlock KB Mode">
+                    <span
+                      class="material-symbols-outlined text-amber-400 text-[20px] drop-shadow animate-pulse">lock</span>
+                    <span class="text-white text-xs font-bold font-mono tracking-wide drop-shadow">KB Controls Locked
+                      (Click to Unlock)</span>
                   </div>
                 </div>
 
                 <!-- Right / MB Section with Prominent Large Lock Overlay (Choice 1-A) -->
                 <div id="sectionTargetMbControls" class="relative flex items-center transition-all ml-1">
                   <!-- Manual MB Input container -->
-                  <div id="wrapManualMb" class="group flex items-center h-8 bg-white border border-slate-300 rounded-lg px-2 shadow-xs transition-all cursor-pointer" title="Click to unlock MB Mode">
-                    <input id="inputManualTargetMb" class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-not-allowed" max="100" min="0.01" step="0.05" type="number" placeholder="0.29" value="0.29" disabled>
-                    <span id="badgeUnitMb" class="px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono text-[10px] font-bold rounded ml-1">MB</span>
+                  <div id="wrapManualMb"
+                    class="group flex items-center h-8 bg-white border border-slate-300 rounded-lg px-2 shadow-xs transition-all cursor-pointer"
+                    title="Click to unlock MB Mode">
+                    <input id="inputManualTargetMb"
+                      class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-not-allowed"
+                      max="100" min="0.01" step="0.05" type="number" placeholder="0.29" value="0.29" disabled>
+                    <span id="badgeUnitMb"
+                      class="px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono text-[10px] font-bold rounded ml-1">MB</span>
                   </div>
 
                   <!-- Prominent Large Lock Overlay for MB (Choice 1-A) -->
-                  <div id="overlayLockMb" class="absolute inset-0 bg-slate-900/80 backdrop-blur-xs rounded-lg flex items-center justify-center gap-1.5 z-10 transition-all cursor-pointer" title="Click to unlock MB Mode">
-                    <span class="material-symbols-outlined text-amber-400 text-[18px] drop-shadow animate-pulse">lock</span>
+                  <div id="overlayLockMb"
+                    class="absolute inset-0 bg-slate-900/80 backdrop-blur-xs rounded-lg flex items-center justify-center gap-1.5 z-10 transition-all cursor-pointer"
+                    title="Click to unlock MB Mode">
+                    <span
+                      class="material-symbols-outlined text-amber-400 text-[18px] drop-shadow animate-pulse">lock</span>
                     <span class="text-white text-[11px] font-bold font-mono tracking-wide drop-shadow">MB Locked</span>
                   </div>
                 </div>
@@ -236,7 +282,8 @@
             </div>
 
             <!-- Left: Merge PDF Output Filename & Sequence Controls (Merge PDF - Choice 1-A, 2-A) -->
-            <div id="mergeControlBar" class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
+            <div id="mergeControlBar"
+              class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
               <div class="flex items-center flex-wrap gap-2.5 flex-1 min-w-0">
                 <!-- Static Clean Label -->
                 <div class="flex items-center gap-1.5 select-none py-0.5 shrink-0">
@@ -247,13 +294,13 @@
                 </div>
 
                 <!-- Editable Output Filename Input Wrapper (Zero Underscore) -->
-                <div class="flex items-center bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all flex-1 max-w-xs shadow-2xs">
-                  <input id="inputMergeOutputFilename" type="text"
-                    value="Merged Document.pdf"
-                    placeholder="Enter merged filename..."
-                    autocomplete="off" spellcheck="false"
+                <div
+                  class="flex items-center bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all flex-1 max-w-xs shadow-2xs">
+                  <input id="inputMergeOutputFilename" type="text" value="Merged Document.pdf"
+                    placeholder="Enter merged filename..." autocomplete="off" spellcheck="false"
                     class="font-mono text-xs font-bold text-slate-800 bg-transparent border-none outline-none w-full p-0">
-                  <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-mono text-[10px] font-extrabold ml-1.5 select-none shrink-0">PDF</span>
+                  <span
+                    class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-mono text-[10px] font-extrabold ml-1.5 select-none shrink-0">PDF</span>
                 </div>
 
                 <!-- Quick Auto-Name Reset Button -->
@@ -271,10 +318,14 @@
                 <div class="flex items-center gap-2 shrink-0">
                   <label class="flex items-center gap-2 cursor-pointer select-none group">
                     <input id="chkMergeAutoCompress" type="checkbox" class="sr-only peer">
-                    <div class="relative w-9 h-5 bg-slate-300 border border-slate-400/60 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 peer-checked:border-emerald-600 transition-colors duration-200 shadow-inner">
-                      <div class="absolute top-[2px] left-[2px] bg-white rounded-full h-3.5 w-3.5 shadow-sm transition-transform duration-200 peer-checked:translate-x-4 border border-slate-200"></div>
+                    <div
+                      class="relative w-9 h-5 bg-slate-300 border border-slate-400/60 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-500 peer-checked:border-emerald-600 transition-colors duration-200 shadow-inner">
+                      <div
+                        class="absolute top-[2px] left-[2px] bg-white rounded-full h-3.5 w-3.5 shadow-sm transition-transform duration-200 peer-checked:translate-x-4 border border-slate-200">
+                      </div>
                     </div>
-                    <span class="font-mono text-xs font-bold text-slate-700 peer-checked:text-emerald-700 flex items-center gap-1 transition-colors">
+                    <span
+                      class="font-mono text-xs font-bold text-slate-700 peer-checked:text-emerald-700 flex items-center gap-1 transition-colors">
                       <span class="material-symbols-outlined text-[15px] text-emerald-600">bolt</span>
                       <span>Compress Output</span>
                     </span>
@@ -282,11 +333,18 @@
 
                   <!-- Compact Target Size Pills (shown when Compress Output is ON) -->
                   <div id="mergeTargetSizeSelector" class="flex items-center gap-1 hidden">
-                    <button type="button" data-kb="500" class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-600 text-white border border-emerald-500 transition-all cursor-pointer">500 KB</button>
-                    <button type="button" data-kb="1024" class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">1 MB</button>
-                    <button type="button" data-kb="2048" class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">2 MB</button>
+                    <button type="button" data-kb="500"
+                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-600 text-white border border-emerald-500 transition-all cursor-pointer">500
+                      KB</button>
+                    <button type="button" data-kb="1024"
+                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">1
+                      MB</button>
+                    <button type="button" data-kb="2048"
+                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">2
+                      MB</button>
                     <div class="flex items-center bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5">
-                      <input id="inputMergeCustomKb" type="number" min="50" max="50000" placeholder="Custom" class="w-14 text-center font-mono text-[11px] font-bold text-slate-800 bg-transparent border-none outline-none p-0">
+                      <input id="inputMergeCustomKb" type="number" min="50" max="50000" placeholder="Custom"
+                        class="w-14 text-center font-mono text-[11px] font-bold text-slate-800 bg-transparent border-none outline-none p-0">
                       <span class="text-[10px] font-mono text-slate-500 font-bold ml-1">KB</span>
                     </div>
                   </div>
@@ -296,30 +354,16 @@
 
             <!-- Other Contextual Controls (DPI for PDF to JPG, Page Range for Split) -->
             <div class="flex items-center gap-2">
-              <!-- Custom Bento Dropdown: PDF to JPG DPI -->
-              <div id="bentoJpgDpiWrapper" class="relative inline-block text-left hidden">
-                <button id="btnBentoJpgDpi" type="button"
-                  class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono-code text-[11px] font-bold flex items-center gap-1.5 shadow-xs border border-slate-700 cursor-pointer hover:bg-slate-800 transition-colors">
-                  <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                  <span id="labelJpgDpi">150 DPI (Fast)</span>
-                  <span class="material-symbols-outlined text-[14px] text-slate-400">arrow_drop_down</span>
-                </button>
-                <div id="menuBentoJpgDpi"
-                  class="absolute right-0 mt-1.5 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 z-50 hidden font-mono-code text-[11px]">
-                  <button type="button" data-dpi="150"
-                    class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-white flex items-center justify-between cursor-pointer">
-                    <span>150 DPI (Fast / Standard)</span>
-                    <span class="text-blue-400 font-bold">✓</span>
-                  </button>
-                  <button type="button" data-dpi="300"
-                    class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-between cursor-pointer">
-                    <span>300 DPI (High Quality)</span>
-                  </button>
-                  <button type="button" data-dpi="72"
-                    class="w-full text-left px-3 py-1.5 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-between cursor-pointer">
-                    <span>72 DPI (Web Compact)</span>
-                  </button>
-                </div>
+              <!-- Unified Global Dropdown: PDF to JPG DPI -->
+              <div id="bentoJpgDpiWrapper" class="relative inline-flex items-center gap-1.5 hidden">
+                <span class="text-[10.5px] font-bold text-secondary font-mono-code">DPI:</span>
+                <select id="pdfJpgDpiSelect" class="font-mono-code text-[11px] font-bold w-44"
+                  title="Select PDF to JPG Output Resolution (DPI)">
+                  <option value="150" data-dm-badge="Fast" data-dm-badge-tone="blue" selected>150 DPI (Standard)
+                  </option>
+                  <option value="300" data-dm-badge="HD" data-dm-badge-tone="green">300 DPI (High Quality)</option>
+                  <option value="72" data-dm-badge="Web" data-dm-badge-tone="amber">72 DPI (Web Compact)</option>
+                </select>
               </div>
 
               <!-- Split Page Range Input Strip (Visible when Split PDF is active) -->
@@ -357,13 +401,16 @@
 
     <!-- Right Cluster: Toast Slot Snapped Directly Adjacent to Compress PDF Button (Choice 2-A) -->
     <div class="flex items-center gap-2 shrink-0 ml-auto">
-      <div id="pdfBottomToastSlot" class="bottom-toast-slot min-w-0 max-w-[460px] flex items-center justify-end h-7 select-none pointer-events-none"></div>
+      <div id="pdfBottomToastSlot"
+        class="bottom-toast-slot min-w-0 max-w-[460px] flex items-center justify-end h-7 select-none pointer-events-none">
+      </div>
       <button
         class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white text-[14px] font-bold shadow-lg hover:shadow-xl border border-emerald-400/50 flex items-center gap-2 cursor-pointer transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         id="startCompressBtn" type="button">
         <span class="material-symbols-outlined text-[18px]">bolt</span>
         <span id="startCompressBtnText">Compress PDF</span>
-        <kbd class="px-1.5 py-0.5 rounded bg-emerald-700/60 font-mono-code text-[10px] text-white font-bold ml-1">F8</kbd>
+        <kbd
+          class="px-1.5 py-0.5 rounded bg-emerald-700/60 font-mono-code text-[10px] text-white font-bold ml-1">F8</kbd>
       </button>
     </div>
   </footer>

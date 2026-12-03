@@ -38,6 +38,22 @@
           class="w-4 h-4 rounded text-slate-900 focus:ring-slate-800 cursor-pointer accent-slate-900">
         <span>Add folder name in file</span>
       </label>
+
+      <!-- Smart Fuzzy Master Student Found Banner + 1-Click Folder Auto-Rename (No Dropdown) -->
+      <div id="renamerStudentFoundPill"
+        class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50/90 rounded-xl border border-emerald-300 shadow-2xs shrink-0 max-w-[330px]">
+        <span class="material-symbols-outlined text-[14px] text-emerald-600 shrink-0">person_check</span>
+        <span id="renamerStudentFoundPrefix"
+          class="text-[10px] font-extrabold uppercase text-emerald-700 shrink-0">Student Found:</span>
+        <span id="renamerMatchedStudentName"
+          class="text-[11px] font-extrabold text-slate-900 truncate max-w-[160px]" title="">—</span>
+        <button id="btnApplyMatchedMasterStudent" type="button"
+          title="Rename Windows folder & update all files to this Master Student Name"
+          class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold flex items-center gap-0.5 cursor-pointer shrink-0 shadow-2xs transition-colors">
+          <span class="material-symbols-outlined text-[13px]">check</span>
+          <span>OK</span>
+        </button>
+      </div>
     </div>
 
 

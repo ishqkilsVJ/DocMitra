@@ -1157,7 +1157,46 @@ export class DocMitraMasterRegistry {
   }
 
   /**
-   * Smart token-overlap match for Windows student folder names (e.g. "101_RAHUL_PATIL" -> "RAHUL RAMESH PATIL")
+   * Damerau/Levenshtein edit distance for spelling-tolerant folder -> student matching.
+   */
+  _levenshtein(a, b) {
+    if (a === b) return 0;
+    const al = a.length;
+    const bl = b.length;
+    if (al === 0) return bl;
+    if (bl === 0) return al;
+    const dp = Array.from({ length: al + 1 }, () => new Array(bl + 1).fill(0));
+    for (let i = 0; i <= al; i++) dp[i][0] = i;
+    for (let j = 0; j <= bl; j++) dp[0][j] = j;
+    for (let i = 1; i <= al; i++) {
+      for (let j = 1; j <= bl; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return dp[al][bl];
+  }
+
+  _tokenSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    const minLen = Math.min(a.length, b.length);
+    const maxLen = Math.max(a.length, b.length);
+    if (minLen >= 4 && (a.startsWith(b) || b.startsWith(a))) {
+      return 0.85;
+    }
+    if (minLen < 3 || maxLen < 3) return 0;
+    const dist = this._levenshtein(a, b);
+    const sim = 1 - dist / maxLen;
+    return sim >= 0.72 ? sim : 0;
+  }
+
+  /**
+   * Smart spelling-tolerant match for Windows student folder names:
+   * handles swapped tokens, minor spelling mistakes (DESHMUK SENHA), truncated prefixes, or Adm/Roll IDs.
    */
   findStudentByFolderName(folderName) {
     const cleanFolder = String(folderName || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -1165,7 +1204,7 @@ export class DocMitraMasterRegistry {
     const students = this.getStudents();
     if (students.length === 0) return null;
 
-    // 1. Exact full name or AdmissionNo/RollNo hit
+    // 1. Exact full name or explicit Admission No / Roll No hit
     for (const s of students) {
       const sName = cleanDocUpper(s.name).replace(/[^A-Z0-9]+/g, ' ').trim();
       const sAdm = cleanDocUpper(s.admissionNo).replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -1174,16 +1213,66 @@ export class DocMitraMasterRegistry {
       }
     }
 
-    // 2. Multi-token overlap score (>= 2 tokens match or unique surname+first name)
-    const folderTokens = cleanFolder.split(' ').filter(t => t.length >= 2);
+    const noise = new Set(['2024', '2025', '2026', '2027', 'BATCH', 'ADMISSION', 'DOCUMENTS', 'DOCUMENT', 'DOCS', 'FOLDER', 'NEW', 'SCAN', 'GNM', 'ANM', 'BSC', 'CET', 'BACKUP', 'FILES']);
+    const folderTokens = cleanFolder
+      .split(' ')
+      .filter(t => t.length >= 3 && !/^\d+$/.test(t) && !noise.has(t));
+    if (folderTokens.length === 0) return null;
+
+    // 2. Fuzzy token-set scoring (supports typos, swapped order, truncated endings)
+    const folderCompact = folderTokens.join('');
     let bestStudent = null;
     let bestScore = 0;
+
     for (const s of students) {
-      const sTokens = cleanDocUpper(s.name).replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(t => t.length >= 2);
-      const overlap = sTokens.filter(t => folderTokens.includes(t)).length;
-      if (overlap >= 2 && overlap > bestScore) {
-        bestScore = overlap;
-        bestStudent = s;
+      const sClean = cleanDocUpper(s.name).replace(/[^A-Z0-9]+/g, ' ').trim();
+      const sTokens = sClean.split(' ').filter(t => t.length >= 2);
+      if (sTokens.length === 0) continue;
+
+      const usedFolderIdx = new Set();
+      let matchedCount = 0;
+      let weightedSum = 0;
+
+      for (const st of sTokens) {
+        let bestTokSim = 0;
+        let bestIdx = -1;
+        for (let i = 0; i < folderTokens.length; i++) {
+          if (usedFolderIdx.has(i)) continue;
+          const sim = this._tokenSimilarity(st, folderTokens[i]);
+          if (sim > bestTokSim) {
+            bestTokSim = sim;
+            bestIdx = i;
+          }
+        }
+        if (bestTokSim > 0 && bestIdx !== -1) {
+          usedFolderIdx.add(bestIdx);
+          matchedCount++;
+          weightedSum += bestTokSim;
+        }
+      }
+
+      if (matchedCount >= 2 && weightedSum >= 1.5) {
+        if (weightedSum > bestScore) {
+          bestScore = weightedSum;
+          bestStudent = s;
+        }
+        continue;
+      }
+
+      // Concatenated fallback for spaceless/merged folder names like "SNEHADESHMUKH" or "DESHMUKHSNEHA"
+      const sCompact = sTokens.join('');
+      if (folderCompact.length >= 7 && sCompact.length >= 7) {
+        const subHits = sTokens.filter(t => t.length >= 4 && folderCompact.includes(t)).length;
+        if (subHits >= 2 && subHits > bestScore) {
+          bestScore = subHits;
+          bestStudent = s;
+          continue;
+        }
+        const wholeSim = 1 - this._levenshtein(folderCompact, sCompact) / Math.max(folderCompact.length, sCompact.length);
+        if (wholeSim >= 0.78 && wholeSim * 2 > bestScore) {
+          bestScore = wholeSim * 2;
+          bestStudent = s;
+        }
       }
     }
     return bestStudent;
