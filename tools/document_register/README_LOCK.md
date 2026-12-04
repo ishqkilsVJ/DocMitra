@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED (`CP-113`)**  
-> **Milestone Achieved:** `CP-113` (Full System Audit Fixes, Print Studio Folder Consolidation, Offline Tailwind/Fonts Bundle, Shared PDFLib Rotation & 53.3 MB Clutter Cleanup — Dual-MCP Verified)  
-> **Status:** `LOCKED` (Production Sealed)  
+> **STRICTLY LOCKED & SEALED (`CP-114`)**  
+> **Milestone Achieved:** `CP-114` (Hardening Pass: Decoupled Master Hub Excel Export, Legacy /api/serve-file 404 Removal, Unified KB/MB PDF Targets & Physical Rotation Sync, Print Studio HTML Extraction, Document Register @media print Isolation, Bottom-Bar White Toasts, Production ?test_mode=1 Guard, Version Sync v2.0.3 & Orphan/Clutter Cleanup — Dual-MCP Verified)  
+> **Status:** `LOCKED`  
 > **Authorized Action:** Clickable `ask_question` unlock confirmation required before any future edits.  
 
 ---

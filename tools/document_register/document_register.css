@@ -1600,10 +1600,7 @@ body>#view-document-register.view-pane {
     margin: 0;
   }
 
-  :root,
-  html,
-  body,
-  html body.docreg-is-batch-printing {
+  body.docreg-printing {
     background: #ffffff !important;
     background-color: #ffffff !important;
     color: #000000 !important;
@@ -1619,53 +1616,53 @@ body>#view-document-register.view-pane {
   }
 
   /* When #docregBatchPrintContainer is mounted directly on body, hide EVERYTHING else cleanly (ZERO dark strip or overflow clipping!) */
-  body.docreg-is-batch-printing>*:not(#docregBatchPrintContainer) {
+  body.docreg-printing > *:not(#docregBatchPrintContainer) {
     display: none !important;
   }
 
-  /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar */
-  #docmitraStartupSplash,
-  #app-header,
-  #main-nav,
-  .view-pane:not(#view-document-register),
-  .no-print,
-  #docregLeftSidebar,
-  #docregSidebarSelectionBar,
-  #docregCanvasToolbar,
-  #docregControlDock,
-  #docregBottomBar,
-  #docregStageExtraCopies,
-  #docregPrintPreviewModal,
-  #docregPdfExportStage,
-  #docregPdfCompletionModal,
-  #docregMasterSettingsModal,
-  #docregEditStudentModal,
-  #docregSavePresetModal,
-  #docregDeleteReceiptModal,
-  #docregLayoutStudioModal,
-  #docregRosterModal,
-  #docregSettingsModal,
-  #docregEditAllModal,
-  .docreg-toast-wrapper,
-  .modal-backdrop,
-  body.docreg-is-batch-printing header,
-  body.docreg-is-batch-printing footer,
-  body.docreg-is-batch-printing nav,
-  body.docreg-is-batch-printing .action-col,
-  body.docreg-is-batch-printing .remove-col,
-  body.docreg-is-batch-printing .drag-handle,
-  body.docreg-is-batch-printing .add-row,
-  body.docreg-is-batch-printing .btn-date-picker,
-  body.docreg-is-batch-printing .btn-row-date-picker {
+  /* Hide entire DocMitra App Shell, Header, Splash, Modals, Workstation Toolbar (strictly scoped to body.docreg-printing) */
+  body.docreg-printing #docmitraStartupSplash,
+  body.docreg-printing #app-header,
+  body.docreg-printing #main-nav,
+  body.docreg-printing .view-pane:not(#view-document-register),
+  body.docreg-printing .no-print,
+  body.docreg-printing #docregLeftSidebar,
+  body.docreg-printing #docregSidebarSelectionBar,
+  body.docreg-printing #docregCanvasToolbar,
+  body.docreg-printing #docregControlDock,
+  body.docreg-printing #docregBottomBar,
+  body.docreg-printing #docregStageExtraCopies,
+  body.docreg-printing #docregPrintPreviewModal,
+  body.docreg-printing #docregPdfExportStage,
+  body.docreg-printing #docregPdfCompletionModal,
+  body.docreg-printing #docregMasterSettingsModal,
+  body.docreg-printing #docregEditStudentModal,
+  body.docreg-printing #docregSavePresetModal,
+  body.docreg-printing #docregDeleteReceiptModal,
+  body.docreg-printing #docregLayoutStudioModal,
+  body.docreg-printing #docregRosterModal,
+  body.docreg-printing #docregSettingsModal,
+  body.docreg-printing #docregEditAllModal,
+  body.docreg-printing .docreg-toast-wrapper,
+  body.docreg-printing .modal-backdrop,
+  body.docreg-printing header,
+  body.docreg-printing footer,
+  body.docreg-printing nav,
+  body.docreg-printing .action-col,
+  body.docreg-printing .remove-col,
+  body.docreg-printing .drag-handle,
+  body.docreg-printing .add-row,
+  body.docreg-printing .btn-date-picker,
+  body.docreg-printing .btn-row-date-picker {
     display: none !important;
   }
 
-  body.docreg-is-batch-printing #docregMainStage,
-  body.docreg-is-batch-printing #docregPreviewViewport {
+  body.docreg-printing #docregMainStage,
+  body.docreg-printing #docregPreviewViewport {
     display: none !important;
   }
 
-  body.docreg-is-batch-printing #docregBatchPrintContainer {
+  body.docreg-printing #docregBatchPrintContainer {
     display: block !important;
     position: static !important;
     width: 210mm !important;
@@ -1676,20 +1673,20 @@ body>#view-document-register.view-pane {
     overflow: visible !important;
   }
 
-  #docregBatchPrintContainer:empty {
+  body.docreg-printing #docregBatchPrintContainer:empty {
     display: none !important;
   }
 
-  .document-register-scope .docreg-canvas-el {
+  body.docreg-printing .document-register-scope .docreg-canvas-el {
     border: none !important;
     background: transparent !important;
     box-shadow: none !important;
     padding: 0 !important;
   }
 
-  #app-shell,
-  #view-container,
-  #view-document-register {
+  body.docreg-printing #app-shell,
+  body.docreg-printing #view-container,
+  body.docreg-printing #view-document-register {
     height: auto !important;
     width: 100% !important;
     top: 0 !important;
@@ -1701,9 +1698,9 @@ body>#view-document-register.view-pane {
     background: transparent !important;
   }
 
-  #docregPreviewContainer,
-  #docregPreviewViewport,
-  #docregMainStage {
+  body.docreg-printing #docregPreviewContainer,
+  body.docreg-printing #docregPreviewViewport,
+  body.docreg-printing #docregMainStage {
     width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -1712,7 +1709,7 @@ body>#view-document-register.view-pane {
     display: block !important;
   }
 
-  .document-register-scope .sheet {
+  body.docreg-printing .document-register-scope .sheet {
     width: 210mm !important;
     height: 296.5mm !important;
     min-height: 296.5mm !important;
@@ -1736,7 +1733,7 @@ body>#view-document-register.view-pane {
     print-color-adjust: exact !important;
   }
 
-  .document-register-scope .sheet-frame {
+  body.docreg-printing .document-register-scope .sheet-frame {
     width: 100% !important;
     flex: 1 1 auto !important;
     height: 100% !important;
@@ -1750,7 +1747,7 @@ body>#view-document-register.view-pane {
     box-sizing: border-box !important;
   }
 
-  .document-register-scope .sheet.is-canvas-mode {
+  body.docreg-printing .document-register-scope .sheet.is-canvas-mode {
     display: block !important;
     width: 210mm !important;
     height: 296.5mm !important;
@@ -1759,46 +1756,46 @@ body>#view-document-register.view-pane {
     padding: 0 !important;
   }
 
-  .document-register-scope .sheet:last-child {
+  body.docreg-printing .document-register-scope .sheet:last-child {
     page-break-after: auto !important;
     break-after: auto !important;
   }
 
   /* Canvas Mode safe inset border honoring theme color */
-  .document-register-scope .sheet.is-canvas-mode:before {
+  body.docreg-printing .document-register-scope .sheet.is-canvas-mode:before {
     inset: 7mm !important;
     border: 1.5px solid var(--docreg-sheet-border, #111111) !important;
   }
 
   /* Prevent text touching borders: clean optical spacing matching 1:1 preview */
-  .document-register-scope .tag,
-  .document-register-scope .student-val {
+  body.docreg-printing .document-register-scope .tag,
+  body.docreg-printing .document-register-scope .student-val {
     vertical-align: baseline !important;
     line-height: 1.3 !important;
   }
 
-  .document-register-scope .in-sheet-doc-date-input {
+  body.docreg-printing .document-register-scope .in-sheet-doc-date-input {
     border: none !important;
     background: transparent !important;
     padding: 0 !important;
   }
 
   /* Anchor signature & date footer cleanly to bottom of frame */
-  .document-register-scope .receipt-footer-anchor {
+  body.docreg-printing .document-register-scope .receipt-footer-anchor {
     margin-top: auto !important;
     padding-bottom: 1.5mm !important;
   }
 
   /* Centered 5-column print table with comfortable padding (text never touches border lines) */
-  .document-register-scope .doc-table {
+  body.docreg-printing .document-register-scope .doc-table {
     width: calc(100% - (var(--table-side, 2mm) * 2)) !important;
     margin: 0 auto !important;
     table-layout: fixed !important;
     border-collapse: collapse !important;
   }
 
-  .document-register-scope .doc-table th,
-  .document-register-scope .doc-table td {
+  body.docreg-printing .document-register-scope .doc-table th,
+  body.docreg-printing .document-register-scope .doc-table td {
     border: 1px solid var(--docreg-table-border, #1e293b) !important;
     padding: 3.5px 6px !important;
     vertical-align: middle !important;

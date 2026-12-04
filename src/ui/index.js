@@ -7,11 +7,10 @@
 import { NavigationManager } from './navigation.js';
 import { SettingsModalManager } from './modal.js';
 import { wirePlaceholderActions } from './placeholders.js';
-import { toast } from './toast.js';
+import { toast } from '../../shared/toast.js';
 import { masterRegistry } from '../core/master-registry.js';
 import { initMasterHubUI } from './master-hub-ui.js';
 import { initRenamerUI } from '../../tools/rename_tool/rename_tool_ui.js';
-import { initSettingsUI } from './settings-ui.js';
 import { initPdfStudioUI } from '../../tools/pdf_studio/pdf_studio_ui.js';
 import { initImageStudioUI } from './image-studio-ui.js';
 import { initPrintStudioUI } from '../../tools/print_studio/print_studio_ui.js';
@@ -19,6 +18,15 @@ import { initFollowUpUI } from './followup-ui.js';
 import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
 import { updaterService } from '../services/updater-service.js';
 import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
+
+function isLocalBrowserDevQa() {
+  if (typeof window === 'undefined') return false;
+  if (window.__TAURI__ || window.__TAURI_INTERNALS__) return false;
+  const proto = String(window.location?.protocol || '');
+  const host = String(window.location?.hostname || '');
+  if (proto === 'tauri:' || host.endsWith('tauri.localhost')) return false;
+  return host === 'localhost' || host === '127.0.0.1';
+}
 
 export function initAppShell() {
   // Initialize Single-Source Master Registry FIRST before any module loads
@@ -34,14 +42,13 @@ export function initAppShell() {
   // Initialize Settings Modal & UI
   const modal = new SettingsModalManager();
   modal.init();
-  const settingsUI = initSettingsUI();
   const masterHubUI = initMasterHubUI();
 
   // Initialize Bulk Renamer UI
   const renamerUI = initRenamerUI();
   if (typeof window !== 'undefined') {
     window.renamerUI = renamerUI;
-    if (window.location.search.includes('test_loaded=1')) {
+    if (isLocalBrowserDevQa() && window.location.search.includes('test_loaded=1')) {
       setTimeout(() => {
         renamerUI.state.folder = { name: 'Vijay_Ramesh_Yadav', path: 'E:/Students/Vijay_Ramesh_Yadav' };
         renamerUI.state.studentName = 'Vijay Ramesh Yadav';

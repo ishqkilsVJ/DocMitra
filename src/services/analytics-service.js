@@ -94,11 +94,17 @@ export function calculateTotalTimeSavedFormatted(stats) {
 
 export async function fetchLicenseInfo() {
   try {
-    const resp = await fetch('http://localhost:3000/api/license-status');
-    return await resp.json();
-  } catch (err) {
-    return { licensed: true, systemKey: 'CM-SYS-D83E-714F-3E56-D773', customer: 'Vijay', validity: 'LIFETIME' };
-  }
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('dm_offline_activation') : null;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return {
+        licensed: true,
+        customer: parsed.userName || 'Operator',
+        validity: parsed.expiry || 'LIFETIME'
+      };
+    }
+  } catch (_) {}
+  return { licensed: true, customer: 'Operator', validity: 'LIFETIME' };
 }
 
 export async function updateDashboardDisplay() {
@@ -137,7 +143,7 @@ export async function updateDashboardDisplay() {
     const customerName = lic.customer || localStorage.getItem('cm_user_display_name') || 'Vijay';
     if (greetNameEl) greetNameEl.textContent = customerName;
     if (topbarUserEl) topbarUserEl.textContent = customerName;
-    if (licKeyEl) licKeyEl.textContent = lic.systemKey || 'CM-SYS-D83E-714F-3E56-D773';
+    if (licKeyEl) licKeyEl.textContent = lic.systemKey || 'Verified Hardware Lock';
 
     if (licBadgeEl) {
       if (lic.validity === 'LIFETIME') {

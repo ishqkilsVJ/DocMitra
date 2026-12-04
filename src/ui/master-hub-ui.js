@@ -9,7 +9,15 @@
  */
 
 import { masterRegistry, cleanDocUpper, DEFAULT_ACADEMIC_BATCH_YEAR } from '../core/master-registry.js';
-import { toast } from './toast.js';
+import { toast } from '../../shared/toast.js';
+import {
+  generateStudentTemplateXlsxBytes,
+  exportStudentsRosterXlsxBytes,
+  parseStudentsXlsxBuffer,
+  parseStudentsCsvText,
+  mergeImportedStudents,
+  saveBinaryFileWithDialog
+} from '../services/export-import-service.js';
 
 function el(tag, className = '', text = null) {
   const node = document.createElement(tag);
@@ -294,19 +302,13 @@ export class MasterHubUIManager {
       }
     });
 
-    // Excel Default Template, Export Year-Wise, Import Excel/CSV
+    // Standalone Excel Default Template, Export Year-Wise, Import Excel/CSV (zero DocumentRegisterUI coupling)
     document.getElementById('btnMasterStudentTemplateXlsx')?.addEventListener('click', async () => {
       try {
-        const docRegUI = window.documentRegisterUI;
-        if (!docRegUI?.engine) {
-          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel engine.', 'warning');
-          return;
-        }
-        docRegUI.engine.loadStudents();
-        docRegUI.engine.settings.customColumns = masterRegistry.getCustomColumns();
-        const res = await docRegUI.engine.generateTemplateXlsxBytes();
-        const fileName = `DocMitra_Default_Template_${docRegUI.engine.academicYear || DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
-        const saveRes = await docRegUI._saveBinaryFileWithDialog(
+        const customCols = masterRegistry.getCustomColumns();
+        const res = await generateStudentTemplateXlsxBytes({ customColumns: customCols });
+        const fileName = `DocMitra_Default_Template_${DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
+        const saveRes = await saveBinaryFileWithDialog(
           res.bytes, fileName, 'xlsx', 'Excel Workbook (*.xlsx)',
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         );
@@ -320,15 +322,14 @@ export class MasterHubUIManager {
 
     document.getElementById('btnMasterStudentExportXlsx')?.addEventListener('click', async () => {
       try {
-        const docRegUI = window.documentRegisterUI;
-        if (!docRegUI?.engine) {
-          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel export.', 'warning');
-          return;
-        }
-        docRegUI.engine.loadStudents();
-        const res = await docRegUI.engine.exportRosterToXlsxBytes();
-        const fileName = `DocMitra_Students_${docRegUI.engine.academicYear || DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
-        const saveRes = await docRegUI._saveBinaryFileWithDialog(
+        const res = await exportStudentsRosterXlsxBytes({
+          students: masterRegistry.getStudents(),
+          customColumns: masterRegistry.getCustomColumns(),
+          presets: masterRegistry.getPresets(),
+          activePreset: masterRegistry.getActivePresetName()
+        });
+        const fileName = `DocMitra_Students_${DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
+        const saveRes = await saveBinaryFileWithDialog(
           res.bytes, fileName, 'xlsx', 'Excel Workbook (*.xlsx)',
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         );
@@ -346,29 +347,25 @@ export class MasterHubUIManager {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const docRegUI = window.documentRegisterUI;
-        if (!docRegUI?.engine) {
-          toast.show('Engine Unavailable', 'Open Document Register once to enable Excel/CSV import.', 'warning');
-          return;
-        }
+        const customCols = masterRegistry.getCustomColumns();
         const isXlsx = /\.xlsx?$/i.test(file.name);
         let parsed = [];
         if (isXlsx) {
           const buf = await file.arrayBuffer();
-          const xlsxRes = await docRegUI.engine.parseXlsxData(buf);
+          const xlsxRes = await parseStudentsXlsxBuffer(buf, { customColumns: customCols });
           parsed = xlsxRes.students || [];
         } else {
           const text = await file.text();
-          parsed = docRegUI.engine.parseCsvData(text);
+          parsed = parseStudentsCsvText(text, { customColumns: customCols });
         }
         if (parsed.length === 0) {
           toast.show('Empty Import', 'No valid student rows found.', 'warning');
         } else {
-          const stats = docRegUI.engine.importStudentsDetailed(parsed);
-          masterRegistry.setStudents(docRegUI.engine.students, true);
+          const merged = mergeImportedStudents(masterRegistry.getStudents(), parsed);
+          masterRegistry.setStudents(merged.students, true);
           this._renderStudentsTab();
           this._updateHeaderCounts();
-          toast.show('Import Complete', `${stats.addedCount} added, ${stats.updatedCount} updated.`, 'success');
+          toast.show('Import Complete', `${merged.addedCount} added, ${merged.updatedCount} updated.`, 'success');
         }
       } catch (err) {
         toast.show('Import Failed', err?.message || 'Could not parse file.', 'error');

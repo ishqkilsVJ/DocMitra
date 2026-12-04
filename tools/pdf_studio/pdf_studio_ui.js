@@ -58,7 +58,7 @@ export class PdfStudioUIManager {
     this.draggedIndex = null;
     this.isDraggingCard = false;
     this.cardDragMoved = false;
-    this.targetSizeMode = 'kb'; // 'kb' | 'mb' (Strict Mutual-Exclusive Lock)
+    this.targetSizeMode = 'unified'; // Unified KB + MB synced target size
     this.completionSummary = null; // Stored on 100% completion
     this.mergeOutputFilename = 'Merged Document.pdf'; // Zero underscore default
     this.isCustomMergeFilenameEdited = false;
@@ -76,6 +76,9 @@ export class PdfStudioUIManager {
   }
 
   init() {
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/js/libs/pdf.worker.min.js';
+    }
     this._bindRibbonTools();
     this._bindActions();
     this._bindDropzone();
@@ -144,13 +147,6 @@ export class PdfStudioUIManager {
     if (chipCompress) chipCompress.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (chipMerge) chipMerge.classList.toggle('hidden', toolName !== 'merge_pdf');
     if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf');
-
-    // Update subfolder telemetry text if elements exist
-    const subfolderName = getSubfolderName(toolName);
-    const sideSub = document.getElementById('sidebarOutputSubfolderText');
-    if (sideSub) sideSub.textContent = subfolderName;
-    const footSub = document.getElementById('footerSubfolderOutputText');
-    if (footSub) footSub.textContent = `${subfolderName}/`;
 
     this._updateProcessButtonLabel();
     this.updateStats();
@@ -264,378 +260,157 @@ export class PdfStudioUIManager {
   }
 
   _bindTargetSizeControls() {
-    const radioGroup = document.getElementById('targetRadioGroup');
     const radioBtns = document.querySelectorAll('#compressTargetControlBar .target-radio-pill');
     const slider = document.getElementById('sliderTargetKb');
     const inputKb = document.getElementById('inputManualTargetKb');
     const inputMb = document.getElementById('inputManualTargetMb');
     const wrapKb = document.getElementById('wrapManualKb');
     const wrapMb = document.getElementById('wrapManualMb');
-    const radioModeKb = document.getElementById('radioModeKb');
-    const radioModeMb = document.getElementById('radioModeMb');
-    const lblModeKb = document.getElementById('lblModeKb');
-    const lblModeMb = document.getElementById('lblModeMb');
-    const overlayLockKb = document.getElementById('overlayLockKb');
-    const overlayLockMb = document.getElementById('overlayLockMb');
     const badgeUnitKb = document.getElementById('badgeUnitKb');
     const badgeUnitMb = document.getElementById('badgeUnitMb');
 
+    const formatPresetLabel = (kb) => (kb >= 1024 ? `${Math.round((kb / 1024) * 10) / 10} MB` : `${kb} KB`);
+    const presetValues = Array.from(radioBtns)
+      .map(b => parseInt(b.getAttribute('data-kb'), 10))
+      .filter(n => !isNaN(n) && n > 0);
+
     const updatePills = (kb) => {
-      const isPreset = [100, 200, 300, 400, 500].includes(kb);
+      const isPreset = presetValues.includes(kb);
       radioBtns.forEach(btn => {
         const btnKb = parseInt(btn.getAttribute('data-kb'), 10);
-        if (this.targetSizeMode === 'kb' && isPreset && btnKb === kb) {
+        const label = formatPresetLabel(btnKb);
+        if (isPreset && btnKb === kb) {
           btn.className = 'target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer';
           btn.innerHTML = `
             <span class="relative flex h-1.5 w-1.5">
               <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
             </span>
-            <span class="tracking-wide">${btnKb} KB</span>
+            <span class="tracking-wide">${label}</span>
           `;
         } else {
-          btn.className = 'target-radio-pill px-2.5 py-0.5 text-xs font-medium text-slate-600 rounded-md hover:bg-white hover:text-slate-900 transition cursor-pointer';
-          btn.textContent = `${btnKb} KB`;
+          btn.className = 'target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition cursor-pointer';
+          btn.textContent = label;
         }
       });
     };
 
-    const setMode = (mode) => {
-      this.targetSizeMode = mode;
-      if (mode === 'kb') {
-        // Radio buttons & labels
-        if (radioModeKb) radioModeKb.checked = true;
-        if (radioModeMb) radioModeMb.checked = false;
-        if (lblModeKb) {
-          lblModeKb.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-blue-700 ring-2 ring-blue-500/40 shadow-xs cursor-pointer transition-all';
-          lblModeKb.querySelector('.mode-pulse-dot')?.classList.remove('hidden');
-        }
-        if (lblModeMb) {
-          lblModeMb.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer transition-all';
-          lblModeMb.querySelector('.mode-pulse-dot')?.classList.add('hidden');
-        }
-
-        // Unlock KB Section
-        if (overlayLockKb) overlayLockKb.classList.add('hidden');
-        if (wrapKb) {
-          wrapKb.className = 'group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all cursor-pointer';
-          wrapKb.title = 'KB Mode Active';
-        }
-        if (inputKb) {
-          inputKb.disabled = false;
-          inputKb.className = 'w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-text';
-        }
-        if (badgeUnitKb) {
+    const highlightSource = (activeUnit) => {
+      if (wrapKb && badgeUnitKb) {
+        if (activeUnit === 'mb') {
+          wrapKb.className = 'group flex items-center h-8 bg-white border border-slate-300 focus-within:border-blue-500 rounded-lg px-2 shadow-xs transition-all';
+          badgeUnitKb.className = 'px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1';
+        } else {
+          wrapKb.className = 'group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all';
           badgeUnitKb.className = 'px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1';
         }
-        if (radioGroup) {
-          radioGroup.classList.remove('opacity-40', 'pointer-events-none');
+      }
+      if (wrapMb && badgeUnitMb) {
+        if (activeUnit === 'mb') {
+          wrapMb.className = 'group flex items-center h-8 bg-white border-2 border-indigo-500 rounded-lg px-2 shadow-xs transition-all';
+          badgeUnitMb.className = 'px-1.5 py-0.5 bg-indigo-100 text-indigo-800 font-mono text-[10px] font-bold rounded ml-1';
+        } else {
+          wrapMb.className = 'group flex items-center h-8 bg-white border border-slate-300 focus-within:border-indigo-500 rounded-lg px-2 shadow-xs transition-all';
+          badgeUnitMb.className = 'px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1';
         }
-        if (slider) {
-          slider.disabled = false;
-          slider.classList.remove('opacity-40', 'cursor-not-allowed');
-        }
-
-        // Lock MB Section
-        if (overlayLockMb) overlayLockMb.classList.remove('hidden');
-        if (wrapMb) {
-          wrapMb.className = 'group flex items-center h-8 bg-white border border-slate-300 rounded-lg px-2 shadow-xs transition-all cursor-pointer';
-          wrapMb.title = 'Click to unlock MB Mode (up to 100 MB)';
-        }
-        if (inputMb) {
-          inputMb.disabled = true;
-          inputMb.className = 'w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-not-allowed';
-        }
-        if (badgeUnitMb) {
-          badgeUnitMb.className = 'px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono text-[10px] font-bold rounded ml-1';
-        }
-
-        updatePills(this.targetKb);
-      } else {
-        // Radio buttons & labels
-        if (radioModeKb) radioModeKb.checked = false;
-        if (radioModeMb) radioModeMb.checked = true;
-        if (lblModeMb) {
-          lblModeMb.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-indigo-700 ring-2 ring-indigo-500/40 shadow-xs cursor-pointer transition-all';
-          lblModeMb.querySelector('.mode-pulse-dot')?.classList.remove('hidden');
-        }
-        if (lblModeKb) {
-          lblModeKb.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer transition-all';
-          lblModeKb.querySelector('.mode-pulse-dot')?.classList.add('hidden');
-        }
-
-        // Lock KB Section
-        if (overlayLockKb) overlayLockKb.classList.remove('hidden');
-        if (wrapKb) {
-          wrapKb.className = 'group flex items-center h-8 bg-white border border-slate-300 rounded-lg px-2 shadow-xs transition-all cursor-pointer';
-          wrapKb.title = 'Click to switch back to KB Mode';
-        }
-        if (inputKb) {
-          inputKb.disabled = true;
-          inputKb.className = 'w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-not-allowed';
-        }
-        if (badgeUnitKb) {
-          badgeUnitKb.className = 'px-1.5 py-0.5 bg-slate-200 text-slate-600 font-mono text-[10px] font-bold rounded ml-1';
-        }
-        if (radioGroup) {
-          radioGroup.classList.add('opacity-40');
-        }
-        if (slider) {
-          slider.disabled = true;
-          slider.classList.add('opacity-40', 'cursor-not-allowed');
-        }
-
-        // Unlock MB Section
-        if (overlayLockMb) overlayLockMb.classList.add('hidden');
-        if (wrapMb) {
-          wrapMb.className = 'group flex items-center h-8 bg-white border-2 border-indigo-500 ring-2 ring-indigo-100 rounded-lg px-2 shadow-xs transition-all cursor-pointer';
-          wrapMb.title = 'MB Mode Active';
-        }
-        if (inputMb) {
-          inputMb.disabled = false;
-          inputMb.className = 'w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0 cursor-text';
-          inputMb.focus();
-        }
-        if (badgeUnitMb) {
-          badgeUnitMb.className = 'px-1.5 py-0.5 bg-indigo-100 text-indigo-700 font-mono text-[10px] font-bold rounded ml-1';
-        }
-
-        // Dim pills in MB mode but keep them clickable to switch back to KB
-        radioBtns.forEach(btn => {
-          const btnKb = parseInt(btn.getAttribute('data-kb'), 10);
-          btn.className = 'target-radio-pill px-2.5 py-0.5 text-xs font-medium text-slate-400 rounded-md transition cursor-pointer hover:bg-slate-200';
-          btn.textContent = `${btnKb} KB`;
-        });
       }
     };
 
-    const setTargetKb = (val, source) => {
-      let kb = parseInt(val, 10);
-      if (isNaN(kb) || kb <= 0) kb = 300;
+    const applyTargetKb = (rawKb, source) => {
+      let kb = Math.round(Number(rawKb));
+      if (isNaN(kb) || kb < 30) kb = 30;
       if (kb > 102400) kb = 102400; // max 100 MB
       this.targetKb = kb;
 
       if (slider) {
+        const sVal = Math.min(Math.max(kb, 50), 2048);
         if (source !== 'slider') {
-          slider.value = Math.min(Math.max(kb, 50), 1000);
+          slider.value = sVal;
         }
-        const sVal = Math.min(Math.max(kb, 50), 1000);
-        const pct = ((sVal - 50) / (1000 - 50)) * 100;
+        const pct = ((sVal - 50) / (2048 - 50)) * 100;
         slider.style.setProperty('--slider-pct', `${pct}%`);
         slider.style.background = `linear-gradient(to right, #2563eb 0%, #2563eb ${pct}%, #cbd5e1 ${pct}%, #cbd5e1 100%)`;
       }
       if (source !== 'inputKb' && inputKb) {
         inputKb.value = kb;
       }
-      // Note: Mutual-Exclusive Rule: In KB Mode, DO NOT live-change inputMb!
+      if (source !== 'inputMb' && inputMb) {
+        inputMb.value = parseFloat((kb / 1024).toFixed(2));
+      }
+      highlightSource(source === 'inputMb' || kb >= 1024 ? 'mb' : 'kb');
       updatePills(kb);
       this.updateStats();
       this.updateCardsProjectedSize();
     };
 
-    const setTargetMb = (val) => {
-      let mb = parseFloat(val);
-      if (isNaN(mb) || mb <= 0) mb = 1;
-      if (mb > 100) mb = 100;
-      this.targetKb = Math.round(mb * 1024);
-      // Note: Mutual-Exclusive Rule: In MB Mode, DO NOT live-change inputKb or slider!
-      this.updateStats();
-      this.updateCardsProjectedSize();
-    };
-
-    // Preset pills click -> switch to KB mode and set target
+    // Preset pills click -> set exact KB or MB preset seamlessly
     radioBtns.forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
-        if (this.targetSizeMode !== 'kb') setMode('kb');
         const kb = parseInt(btn.getAttribute('data-kb'), 10);
-        setTargetKb(kb, 'radio');
-        toast.show('Target Size', `Target set to < ${kb} KB`, 'info');
+        if (isNaN(kb) || kb <= 0) return;
+        applyTargetKb(kb, 'radio');
+        toast.show('Target Size', `Target set to < ${formatPresetLabel(kb)}`, 'info');
       });
     });
 
-    // Slider input -> switch to KB mode and set target
+    // Slider input -> synced across KB & MB inputs
     if (slider) {
-      slider.addEventListener('mousedown', () => {
-        if (this.targetSizeMode !== 'kb') setMode('kb');
-      });
       slider.addEventListener('input', (e) => {
-        if (this.targetSizeMode !== 'kb') setMode('kb');
         const kb = parseInt(e.target.value, 10);
-        setTargetKb(kb, 'slider');
+        if (!isNaN(kb)) applyTargetKb(kb, 'slider');
       });
     }
 
-    // Radio change listeners
-    if (radioModeKb) {
-      radioModeKb.addEventListener('change', () => {
-        if (radioModeKb.checked && this.targetSizeMode !== 'kb') {
-          setMode('kb');
-          toast.show('KB Mode', 'Switched to KB preset mode.', 'info');
-        }
-      });
-    }
-
-    if (radioModeMb) {
-      radioModeMb.addEventListener('change', () => {
-        if (radioModeMb.checked && this.targetSizeMode !== 'mb') {
-          setMode('mb');
-          const mb = parseFloat(inputMb?.value || 0.29);
-          setTargetMb(mb);
-          toast.show('MB Mode Active', 'KB controls locked. Direct MB sizing enabled.', 'info');
-        }
-      });
-    }
-
-    // Lock Overlay click listeners (Clicking anywhere on lock immediately switches mode)
-    if (overlayLockKb) {
-      overlayLockKb.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (this.targetSizeMode !== 'kb') {
-          setMode('kb');
-          if (inputKb) inputKb.focus();
-          toast.show('KB Mode', 'Switched to KB preset mode.', 'info');
-        }
-      });
-    }
-
-    if (overlayLockMb) {
-      overlayLockMb.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (this.targetSizeMode !== 'mb') {
-          setMode('mb');
-          const mb = parseFloat(inputMb?.value || 0.29);
-          setTargetMb(mb);
-          toast.show('MB Mode Active', 'KB controls locked. Direct MB sizing enabled.', 'info');
-        }
-      });
-    }
-
-    // KB Input container click / focus -> switch to KB mode
-    if (wrapKb) {
-      wrapKb.addEventListener('click', () => {
-        if (this.targetSizeMode !== 'kb') {
-          setMode('kb');
-          if (inputKb) inputKb.focus();
-          toast.show('KB Mode', 'Switched to KB preset mode.', 'info');
-        }
-      });
-    }
-
+    // Direct KB input -> immediately updates MB equivalent
     if (inputKb) {
       inputKb.addEventListener('input', (e) => {
-        if (this.targetSizeMode !== 'kb') setMode('kb');
         const kb = parseInt(e.target.value, 10);
         if (!isNaN(kb) && kb > 0) {
-          setTargetKb(kb, 'inputKb');
+          applyTargetKb(kb, 'inputKb');
         }
       });
       inputKb.addEventListener('change', (e) => {
         let kb = parseInt(e.target.value, 10);
         if (isNaN(kb) || kb < 30) kb = 30;
-        setTargetKb(kb, 'inputKb');
+        if (kb > 102400) kb = 102400;
+        e.target.value = kb;
+        applyTargetKb(kb, 'inputKb');
       });
     }
 
-    // MB Input container click -> switch to MB mode
-    if (wrapMb) {
-      wrapMb.addEventListener('click', () => {
-        if (this.targetSizeMode !== 'mb') {
-          setMode('mb');
-          const mb = parseFloat(inputMb?.value || 0.29);
-          setTargetMb(mb);
-          toast.show('MB Mode Active', 'KB controls locked. Direct MB sizing enabled.', 'info');
-        }
-      });
-    }
-
+    // Direct MB input -> immediately updates KB equivalent (no lock)
     if (inputMb) {
       inputMb.addEventListener('input', (e) => {
         const mb = parseFloat(e.target.value);
         if (!isNaN(mb) && mb > 0) {
-          setTargetMb(mb);
+          applyTargetKb(mb * 1024, 'inputMb');
         }
       });
       inputMb.addEventListener('change', (e) => {
         let mb = parseFloat(e.target.value);
-        if (isNaN(mb) || mb < 0.01) mb = 0.01;
+        if (isNaN(mb) || mb < 0.03) mb = 0.03;
         if (mb > 100) mb = 100;
-        inputMb.value = mb;
-        setTargetMb(mb);
+        e.target.value = parseFloat(mb.toFixed(2));
+        applyTargetKb(mb * 1024, 'inputMb');
       });
     }
 
-    // Initial state: KB mode active, 300 KB default, MB locked
-    setMode('kb');
-    setTargetKb(300, 'init');
+    // Default initial target: 300 KB
+    applyTargetKb(300, 'init');
   }
 
   _bindActions() {
-    // Browse Folder
-    const btnBrowse = document.getElementById('btnBrowsePdfDir');
-    if (btnBrowse) {
-      btnBrowse.addEventListener('click', () => this.handleBrowseFolder());
-    }
-
     // Add Files
     const btnAdd = document.getElementById('btnAddPdfFiles');
     if (btnAdd) {
       btnAdd.addEventListener('click', () => this.handleAddFiles());
     }
 
-    // Rotate All
-    const btnRotateAll = document.getElementById('btnRotateAllPdf');
-    if (btnRotateAll) {
-      btnRotateAll.addEventListener('click', () => this.handleRotateAll());
-    }
-
     // Clear Queue
     const btnClear = document.getElementById('btnClearPdfQueue');
     if (btnClear) {
       btnClear.addEventListener('click', () => this.handleClearQueue());
-    }
-
-    // Filter Oversized (>256KB)
-    const btnFilter = document.getElementById('btnFilterOversizedPdf');
-    if (btnFilter) {
-      btnFilter.addEventListener('click', () => this.handleFilterOversized());
-    }
-
-
-    // Chevrons Scroll
-    const btnScrollLeft = document.getElementById('btnPdfScrollLeft');
-    const btnScrollRight = document.getElementById('btnPdfScrollRight');
-    const grid = document.getElementById('pdfCardsGrid');
-
-    if (btnScrollLeft && grid) {
-      btnScrollLeft.addEventListener('click', () => {
-        grid.scrollBy({ left: -300, behavior: 'smooth' });
-      });
-    }
-    if (btnScrollRight && grid) {
-      btnScrollRight.addEventListener('click', () => {
-        grid.scrollBy({ left: 300, behavior: 'smooth' });
-      });
-    }
-
-    // Sort Buttons
-    const btnSortSize = document.getElementById('btnPdfSortSize');
-    if (btnSortSize) {
-      btnSortSize.addEventListener('click', () => {
-        this.sortDesc = !this.sortDesc;
-        this.files.sort((a, b) => this.sortDesc ? b.size - a.size : a.size - b.size);
-        btnSortSize.textContent = this.sortDesc ? 'Size (Desc)' : 'Size (Asc)';
-        this.renderQueue();
-      });
-    }
-
-    const btnSortDocket = document.getElementById('btnPdfSortDocket');
-    if (btnSortDocket) {
-      btnSortDocket.addEventListener('click', () => {
-        this.files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-        this.renderQueue();
-        toast.show('Queue Sorted', 'Natural sorting (1-0, A-Z) applied.', 'info');
-      });
     }
 
     // Split Page Range input listener
@@ -737,7 +512,22 @@ export class PdfStudioUIManager {
     const chkAutoCompress = document.getElementById('chkMergeAutoCompress');
     const targetSelector = document.getElementById('mergeTargetSizeSelector');
     const customKbInput = document.getElementById('inputMergeCustomKb');
+    const customMbInput = document.getElementById('inputMergeCustomMb');
     const presetBtns = document.querySelectorAll('.merge-preset-btn');
+
+    const formatMergeTargetLabel = (kb) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`);
+    const updateMergePresetStyles = (activeKb) => {
+      presetBtns.forEach(b => {
+        const bKb = parseInt(b.dataset.kb, 10);
+        if (bKb === activeKb) {
+          b.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+          b.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+        } else {
+          b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+          b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+        }
+      });
+    };
 
     if (inputFilename) {
       inputFilename.addEventListener('input', (e) => {
@@ -799,15 +589,10 @@ export class PdfStudioUIManager {
           const kb = parseInt(btn.dataset.kb, 10);
           if (!kb) return;
           this.mergeTargetKb = kb;
-          presetBtns.forEach(b => {
-            b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
-            b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
-          });
-          btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
-          btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+          updateMergePresetStyles(kb);
           if (customKbInput) customKbInput.value = '';
-          const targetStr = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
-          toast.show('Target Size', targetStr, 'info');
+          if (customMbInput) customMbInput.value = '';
+          toast.show('Target Size', formatMergeTargetLabel(kb), 'info');
         });
       });
     }
@@ -815,13 +600,42 @@ export class PdfStudioUIManager {
     if (customKbInput) {
       customKbInput.addEventListener('input', (e) => {
         const val = parseInt(e.target.value, 10);
-        if (val && val >= 50 && val <= 50000) {
+        if (val && val >= 30 && val <= 102400) {
           this.mergeTargetKb = val;
-          presetBtns.forEach(b => {
-            b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
-            b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
-          });
+          if (customMbInput) customMbInput.value = parseFloat((val / 1024).toFixed(2));
+          updateMergePresetStyles(val);
         }
+      });
+      customKbInput.addEventListener('change', (e) => {
+        let val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 30) val = 30;
+        if (val > 102400) val = 102400;
+        e.target.value = val;
+        this.mergeTargetKb = val;
+        if (customMbInput) customMbInput.value = parseFloat((val / 1024).toFixed(2));
+        updateMergePresetStyles(val);
+      });
+    }
+
+    if (customMbInput) {
+      customMbInput.addEventListener('input', (e) => {
+        const mb = parseFloat(e.target.value);
+        if (mb && mb >= 0.03 && mb <= 100) {
+          const kb = Math.round(mb * 1024);
+          this.mergeTargetKb = kb;
+          if (customKbInput) customKbInput.value = kb;
+          updateMergePresetStyles(kb);
+        }
+      });
+      customMbInput.addEventListener('change', (e) => {
+        let mb = parseFloat(e.target.value);
+        if (isNaN(mb) || mb < 0.03) mb = 0.03;
+        if (mb > 100) mb = 100;
+        e.target.value = parseFloat(mb.toFixed(2));
+        const kb = Math.round(mb * 1024);
+        this.mergeTargetKb = kb;
+        if (customKbInput) customKbInput.value = kb;
+        updateMergePresetStyles(kb);
       });
     }
   }
@@ -958,13 +772,6 @@ export class PdfStudioUIManager {
       this.activeFolderPath = res.path || '';
       this.activeFolderName = res.name || (res.path ? res.path.split(/[\/\\]/).pop() : 'Selected Folder');
 
-      // Update Dark Slate Folder Pill
-      const pill = document.getElementById('displayPdfFolderName');
-      if (pill) {
-        pill.textContent = this.activeFolderName;
-        pill.title = this.activeFolderPath;
-      }
-
       const isMixedMode = this.activeTool === 'compress_pdf';
       const isJpgMode = this.activeTool === 'jpg_to_pdf';
       const targetFiles = (res.files || []).filter(f => {
@@ -1003,12 +810,6 @@ export class PdfStudioUIManager {
           parts.pop();
           this.activeFolderPath = parts.join('/');
           this.activeFolderName = parts.pop() || 'Selected Folder';
-
-          const pill = document.getElementById('displayPdfFolderName');
-          if (pill) {
-            pill.textContent = this.activeFolderName;
-            pill.title = this.activeFolderPath;
-          }
         }
         this.completionSummary = null;
         await this.loadNativeFiles(res.files);
@@ -1079,11 +880,6 @@ export class PdfStudioUIManager {
         if (dir) {
           this.activeFolderPath = dir.replace(/\\/g, '/');
           this.activeFolderName = this.activeFolderPath.split('/').pop() || 'Folder';
-          const pill = document.getElementById('displayPdfFolderName');
-          if (pill) {
-            pill.textContent = this.activeFolderName;
-            pill.title = this.activeFolderPath;
-          }
         }
 
         this.files.push({
@@ -1181,13 +977,6 @@ export class PdfStudioUIManager {
       const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
       dossierStatsEl.textContent = `${totalPages} Pages • ${totalMB} MB`;
     }
-
-    // Queue header readout if present
-    const countEl = document.getElementById('pdfQueueCount');
-    if (countEl) countEl.textContent = `${totalFiles} Files`;
-
-    const statsEl = document.getElementById('pdfQueueStats');
-    if (statsEl) statsEl.textContent = `Total: ${totalMB} MB → Projected: ~${projectedMB} MB`;
 
     this._updateProcessButtonLabel();
   }
@@ -2131,30 +1920,37 @@ export class PdfStudioUIManager {
     this.renderQueue();
   }
 
-  handleRotateAll() {
+  async handleRotateAll() {
     if (this.files.length === 0) {
       toast.show('Queue Empty', 'Add PDF files first.', 'info');
       return;
     }
 
-    let completed = 0;
-    this.files.forEach(f => {
-      if (f.bytes) {
-        try {
-          f.rotation = ((f.rotation || 0) + 90) % 360;
-          const blob = rotatePdfDocument(f.bytes, 90);
-          blob.arrayBuffer().then(buf => {
-            f.bytes = new Uint8Array(buf);
-            f.size = blob.size;
-            completed++;
-            if (completed === this.files.length) {
-              this.renderQueue();
-              toast.show('All Rotated', `Rotated all ${this.files.length} PDFs by 90°.`, 'success');
-            }
-          });
-        } catch (e) { }
+    let rotatedCount = 0;
+    for (const f of this.files) {
+      if (!f || !f.bytes) continue;
+      const ext = f.name ? f.name.split('.').pop() : 'pdf';
+      const res = await rotateFilePhysicallyOnDisk({
+        filePath: f.path,
+        ext,
+        bytes: f.bytes.slice(),
+        degrees: 90
+      });
+      if (res.success && res.newBytes) {
+        f.bytes = res.newBytes;
+        f.size = res.newBytes.length;
+        f.rotation = 0;
+        f.thumbUrl = null;
+        rotatedCount++;
       }
-    });
+    }
+
+    if (rotatedCount > 0) {
+      this.renderQueue();
+      toast.show('All Rotated', `Physically rotated ${rotatedCount} file(s) by 90°.`, 'success');
+    } else {
+      toast.show('Rotate Failed', 'Could not rotate queued documents.', 'error');
+    }
   }
 
   handleClearQueue() {
@@ -2163,11 +1959,6 @@ export class PdfStudioUIManager {
     this.activeFolderName = '';
     this.lastOutputFolder = '';
     this.completionSummary = null;
-    const pill = document.getElementById('displayPdfFolderName');
-    if (pill) {
-      pill.textContent = 'All Documents';
-      pill.title = '';
-    }
     this.updateStats();
     this.renderQueue();
     toast.show('Queue Cleared', 'PDF workstation reset.', 'info');
@@ -2359,10 +2150,7 @@ export class PdfStudioUIManager {
       this._refreshModalView();
       this.renderQueue();
     } else {
-      this.modalRotation = (this.modalRotation + deg + 360) % 360;
-      file.rotation = this.modalRotation;
-      this._refreshModalView();
-      this.renderQueue();
+      toast.show('Rotate Failed', res.error || 'Could not physically rotate file', 'error');
     }
   }
 

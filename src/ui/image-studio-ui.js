@@ -8,7 +8,7 @@
  * 3. 100% offline, privacy-first local processing.
  */
 
-import { toast } from './toast.js';
+import { toast } from '../../shared/toast.js';
 import { selectNativeFolder } from '../services/native-bridge-service.js';
 import {
   IMAGE_PRESETS,
@@ -218,7 +218,7 @@ export class ImageStudioUIManager {
 
   async loadNativeFiles(fileList) {
     for (const f of fileList) {
-      const url = f.url || (f.path ? `http://localhost:3000/api/serve-file?path=${encodeURIComponent(f.path)}` : null);
+      const url = f.url || null;
       this.files.push({
         id: `img_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
         name: f.name,

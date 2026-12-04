@@ -29,6 +29,47 @@ function getGitHubTokenFromGitCredential() {
   throw new Error('Could not resolve GitHub credential password from git credential helper.');
 }
 
+function syncVersionAndBuildUi(tag) {
+  const buildInfoPath = resolve(ROOT, 'src/core/build-info.js');
+  const tauriConfPath = resolve(ROOT, 'src-tauri/tauri.conf.json');
+  const cargoTomlPath = resolve(ROOT, 'src-tauri/Cargo.toml');
+  const indexHtmlPath = resolve(ROOT, 'app/index.html');
+
+  const biText = fs.readFileSync(buildInfoPath, 'utf8');
+  const verMatch = biText.match(/version:\s*'([^']+)'/);
+  const version = verMatch ? verMatch[1] : '2.0.3';
+  const cpNumMatch = tag.match(/CP-(\d+)/i);
+  if (cpNumMatch) {
+    const updatedBi = biText
+      .replace(/checkpoint:\s*'CP-\d+'/, `checkpoint: '${tag.toUpperCase()}'`)
+      .replace(/checkpointNumber:\s*\d+/, `checkpointNumber: ${parseInt(cpNumMatch[1], 10)}`);
+    if (updatedBi !== biText) fs.writeFileSync(buildInfoPath, updatedBi, 'utf8');
+  }
+
+  // Sync tauri.conf.json
+  const tc = JSON.parse(fs.readFileSync(tauriConfPath, 'utf8'));
+  if (tc.version !== version) {
+    tc.version = version;
+    fs.writeFileSync(tauriConfPath, JSON.stringify(tc, null, 2) + '\n', 'utf8');
+  }
+
+  // Sync Cargo.toml
+  const cargo = fs.readFileSync(cargoTomlPath, 'utf8');
+  const updatedCargo = cargo.replace(/^(version\s*=\s*)"[^"]+"/m, `$1"${version}"`);
+  if (updatedCargo !== cargo) fs.writeFileSync(cargoTomlPath, updatedCargo, 'utf8');
+
+  // Sync app/index.html splash, header & about versions
+  let html = fs.readFileSync(indexHtmlPath, 'utf8');
+  html = html
+    .replace(/(id="splashVersionBadge"[^>]*>)v[\d.]+(<\/span>)/, `$1v${version}$2`)
+    .replace(/(id="appHeaderVersionPill"[^>]*>)v[\d.]+(<\/span>)/, `$1v${version}$2`)
+    .replace(/CP-\d+\s*\(v[\d.]+\)/g, `${tag.toUpperCase()} (v${version})`);
+  fs.writeFileSync(indexHtmlPath, html, 'utf8');
+
+  console.log(`[DocMitra Release] Verified/Synced v${version} (${tag.toUpperCase()}) & compiling Tailwind + UI bundle...`);
+  execSync('node build-ui.js', { cwd: ROOT, stdio: 'inherit' });
+}
+
 async function run() {
   const tag = process.argv[2];
   const summary = process.argv[3] || `DocMitra Checkpoint ${tag || 'Release'}`;
@@ -37,6 +78,9 @@ async function run() {
   if (!tag || !/^CP-\d+$/i.test(tag)) {
     throw new Error('Provide a valid checkpoint tag, e.g.: node scripts/publish-release.mjs CP-086 "Summary"');
   }
+
+  syncVersionAndBuildUi(tag);
+
   if (!fs.existsSync(exePath)) {
     throw new Error(`Compiled executable not found at: ${exePath}`);
   }

@@ -2008,9 +2008,7 @@ export async function executeRename(dir, plan, onProgress = null) {
           if (newPath) {
             item.file.path = newPath;
             item.file.nativePath = newPath;
-            const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-              ? window.location.origin : 'http://localhost:3000';
-            item.file.url = `${origin}/api/serve-file?path=${encodeURIComponent(newPath)}`;
+            item.file.url = null;
           }
           item.file.name = actualName;
           item.file.targetName = actualName;
@@ -2142,9 +2140,7 @@ export async function undoRename(dir, plan, onProgress = null) {
           item.file.nativePath = restoredPath;
           item.file.name = item.old;
           item.file.targetName = item.old;
-          const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-            ? window.location.origin : 'http://localhost:3000';
-          item.file.url = `${origin}/api/serve-file?path=${encodeURIComponent(restoredPath)}`;
+          item.file.url = null;
           item.file.isRenamed = false;
           item.file.status = 'pending';
         }

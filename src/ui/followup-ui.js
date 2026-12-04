@@ -7,7 +7,7 @@
  * 3. 100% offline local processing.
  */
 
-import { toast } from './toast.js';
+import { toast } from '../../shared/toast.js';
 import { selectNativeFolder } from '../services/native-bridge-service.js';
 import {
   loadFollowUps,

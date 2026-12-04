@@ -140,18 +140,6 @@ export function resolveFilePreviewUrl(f) {
       }
     }
   }
-  if (rawPath) {
-    let origin = 'http://localhost:3000';
-    if (typeof window !== 'undefined' && window.location && window.location.origin) {
-      const locOrigin = window.location.origin;
-      if (!locOrigin.startsWith('file:') && !locOrigin.includes('tauri')) {
-        origin = locOrigin;
-      }
-    }
-    const serveUrl = `${origin}/api/serve-file?path=${encodeURIComponent(rawPath)}`;
-    f.url = f.url || serveUrl;
-    return serveUrl;
-  }
   return f.url || null;
 }
 
@@ -483,16 +471,6 @@ export class RenamerUIManager {
       btnRenameMatched.addEventListener('click', () => this.openCrossCheckModal());
     }
 
-    // Modal: Add Document to Preset Flow
-    const btnCloseAddDoc = document.getElementById('btnCloseAddDocModal');
-    if (btnCloseAddDoc) {
-      btnCloseAddDoc.addEventListener('click', () => this.closeAddDocumentModal());
-    }
-    const btnCancelAddDoc = document.getElementById('btnCancelAddDoc');
-    if (btnCancelAddDoc) {
-      btnCancelAddDoc.addEventListener('click', () => this.closeAddDocumentModal());
-    }
-
     // Close any open keyword popovers when clicking outside
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.keyword-popover-container')) {
@@ -548,22 +526,6 @@ export class RenamerUIManager {
     const btnClearWs = document.getElementById('btnClearWorkspace');
     if (btnClearWs) {
       btnClearWs.addEventListener('click', () => this.handleClearQueue());
-    }
-
-    const btnClear = document.getElementById('btnClearQueue');
-    if (btnClear) {
-      btnClear.addEventListener('click', () => this.handleClearQueue());
-    }
-
-    // Empty State Skeleton Action Buttons
-    const btnEmptySelect = document.getElementById('btnEmptySelectFolder');
-    if (btnEmptySelect) {
-      btnEmptySelect.addEventListener('click', () => this.handleSelectFolder());
-    }
-
-    const btnEmptyAdd = document.getElementById('btnEmptyAddFiles');
-    if (btnEmptyAdd) {
-      btnEmptyAdd.addEventListener('click', () => this.handleAddFiles());
     }
 
     // Wire initial mockup elements if user interacts before selecting folder
@@ -1608,110 +1570,6 @@ export class RenamerUIManager {
 
   updateTelemetry() {
     const total = this.state.files.length;
-    const ready = this.state.files.filter(f => f.isMatched || f.isRenamed || f.isKept).length;
-    const unmatched = total - ready;
-    const pct = total > 0 ? Math.round((ready / total) * 100) : 0;
-
-    // Interactive Clickable Breadcrumbs (Single-Line Middle Truncation, Zero Hover Underline)
-    const pathEl = document.getElementById('activeFolderPath');
-    if (pathEl) {
-      while (pathEl.firstChild) pathEl.removeChild(pathEl.firstChild);
-      if (this.state.folder?.path) {
-        pathEl.title = this.state.folder.path;
-        const fullPath = this.state.folder.path.replace(/\\/g, '/');
-        const parts = fullPath.split('/').filter(Boolean);
-
-        // Build target paths for each segment
-        const segmentPaths = [];
-        let accumulated = '';
-        parts.forEach((seg, idx) => {
-          if (idx === 0 && (seg.includes(':') || fullPath.startsWith('/'))) {
-            accumulated = seg;
-          } else {
-            accumulated = accumulated ? `${accumulated}/${seg}` : seg;
-          }
-          segmentPaths.push(accumulated);
-        });
-
-        // Smart Middle Truncation if path has more than 3 segments
-        let segmentsToRender = [];
-        if (parts.length > 3) {
-          segmentsToRender = [
-            { seg: parts[0], path: segmentPaths[0], isLast: false },
-            { isEllipsis: true, title: segmentPaths.slice(1, parts.length - 2).join(' / ') },
-            { seg: parts[parts.length - 2], path: segmentPaths[parts.length - 2], isLast: false },
-            { seg: parts[parts.length - 1], path: segmentPaths[parts.length - 1], isLast: true }
-          ];
-        } else {
-          segmentsToRender = parts.map((seg, idx) => ({
-            seg,
-            path: segmentPaths[idx],
-            isLast: idx === parts.length - 1
-          }));
-        }
-
-        segmentsToRender.forEach((item, rIdx) => {
-          if (item.isEllipsis) {
-            const ellSpan = document.createElement('span');
-            ellSpan.className = 'text-secondary/70 font-mono-code px-1 py-0.5 rounded hover:bg-surface-container cursor-default select-none text-[11px]';
-            ellSpan.textContent = '...';
-            ellSpan.title = `Intermediate folders: ${item.title}`;
-            pathEl.appendChild(ellSpan);
-          } else {
-            const segSpan = document.createElement('span');
-            segSpan.className = item.isLast
-              ? 'text-on-surface font-bold truncate select-text px-1 py-0.5 rounded'
-              : 'text-secondary hover:text-primary transition-colors cursor-pointer px-1 py-0.5 rounded hover:bg-surface-container';
-            segSpan.textContent = item.seg;
-            segSpan.title = item.isLast ? item.path : `Click to jump to parent folder: ${item.path}`;
-
-            if (!item.isLast) {
-              segSpan.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                toast.show('Navigating Folder', `Opening ${item.path}...`, 'info');
-                const res = await listNativeDirectory(item.path);
-                if (res && res.success) {
-                  this.loadFolderData(res);
-                  toast.show('Navigated to Folder', item.path, 'success');
-                } else {
-                  toast.show('Navigation Failed', res?.error || 'Could not read directory', 'error');
-                }
-              });
-            }
-            pathEl.appendChild(segSpan);
-          }
-
-          if (rIdx < segmentsToRender.length - 1) {
-            const sep = document.createElement('span');
-            sep.className = 'text-outline-variant/60 mx-0.5 select-none font-normal text-[10px]';
-            sep.textContent = '>';
-            pathEl.appendChild(sep);
-          }
-        });
-      } else {
-        pathEl.textContent = 'No folder selected';
-      }
-    }
-
-    const counterPill = document.getElementById('folderCounterPill');
-    if (counterPill) {
-      if (this.state.subfolders.length > 0) {
-        counterPill.textContent = `Folder ${this.state.currentSubfolderIndex + 1} of ${this.state.subfolders.length}`;
-      } else if (total > 0) {
-        counterPill.textContent = 'Folder 1 of 1';
-      } else {
-        counterPill.textContent = 'Folder 0 of 0';
-      }
-    }
-
-    const countEl = document.getElementById('telemetryTotalFiles');
-    if (countEl) countEl.textContent = String(total);
-
-    const readyEl = document.getElementById('telemetryReadyFiles');
-    if (readyEl) readyEl.textContent = `${ready} (${pct}%)`;
-
-    const unmatchedEl = document.getElementById('telemetryUnmatchedFiles');
-    if (unmatchedEl) unmatchedEl.textContent = String(unmatched);
 
     const renameAllBtn = document.getElementById('btnRenameAll');
     if (renameAllBtn) {
@@ -2413,130 +2271,6 @@ export class RenamerUIManager {
   /**
    * Build Bento PRESET Dropdown Component for Settings Modal (Exact Parity with Main Screen & Missing Desk)
    */
-  buildSettingsPresetDropdown() {
-    const container = document.getElementById('settingsPresetContainer');
-    if (!container) return;
-    container.innerHTML = '';
-
-    const presetCard = document.createElement('div');
-    presetCard.id = 'settingsPresetCard';
-    presetCard.className = 'group relative flex items-center justify-between bg-surface-container-lowest border border-outline-variant/60 hover:border-primary/80 rounded-xl px-3 h-[38px] shadow-2xs hover:shadow-[0_0_15px_rgba(0,55,176,0.18)] transition-all duration-200 cursor-pointer select-none min-w-[220px]';
-    presetCard.title = 'Click to switch active document preset';
-
-    // Left content: dot + PRESET: + active name
-    const leftContent = document.createElement('div');
-    leftContent.className = 'flex items-center gap-1.5 min-w-0 flex-1 mr-2';
-
-    const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0 shadow-[0_0_6px_rgba(0,55,176,0.4)]';
-    leftContent.appendChild(dot);
-
-    const presetLabel = document.createElement('span');
-    presetLabel.className = 'font-mono-code text-[10px] text-secondary group-hover:text-primary uppercase font-bold tracking-wider shrink-0 transition-colors';
-    presetLabel.textContent = 'PRESET:';
-    leftContent.appendChild(presetLabel);
-
-    const activeName = document.createElement('span');
-    activeName.id = 'settingsPresetActiveName';
-    activeName.className = 'font-mono-code text-[12px] font-bold text-on-surface truncate text-left tracking-wide flex-1';
-    activeName.textContent = this.state.activePreset || 'MAHA DBT';
-    leftContent.appendChild(activeName);
-    presetCard.appendChild(leftContent);
-
-    // Right content: chevron
-    const chevron = document.createElement('span');
-    chevron.id = 'settingsPresetChevron';
-    chevron.className = 'material-symbols-outlined text-[18px] text-secondary group-hover:text-primary transition-transform duration-200 shrink-0';
-    chevron.textContent = 'expand_more';
-    presetCard.appendChild(chevron);
-
-    // Hidden native select for backwards compatibility / tests / change handlers
-    const hiddenSelect = document.createElement('select');
-    hiddenSelect.id = 'selectActivePreset';
-    hiddenSelect.className = 'hidden';
-    presetCard.appendChild(hiddenSelect);
-
-    // Floating elevated menu (z-[9999])
-    const floatingMenu = document.createElement('div');
-    floatingMenu.id = 'settingsPresetMenu';
-    floatingMenu.className = 'hidden absolute top-[calc(100%+6px)] left-0 w-full min-w-[240px] bg-surface-container-lowest border border-outline-variant/60 rounded-xl shadow-xl z-[9999] py-1.5 overflow-hidden backdrop-blur-md transition-all duration-150';
-
-    const rawPresets = this.state.documentPresets ? Object.keys(this.state.documentPresets) : ['MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS'];
-    const availablePresets = Array.from(new Set([...rawPresets, 'MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS']));
-
-    const renderMenuItems = () => {
-      floatingMenu.innerHTML = '';
-      hiddenSelect.innerHTML = '';
-
-      availablePresets.forEach(presetName => {
-        const opt = document.createElement('option');
-        opt.value = presetName;
-        opt.textContent = presetName;
-        if (presetName === (this.state.activePreset || 'MAHA DBT')) opt.selected = true;
-        hiddenSelect.appendChild(opt);
-
-        const item = document.createElement('div');
-        const isActive = presetName === (this.state.activePreset || 'MAHA DBT');
-        item.className = `flex items-center justify-between px-3 py-2 text-[12px] font-mono-code font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${
-          isActive
-            ? 'bg-primary/10 text-primary font-bold'
-            : 'text-on-surface hover:bg-surface-container-high/60 hover:text-primary'
-        }`;
-
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'truncate mr-2';
-        nameSpan.textContent = presetName;
-        item.appendChild(nameSpan);
-
-        if (isActive) {
-          const checkIcon = document.createElement('span');
-          checkIcon.className = 'material-symbols-outlined text-[16px] text-primary shrink-0';
-          checkIcon.textContent = 'check';
-          item.appendChild(checkIcon);
-        }
-
-        item.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          this.handleSwitchActivePreset(presetName);
-          activeName.textContent = presetName;
-          hiddenSelect.value = presetName;
-          hiddenSelect.dispatchEvent(new Event('change', { bubbles: true }));
-          floatingMenu.classList.add('hidden');
-          chevron.classList.remove('rotate-180');
-          renderMenuItems();
-          this.renderPresetDocsTable();
-        });
-
-        floatingMenu.appendChild(item);
-      });
-    };
-
-    renderMenuItems();
-
-    presetCard.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      const isHidden = floatingMenu.classList.contains('hidden');
-      if (isHidden) {
-        document.querySelectorAll('#settingsPresetMenu:not(.hidden), #customPresetMenu:not(.hidden)').forEach(m => m.classList.add('hidden'));
-        floatingMenu.classList.remove('hidden');
-        chevron.classList.add('rotate-180');
-      } else {
-        floatingMenu.classList.add('hidden');
-        chevron.classList.remove('rotate-180');
-      }
-    });
-
-    const handleOutsideClick = (ev) => {
-      if (!presetCard.contains(ev.target)) {
-        floatingMenu.classList.add('hidden');
-        chevron.classList.remove('rotate-180');
-      }
-    };
-    document.addEventListener('click', handleOutsideClick);
-
-    presetCard.appendChild(floatingMenu);
-    container.appendChild(presetCard);
-  }
 
   /**
    * Column 3 (Right Utility Panel): Scheme Preset Selector + 2 Summary Cards (Completed & Missing) + ↗ Document Desk Button + Top Core Shortcuts Card (Sample 1 Bento Master)
@@ -3474,9 +3208,7 @@ export class RenamerUIManager {
           try { URL.revokeObjectURL(current._blobUrl); } catch (_) { }
           current._blobUrl = null;
         }
-        const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-          ? window.location.origin : 'http://localhost:3000';
-        current.url = `${origin}/api/serve-file?path=${encodeURIComponent(newPath)}`;
+        current.url = null;
 
         if (wasDuplicateAdjusted || (actualName.toLowerCase() !== `${baseWithoutExt}${fileExt}`.toLowerCase())) {
           toast.show('Duplicate Auto-Numbered', `Saved as: ${cleanName(actualName)}`, 'info');
@@ -3617,9 +3349,7 @@ export class RenamerUIManager {
         try { URL.revokeObjectURL(targetFile._blobUrl); } catch (_) { }
         targetFile._blobUrl = null;
       }
-      const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-        ? window.location.origin : 'http://localhost:3000';
-      targetFile.url = `${origin}/api/serve-file?path=${encodeURIComponent(newPath)}`;
+      targetFile.url = null;
 
       toast.show('Renamed Successfully', cleanName(actualName), 'success');
 
@@ -3696,11 +3426,7 @@ export class RenamerUIManager {
         if (f.nativePath) {
           f.nativePath = f.nativePath.replace(/[^\\\/]+$/, f.name);
         }
-        const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-          ? window.location.origin : 'http://localhost:3000';
-        if (f.path || f.nativePath) {
-          f.url = `${origin}/api/serve-file?path=${encodeURIComponent(f.path || f.nativePath)}`;
-        }
+        f.url = null;
       });
 
       if (failures.length > 0) {
@@ -4143,7 +3869,6 @@ export class RenamerUIManager {
 
     // 7. Load Unified Linked / Combined Document Rules from Master Registry
     this.state.linkedRules = masterRegistry.getLinkedRules();
-    this.updateLinkedRulesCountBadge();
   }
 
   _bindMasterRegistrySync() {
@@ -4166,7 +3891,6 @@ export class RenamerUIManager {
       this._renderMatchedStudentBanner();
       const sc = ev?.detail?.scope;
       if (sc === 'links' || sc === 'all') {
-        this.updateLinkedRulesCountBadge();
         this.updateTelemetry();
       }
       if (sc === 'docs' || sc === 'presets' || sc === 'all') {
@@ -4267,7 +3991,6 @@ export class RenamerUIManager {
     const masterLinks = masterRegistry.getLinkedRules();
     if (Array.isArray(masterLinks) && masterLinks.length > 0) {
       this.state.linkedRules = masterLinks;
-      this.updateLinkedRulesCountBadge();
     }
   }
 
@@ -4320,16 +4043,8 @@ export class RenamerUIManager {
     } finally {
       this._suppressMasterEmit = false;
     }
-    this.updateLinkedRulesCountBadge();
   }
 
-  updateLinkedRulesCountBadge() {
-    const count = (this.state.linkedRules || []).length;
-    const badge1 = document.getElementById('linkedRulesCountBadge');
-    if (badge1) badge1.textContent = String(count);
-    const badge2 = document.getElementById('linkedTableCountBadge');
-    if (badge2) badge2.textContent = String(count);
-  }
 
   getLinkedRules() {
     if (Array.isArray(this.state.linkedRules) && this.state.linkedRules.length > 0) {
@@ -5327,11 +5042,7 @@ export class RenamerUIManager {
         if (f.nativePath) {
           f.nativePath = f.nativePath.replace(/[^\\\/]+$/, f.name);
         }
-        const origin = (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.startsWith('file:') && !window.location.origin.includes('tauri'))
-          ? window.location.origin : 'http://localhost:3000';
-        if (f.path || f.nativePath) {
-          f.url = `${origin}/api/serve-file?path=${encodeURIComponent(f.path || f.nativePath)}`;
-        }
+        f.url = null;
       });
 
       this.closeCrossCheckModal();

@@ -1,6 +1,25 @@
 /* ==========================================================================
-   Student Document Renamer — Export/Import Service (English)
+   DocMitra — Shared Settings & Student Excel/CSV Export/Import Service
+   Standalone (zero UI-instance coupling; safe when Document Register closed)
    ========================================================================== */
+
+import writeXlsxFile from 'write-excel-file/universal';
+import readXlsxFile from 'read-excel-file/universal';
+
+const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year'];
+
+const DEFAULT_STUDENT_EXCEL_FIELDS = [
+  { key: 'name', label: 'Name of Student', enabled: true },
+  { key: 'admissionNo', label: 'Admission No.', enabled: true },
+  { key: 'rollNo', label: 'Roll No.', enabled: false },
+  { key: 'year', label: 'Academic Year', enabled: true },
+  { key: 'category', label: 'Category', enabled: true },
+  { key: 'course', label: 'Course', enabled: true },
+  { key: 'dob', label: 'Date of Birth', enabled: true },
+  { key: 'aadhaarNo', label: 'Aadhaar Card No.', enabled: true },
+  { key: 'panNo', label: 'PAN No.', enabled: false },
+  { key: 'mobile', label: 'Mobile No.', enabled: true }
+];
 
 export function exportSettingsToFile(state) {
   const payload = {
@@ -26,7 +45,7 @@ export function exportSettingsToFile(state) {
 export function importSettingsFromFile(file, state) {
   return new Promise((resolve, reject) => {
     if (!file) return reject(new Error('No backup file selected.'));
-    
+
     if (file.size > 5 * 1024 * 1024) {
       return reject(new Error('Backup file exceeds maximum allowed size (5 MB).'));
     }
@@ -67,4 +86,460 @@ export function importSettingsFromFile(file, state) {
     reader.onerror = () => reject(new Error('Failed to read the file.'));
     reader.readAsText(file);
   });
+}
+
+function readStoredJson(key, fallback) {
+  try {
+    if (typeof localStorage === 'undefined') return fallback;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+export function normalizeAcademicYearLabel(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return '1st Year';
+  if (/^1|first|\bfy\b/i.test(s)) return '1st Year';
+  if (/^2|second|\bsy\b/i.test(s)) return '2nd Year';
+  if (/^3|third|\bty\b/i.test(s)) return '3rd Year';
+  return s;
+}
+
+function getExcelColumnsSchema(options = {}, includeStatusColumns = false) {
+  const docregSettings = readStoredJson('docmitra_docreg_settings', {});
+  const deletedSet = new Set(options.deletedBuiltInFields || docregSettings.deletedBuiltInFields || []);
+  const colLabels = options.fieldColumnLabels || docregSettings.fieldColumnLabels || {};
+  const enabledFields = Array.isArray(options.enabledFields) && options.enabledFields.length > 0
+    ? options.enabledFields
+    : (Array.isArray(docregSettings.enabledFields) && docregSettings.enabledFields.length > 0
+      ? docregSettings.enabledFields
+      : DEFAULT_STUDENT_EXCEL_FIELDS);
+  const coreAlwaysInclude = new Set(['name', 'admissionNo', 'rollNo', 'year', 'category', 'course', 'dob', 'aadhaarNo', 'mobile']);
+  const builtInFields = enabledFields.filter(f => !deletedSet.has(f.key) && (f.enabled || coreAlwaysInclude.has(f.key)));
+  const customColumns = Array.isArray(options.customColumns)
+    ? options.customColumns
+    : (docregSettings.customColumns || []);
+
+  const cols = [
+    ...builtInFields.map(f => ({
+      kind: 'builtin',
+      key: f.key,
+      label: colLabels[f.key] || f.label,
+      width: f.key === 'name' ? 30 : (f.key === 'year' ? 24 : (f.key === 'aadhaarNo' || f.key === 'admissionNo' ? 20 : 18))
+    })),
+    ...customColumns.map(c => ({
+      kind: 'custom',
+      key: c.key,
+      label: c.label,
+      width: Math.max(18, Math.min(32, String(c.label || '').length + 6))
+    }))
+  ];
+
+  if (includeStatusColumns) {
+    cols.push(
+      { kind: 'status', key: '_receiptStatus', label: 'Receipt Status', width: 20 },
+      { kind: 'status', key: '_docsSubmitted', label: 'Documents Submitted', width: 20 }
+    );
+  }
+  return { cols, customColumnsCount: customColumns.length, enabledFields, customColumns };
+}
+
+function sanitizeSheetTitle(rawTitle, usedNames = new Set()) {
+  let clean = String(rawTitle || 'Sheet').replace(/[\[\]:*?\/\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean) clean = 'Sheet';
+  clean = clean.slice(0, 31);
+  let candidate = clean;
+  let suffix = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const suffixStr = ` ${suffix}`;
+    candidate = clean.slice(0, 31 - suffixStr.length) + suffixStr;
+    suffix++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+function buildStyledHeaderRow(cols) {
+  return cols.map(c => ({
+    value: String(c.label),
+    type: String,
+    fontWeight: 'bold',
+    backgroundColor: '#1e3a8a',
+    color: '#ffffff',
+    align: 'center',
+    alignVertical: 'center',
+    height: 24,
+    borderColor: '#cbd5e1',
+    borderStyle: 'thin'
+  }));
+}
+
+async function workbookToBytes(sheets) {
+  const blob = await writeXlsxFile(sheets).toBlob();
+  const arrBuf = await blob.arrayBuffer();
+  return {
+    blob,
+    bytes: new Uint8Array(arrBuf),
+    sheetNames: sheets.map(s => s.sheet)
+  };
+}
+
+export async function generateStudentTemplateXlsxBytes(options = {}) {
+  const { cols, customColumnsCount } = getExcelColumnsSchema(options, false);
+  const headerRow = buildStyledHeaderRow(cols);
+
+  const sampleMap = {
+    admissionNo: 'ADM-2026-0001',
+    rollNo: '101',
+    name: 'ANJALI SURESH PADVI',
+    year: '1st Year',
+    category: 'ST',
+    dob: '2006-05-15',
+    aadhaarNo: '5076 0835 5179',
+    panNo: 'ABCDE1234F',
+    mobile: '9876543210',
+    course: 'GNM Nursing'
+  };
+
+  const sampleRow = cols.map(c => ({
+    value: c.kind === 'custom' ? `Sample ${c.label}` : (sampleMap[c.key] || ''),
+    type: String,
+    color: '#475569',
+    fontStyle: 'italic',
+    borderColor: '#e2e8f0',
+    borderStyle: 'thin'
+  }));
+
+  const sheet = {
+    sheet: 'Student Import Template',
+    data: [headerRow, sampleRow],
+    columns: cols.map(c => ({ width: c.width })),
+    stickyRowsCount: 1
+  };
+
+  const result = await workbookToBytes([sheet]);
+  return {
+    ...result,
+    headers: cols.map(c => c.label),
+    customColumnsCount
+  };
+}
+
+export async function exportStudentsRosterXlsxBytes(options = {}) {
+  const { cols, customColumnsCount } = getExcelColumnsSchema(options, true);
+  const headerRow = buildStyledHeaderRow(cols);
+  const students = Array.isArray(options.students) ? options.students : [];
+  const records = options.records || readStoredJson('docmitra_docreg_records', {});
+  const presets = options.presets || readStoredJson('docmitra_docreg_presets', {});
+  const activePreset = options.activePreset || (typeof localStorage !== 'undefined' ? localStorage.getItem('docmitra_docreg_active_preset') : null) || 'ADMISSION';
+
+  const grouped = new Map();
+  students.forEach(student => {
+    const yr = student.year ? normalizeAcademicYearLabel(student.year) : '1st Year';
+    if (!grouped.has(yr)) grouped.set(yr, []);
+    grouped.get(yr).push(student);
+  });
+  if (grouped.size === 0) grouped.set('1st Year', []);
+
+  const orderedYears = [
+    ...ACADEMIC_YEARS.filter(y => grouped.has(y)),
+    ...Array.from(grouped.keys()).filter(y => !ACADEMIC_YEARS.includes(y)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  ];
+
+  const usedNames = new Set();
+  const sheets = orderedYears.map(yr => {
+    const sheetName = sanitizeSheetTitle(yr, usedNames);
+    const yrStudents = grouped.get(yr) || [];
+
+    const dataRows = yrStudents.map((student, rowIdx) => {
+      const rec = records?.[student.id]?.[activePreset] || records?.[student.id];
+      const docs = Array.isArray(rec?.documents) ? rec.documents : [];
+      const defaultTotal = Array.isArray(presets?.[activePreset]) ? presets[activePreset].length : docs.length;
+      const submittedCount = docs.filter(d => d?.status === 'OK').length;
+      const totalCount = docs.length || defaultTotal;
+      const isGenerated = Boolean(rec?.isGenerated || rec?.revision > 0);
+      const bg = rowIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+      return cols.map(c => {
+        let val = '';
+        if (c.kind === 'custom') {
+          val = student.customFields?.[c.key] ?? '';
+        } else if (c.kind === 'status') {
+          if (c.key === '_receiptStatus') {
+            val = isGenerated ? '✓ Generated' : 'Not Generated';
+          } else {
+            val = isGenerated ? `${submittedCount}/${totalCount}` : `0/${totalCount}`;
+          }
+        } else {
+          val = student[c.key] ?? '';
+        }
+        return {
+          value: String(val),
+          type: String,
+          backgroundColor: bg,
+          borderColor: '#e2e8f0',
+          borderStyle: 'thin'
+        };
+      });
+    });
+
+    return {
+      sheet: sheetName,
+      data: [headerRow, ...dataRows],
+      columns: cols.map(c => ({ width: c.width })),
+      stickyRowsCount: 1
+    };
+  });
+
+  const result = await workbookToBytes(sheets);
+  return {
+    ...result,
+    totalStudents: students.length,
+    headers: cols.map(c => c.label),
+    customColumnsCount
+  };
+}
+
+function formatCellValue(raw) {
+  if (raw === null || raw === undefined) return '';
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    const y = raw.getUTCFullYear();
+    const m = String(raw.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(raw.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(raw).trim();
+}
+
+function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
+  if (!Array.isArray(rows) || rows.length < 2) return [];
+  const { enabledFields, customColumns } = getExcelColumnsSchema(options, false);
+  const headers = rows[0].map(h => formatCellValue(h).toLowerCase());
+  if (headers.every(h => !h)) return [];
+
+  const fieldMapping = {};
+  const customFieldMapping = {};
+  const ignoredCols = new Set();
+  const readOnlyHeaders = ['receipt status', 'documents submitted', 'sr.no', 'sr no', 'serial no'];
+
+  headers.forEach((hdr, colIdx) => {
+    if (!hdr || readOnlyHeaders.includes(hdr)) {
+      ignoredCols.add(colIdx);
+      return;
+    }
+    for (const cc of customColumns) {
+      if (hdr === String(cc.label || '').toLowerCase() || hdr === String(cc.key || '').toLowerCase()) {
+        customFieldMapping[colIdx] = cc.key;
+        return;
+      }
+    }
+    for (const f of enabledFields) {
+      const lbl = f.label.toLowerCase();
+      const key = f.key.toLowerCase();
+      if (hdr === lbl || hdr === key || hdr.includes(key) || lbl.includes(hdr)) {
+        fieldMapping[colIdx] = f.key;
+        break;
+      }
+    }
+    if (!fieldMapping[colIdx]) {
+      if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
+      else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
+      else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
+      else if (hdr.includes('year') || hdr === 'yr') fieldMapping[colIdx] = 'year';
+      else if (hdr.includes('cat') || hdr.includes('caste')) fieldMapping[colIdx] = 'category';
+      else if (hdr.includes('birth') || hdr.includes('dob')) fieldMapping[colIdx] = 'dob';
+      else if (hdr.includes('aadhaar') || hdr.includes('aadhar') || hdr.includes('uid')) fieldMapping[colIdx] = 'aadhaarNo';
+      else if (hdr.includes('pan')) fieldMapping[colIdx] = 'panNo';
+      else if (hdr.includes('mobile') || hdr.includes('phone') || hdr.includes('contact')) fieldMapping[colIdx] = 'mobile';
+      else if (hdr.includes('course') || hdr.includes('branch') || hdr.includes('class')) fieldMapping[colIdx] = 'course';
+    }
+  });
+
+  const sheetLower = String(sheetName || '').toLowerCase();
+  const inferredYearFromSheet = /(1st|2nd|3rd|first|second|third|fy|sy|ty|year)/i.test(sheetLower)
+    ? normalizeAcademicYearLabel(sheetName)
+    : '1st Year';
+
+  const parsedStudents = [];
+  for (let i = 1; i < rows.length; i++) {
+    const cols = rows[i];
+    if (!Array.isArray(cols) || cols.length === 0) continue;
+    const studentObj = {
+      name: '',
+      admissionNo: '',
+      rollNo: '',
+      year: inferredYearFromSheet,
+      category: 'OPEN',
+      dob: '',
+      aadhaarNo: '',
+      panNo: '',
+      mobile: '',
+      course: 'GNM Nursing',
+      customFields: {}
+    };
+    let hasYearCell = false;
+    cols.forEach((rawVal, colIdx) => {
+      if (ignoredCols.has(colIdx)) return;
+      const val = formatCellValue(rawVal);
+      if (customFieldMapping[colIdx]) {
+        studentObj.customFields[customFieldMapping[colIdx]] = val;
+      } else {
+        const fieldKey = fieldMapping[colIdx];
+        if (fieldKey) {
+          if (fieldKey === 'year' && val) {
+            hasYearCell = true;
+            studentObj.year = normalizeAcademicYearLabel(val);
+          } else if (fieldKey !== 'year' || val) {
+            studentObj[fieldKey] = val;
+          }
+        }
+      }
+    });
+    if (!hasYearCell) studentObj.year = inferredYearFromSheet;
+    if (studentObj.name) parsedStudents.push(studentObj);
+  }
+  return parsedStudents;
+}
+
+export async function parseStudentsXlsxBuffer(input, options = {}) {
+  if (!input) return { students: [], sheetNames: [] };
+  const sheets = await readXlsxFile(input);
+  const allStudents = [];
+  const sheetNames = [];
+  for (const sh of sheets) {
+    sheetNames.push(sh.sheet);
+    allStudents.push(...parseTabularRowsToStudents(sh.data, sh.sheet, options));
+  }
+  return { students: allStudents, sheetNames };
+}
+
+function parseCsvLine(line) {
+  const result = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (c === ',' && !inQuotes) {
+      result.push(cur);
+      cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  result.push(cur);
+  return result;
+}
+
+export function parseStudentsCsvText(csvText, options = {}) {
+  if (!csvText) return [];
+  const cleanText = csvText.replace(/^\uFEFF/, '').trim();
+  const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const rows = lines.map(parseCsvLine);
+  return parseTabularRowsToStudents(rows, '', options);
+}
+
+export function mergeImportedStudents(existingStudents = [], parsedList = []) {
+  const list = Array.isArray(existingStudents) ? existingStudents.map(s => ({ ...s, customFields: { ...(s.customFields || {}) } })) : [];
+  let addedCount = 0;
+  let updatedCount = 0;
+  const yrNow = new Date().getFullYear();
+
+  (parsedList || []).forEach(item => {
+    const cleanName = String(item?.name || '').trim().toUpperCase();
+    if (!cleanName) return;
+    const normYear = normalizeAcademicYearLabel(item.year || '1st Year');
+    const cleanAdm = String(item.admissionNo || '').trim();
+
+    const existing = list.find(s =>
+      (cleanAdm && String(s.admissionNo || '').trim().toUpperCase() === cleanAdm.toUpperCase()) ||
+      (String(s.name || '').trim().toUpperCase() === cleanName && normalizeAcademicYearLabel(s.year || '1st Year') === normYear)
+    );
+
+    if (existing) {
+      Object.assign(existing, {
+        name: cleanName,
+        year: normYear,
+        admissionNo: cleanAdm || existing.admissionNo,
+        rollNo: item.rollNo || existing.rollNo,
+        category: item.category || existing.category,
+        dob: item.dob || existing.dob,
+        aadhaarNo: item.aadhaarNo || existing.aadhaarNo,
+        panNo: item.panNo || existing.panNo,
+        mobile: item.mobile || existing.mobile,
+        course: item.course || existing.course,
+        customFields: { ...(existing.customFields || {}), ...(item.customFields || {}) }
+      });
+      updatedCount++;
+    } else {
+      addedCount++;
+      list.push({
+        id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: cleanName,
+        admissionNo: cleanAdm || `ADM-${yrNow}-${String(list.length + 1).padStart(4, '0')}`,
+        rollNo: item.rollNo || '',
+        year: normYear,
+        batchYear: item.batchYear || `${yrNow}-${String(yrNow + 1).slice(-2)}`,
+        category: item.category || 'OPEN',
+        dob: item.dob || '',
+        aadhaarNo: item.aadhaarNo || '',
+        panNo: item.panNo || '',
+        mobile: item.mobile || '',
+        course: item.course || 'GNM Nursing',
+        photoDataUrl: '',
+        customFields: { ...(item.customFields || {}) }
+      });
+    }
+  });
+
+  return { students: list, addedCount, updatedCount, totalProcessed: addedCount + updatedCount };
+}
+
+export async function saveBinaryFileWithDialog(bytesUint8, defaultFileName, extension, filterName, mimeType, options = {}) {
+  const invoke = typeof window !== 'undefined'
+    ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+    : null;
+
+  if (typeof invoke === 'function') {
+    const chosenPath = await invoke('pick_native_save_file', {
+      defaultName: defaultFileName,
+      extension,
+      filterName
+    });
+    if (!chosenPath) return { success: false, cancelled: true };
+
+    const extSuffix = `.${String(extension || '').replace(/^\./, '')}`;
+    const finalPath = chosenPath.toLowerCase().endsWith(extSuffix.toLowerCase())
+      ? chosenPath
+      : `${chosenPath}${extSuffix}`;
+
+    await invoke('write_binary_file', {
+      path: finalPath,
+      bytes: Array.from(bytesUint8)
+    });
+
+    if (options.openSavedFile) {
+      invoke('open_file_external', { path: finalPath }).catch(() => {});
+    } else {
+      const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
+      if (parentFolder) invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+    }
+    return { success: true, cancelled: false, path: finalPath };
+  }
+
+  const blob = new Blob([bytesUint8], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = defaultFileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { success: true, cancelled: false, path: defaultFileName, isBrowserDownload: true };
 }

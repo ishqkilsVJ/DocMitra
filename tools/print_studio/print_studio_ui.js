@@ -14,10 +14,10 @@
 import { toast } from '../../shared/toast.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import {
-  selectNativeFolder,
   selectNativeFiles,
   readBinaryFile
 } from '../../shared/native-bridge.js';
+import printStudioMarkup from './print_studio.html?raw';
 import {
   PrintStudioEngine,
   isPrintableFile,
@@ -86,7 +86,6 @@ export class PrintStudioUIManager {
         this.engine.setActivePreset(chosen);
         this.settingsEditPresetName = chosen;
         this.activeSetConfig = this.engine.getPresetSetConfig(chosen);
-        this._updateActivePresetLabels();
         this._updateMultiSetButtonBadge();
 
         if (this.lastLoadedRawFiles.length > 0) {
@@ -100,18 +99,13 @@ export class PrintStudioUIManager {
       });
     }
 
-    document.getElementById('browseBtn')?.addEventListener('click', () => this.handleBrowseFolder());
     document.getElementById('addAutoSeqBtn')?.addEventListener('click', () => this.handleSmartPresetLoad());
     document.getElementById('addAsIsBtn')?.addEventListener('click', () => this.handleManualAddFiles());
     document.getElementById('printMissingRescanBtn')?.addEventListener('click', () => this.handleSmartPresetLoad());
     document.getElementById('printMissingAddBtn')?.addEventListener('click', () => this.handleManualAddFiles());
     document.getElementById('btnSavePreset')?.addEventListener('click', () => this.handleSaveCurrentQueueAsPreset());
 
-    const clearBtn = document.getElementById('clearQueueBtn');
-    const dockClearBtn = document.getElementById('dockClearBtn');
-    [clearBtn, dockClearBtn].forEach(b => {
-      if (b) b.addEventListener('click', () => this.handleClearQueue());
-    });
+    document.getElementById('clearQueueBtn')?.addEventListener('click', () => this.handleClearQueue());
 
     document.getElementById('zoomInBtn')?.addEventListener('click', () => {
       this.zoomLevel = Math.min(200, this.zoomLevel + 10);
@@ -207,9 +201,6 @@ export class PrintStudioUIManager {
       if ((e.ctrlKey && (e.key === 'p' || e.key === 'P')) || e.key === 'F8') {
         e.preventDefault();
         this.handlePrint();
-      } else if (e.altKey && (e.key === 'd' || e.key === 'D')) {
-        e.preventDefault();
-        this.handleBrowseFolder();
       }
     });
   }
@@ -229,35 +220,6 @@ export class PrintStudioUIManager {
         if (key === this.engine.activePreset) opt.selected = true;
         select.appendChild(opt);
       });
-    }
-    this._updateActivePresetLabels();
-  }
-
-  _updateActivePresetLabels() {
-    const label = document.getElementById('activeSeqLabel');
-    if (label) {
-      const count = (this.engine.presets[this.engine.activePreset] || []).length;
-      label.textContent = `${this.engine.activePreset} (${count} Docs)`;
-    }
-  }
-
-  async handleBrowseFolder() {
-    toast.show('Select Folder', 'Scanning folder for Preset matching files...', 'info');
-    try {
-      const res = await selectNativeFolder();
-      if (!res?.success) {
-        if (!res?.cancelled) toast.show('Folder Error', res?.error || 'Could not open folder.', 'error');
-        return;
-      }
-      const files = (res.files || []).filter(f => isPrintableFile(f.name || f.path));
-      if (files.length === 0) {
-        toast.show('No Printable Files', 'Selected folder has no PDF, JPG, or PNG files.', 'warning');
-        return;
-      }
-      this.lastLoadedRawFiles = files;
-      await this.loadFilesUsingActivePreset(files, false);
-    } catch (err) {
-      toast.show('Folder Error', err.message, 'error');
     }
   }
 
@@ -816,23 +778,8 @@ export class PrintStudioUIManager {
   renderDocumentList() {
     const list = document.getElementById('documentList');
     const counter = document.getElementById('queueCounterBadge');
-    const summaryText = document.getElementById('queueSummaryText');
-    const dockSummary = document.getElementById('dockQueueSummaryText');
-    const seqStatus = document.getElementById('seqStatusBadge');
 
-    const totalPages = this.documents.reduce((acc, d) => acc + (d.totalPages || 1), 0);
     if (counter) counter.textContent = String(this.documents.length);
-    if (summaryText) {
-      summaryText.textContent = this.documents.length > 0
-        ? `${this.documents.length} Documents Loaded • ${totalPages} Printable Pages`
-        : '0 Documents Loaded • Ready to Import';
-    }
-    if (dockSummary) {
-      dockSummary.textContent = `${this.documents.length} Documents (${totalPages} Pages Loaded)`;
-    }
-    if (seqStatus) {
-      seqStatus.textContent = this.documents.length > 0 ? 'READY IN ORDER' : 'QUEUE EMPTY';
-    }
     const analysis = this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset);
     this.renderMissingDocsPanel(analysis);
 
@@ -1170,7 +1117,6 @@ export class PrintStudioUIManager {
     const total = this.documents.length;
 
     const stepLabel = document.getElementById('pageStepLabel');
-    const indicator = document.getElementById('previewPageIndicator');
     const prevBtn = document.getElementById('prevPageBtn');
     const nextBtn = document.getElementById('nextPageBtn');
     const emptyEl = document.getElementById('printSheetEmpty');
@@ -1178,7 +1124,6 @@ export class PrintStudioUIManager {
 
     if (total === 0 || !current) {
       if (stepLabel) stepLabel.textContent = '0 / 0';
-      if (indicator) indicator.textContent = 'Page 0 of 0';
       if (prevBtn) prevBtn.disabled = true;
       if (nextBtn) nextBtn.disabled = true;
       emptyEl?.classList.remove('hidden');
@@ -1187,7 +1132,6 @@ export class PrintStudioUIManager {
     }
 
     if (stepLabel) stepLabel.textContent = `${this.activeDocIndex + 1} / ${total}`;
-    if (indicator) indicator.textContent = `Sheet ${this.activeDocIndex + 1} of ${total}`;
     if (prevBtn) prevBtn.disabled = this.activeDocIndex <= 0;
     if (nextBtn) nextBtn.disabled = this.activeDocIndex >= total - 1;
     emptyEl?.classList.add('hidden');
@@ -1244,88 +1188,7 @@ export class PrintStudioUIManager {
     this._applyZoomTransform();
   }
 
-  renderThumbnails() {
-    const strip = document.getElementById('thumbStrip');
-    const countBadge = document.getElementById('thumbCountBadge');
-    if (countBadge) countBadge.textContent = String(this.documents.length);
-    if (!strip) return;
-
-    while (strip.firstChild) strip.removeChild(strip.firstChild);
-
-    if (this.documents.length === 0) {
-      strip.appendChild(createEl('span', 'text-[10.5px] text-secondary italic text-center py-6 px-2', 'No sheets yet'));
-      return;
-    }
-
-    this.documents.forEach((doc, idx) => {
-      const isSelected = idx === this.activeDocIndex;
-      const card = createEl(
-        'div',
-        `print-thumb-card w-full flex flex-col items-center gap-1 p-1.5 rounded-lg border cursor-grab active:cursor-grabbing shrink-0 ${
-          isSelected
-            ? 'bg-primary-container/15 border-primary ring-2 ring-primary/40 shadow-xs'
-            : 'bg-surface-container-low hover:bg-surface-container border-outline-variant/40'
-        }`
-      );
-      card.dataset.idx = String(idx);
-      card.title = `${doc.docType} (${doc.name}) — Drag up/down to reorder or click #${idx + 1} to move first`;
-
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.print-thumb-seq-btn')) return;
-        this.activeDocIndex = idx;
-        this.activePdfInnerPage = 1;
-        this.renderDocumentList();
-        this.renderActivePreview();
-        this.renderThumbnails();
-      });
-
-      const topBar = createEl('div', 'w-full flex items-center justify-between gap-1');
-      const seqBtn = createEl(
-        'button',
-        'print-thumb-seq-btn px-1.5 py-0.2 rounded bg-primary text-on-primary font-mono-code text-[9px] font-extrabold cursor-pointer hover:opacity-90',
-        `#${idx + 1}`
-      );
-      seqBtn.type = 'button';
-      seqBtn.title = idx === 0 ? 'Sheet #1 (Prints First)' : 'Click to move straight to Sheet #1';
-      seqBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (idx !== 0) {
-          this.reorderDocument(idx, 0);
-          toast.show('Moved to #1', `"${doc.docType}" moved to Sheet #1.`, 'success');
-        }
-      });
-      topBar.appendChild(seqBtn);
-
-      if ((doc.totalPages || 1) > 1) {
-        topBar.appendChild(createEl('span', 'text-[9px] font-mono-code font-bold text-primary', `${doc.totalPages}p`));
-      }
-      card.appendChild(topBar);
-
-      const previewBox = createEl('div', 'w-full aspect-[210/297] max-w-[82px] bg-white rounded border border-outline-variant/40 flex items-center justify-center overflow-hidden');
-      if (doc.thumbUrl) {
-        const img = createEl('img', 'w-full h-full object-contain');
-        img.src = doc.thumbUrl;
-        img.alt = doc.name;
-        if (!doc.isPdf && doc.rotation) img.style.transform = `rotate(${doc.rotation}deg)`;
-        previewBox.appendChild(img);
-      } else {
-        previewBox.appendChild(createEl('span', 'material-symbols-outlined text-[18px] text-primary', 'description'));
-      }
-      card.appendChild(previewBox);
-
-      card.appendChild(createEl('span', 'w-full text-center font-label-sm text-[9px] font-bold text-on-surface truncate', doc.docType));
-      strip.appendChild(card);
-
-      this._attachPointerDrag({
-        element: card,
-        idx,
-        container: strip,
-        selector: '.print-thumb-card',
-        orientation: 'vertical',
-        ghostLabel: `Sheet #${idx + 1}: ${doc.docType}`
-      });
-    });
-  }
+  renderThumbnails() {}
 
   openSettingsModal() {
     window.masterHubUI?.open('presets');
@@ -1781,7 +1644,21 @@ export class PrintStudioUIManager {
   }
 }
 
+export function mountPrintStudioMarkup() {
+  if (typeof document === 'undefined') return null;
+  const host = document.getElementById('view-print-studio');
+  if (!host) return null;
+  if (!host.querySelector('#sequencePresetSelect')) {
+    const innerHtml = String(printStudioMarkup || '')
+      .replace(/^[\s\S]*?<section\b[^>]*>/i, '')
+      .replace(/<\/section>\s*$/i, '');
+    host.innerHTML = innerHtml;
+  }
+  return host;
+}
+
 export function initPrintStudioUI() {
+  mountPrintStudioMarkup();
   const manager = new PrintStudioUIManager();
   manager.init();
   if (typeof window !== 'undefined') {

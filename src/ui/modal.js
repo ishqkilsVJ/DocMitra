@@ -4,7 +4,9 @@
  * STRICT RULE: No innerHTML for dynamic content, never override window.alert.
  */
 
-import { toast } from './toast.js';
+import { toast } from '../../shared/toast.js';
+import { loadSettings, saveSettings } from '../services/storage-service.js';
+import { exportSettingsToFile, importSettingsFromFile } from '../services/export-import-service.js';
 
 export class SettingsModalManager {
   constructor() {
@@ -15,11 +17,46 @@ export class SettingsModalManager {
     this.subnavBtns = document.querySelectorAll('.settings-subnav-btn');
     this.sections = document.querySelectorAll('.settings-section');
     this.isOpen = false;
+    this.state = loadSettings();
   }
 
   init() {
     this._bindOpenClose();
     this._bindSubnav();
+    this._bindBackupRestore();
+  }
+
+  _bindBackupRestore() {
+    const btnExport = document.getElementById('btnExportSettingsJSON');
+    if (btnExport) {
+      btnExport.addEventListener('click', () => {
+        try {
+          exportSettingsToFile(this.state);
+          toast.show('Settings Exported', 'Configuration JSON file downloaded.', 'success');
+        } catch (err) {
+          toast.show('Export Error', err.message, 'error');
+        }
+      });
+    }
+
+    const btnImport = document.getElementById('btnTriggerImportJSON');
+    const inputImport = document.getElementById('inputImportSettingsJSON');
+    if (btnImport && inputImport) {
+      btnImport.addEventListener('click', () => inputImport.click());
+      inputImport.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          await importSettingsFromFile(file, this.state);
+          saveSettings(this.state);
+          toast.show('Import Successful', 'System configuration restored and verified.', 'success');
+        } catch (err) {
+          toast.show('Import Failed', err.message || 'Invalid settings JSON format.', 'error');
+        } finally {
+          inputImport.value = '';
+        }
+      });
+    }
   }
 
   open() {

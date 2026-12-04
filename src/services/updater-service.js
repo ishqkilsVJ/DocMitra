@@ -6,7 +6,7 @@
  */
 
 import { DOCMITRA_BUILD_INFO } from '../core/build-info.js';
-import { toast } from '../ui/toast.js';
+import { toast } from '../../shared/toast.js';
 
 export const CURRENT_VERSION = DOCMITRA_BUILD_INFO.version;
 export const CURRENT_CHECKPOINT = DOCMITRA_BUILD_INFO.checkpoint;
