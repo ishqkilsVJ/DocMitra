@@ -1818,9 +1818,7 @@ export class DocumentRegisterEngine {
     try {
       localStorage.setItem(STORAGE_KEYS.PRESETS, JSON.stringify(this.presets));
       if (!this._suppressMasterEmit) {
-        Object.entries(this.presets || {}).forEach(([k, v]) => {
-          if (Array.isArray(v)) masterRegistry.upsertPreset(k, v, false);
-        });
+        masterRegistry.batchUpsertPresets(this.presets, this.activePreset);
       }
     } catch (e) {
       console.error('[DocRegister] Failed to save presets:', e);
@@ -2047,6 +2045,10 @@ export class DocumentRegisterEngine {
   deleteMasterDocumentGlobal(docTitle) {
     const clean = String(docTitle || '').trim().toUpperCase();
     if (!clean) return false;
+
+    if (!this._suppressMasterEmit) {
+      masterRegistry.deleteDocument(clean);
+    }
 
     Object.keys(this.presets || {}).forEach(presetName => {
       const list = Array.isArray(this.presets[presetName]) ? this.presets[presetName] : [];

@@ -39,6 +39,7 @@ export class MasterHubUIManager {
     this.presetDirty = false;
     this.draggedPresetDocIdx = -1;
     this.selectedPrintSetPreset = '';
+    this.editingPrintSetIdx = -1;
     this.selectedStudentIds = new Set();
   }
 
@@ -52,7 +53,26 @@ export class MasterHubUIManager {
     this._bindPrintSetsTab();
     this._bindLinkTab();
 
-    window.addEventListener('docmitra:master-changed', () => {
+    window.addEventListener('docmitra:master-changed', (ev) => {
+      const presetsMap = masterRegistry.getPresetsMap();
+      const det = ev?.detail || {};
+      if (this.selectedPreset && !presetsMap[this.selectedPreset]) {
+        this.selectedPreset = masterRegistry.getActivePresetName();
+        this.presetDraftDocs = null;
+        this.presetDirty = false;
+      } else if (!this.presetDirty) {
+        this.presetDraftDocs = null;
+      } else if (Array.isArray(this.presetDraftDocs)) {
+        const validSet = new Set(masterRegistry.getDocuments().map(d => d.officialName));
+        this.presetDraftDocs = this.presetDraftDocs.filter(d => validSet.has(cleanDocUpper(d)));
+      }
+      if (det.printSetsUpdated && det.presetName && presetsMap[det.presetName]) {
+        this.selectedPrintSetPreset = det.presetName;
+      } else if (det.activePreset && presetsMap[det.activePreset]) {
+        this.selectedPrintSetPreset = det.activePreset;
+      } else if (this.selectedPrintSetPreset && !presetsMap[this.selectedPrintSetPreset]) {
+        this.selectedPrintSetPreset = this.selectedPreset || masterRegistry.getActivePresetName();
+      }
       const modal = document.getElementById('docmitraMasterHubModal');
       if (modal && !modal.classList.contains('hidden')) {
         this.renderActiveTab();
@@ -196,8 +216,43 @@ export class MasterHubUIManager {
   // TAB 1: STUDENT LIST (Full DocReg Grid + Bulk Ops + Excel + Recycle Bin)
   // =========================================================================
 
+  _compressPhotoFile(file, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 240;
+        let w = img.width || maxDim;
+        let h = img.height || maxDim;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.78));
+        } else {
+          callback(rawUrl);
+        }
+      };
+      img.onerror = () => callback(rawUrl);
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
   _bindStudentTab() {
-    document.getElementById('masterStudentSearch')?.addEventListener('input', () => this._renderStudentsTab());
+    let searchTimer = null;
+    document.getElementById('masterStudentSearch')?.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => this._renderStudentsTab(), 80);
+    });
     document.getElementById('masterStudentFilterYear')?.addEventListener('change', () => this._renderStudentsTab());
     document.getElementById('masterStudentFilterCourse')?.addEventListener('change', () => this._renderStudentsTab());
     document.getElementById('masterStudentSort')?.addEventListener('change', () => this._renderStudentsTab());
@@ -207,22 +262,20 @@ export class MasterHubUIManager {
     document.getElementById('btnCloseMasterStudentModal')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
 
-    // Photo picker
+    // Photo picker (compressed to protect localStorage quota at 500-700+ students)
     const photoInput = document.getElementById('masterStudentPhotoInput');
     document.getElementById('btnMasterPickStudentPhoto')?.addEventListener('click', () => photoInput?.click());
     photoInput?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.studentPhotoDraft = String(reader.result || '');
+      this._compressPhotoFile(file, (compressedUrl) => {
+        this.studentPhotoDraft = compressedUrl;
         const img = document.getElementById('masterStudentPhotoPreview');
         if (img) {
           img.src = this.studentPhotoDraft;
           img.classList.remove('hidden');
         }
-      };
-      reader.readAsDataURL(file);
+      });
     });
 
     // Quick Paste Drawer
@@ -686,6 +739,7 @@ export class MasterHubUIManager {
       return;
     }
 
+    const frag = document.createDocumentFragment();
     filtered.forEach((s, idx) => {
       const isChecked = this.selectedStudentIds.has(s.id);
       const tr = el('tr', `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${isChecked ? 'bg-indigo-50/40' : ''}`);
@@ -749,8 +803,9 @@ export class MasterHubUIManager {
       actTd.appendChild(btnEdit);
       actTd.appendChild(btnDel);
       tr.appendChild(actTd);
-      tbody.appendChild(tr);
+      frag.appendChild(tr);
     });
+    tbody.appendChild(frag);
   }
 
   // =========================================================================
@@ -934,11 +989,68 @@ export class MasterHubUIManager {
       this.selectedPreset = e.target.value;
       this.presetDraftDocs = null;
       this.presetDirty = false;
+      document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
       masterRegistry.setActivePreset(this.selectedPreset);
       this._renderPresetsTab();
     });
     document.getElementById('masterPresetDocSearch')?.addEventListener('input', () => this._renderPresetsTab());
     document.getElementById('masterPresetDocSort')?.addEventListener('change', () => this._renderPresetsTab());
+
+    document.getElementById('btnMasterRenamePreset')?.addEventListener('click', () => {
+      const row = document.getElementById('masterRenamePresetRow');
+      const inp = document.getElementById('masterRenamePresetInput');
+      if (!row || !this.selectedPreset) return;
+      row.classList.toggle('hidden');
+      if (!row.classList.contains('hidden') && inp) {
+        inp.value = this.selectedPreset;
+        inp.focus();
+        inp.select();
+      }
+    });
+
+    const confirmRename = () => {
+      const inp = document.getElementById('masterRenamePresetInput');
+      const newName = cleanDocUpper(inp?.value);
+      const oldName = this.selectedPreset;
+      if (!oldName || !newName) {
+        toast.show('Enter Preset Name', 'Type the updated Preset name.', 'warning');
+        inp?.focus();
+        return;
+      }
+      if (newName === oldName) {
+        document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
+        return;
+      }
+      if (masterRegistry.getPresetsMap()[newName]) {
+        toast.show('Name Already Exists', `"${newName}" already exists.`, 'warning');
+        inp?.focus();
+        return;
+      }
+      const ok = masterRegistry.renamePreset(oldName, newName);
+      if (!ok) {
+        toast.show('Rename Failed', 'Could not rename Preset.', 'error');
+        return;
+      }
+      this.selectedPreset = newName;
+      if (this.selectedPrintSetPreset === oldName) this.selectedPrintSetPreset = newName;
+      document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
+      this._renderPresetsTab();
+      this._updateHeaderCounts();
+      toast.show('Preset Renamed', `Renamed "${oldName}" → "${newName}" everywhere.`, 'success');
+    };
+
+    document.getElementById('btnMasterConfirmRenamePreset')?.addEventListener('click', confirmRename);
+    document.getElementById('masterRenamePresetInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmRename();
+      } else if (e.key === 'Escape') {
+        document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('btnMasterCancelRenamePreset')?.addEventListener('click', () => {
+      document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
+    });
 
     document.getElementById('btnMasterSavePreset')?.addEventListener('click', () => {
       if (!this.selectedPreset) return;
@@ -989,8 +1101,12 @@ export class MasterHubUIManager {
       const target = this.selectedPreset;
       masterRegistry.deletePreset(target);
       this.selectedPreset = masterRegistry.getActivePresetName();
+      if (this.selectedPrintSetPreset === target) {
+        this.selectedPrintSetPreset = this.selectedPreset;
+      }
       this.presetDraftDocs = null;
       this.presetDirty = false;
+      document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
       this._renderPresetsTab();
       this._updateHeaderCounts();
       toast.show('Preset Deleted', `Deleted "${target}".`, 'info');
@@ -1010,7 +1126,113 @@ export class MasterHubUIManager {
       this.presetDraftDocs = [...list, docName];
       this.presetDirty = true;
       this._renderPresetsTab();
-      toast.show('Document Appended', `Added "${docName}" — click "Save Preset" or "Save New Preset".`, 'info');
+      toast.show('Document Added', `Added "${docName}" — click "Save Preset" or "Save New Preset".`, 'info');
+    });
+  }
+
+  _attachPresetPointerDrag(row, idx, listHost) {
+    let startY = 0;
+    let dragging = false;
+    let targetSlot = null;
+    let ghostEl = null;
+
+    const clearIndicators = () => {
+      listHost.querySelectorAll('.master-preset-doc-row').forEach(r => {
+        r.classList.remove('border-t-2', 'border-b-2', 'border-primary', 'bg-blue-50/60');
+      });
+    };
+
+    const onMove = (e) => {
+      if (!dragging && Math.abs(e.clientY - startY) < 5) return;
+      if (!dragging) {
+        dragging = true;
+        row.classList.add('opacity-45', 'border-primary');
+        document.body.style.userSelect = 'none';
+        document.body.style.cursor = 'grabbing';
+        ghostEl = el('div', 'fixed pointer-events-none z-[99999] px-3 py-1.5 rounded-xl bg-white border-2 border-primary shadow-xl text-[11.5px] font-bold text-slate-900', `#${idx + 1} ${this.presetDraftDocs[idx] || ''}`);
+        document.body.appendChild(ghostEl);
+      }
+      if (ghostEl) {
+        ghostEl.style.left = `${e.clientX + 12}px`;
+        ghostEl.style.top = `${e.clientY + 10}px`;
+      }
+
+      const scrollHost = listHost.closest('.overflow-y-auto') || listHost;
+      const sRect = scrollHost.getBoundingClientRect();
+      if (e.clientY < sRect.top + 48) scrollHost.scrollTop -= 14;
+      else if (e.clientY > sRect.bottom - 48) scrollHost.scrollTop += 14;
+
+      clearIndicators();
+      targetSlot = null;
+      const rows = Array.from(listHost.querySelectorAll('.master-preset-doc-row'));
+      let closest = null;
+      let minDist = Infinity;
+      rows.forEach(item => {
+        if (item === row) return;
+        const r = item.getBoundingClientRect();
+        const dist = Math.abs(e.clientY - (r.top + r.height / 2));
+        if (dist < minDist) {
+          minDist = dist;
+          closest = item;
+        }
+      });
+
+      if (closest) {
+        const cIdx = parseInt(closest.dataset.idx, 10);
+        const r = closest.getBoundingClientRect();
+        const beforeHalf = e.clientY < (r.top + r.height / 2);
+        const slot = beforeHalf ? cIdx : cIdx + 1;
+        if (slot !== idx && slot !== idx + 1) {
+          targetSlot = slot;
+          closest.classList.add(beforeHalf ? 'border-t-2' : 'border-b-2', 'border-primary', 'bg-blue-50/60');
+        }
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      row.classList.remove('opacity-45', 'border-primary');
+      clearIndicators();
+      if (ghostEl?.parentNode) ghostEl.parentNode.removeChild(ghostEl);
+      ghostEl = null;
+    };
+
+    const onUp = () => {
+      cleanup();
+      if (dragging && targetSlot !== null) {
+        const finalIdx = idx < targetSlot ? targetSlot - 1 : targetSlot;
+        if (finalIdx !== idx && finalIdx >= 0 && finalIdx < this.presetDraftDocs.length) {
+          const next = [...this.presetDraftDocs];
+          const [moved] = next.splice(idx, 1);
+          next.splice(finalIdx, 0, moved);
+          this.presetDraftDocs = next;
+          this.presetDirty = true;
+          this._renderPresetsTab();
+        }
+      }
+      dragging = false;
+      targetSlot = null;
+    };
+
+    const onCancel = () => {
+      dragging = false;
+      targetSlot = null;
+      cleanup();
+    };
+
+    row.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('button, input, select')) return;
+      startY = e.clientY;
+      dragging = false;
+      targetSlot = null;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
     });
   }
 
@@ -1030,29 +1252,45 @@ export class MasterHubUIManager {
 
     const selectEl = document.getElementById('masterPresetSelect');
     if (selectEl) {
-      selectEl.textContent = '';
+      const frag = document.createDocumentFragment();
       names.forEach(n => {
         const count = n === this.selectedPreset ? this.presetDraftDocs.length : presetsMap[n].length;
         const opt = el('option', '', `${n} (${count} Docs)`);
         opt.value = n;
         if (n === this.selectedPreset) opt.selected = true;
-        selectEl.appendChild(opt);
+        frag.appendChild(opt);
       });
+      selectEl.textContent = '';
+      selectEl.appendChild(frag);
     }
 
     this._syncSavePresetButtonState();
 
     const addSelect = document.getElementById('masterPresetAddDocSelect');
+    const addBtn = document.getElementById('btnMasterAddDocToPreset');
     const existingInPreset = new Set(this.presetDraftDocs);
     if (addSelect) {
+      const availableDocs = masterRegistry.getDocuments().filter(d => !existingInPreset.has(d.officialName));
+      const frag = document.createDocumentFragment();
+      if (availableDocs.length === 0) {
+        const opt = el('option', '', 'All Master Documents Already Added');
+        opt.value = '';
+        opt.disabled = true;
+        opt.selected = true;
+        frag.appendChild(opt);
+        if (addBtn) addBtn.disabled = true;
+      } else {
+        availableDocs.forEach((d, i) => {
+          const label = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
+          const opt = el('option', '', label);
+          opt.value = d.officialName;
+          if (i === 0) opt.selected = true;
+          frag.appendChild(opt);
+        });
+        if (addBtn) addBtn.disabled = false;
+      }
       addSelect.textContent = '';
-      masterRegistry.getDocuments().forEach(d => {
-        if (existingInPreset.has(d.officialName)) return;
-        const label = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
-        const opt = el('option', '', label);
-        opt.value = d.officialName;
-        addSelect.appendChild(opt);
-      });
+      addSelect.appendChild(frag);
     }
 
     const listHost = document.getElementById('masterPresetDocsList');
@@ -1083,46 +1321,18 @@ export class MasterHubUIManager {
       return;
     }
 
+    const frag = document.createDocumentFragment();
     viewItems.forEach((item) => {
       const idx = item.origIdx;
-      const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 transition-all');
+      const row = el('div', 'master-preset-doc-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 transition-all select-none');
       const left = el('div', 'flex items-center gap-2 min-w-0');
       if (!isFilteredOrSorted) {
-        row.draggable = true;
         row.dataset.idx = String(idx);
-        const grip = el('span', 'material-symbols-outlined text-[16px] text-slate-400 cursor-grab shrink-0', 'drag_indicator');
-        grip.title = 'Drag to reorder sequence';
+        row.classList.add('cursor-grab', 'active:cursor-grabbing');
+        const grip = el('span', 'material-symbols-outlined text-[16px] text-slate-400 hover:text-primary cursor-grab shrink-0', 'drag_indicator');
+        grip.title = 'Drag up or down to reorder sequence';
         left.appendChild(grip);
-
-        row.addEventListener('dragstart', (e) => {
-          this.draggedPresetDocIdx = idx;
-          e.dataTransfer.effectAllowed = 'move';
-          row.classList.add('opacity-45', 'border-primary');
-        });
-        row.addEventListener('dragend', () => {
-          this.draggedPresetDocIdx = -1;
-          row.classList.remove('opacity-45', 'border-primary');
-        });
-        row.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          row.classList.add('border-blue-400', 'bg-blue-50/40');
-        });
-        row.addEventListener('dragleave', () => {
-          row.classList.remove('border-blue-400', 'bg-blue-50/40');
-        });
-        row.addEventListener('drop', (e) => {
-          e.preventDefault();
-          row.classList.remove('border-blue-400', 'bg-blue-50/40');
-          if (this.draggedPresetDocIdx !== -1 && this.draggedPresetDocIdx !== idx) {
-            const next = [...this.presetDraftDocs];
-            const [moved] = next.splice(this.draggedPresetDocIdx, 1);
-            next.splice(idx, 0, moved);
-            this.presetDraftDocs = next;
-            this.presetDirty = true;
-            this._renderPresetsTab();
-          }
-        });
+        this._attachPresetPointerDrag(row, idx, listHost);
       }
       left.appendChild(el('span', 'font-mono-code text-[11px] text-secondary w-7 shrink-0', `#${idx + 1}`));
       left.appendChild(el('span', 'font-bold text-[12px] text-on-surface truncate', item.title));
@@ -1139,7 +1349,7 @@ export class MasterHubUIManager {
 
       const right = el('div', 'flex items-center gap-1 shrink-0');
       if (!isFilteredOrSorted) {
-        const btnUp = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▲');
+        const btnUp = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high disabled:opacity-35 text-[11px] font-bold cursor-pointer', '▲');
         btnUp.type = 'button';
         btnUp.disabled = idx === 0;
         btnUp.addEventListener('click', () => {
@@ -1151,7 +1361,7 @@ export class MasterHubUIManager {
           this._renderPresetsTab();
         });
 
-        const btnDown = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer', '▼');
+        const btnDown = el('button', 'px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high disabled:opacity-35 text-[11px] font-bold cursor-pointer', '▼');
         btnDown.type = 'button';
         btnDown.disabled = idx === fullDocs.length - 1;
         btnDown.addEventListener('click', () => {
@@ -1176,8 +1386,9 @@ export class MasterHubUIManager {
 
       right.appendChild(btnRm);
       row.appendChild(right);
-      listHost.appendChild(row);
+      frag.appendChild(row);
     });
+    listHost.appendChild(frag);
   }
 
   // =========================================================================
@@ -1187,10 +1398,20 @@ export class MasterHubUIManager {
   _bindPrintSetsTab() {
     document.getElementById('masterPrintSetPresetSelect')?.addEventListener('change', (e) => {
       this.selectedPrintSetPreset = e.target.value;
+      this.editingPrintSetIdx = -1;
       this._renderPrintSetsTab();
       this._updateHeaderCounts();
     });
     document.getElementById('masterPrintSetSearch')?.addEventListener('input', () => this._renderPrintSetsTab());
+    document.getElementById('btnMasterResetPrintSets')?.addEventListener('click', () => {
+      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
+      if (!targetPreset) return;
+      masterRegistry.resetPresetPrintSets(targetPreset);
+      this.editingPrintSetIdx = -1;
+      this._renderPrintSetsTab();
+      this._updateHeaderCounts();
+      toast.show('Print Sets Reset', `Cleared custom Print Sets for "${targetPreset}" (Reset to 1 Standard Set).`, 'info');
+    });
     document.getElementById('btnMasterOpenPrintSetMatrix')?.addEventListener('click', () => {
       const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
       this.close();
@@ -1214,14 +1435,16 @@ export class MasterHubUIManager {
 
     const selectEl = document.getElementById('masterPrintSetPresetSelect');
     if (selectEl) {
-      selectEl.textContent = '';
+      const frag = document.createDocumentFragment();
       names.forEach(n => {
         const setsCount = masterRegistry.getPresetResolvedSets(n).length;
         const opt = el('option', '', `${n} (${setsCount} Set${setsCount > 1 ? 's' : ''})`);
         opt.value = n;
         if (n === this.selectedPrintSetPreset) opt.selected = true;
-        selectEl.appendChild(opt);
+        frag.appendChild(opt);
       });
+      selectEl.textContent = '';
+      selectEl.appendChild(frag);
     }
 
     const setSummaryEl = document.getElementById('masterPresetSetRuleSummary');
@@ -1239,40 +1462,109 @@ export class MasterHubUIManager {
     const docMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
     const search = cleanDocUpper(document.getElementById('masterPrintSetSearch')?.value);
 
-    const visibleSets = resolvedSets.filter((setInfo, sIdx) => {
-      if (!search) return true;
-      const lbl = cleanDocUpper(`Set ${sIdx + 1}: ${setInfo.label}`);
-      return lbl.includes(search) ||
-        setInfo.docs.some(d => d.includes(search) || (docMap.get(d)?.shortCode || '').includes(search)) ||
-        setInfo.excludedDocs.some(d => d.includes(search));
-    });
+    const indexedSets = resolvedSets
+      .map((setInfo, sIdx) => ({ setInfo, sIdx }))
+      .filter(({ setInfo, sIdx }) => {
+        if (!search) return true;
+        const lbl = cleanDocUpper(`Set ${sIdx + 1}: ${setInfo.label}`);
+        return lbl.includes(search) ||
+          setInfo.docs.some(d => d.includes(search) || (docMap.get(d)?.shortCode || '').includes(search)) ||
+          setInfo.excludedDocs.some(d => d.includes(search));
+      });
 
-    if (visibleSets.length === 0) {
+    if (indexedSets.length === 0) {
       setsHost.appendChild(el('div', 'col-span-full py-6 text-center text-secondary text-[12px]', 'No Print Sets match your search.'));
       return;
     }
 
-    visibleSets.forEach((setInfo, sIdx) => {
-      const card = el('div', 'p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2');
-      const head = el('div', 'flex items-center justify-between gap-2');
-      head.appendChild(el('span', 'text-[12.5px] font-extrabold text-indigo-950', `Set ${sIdx + 1}: ${setInfo.label}`));
-      head.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Docs`));
-      card.appendChild(head);
+    indexedSets.forEach(({ setInfo, sIdx }) => {
+      const card = el('div', 'p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2.5');
+      const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
 
-      if (setInfo.excludedDocs.length > 0) {
-        card.appendChild(el('div', 'text-[10.5px] font-semibold text-rose-700', `Excluded in this Set: ${setInfo.excludedDocs.join(', ')}`));
+      if (this.editingPrintSetIdx === sIdx) {
+        const editWrap = el('div', 'flex items-center gap-1.5 flex-1 min-w-0');
+        const inp = el('input', 'flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-white border border-indigo-400 text-[12px] font-bold outline-none');
+        inp.type = 'text';
+        inp.value = setInfo.label;
+        const saveEdit = () => {
+          const nextLbl = inp.value.trim();
+          if (!nextLbl) return;
+          masterRegistry.renamePrintSetInPreset(this.selectedPrintSetPreset, sIdx, nextLbl);
+          this.editingPrintSetIdx = -1;
+          this._renderPrintSetsTab();
+          toast.show('Print Set Renamed', `Set #${sIdx + 1} renamed to "${nextLbl}".`, 'success');
+        };
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+          else if (e.key === 'Escape') { this.editingPrintSetIdx = -1; this._renderPrintSetsTab(); }
+        });
+        const btnSaveLbl = el('button', 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer', 'Save');
+        btnSaveLbl.type = 'button';
+        btnSaveLbl.addEventListener('click', saveEdit);
+        const btnCancelLbl = el('button', 'px-2 py-1 rounded-lg bg-white border border-outline-variant text-[11px] font-semibold cursor-pointer', 'Cancel');
+        btnCancelLbl.type = 'button';
+        btnCancelLbl.addEventListener('click', () => { this.editingPrintSetIdx = -1; this._renderPrintSetsTab(); });
+        editWrap.appendChild(inp);
+        editWrap.appendChild(btnSaveLbl);
+        editWrap.appendChild(btnCancelLbl);
+        head.appendChild(editWrap);
+        setTimeout(() => { inp.focus(); inp.select(); }, 20);
+      } else {
+        const titleGroup = el('div', 'flex items-center gap-2 min-w-0');
+        titleGroup.appendChild(el('span', 'px-2 py-0.5 rounded bg-indigo-600 text-white font-mono-code text-[10px] font-extrabold shrink-0', `SET ${sIdx + 1}`));
+        titleGroup.appendChild(el('span', 'text-[12.5px] font-extrabold text-indigo-950 truncate', setInfo.label));
+        head.appendChild(titleGroup);
+
+        const actionsGroup = el('div', 'flex items-center gap-1.5 shrink-0');
+        actionsGroup.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Included`));
+        if (setInfo.excludedDocs.length > 0) {
+          actionsGroup.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-mono-code text-[10px] font-bold', `${setInfo.excludedDocs.length} Excluded`));
+        }
+
+        const btnRenameSet = el('button', 'px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold cursor-pointer', 'Rename');
+        btnRenameSet.type = 'button';
+        btnRenameSet.addEventListener('click', () => {
+          this.editingPrintSetIdx = sIdx;
+          this._renderPrintSetsTab();
+        });
+
+        const btnDeleteSet = el('button', 'px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-bold cursor-pointer', resolvedSets.length > 1 ? 'Delete' : 'Reset');
+        btnDeleteSet.type = 'button';
+        btnDeleteSet.title = resolvedSets.length > 1 ? `Delete Set #${sIdx + 1}` : 'Reset Set exclusions to Standard All Docs';
+        btnDeleteSet.addEventListener('click', () => {
+          masterRegistry.deletePrintSetFromPreset(this.selectedPrintSetPreset, sIdx);
+          this.editingPrintSetIdx = -1;
+          this._renderPrintSetsTab();
+          this._updateHeaderCounts();
+          toast.show(resolvedSets.length > 1 ? 'Print Set Deleted' : 'Print Set Reset', `Updated Print Sets for "${this.selectedPrintSetPreset}".`, 'info');
+        });
+
+        actionsGroup.appendChild(btnRenameSet);
+        actionsGroup.appendChild(btnDeleteSet);
+        head.appendChild(actionsGroup);
       }
+      card.appendChild(head);
 
       const ol = el('div', 'flex flex-wrap gap-1.5');
       setInfo.docs.forEach((dTitle, dIdx) => {
         const meta = docMap.get(dTitle);
         const chipText = meta?.shortCode ? `${dIdx + 1}. ${dTitle} [${meta.shortCode}]` : `${dIdx + 1}. ${dTitle}`;
-        ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700', chipText));
+        ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-emerald-300/70 text-[10px] font-semibold text-slate-800', chipText));
       });
       if (setInfo.docs.length === 0) {
-        ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents in this Set.'));
+        ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents included in this Set.'));
       }
       card.appendChild(ol);
+
+      if (setInfo.excludedDocs.length > 0) {
+        const exWrap = el('div', 'pt-1 border-t border-rose-200/70 flex flex-wrap items-center gap-1');
+        exWrap.appendChild(el('span', 'text-[10px] font-bold text-rose-700 mr-1', 'Excluded:'));
+        setInfo.excludedDocs.forEach(exTitle => {
+          exWrap.appendChild(el('span', 'px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[9.5px] font-semibold text-rose-700 line-through', exTitle));
+        });
+        card.appendChild(exWrap);
+      }
+
       setsHost.appendChild(card);
     });
   }

@@ -309,7 +309,7 @@ export class PrintStudioEngine {
   syncExternalPresets() {
     const before = Object.keys(this.presets).length;
     this._mergeExternalPresetsInto(this.presets);
-    Object.entries(this.presets).forEach(([k, v]) => masterRegistry.upsertPreset(k, v, false));
+    masterRegistry.batchUpsertPresets(this.presets);
     this.presets = masterRegistry.getPresetsMap();
     this.savePresets();
     return Object.keys(this.presets).length - before;
@@ -375,23 +375,41 @@ export class PrintStudioEngine {
     if (existing.length === 0) return cleanQueue;
     if (cleanQueue.length === 0) return existing;
 
-    // Preserve all existing preset checklist items while honoring user's reordered queue slots
-    const queueSet = new Set(cleanQueue);
-    const merged = [];
-    let qCursor = 0;
+    // Preserve all existing preset checklist items while honoring reordered queue slots & newly inserted extra docs
+    const existingSet = new Set(existing);
+    const reorderedExisting = cleanQueue.filter(d => existingSet.has(d));
+    const reorderedSet = new Set(reorderedExisting);
 
+    const merged = [];
+    let rCursor = 0;
     for (const exDoc of existing) {
-      if (queueSet.has(exDoc)) {
-        if (qCursor < cleanQueue.length) {
-          merged.push(cleanQueue[qCursor++]);
+      if (reorderedSet.has(exDoc)) {
+        if (rCursor < reorderedExisting.length) {
+          merged.push(reorderedExisting[rCursor++]);
         }
       } else {
         merged.push(exDoc);
       }
     }
-    while (qCursor < cleanQueue.length) {
-      merged.push(cleanQueue[qCursor++]);
+    while (rCursor < reorderedExisting.length) {
+      merged.push(reorderedExisting[rCursor++]);
     }
+
+    // Insert brand-new extra docs right after their preceding queued neighbor (or at start)
+    for (let i = 0; i < cleanQueue.length; i++) {
+      const qDoc = cleanQueue[i];
+      if (existingSet.has(qDoc)) continue;
+      const prevInQueue = i > 0 ? cleanQueue[i - 1] : null;
+      const anchorIdx = prevInQueue ? merged.indexOf(prevInQueue) : -1;
+      if (anchorIdx !== -1) {
+        merged.splice(anchorIdx + 1, 0, qDoc);
+      } else {
+        const nextExisting = cleanQueue.slice(i + 1).find(d => merged.includes(d));
+        const nextIdx = nextExisting ? merged.indexOf(nextExisting) : merged.length;
+        merged.splice(nextIdx, 0, qDoc);
+      }
+    }
+
     return Array.from(new Set(merged));
   }
 
@@ -594,8 +612,9 @@ export class PrintStudioEngine {
     // Fallback to document-matcher.js regex dictionary
     const evalRes = evaluateMatch(filename);
     if (evalRes && evalRes.docType) {
+      const canonical = masterRegistry.resolveCanonicalDocName(evalRes.docType.toUpperCase()) || evalRes.docType.toUpperCase();
       return {
-        matchedDocType: evalRes.docType.toUpperCase(),
+        matchedDocType: canonical,
         confidence: evalRes.confidence || 85,
         matchedKeyword: evalRes.matchedKeyword || '',
         studentName: extractStudentName(filename).toUpperCase()
@@ -726,6 +745,14 @@ export class PrintStudioEngine {
   }
 
   getPresetSetConfig(presetName = this.activePreset) {
+    const key = String(presetName || this.activePreset || '').trim();
+    if (key) {
+      const fresh = masterRegistry.getPresetPrintSetConfig(key);
+      if (fresh) {
+        this.setConfigs[key] = fresh;
+        return this.normalizeSetConfig(fresh);
+      }
+    }
     return this.normalizeSetConfig(this.setConfigs[presetName]);
   }
 
@@ -734,6 +761,15 @@ export class PrintStudioEngine {
     const clean = this.normalizeSetConfig(config);
     this.setConfigs[presetName] = clean;
     this.saveSetConfigs();
+    masterRegistry.savePresetPrintSetConfig(presetName, clean, true);
+    return this.getPresetSetConfig(presetName);
+  }
+
+  resetPresetSetConfig(presetName = this.activePreset) {
+    if (!presetName) return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+    delete this.setConfigs[presetName];
+    this.saveSetConfigs();
+    masterRegistry.resetPresetPrintSets(presetName);
     return this.getPresetSetConfig(presetName);
   }
 

@@ -797,6 +797,9 @@ input:where([type='file']):focus {
 .left-1\/2 {
   left: 50%;
 }
+.left-10 {
+  left: 2.5rem;
+}
 .left-2 {
   left: 0.5rem;
 }
@@ -1272,8 +1275,8 @@ input:where([type='file']):focus {
 .min-w-0 {
   min-width: 0px;
 }
-.min-w-\[105px\] {
-  min-width: 105px;
+.min-w-\[118px\] {
+  min-width: 118px;
 }
 .min-w-\[130px\] {
   min-width: 130px;
@@ -1549,6 +1552,9 @@ input:where([type='file']):focus {
 .items-stretch {
   align-items: stretch;
 }
+.justify-start {
+  justify-content: flex-start;
+}
 .justify-end {
   justify-content: flex-end;
 }
@@ -1769,6 +1775,9 @@ input:where([type='file']):focus {
 .border-b-0 {
   border-bottom-width: 0px;
 }
+.border-b-2 {
+  border-bottom-width: 2px;
+}
 .border-l {
   border-left-width: 1px;
 }
@@ -1786,6 +1795,9 @@ input:where([type='file']):focus {
 }
 .border-t {
   border-top-width: 1px;
+}
+.border-t-2 {
+  border-top-width: 2px;
 }
 .border-dashed {
   border-style: dashed;
@@ -1889,6 +1901,9 @@ input:where([type='file']):focus {
   --tw-border-opacity: 1;
   border-color: rgb(110 231 183 / var(--tw-border-opacity, 1));
 }
+.border-emerald-300\/70 {
+  border-color: rgb(110 231 183 / 0.7);
+}
 .border-emerald-400 {
   --tw-border-opacity: 1;
   border-color: rgb(52 211 153 / var(--tw-border-opacity, 1));
@@ -1926,6 +1941,10 @@ input:where([type='file']):focus {
 .border-indigo-300 {
   --tw-border-opacity: 1;
   border-color: rgb(165 180 252 / var(--tw-border-opacity, 1));
+}
+.border-indigo-400 {
+  --tw-border-opacity: 1;
+  border-color: rgb(129 140 248 / var(--tw-border-opacity, 1));
 }
 .border-indigo-400\/50 {
   border-color: rgb(129 140 248 / 0.5);
@@ -1988,6 +2007,9 @@ input:where([type='file']):focus {
 .border-rose-200 {
   --tw-border-opacity: 1;
   border-color: rgb(254 205 211 / var(--tw-border-opacity, 1));
+}
+.border-rose-200\/70 {
+  border-color: rgb(254 205 211 / 0.7);
 }
 .border-rose-200\/80 {
   border-color: rgb(254 205 211 / 0.8);
@@ -2170,9 +2192,6 @@ input:where([type='file']):focus {
 .bg-blue-50\/35 {
   background-color: rgb(239 246 255 / 0.35);
 }
-.bg-blue-50\/40 {
-  background-color: rgb(239 246 255 / 0.4);
-}
 .bg-blue-50\/60 {
   background-color: rgb(239 246 255 / 0.6);
 }
@@ -2221,6 +2240,9 @@ input:where([type='file']):focus {
 .bg-emerald-50\/70 {
   background-color: rgb(236 253 245 / 0.7);
 }
+.bg-emerald-50\/75 {
+  background-color: rgb(236 253 245 / 0.75);
+}
 .bg-emerald-50\/90 {
   background-color: rgb(236 253 245 / 0.9);
 }
@@ -2263,6 +2285,9 @@ input:where([type='file']):focus {
 }
 .bg-indigo-50\/40 {
   background-color: rgb(238 242 255 / 0.4);
+}
+.bg-indigo-50\/80 {
+  background-color: rgb(238 242 255 / 0.8);
 }
 .bg-indigo-500\/25 {
   background-color: rgb(99 102 241 / 0.25);
@@ -3471,6 +3496,9 @@ input:where([type='file']):focus {
 }
 .underline {
   text-decoration-line: underline;
+}
+.line-through {
+  text-decoration-line: line-through;
 }
 .underline-offset-2 {
   text-underline-offset: 2px;

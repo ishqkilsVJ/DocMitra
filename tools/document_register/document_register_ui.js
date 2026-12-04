@@ -72,10 +72,14 @@ export class DocumentRegisterUI {
           this.engine.presets = masterMap;
           localStorage.setItem('docmitra_docreg_presets', JSON.stringify(masterMap));
         }
+        if (!this.engine.presets[this.engine.activePreset]) {
+          this.engine.activePreset = masterRegistry.getActivePresetName() || Object.keys(this.engine.presets)[0] || 'ADMISSION';
+          localStorage.setItem('docmitra_docreg_active_preset', this.engine.activePreset);
+        }
         this.engine.loadStudents();
         this.engine.loadRecycleBin();
-        const badgeMap = masterRegistry.getDocumentBadgeMap();
-        this.engine.settings.documentBadges = { ...(this.engine.settings.documentBadges || {}), ...badgeMap };
+        this.engine.settings.documentBadges = masterRegistry.getDocumentBadgeMap();
+        this.engine.settings.masterDocsPool = masterRegistry.getDocuments().map(d => d.officialName);
         this.engine.settings.customColumns = masterRegistry.getCustomColumns();
       } finally {
         this.engine._suppressMasterEmit = false;
@@ -493,11 +497,13 @@ export class DocumentRegisterUI {
       this._openEditStudentModal(student.id);
     });
 
+    let sidebarSearchTimer = null;
     this.elSidebarSearchInput?.addEventListener('input', (e) => {
       this.sidebarSearchQuery = e.target.value || '';
       if (this.sidebarSearchQuery.trim()) this.elBtnSidebarClearSearch?.classList.remove('hidden');
       else this.elBtnSidebarClearSearch?.classList.add('hidden');
-      this._renderLeftSidebar();
+      clearTimeout(sidebarSearchTimer);
+      sidebarSearchTimer = setTimeout(() => this._renderLeftSidebar(), 75);
     });
 
     this.elBtnSidebarClearSearch?.addEventListener('click', () => {
@@ -3696,30 +3702,71 @@ export class DocumentRegisterUI {
       });
     });
 
-    this.elA4Page.querySelectorAll('tr.doc-item-row').forEach(row => {
-      row.addEventListener('dragstart', (e) => {
-        this.draggedDocIndex = parseInt(row.dataset.idx, 10);
-        e.dataTransfer.effectAllowed = 'move';
-        row.classList.add('opacity-50');
-      });
+    const docRows = Array.from(this.elA4Page.querySelectorAll('tr.doc-item-row'));
+    docRows.forEach(row => {
+      row.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('input, button, select, textarea')) return;
+        const fromIdx = parseInt(row.dataset.idx, 10);
+        if (Number.isNaN(fromIdx)) return;
 
-      row.addEventListener('dragend', () => {
-        row.classList.remove('opacity-50');
-        this.draggedDocIndex = -1;
-      });
+        const startY = e.clientY;
+        let dragging = false;
+        let targetIdx = -1;
 
-      row.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-      });
+        const clearBorders = () => {
+          docRows.forEach(r => r.classList.remove('opacity-50', 'bg-blue-50/70'));
+        };
 
-      row.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const targetIdx = parseInt(row.dataset.idx, 10);
-        if (this.draggedDocIndex !== -1 && this.draggedDocIndex !== targetIdx) {
-          this.engine.reorderDocument(student.id, this.engine.activePreset, this.draggedDocIndex, targetIdx);
-          this._renderLiveReceiptPreview();
-        }
+        const onMove = (ev) => {
+          if (!dragging && Math.abs(ev.clientY - startY) < 6) return;
+          if (!dragging) {
+            dragging = true;
+            row.classList.add('opacity-50');
+            document.body.style.userSelect = 'none';
+            document.body.style.cursor = 'grabbing';
+          }
+          clearBorders();
+          row.classList.add('opacity-50');
+          let closest = null;
+          let minDist = Infinity;
+          docRows.forEach(cand => {
+            if (cand === row) return;
+            const r = cand.getBoundingClientRect();
+            const dist = Math.abs(ev.clientY - (r.top + r.height / 2));
+            if (dist < minDist) {
+              minDist = dist;
+              closest = cand;
+            }
+          });
+          if (closest) {
+            targetIdx = parseInt(closest.dataset.idx, 10);
+            closest.classList.add('bg-blue-50/70');
+          }
+        };
+
+        const cleanup = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onCancel);
+          document.body.style.userSelect = '';
+          document.body.style.cursor = '';
+          clearBorders();
+        };
+
+        const onUp = () => {
+          cleanup();
+          if (dragging && targetIdx !== -1 && targetIdx !== fromIdx) {
+            this.engine.reorderDocument(student.id, this.engine.activePreset, fromIdx, targetIdx);
+            this._renderLiveReceiptPreview();
+          }
+        };
+
+        const onCancel = () => cleanup();
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
       });
     });
 

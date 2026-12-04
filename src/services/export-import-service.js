@@ -254,12 +254,13 @@ export async function exportStudentsRosterXlsxBytes(options = {}) {
     const yrStudents = grouped.get(yr) || [];
 
     const dataRows = yrStudents.map((student, rowIdx) => {
-      const rec = records?.[student.id]?.[activePreset] || records?.[student.id];
+      const recKey = `${student.id}_${activePreset}`;
+      const rec = records?.[recKey] || records?.[`${student.id}::${activePreset}`] || records?.[student.id]?.[activePreset] || records?.[student.id];
       const docs = Array.isArray(rec?.documents) ? rec.documents : [];
       const defaultTotal = Array.isArray(presets?.[activePreset]) ? presets[activePreset].length : docs.length;
-      const submittedCount = docs.filter(d => d?.status === 'OK').length;
+      const submittedCount = docs.filter(d => Boolean(d && (d.submitted || d.status === 'OK'))).length;
       const totalCount = docs.length || defaultTotal;
-      const isGenerated = Boolean(rec?.isGenerated || rec?.revision > 0);
+      const isGenerated = Boolean(rec?.isGenerated || rec?.revision > 0 || submittedCount > 0);
       const bg = rowIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
 
       return cols.map(c => {

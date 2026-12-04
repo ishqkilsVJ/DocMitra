@@ -184,12 +184,18 @@ export class DocMitraDropdown {
 
     sel.addEventListener('change', () => this.syncFromSelect());
 
+    this._syncScheduled = false;
     this._observer = new MutationObserver(() => {
-      this.syncFromSelect();
-      if (this.isOpen) {
-        this._renderOptions();
-        this._positionMenu();
-      }
+      if (this._syncScheduled) return;
+      this._syncScheduled = true;
+      queueMicrotask(() => {
+        this._syncScheduled = false;
+        this.syncFromSelect();
+        if (this.isOpen) {
+          this._renderOptions();
+          this._positionMenu();
+        }
+      });
     });
     this._observer.observe(sel, {
       childList: true,

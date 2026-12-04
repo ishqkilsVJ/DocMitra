@@ -824,8 +824,133 @@ export class DocMitraMasterRegistry {
     if (this.activePreset === clean) {
       this.activePreset = Object.keys(this.presets)[0] || DEFAULT_MASTER_PRESET_NAME;
     }
+
+    // Clean up orphaned Print Set sub-rules for deleted preset
+    const setCfg = readStorageJson('docmitra_print_set_configs', null);
+    if (setCfg && setCfg[clean]) {
+      delete setCfg[clean];
+      writeStorageJson('docmitra_print_set_configs', setCfg);
+    }
+
     this._persistPresetsAndMirror();
     this._emitChange('presets', { deleted: clean });
+    return true;
+  }
+
+  batchUpsertPresets(presetsMap = {}, activePreset = null) {
+    this.init();
+    if (!presetsMap || typeof presetsMap !== 'object') return false;
+    let docsAdded = false;
+    let changed = false;
+
+    Object.entries(presetsMap).forEach(([rawName, docNames]) => {
+      const clean = cleanDocUpper(rawName);
+      if (!clean || !Array.isArray(docNames)) return;
+      const normalizedDocs = Array.from(new Set(
+        docNames
+          .map(d => this.resolveCanonicalDocName(typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+          .filter(Boolean)
+      ));
+      normalizedDocs.forEach(docTitle => {
+        if (!this.docs.some(d => d.officialName === docTitle)) {
+          this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
+          docsAdded = true;
+        }
+      });
+      this.presets[clean] = normalizedDocs;
+      changed = true;
+    });
+
+    if (activePreset) {
+      const cleanAct = cleanDocUpper(activePreset);
+      if (cleanAct && this.presets[cleanAct]) this.activePreset = cleanAct;
+    }
+    if (docsAdded) this._persistDocsAndMirror();
+    if (changed) {
+      this._persistPresetsAndMirror();
+      this._emitChange('presets', { batchCount: Object.keys(presetsMap).length });
+    }
+    return changed;
+  }
+
+  getPresetPrintSetConfig(presetName) {
+    this.init();
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    const allCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
+    const raw = allCfg[pKey];
+    const safeCount = Math.max(1, Math.min(10, parseInt(raw?.setCount, 10) || 1));
+    const insertSeparator = raw?.insertSeparator !== false;
+    const rawSets = Array.isArray(raw?.sets) ? raw.sets : [];
+    const sets = [];
+    for (let i = 0; i < safeCount; i++) {
+      const ex = rawSets[i] || {};
+      const label = String(ex.label || `Set ${i + 1}`).trim() || `Set ${i + 1}`;
+      const excludedDocs = Array.isArray(ex.excludedDocs)
+        ? Array.from(new Set(ex.excludedDocs.map(cleanDocUpper).filter(Boolean)))
+        : [];
+      sets.push({ label, excludedDocs });
+    }
+    return { setCount: safeCount, insertSeparator, sets };
+  }
+
+  savePresetPrintSetConfig(presetName, config = {}, emit = true) {
+    this.init();
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    if (!pKey) return null;
+    const safeCount = Math.max(1, Math.min(10, parseInt(config?.setCount, 10) || 1));
+    const insertSeparator = config?.insertSeparator !== false;
+    const rawSets = Array.isArray(config?.sets) ? config.sets : [];
+    const sets = [];
+    for (let i = 0; i < safeCount; i++) {
+      const ex = rawSets[i] || {};
+      const label = String(ex.label || `Set ${i + 1}`).trim() || `Set ${i + 1}`;
+      const excludedDocs = Array.isArray(ex.excludedDocs)
+        ? Array.from(new Set(ex.excludedDocs.map(cleanDocUpper).filter(Boolean)))
+        : [];
+      sets.push({ label, excludedDocs });
+    }
+    const allCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
+    allCfg[pKey] = { setCount: safeCount, insertSeparator, sets };
+    writeStorageJson('docmitra_print_set_configs', allCfg);
+    if (emit) this._emitChange('presets', { presetName: pKey, printSetsUpdated: true });
+    return allCfg[pKey];
+  }
+
+  renamePrintSetInPreset(presetName, setIdx, newLabel) {
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    const cleanLabel = String(newLabel || '').trim();
+    if (!pKey || !cleanLabel) return false;
+    const cfg = this.getPresetPrintSetConfig(pKey);
+    if (setIdx < 0 || setIdx >= cfg.sets.length) return false;
+    cfg.sets[setIdx].label = cleanLabel;
+    this.savePresetPrintSetConfig(pKey, cfg, true);
+    return true;
+  }
+
+  deletePrintSetFromPreset(presetName, setIdx) {
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    if (!pKey) return false;
+    const cfg = this.getPresetPrintSetConfig(pKey);
+    if (setIdx < 0 || setIdx >= cfg.sets.length) return false;
+    if (cfg.sets.length <= 1) {
+      return this.resetPresetPrintSets(pKey);
+    }
+    cfg.sets.splice(setIdx, 1);
+    cfg.setCount = cfg.sets.length;
+    this.savePresetPrintSetConfig(pKey, cfg, true);
+    return true;
+  }
+
+  resetPresetPrintSets(presetName) {
+    this.init();
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    if (!pKey) return false;
+    const allCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
+    if (allCfg[pKey]) {
+      delete allCfg[pKey];
+      writeStorageJson('docmitra_print_set_configs', allCfg);
+    }
+    this._emitChange('presets', { presetName: pKey, printSetsReset: true });
     return true;
   }
 
@@ -1371,7 +1496,7 @@ export class DocMitraMasterRegistry {
       this.linkedRules.push(norm);
     }
     this._persistLinkedRulesAndMirror();
-    this._emitChange('links', { rule: norm });
+    this._emitChange(poolUpdated ? 'all' : 'links', { rule: norm });
     return norm;
   }
 

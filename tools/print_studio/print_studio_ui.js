@@ -215,14 +215,16 @@ export class PrintStudioUIManager {
   renderPresetSelector() {
     const select = document.getElementById('sequencePresetSelect');
     if (select) {
-      while (select.firstChild) select.removeChild(select.firstChild);
+      const frag = document.createDocumentFragment();
       this.engine.getPresetNames().forEach(key => {
         const count = (this.engine.presets[key] || []).length;
         const opt = createEl('option', '', `${key} (${count} Docs)`);
         opt.value = key;
         if (key === this.engine.activePreset) opt.selected = true;
-        select.appendChild(opt);
+        frag.appendChild(opt);
       });
+      while (select.firstChild) select.removeChild(select.firstChild);
+      select.appendChild(frag);
     }
   }
 
@@ -288,13 +290,13 @@ export class PrintStudioUIManager {
   resequenceCurrentQueueByPreset() {
     if (this.documents.length === 0) return;
     const rules = this.engine.getPresetDocs(this.engine.activePreset);
-    this.documents.sort((a, b) => {
-      const idxA = rules.findIndex(r => canonicalizeDocKey(r) === canonicalizeDocKey(a.docType));
-      const idxB = rules.findIndex(r => canonicalizeDocKey(r) === canonicalizeDocKey(b.docType));
-      const posA = idxA === -1 ? 9999 : idxA;
-      const posB = idxB === -1 ? 9999 : idxB;
-      return posA - posB;
-    });
+    const resolveIdx = (docType) => {
+      const direct = rules.findIndex(r => canonicalizeDocKey(r) === canonicalizeDocKey(docType));
+      if (direct !== -1) return direct;
+      const linked = masterRegistry.findLinkedPresetRuleIndex(docType, rules);
+      return linked.ruleIndex !== -1 ? linked.ruleIndex : 9999;
+    };
+    this.documents.sort((a, b) => resolveIdx(a.docType) - resolveIdx(b.docType));
     this.activeDocIndex = 0;
     this.activePdfInnerPage = 1;
     this.renderDocumentList();
@@ -1197,14 +1199,33 @@ export class PrintStudioUIManager {
     const host = document.getElementById('printSheetRenderHost');
     const mediaEl = host?.firstElementChild;
     const current = this.documents[this.activeDocIndex];
+    const isZoomed = this.zoomLevel > 100;
     if (host) {
-      host.classList.toggle('overflow-auto', this.zoomLevel > 100);
-      host.classList.toggle('overflow-hidden', this.zoomLevel <= 100);
+      host.classList.toggle('overflow-auto', isZoomed);
+      host.classList.toggle('overflow-hidden', !isZoomed);
+      host.classList.toggle('items-center', !isZoomed);
+      host.classList.toggle('justify-center', !isZoomed);
+      host.classList.toggle('items-start', isZoomed);
+      host.classList.toggle('justify-start', isZoomed);
     }
     if (mediaEl) {
       const rot = (!current?.isPdf && current?.rotation) ? `rotate(${current.rotation}deg) ` : '';
-      mediaEl.style.transform = `${rot}scale(${this.zoomLevel / 100})`;
-      mediaEl.style.transformOrigin = 'center center';
+      if (isZoomed) {
+        mediaEl.style.transform = rot.trim();
+        mediaEl.style.maxWidth = 'none';
+        mediaEl.style.maxHeight = 'none';
+        mediaEl.style.width = `${this.zoomLevel}%`;
+        mediaEl.style.height = 'auto';
+        mediaEl.style.margin = 'auto';
+      } else {
+        mediaEl.style.maxWidth = '100%';
+        mediaEl.style.maxHeight = '100%';
+        mediaEl.style.width = '';
+        mediaEl.style.height = '';
+        mediaEl.style.margin = '';
+        mediaEl.style.transform = `${rot}scale(${this.zoomLevel / 100})`;
+        mediaEl.style.transformOrigin = 'center center';
+      }
     }
   }
 
@@ -1356,6 +1377,14 @@ export class PrintStudioUIManager {
     document.getElementById('printBtnMultiSetCloseTop')?.addEventListener('click', () => this.closeMultiSetModal());
     document.getElementById('printBtnMultiSetCancel')?.addEventListener('click', () => this.closeMultiSetModal());
 
+    document.getElementById('printBtnResetMultiSet')?.addEventListener('click', () => {
+      this.activeSetConfig = this.engine.resetPresetSetConfig(this.engine.activePreset);
+      this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig);
+      this._updateMultiSetButtonBadge();
+      this._renderMultiSetModal();
+      toast.show('Print Sets Reset', `Cleared custom Print Sets for "${this.engine.activePreset}".`, 'info');
+    });
+
     document.getElementById('printBtnQuick2Set')?.addEventListener('click', () => {
       if (!this.draftSetConfig) return;
       const curSet1 = this.draftSetConfig.sets?.[0] || { label: 'Set 1 (Original)', excludedDocs: [] };
@@ -1455,22 +1484,40 @@ export class PrintStudioUIManager {
     if (thead) {
       while (thead.firstChild) thead.removeChild(thead.firstChild);
       const tr = createEl('tr');
-      tr.appendChild(createEl('th', 'py-2 px-3 w-10 text-center border-r border-outline-variant/30', '#'));
-      tr.appendChild(createEl('th', 'py-2 px-3 min-w-[200px] border-r border-outline-variant/30', 'Document Name'));
+      tr.appendChild(createEl('th', 'py-2 px-3 w-10 text-center border-r border-outline-variant/30 sticky left-0 bg-surface-container z-20', '#'));
+      tr.appendChild(createEl('th', 'py-2 px-3 min-w-[200px] border-r border-outline-variant/30 sticky left-10 bg-surface-container z-20', 'Document Name'));
 
       for (let s = 0; s < cfg.setCount; s++) {
         const setObj = cfg.sets[s];
-        const th = createEl('th', 'py-2 px-2 text-center min-w-[105px] border-r border-outline-variant/25');
+        const th = createEl('th', 'py-2 px-2 text-center min-w-[118px] border-r border-outline-variant/25');
         const colWrap = createEl('div', 'flex flex-col items-center gap-1');
 
-        const lblInput = createEl('input', 'w-24 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case');
+        const titleRow = createEl('div', 'flex items-center gap-1');
+        const lblInput = createEl('input', 'w-20 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case');
         lblInput.type = 'text';
         lblInput.value = setObj.label;
         lblInput.addEventListener('input', (e) => {
           setObj.label = e.target.value;
           this._renderMultiSetSummary();
         });
-        colWrap.appendChild(lblInput);
+        titleRow.appendChild(lblInput);
+
+        if (cfg.setCount > 1) {
+          const delSetBtn = createEl('button', 'w-5 h-5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold flex items-center justify-center cursor-pointer shrink-0', '✕');
+          delSetBtn.type = 'button';
+          delSetBtn.title = `Delete ${setObj.label || `Set ${s + 1}`}`;
+          delSetBtn.addEventListener('click', () => {
+            const nextSets = cfg.sets.filter((_, idx) => idx !== s);
+            this.draftSetConfig = this.engine.normalizeSetConfig({
+              ...cfg,
+              setCount: Math.max(1, nextSets.length),
+              sets: nextSets
+            });
+            this._renderMultiSetModal();
+          });
+          titleRow.appendChild(delSetBtn);
+        }
+        colWrap.appendChild(titleRow);
 
         const quickRow = createEl('div', 'flex items-center gap-1 text-[9.5px] font-bold');
         const btnAll = createEl('button', 'px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer', 'All ✓');
@@ -1506,8 +1553,8 @@ export class PrintStudioUIManager {
       } else {
         docTitles.forEach((docTitle, rIdx) => {
           const tr = createEl('tr', 'hover:bg-surface-container-low/70');
-          tr.appendChild(createEl('td', 'py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25', String(rIdx + 1)));
-          tr.appendChild(createEl('td', 'py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25', docTitle));
+          tr.appendChild(createEl('td', 'py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25 sticky left-0 bg-surface z-10', String(rIdx + 1)));
+          tr.appendChild(createEl('td', 'py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25 sticky left-10 bg-surface z-10', docTitle));
 
           for (let s = 0; s < cfg.setCount; s++) {
             const setObj = cfg.sets[s];

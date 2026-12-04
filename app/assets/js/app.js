@@ -5489,13 +5489,13 @@ async function Wc(e = {}) {
 	return {
 		...await Hc(l.map((e) => {
 			let n = Bc(e, u), i = (c.get(e) || []).map((e, n) => {
-				let r = a?.[e.id]?.[s] || a?.[e.id], i = Array.isArray(r?.documents) ? r.documents : [], c = Array.isArray(o?.[s]) ? o[s].length : i.length, l = i.filter((e) => e?.status === "OK").length, u = i.length || c, d = !!(r?.isGenerated || r?.revision > 0), f = n % 2 == 1 ? "#f8fafc" : "#ffffff";
+				let r = `${e.id}_${s}`, i = a?.[r] || a?.[`${e.id}::${s}`] || a?.[e.id]?.[s] || a?.[e.id], c = Array.isArray(i?.documents) ? i.documents : [], l = Array.isArray(o?.[s]) ? o[s].length : c.length, u = c.filter((e) => !(!e || !e.submitted && e.status !== "OK")).length, d = c.length || l, f = !!(i?.isGenerated || i?.revision > 0 || u > 0), p = n % 2 == 1 ? "#f8fafc" : "#ffffff";
 				return t.map((t) => {
 					let n = "";
-					return n = t.kind === "custom" ? e.customFields?.[t.key] ?? "" : t.kind === "status" ? t.key === "_receiptStatus" ? d ? "✓ Generated" : "Not Generated" : d ? `${l}/${u}` : `0/${u}` : e[t.key] ?? "", {
+					return n = t.kind === "custom" ? e.customFields?.[t.key] ?? "" : t.kind === "status" ? t.key === "_receiptStatus" ? f ? "✓ Generated" : "Not Generated" : f ? `${u}/${d}` : `0/${d}` : e[t.key] ?? "", {
 						value: String(n),
 						type: String,
-						backgroundColor: f,
+						backgroundColor: p,
 						borderColor: "#e2e8f0",
 						borderStyle: "thin"
 					};
@@ -6745,7 +6745,86 @@ var G = new class {
 	deletePreset(e) {
 		this.init();
 		let t = W(e);
-		return !t || !this.presets[t] || Object.keys(this.presets).length <= 1 ? !1 : (delete this.presets[t], this.activePreset === t && (this.activePreset = Object.keys(this.presets)[0] || "ADMISSION"), this._persistPresetsAndMirror(), this._emitChange("presets", { deleted: t }), !0);
+		if (!t || !this.presets[t] || Object.keys(this.presets).length <= 1) return !1;
+		delete this.presets[t], this.activePreset === t && (this.activePreset = Object.keys(this.presets)[0] || "ADMISSION");
+		let n = H("docmitra_print_set_configs", null);
+		return n && n[t] && (delete n[t], U("docmitra_print_set_configs", n)), this._persistPresetsAndMirror(), this._emitChange("presets", { deleted: t }), !0;
+	}
+	batchUpsertPresets(e = {}, t = null) {
+		if (this.init(), !e || typeof e != "object") return !1;
+		let n = !1, r = !1;
+		if (Object.entries(e).forEach(([e, t]) => {
+			let i = W(e);
+			if (!i || !Array.isArray(t)) return;
+			let a = Array.from(new Set(t.map((e) => this.resolveCanonicalDocName(typeof e == "string" ? e : e?.name || e?.officialName || "")).filter(Boolean)));
+			a.forEach((e) => {
+				this.docs.some((t) => t.officialName === e) || (this.docs.push(this._normalizeDocEntry({ officialName: e })), n = !0);
+			}), this.presets[i] = a, r = !0;
+		}), t) {
+			let e = W(t);
+			e && this.presets[e] && (this.activePreset = e);
+		}
+		return n && this._persistDocsAndMirror(), r && (this._persistPresetsAndMirror(), this._emitChange("presets", { batchCount: Object.keys(e).length })), r;
+	}
+	getPresetPrintSetConfig(e) {
+		this.init();
+		let t = W(e || this.activePreset), n = (H("docmitra_print_set_configs", {}) || {})[t], r = Math.max(1, Math.min(10, parseInt(n?.setCount, 10) || 1)), i = n?.insertSeparator !== !1, a = Array.isArray(n?.sets) ? n.sets : [], o = [];
+		for (let e = 0; e < r; e++) {
+			let t = a[e] || {}, n = String(t.label || `Set ${e + 1}`).trim() || `Set ${e + 1}`, r = Array.isArray(t.excludedDocs) ? Array.from(new Set(t.excludedDocs.map(W).filter(Boolean))) : [];
+			o.push({
+				label: n,
+				excludedDocs: r
+			});
+		}
+		return {
+			setCount: r,
+			insertSeparator: i,
+			sets: o
+		};
+	}
+	savePresetPrintSetConfig(e, t = {}, n = !0) {
+		this.init();
+		let r = W(e || this.activePreset);
+		if (!r) return null;
+		let i = Math.max(1, Math.min(10, parseInt(t?.setCount, 10) || 1)), a = t?.insertSeparator !== !1, o = Array.isArray(t?.sets) ? t.sets : [], s = [];
+		for (let e = 0; e < i; e++) {
+			let t = o[e] || {}, n = String(t.label || `Set ${e + 1}`).trim() || `Set ${e + 1}`, r = Array.isArray(t.excludedDocs) ? Array.from(new Set(t.excludedDocs.map(W).filter(Boolean))) : [];
+			s.push({
+				label: n,
+				excludedDocs: r
+			});
+		}
+		let c = H("docmitra_print_set_configs", {}) || {};
+		return c[r] = {
+			setCount: i,
+			insertSeparator: a,
+			sets: s
+		}, U("docmitra_print_set_configs", c), n && this._emitChange("presets", {
+			presetName: r,
+			printSetsUpdated: !0
+		}), c[r];
+	}
+	renamePrintSetInPreset(e, t, n) {
+		let r = W(e || this.activePreset), i = String(n || "").trim();
+		if (!r || !i) return !1;
+		let a = this.getPresetPrintSetConfig(r);
+		return t < 0 || t >= a.sets.length ? !1 : (a.sets[t].label = i, this.savePresetPrintSetConfig(r, a, !0), !0);
+	}
+	deletePrintSetFromPreset(e, t) {
+		let n = W(e || this.activePreset);
+		if (!n) return !1;
+		let r = this.getPresetPrintSetConfig(n);
+		return t < 0 || t >= r.sets.length ? !1 : r.sets.length <= 1 ? this.resetPresetPrintSets(n) : (r.sets.splice(t, 1), r.setCount = r.sets.length, this.savePresetPrintSetConfig(n, r, !0), !0);
+	}
+	resetPresetPrintSets(e) {
+		this.init();
+		let t = W(e || this.activePreset);
+		if (!t) return !1;
+		let n = H("docmitra_print_set_configs", {}) || {};
+		return n[t] && (delete n[t], U("docmitra_print_set_configs", n)), this._emitChange("presets", {
+			presetName: t,
+			printSetsReset: !0
+		}), !0;
 	}
 	getPresetResolvedSets(e) {
 		this.init();
@@ -7084,7 +7163,7 @@ var G = new class {
 		return s === -1 ? this.linkedRules.push(a) : this.linkedRules[s] = {
 			...a,
 			id: this.linkedRules[s].id
-		}, this._persistLinkedRulesAndMirror(), this._emitChange("links", { rule: a }), a;
+		}, this._persistLinkedRulesAndMirror(), this._emitChange(o ? "all" : "links", { rule: a }), a;
 	}
 	updateLinkedRule(e, t = {}) {
 		return this.upsertLinkedRule({
@@ -7306,12 +7385,20 @@ function K(e, t = "", n = null) {
 }
 var dl = class {
 	constructor() {
-		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "", this.presetDraftDocs = null, this.presetDirty = !1, this.draggedPresetDocIdx = -1, this.selectedPrintSetPreset = "", this.selectedStudentIds = /* @__PURE__ */ new Set();
+		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "", this.presetDraftDocs = null, this.presetDirty = !1, this.draggedPresetDocIdx = -1, this.selectedPrintSetPreset = "", this.editingPrintSetIdx = -1, this.selectedStudentIds = /* @__PURE__ */ new Set();
 	}
 	init() {
-		G.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindPrintSetsTab(), this._bindLinkTab(), window.addEventListener("docmitra:master-changed", () => {
-			let e = document.getElementById("docmitraMasterHubModal");
-			e && !e.classList.contains("hidden") && this.renderActiveTab();
+		G.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindPrintSetsTab(), this._bindLinkTab(), window.addEventListener("docmitra:master-changed", (e) => {
+			let t = G.getPresetsMap(), n = e?.detail || {};
+			if (this.selectedPreset && !t[this.selectedPreset]) this.selectedPreset = G.getActivePresetName(), this.presetDraftDocs = null, this.presetDirty = !1;
+			else if (!this.presetDirty) this.presetDraftDocs = null;
+			else if (Array.isArray(this.presetDraftDocs)) {
+				let e = new Set(G.getDocuments().map((e) => e.officialName));
+				this.presetDraftDocs = this.presetDraftDocs.filter((t) => e.has(W(t)));
+			}
+			n.printSetsUpdated && n.presetName && t[n.presetName] ? this.selectedPrintSetPreset = n.presetName : n.activePreset && t[n.activePreset] ? this.selectedPrintSetPreset = n.activePreset : this.selectedPrintSetPreset && !t[this.selectedPrintSetPreset] && (this.selectedPrintSetPreset = this.selectedPreset || G.getActivePresetName());
+			let r = document.getElementById("docmitraMasterHubModal");
+			r && !r.classList.contains("hidden") && this.renderActiveTab();
 		});
 	}
 	open(e = "students") {
@@ -7381,18 +7468,36 @@ var dl = class {
 		let a = document.getElementById("masterStudentRecycleCount");
 		a && (a.textContent = String(G.getDeletedStudents().students.length));
 	}
+	_compressPhotoFile(e, t) {
+		let n = new FileReader();
+		n.onload = () => {
+			let e = String(n.result || ""), r = new Image();
+			r.onload = () => {
+				let n = r.width || 240, i = r.height || 240;
+				if (n > 240 || i > 240) {
+					let e = Math.min(240 / n, 240 / i);
+					n = Math.max(1, Math.round(n * e)), i = Math.max(1, Math.round(i * e));
+				}
+				let a = document.createElement("canvas");
+				a.width = n, a.height = i;
+				let o = a.getContext("2d");
+				o ? (o.drawImage(r, 0, 0, n, i), t(a.toDataURL("image/jpeg", .78))) : t(e);
+			}, r.onerror = () => t(e), r.src = e;
+		}, n.readAsDataURL(e);
+	}
 	_bindStudentTab() {
-		document.getElementById("masterStudentSearch")?.addEventListener("input", () => this._renderStudentsTab()), document.getElementById("masterStudentFilterYear")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentFilterCourse")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentSort")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("btnMasterAddStudent")?.addEventListener("click", () => this._openStudentForm(null)), document.getElementById("btnCancelMasterStudentForm")?.addEventListener("click", () => this._closeStudentFormModal()), document.getElementById("btnCloseMasterStudentModal")?.addEventListener("click", () => this._closeStudentFormModal()), document.getElementById("btnSaveMasterStudentForm")?.addEventListener("click", () => this._saveStudentForm());
-		let e = document.getElementById("masterStudentPhotoInput");
-		document.getElementById("btnMasterPickStudentPhoto")?.addEventListener("click", () => e?.click()), e?.addEventListener("change", (e) => {
+		let e = null;
+		document.getElementById("masterStudentSearch")?.addEventListener("input", () => {
+			clearTimeout(e), e = setTimeout(() => this._renderStudentsTab(), 80);
+		}), document.getElementById("masterStudentFilterYear")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentFilterCourse")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("masterStudentSort")?.addEventListener("change", () => this._renderStudentsTab()), document.getElementById("btnMasterAddStudent")?.addEventListener("click", () => this._openStudentForm(null)), document.getElementById("btnCancelMasterStudentForm")?.addEventListener("click", () => this._closeStudentFormModal()), document.getElementById("btnCloseMasterStudentModal")?.addEventListener("click", () => this._closeStudentFormModal()), document.getElementById("btnSaveMasterStudentForm")?.addEventListener("click", () => this._saveStudentForm());
+		let t = document.getElementById("masterStudentPhotoInput");
+		document.getElementById("btnMasterPickStudentPhoto")?.addEventListener("click", () => t?.click()), t?.addEventListener("change", (e) => {
 			let t = e.target.files?.[0];
-			if (!t) return;
-			let n = new FileReader();
-			n.onload = () => {
-				this.studentPhotoDraft = String(n.result || "");
-				let e = document.getElementById("masterStudentPhotoPreview");
-				e && (e.src = this.studentPhotoDraft, e.classList.remove("hidden"));
-			}, n.readAsDataURL(t);
+			t && this._compressPhotoFile(t, (e) => {
+				this.studentPhotoDraft = e;
+				let t = document.getElementById("masterStudentPhotoPreview");
+				t && (t.src = this.studentPhotoDraft, t.classList.remove("hidden"));
+			});
 		}), document.getElementById("btnMasterStudentQuickPaste")?.addEventListener("click", () => {
 			document.getElementById("masterStudentRecycleCard")?.classList.add("hidden"), document.getElementById("masterStudentQuickPasteCard")?.classList.toggle("hidden");
 		}), document.getElementById("btnCloseMasterQuickPaste")?.addEventListener("click", () => {
@@ -7419,7 +7524,7 @@ var dl = class {
 		}), document.getElementById("btnEmptyMasterRecycleBin")?.addEventListener("click", () => {
 			G.clearStudentRecycleBin(), this._renderRecycleBinList(), this._updateHeaderCounts(), r.show("Recycle Bin Emptied", "Cleared all deleted student entries.", "info");
 		});
-		let t = () => {
+		let n = () => {
 			let e = document.getElementById("masterNewCustomColInput"), t = W(e?.value);
 			if (!t) {
 				r.show("Column Name Required", "Type a custom column label first.", "warning");
@@ -7428,8 +7533,8 @@ var dl = class {
 			let n = G.addCustomColumn(t);
 			n ? (e && (e.value = ""), this._renderStudentsTab(), r.show("Custom Column Added", `Column "${n.label}" synced to Master Hub & Document Register.`, "success")) : r.show("Already Exists", `Column "${t}" already exists.`, "warning");
 		};
-		document.getElementById("btnMasterAddCustomCol")?.addEventListener("click", t), document.getElementById("masterNewCustomColInput")?.addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), t());
+		document.getElementById("btnMasterAddCustomCol")?.addEventListener("click", n), document.getElementById("masterNewCustomColInput")?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), n());
 		}), document.getElementById("btnMasterClearSelection")?.addEventListener("click", () => {
 			this.selectedStudentIds.clear(), this._renderStudentsTab();
 		}), document.getElementById("btnMasterApplyBulkUpdate")?.addEventListener("click", () => {
@@ -7472,8 +7577,8 @@ var dl = class {
 				r.show("Excel Export Failed", e?.message || "Error exporting Excel.", "error");
 			}
 		});
-		let n = document.getElementById("masterStudentImportInput");
-		document.getElementById("btnMasterStudentImportFile")?.addEventListener("click", () => n?.click()), n?.addEventListener("change", async (e) => {
+		let i = document.getElementById("masterStudentImportInput");
+		document.getElementById("btnMasterStudentImportFile")?.addEventListener("click", () => i?.click()), i?.addEventListener("change", async (e) => {
 			let t = e.target.files?.[0];
 			if (t) {
 				try {
@@ -7631,36 +7736,38 @@ var dl = class {
 			].forEach((t) => e.appendChild(K("th", "py-2 px-2 whitespace-nowrap", t))), t.forEach((t) => e.appendChild(K("th", "py-2 px-2 text-primary whitespace-nowrap", t.label))), e.appendChild(K("th", "py-2 px-3 text-right whitespace-nowrap", "Actions")), f.appendChild(e);
 		}
 		let p = document.getElementById("masterStudentsTableBody");
-		if (p) {
-			if (p.textContent = "", l.length === 0) {
-				let e = K("tr"), n = K("td", "py-8 text-center text-secondary text-[12px]", "No students found matching filters. Click \"+ Add Student\", \"Quick Paste\", or \"Import Excel / CSV\".");
-				n.colSpan = 13 + t.length, e.appendChild(n), p.appendChild(e);
-			} else l.forEach((e, n) => {
-				let i = this.selectedStudentIds.has(e.id), a = K("tr", `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${i ? "bg-indigo-50/40" : ""}`), o = K("td", "py-2 px-2.5 text-center"), s = K("input", "w-3.5 h-3.5 cursor-pointer");
-				s.type = "checkbox", s.checked = i, s.addEventListener("change", (t) => {
-					t.target.checked ? this.selectedStudentIds.add(e.id) : this.selectedStudentIds.delete(e.id), this._renderStudentsTab();
-				}), o.appendChild(s), a.appendChild(o), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] text-secondary", String(n + 1)));
-				let c = K("td", "py-2 px-2 text-center");
-				if (e.photoDataUrl) {
-					let t = K("img", "w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto");
-					t.src = e.photoDataUrl, c.appendChild(t);
-				} else {
-					let t = (e.name || "S").split(" ").slice(0, 2).map((e) => e[0] || "").join("");
-					c.appendChild(K("div", "w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto", t));
-				}
-				a.appendChild(c), a.appendChild(K("td", "py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate", e.name)), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap", e.batchYear || "2026-27")), a.appendChild(K("td", "py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap", e.year || "1st Year")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap", e.admissionNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap", e.rollNo || "—")), a.appendChild(K("td", "py-2 px-2 text-[11px] whitespace-nowrap", e.course || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.aadhaarNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.dob || "—"));
-				let l = K("td", "py-2 px-2");
-				l.appendChild(K("span", "px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold", e.category || "OPEN")), a.appendChild(l), t.forEach((t) => {
-					a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap", e.customFields?.[t.key] || "—"));
-				});
-				let u = K("td", "py-2 px-3 text-right whitespace-nowrap"), d = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
-				d.type = "button", d.addEventListener("click", () => this._openStudentForm(e));
-				let f = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-				f.type = "button", f.addEventListener("click", () => {
-					G.moveStudentToRecycleBin(e.id, !0), this.selectedStudentIds.delete(e.id), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Moved to Recycle Bin", `"${e.name}" moved safely to Recycle Bin.`, "info");
-				}), u.appendChild(d), u.appendChild(f), a.appendChild(u), p.appendChild(a);
-			});
+		if (!p) return;
+		if (p.textContent = "", l.length === 0) {
+			let e = K("tr"), n = K("td", "py-8 text-center text-secondary text-[12px]", "No students found matching filters. Click \"+ Add Student\", \"Quick Paste\", or \"Import Excel / CSV\".");
+			n.colSpan = 13 + t.length, e.appendChild(n), p.appendChild(e);
+			return;
 		}
+		let m = document.createDocumentFragment();
+		l.forEach((e, n) => {
+			let i = this.selectedStudentIds.has(e.id), a = K("tr", `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${i ? "bg-indigo-50/40" : ""}`), o = K("td", "py-2 px-2.5 text-center"), s = K("input", "w-3.5 h-3.5 cursor-pointer");
+			s.type = "checkbox", s.checked = i, s.addEventListener("change", (t) => {
+				t.target.checked ? this.selectedStudentIds.add(e.id) : this.selectedStudentIds.delete(e.id), this._renderStudentsTab();
+			}), o.appendChild(s), a.appendChild(o), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] text-secondary", String(n + 1)));
+			let c = K("td", "py-2 px-2 text-center");
+			if (e.photoDataUrl) {
+				let t = K("img", "w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto");
+				t.src = e.photoDataUrl, c.appendChild(t);
+			} else {
+				let t = (e.name || "S").split(" ").slice(0, 2).map((e) => e[0] || "").join("");
+				c.appendChild(K("div", "w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto", t));
+			}
+			a.appendChild(c), a.appendChild(K("td", "py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate", e.name)), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap", e.batchYear || "2026-27")), a.appendChild(K("td", "py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap", e.year || "1st Year")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap", e.admissionNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap", e.rollNo || "—")), a.appendChild(K("td", "py-2 px-2 text-[11px] whitespace-nowrap", e.course || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.aadhaarNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.dob || "—"));
+			let l = K("td", "py-2 px-2");
+			l.appendChild(K("span", "px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold", e.category || "OPEN")), a.appendChild(l), t.forEach((t) => {
+				a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap", e.customFields?.[t.key] || "—"));
+			});
+			let u = K("td", "py-2 px-3 text-right whitespace-nowrap"), d = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
+			d.type = "button", d.addEventListener("click", () => this._openStudentForm(e));
+			let f = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+			f.type = "button", f.addEventListener("click", () => {
+				G.moveStudentToRecycleBin(e.id, !0), this.selectedStudentIds.delete(e.id), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Moved to Recycle Bin", `"${e.name}" moved safely to Recycle Bin.`, "info");
+			}), u.appendChild(d), u.appendChild(f), a.appendChild(u), m.appendChild(a);
+		}), p.appendChild(m);
 	}
 	_bindDocTab() {
 		document.getElementById("masterDocSearch")?.addEventListener("input", () => this._renderDocsTab()), document.getElementById("masterDocFilter")?.addEventListener("change", () => this._renderDocsTab()), document.getElementById("masterDocSort")?.addEventListener("change", () => this._renderDocsTab()), document.getElementById("btnMasterAddDoc")?.addEventListener("click", () => this._openDocForm(null)), document.getElementById("btnCancelMasterDocForm")?.addEventListener("click", () => {
@@ -7732,8 +7839,20 @@ var dl = class {
 	}
 	_bindPresetTab() {
 		document.getElementById("masterPresetSelect")?.addEventListener("change", (e) => {
-			this.selectedPreset = e.target.value, this.presetDraftDocs = null, this.presetDirty = !1, G.setActivePreset(this.selectedPreset), this._renderPresetsTab();
-		}), document.getElementById("masterPresetDocSearch")?.addEventListener("input", () => this._renderPresetsTab()), document.getElementById("masterPresetDocSort")?.addEventListener("change", () => this._renderPresetsTab()), document.getElementById("btnMasterSavePreset")?.addEventListener("click", () => {
+			this.selectedPreset = e.target.value, this.presetDraftDocs = null, this.presetDirty = !1, document.getElementById("masterRenamePresetRow")?.classList.add("hidden"), G.setActivePreset(this.selectedPreset), this._renderPresetsTab();
+		}), document.getElementById("masterPresetDocSearch")?.addEventListener("input", () => this._renderPresetsTab()), document.getElementById("masterPresetDocSort")?.addEventListener("change", () => this._renderPresetsTab()), document.getElementById("btnMasterRenamePreset")?.addEventListener("click", () => {
+			let e = document.getElementById("masterRenamePresetRow"), t = document.getElementById("masterRenamePresetInput");
+			e && this.selectedPreset && (e.classList.toggle("hidden"), !e.classList.contains("hidden") && t && (t.value = this.selectedPreset, t.focus(), t.select()));
+		});
+		let e = () => {
+			let e = document.getElementById("masterRenamePresetInput"), t = W(e?.value), n = this.selectedPreset;
+			!n || !t ? (r.show("Enter Preset Name", "Type the updated Preset name.", "warning"), e?.focus()) : t === n ? document.getElementById("masterRenamePresetRow")?.classList.add("hidden") : G.getPresetsMap()[t] ? (r.show("Name Already Exists", `"${t}" already exists.`, "warning"), e?.focus()) : G.renamePreset(n, t) ? (this.selectedPreset = t, this.selectedPrintSetPreset === n && (this.selectedPrintSetPreset = t), document.getElementById("masterRenamePresetRow")?.classList.add("hidden"), this._renderPresetsTab(), this._updateHeaderCounts(), r.show("Preset Renamed", `Renamed "${n}" → "${t}" everywhere.`, "success")) : r.show("Rename Failed", "Could not rename Preset.", "error");
+		};
+		document.getElementById("btnMasterConfirmRenamePreset")?.addEventListener("click", e), document.getElementById("masterRenamePresetInput")?.addEventListener("keydown", (t) => {
+			t.key === "Enter" ? (t.preventDefault(), e()) : t.key === "Escape" && document.getElementById("masterRenamePresetRow")?.classList.add("hidden");
+		}), document.getElementById("btnMasterCancelRenamePreset")?.addEventListener("click", () => {
+			document.getElementById("masterRenamePresetRow")?.classList.add("hidden");
+		}), document.getElementById("btnMasterSavePreset")?.addEventListener("click", () => {
 			if (!this.selectedPreset) return;
 			let e = Array.isArray(this.presetDraftDocs) ? [...this.presetDraftDocs] : [...G.getPresetsMap()[this.selectedPreset] || []];
 			G.upsertPreset(this.selectedPreset, e, !0), this.presetDraftDocs = [...G.getPresetsMap()[this.selectedPreset] || e], this.presetDirty = !1, this._renderPresetsTab(), this._updateHeaderCounts(), r.show("Existing Preset Saved", `Updated "${this.selectedPreset}" (${this.presetDraftDocs.length} Docs) everywhere.`, "success");
@@ -7756,82 +7875,124 @@ var dl = class {
 				return;
 			}
 			let e = this.selectedPreset;
-			G.deletePreset(e), this.selectedPreset = G.getActivePresetName(), this.presetDraftDocs = null, this.presetDirty = !1, this._renderPresetsTab(), this._updateHeaderCounts(), r.show("Preset Deleted", `Deleted "${e}".`, "info");
+			G.deletePreset(e), this.selectedPreset = G.getActivePresetName(), this.selectedPrintSetPreset === e && (this.selectedPrintSetPreset = this.selectedPreset), this.presetDraftDocs = null, this.presetDirty = !1, document.getElementById("masterRenamePresetRow")?.classList.add("hidden"), this._renderPresetsTab(), this._updateHeaderCounts(), r.show("Preset Deleted", `Deleted "${e}".`, "info");
 		}), document.getElementById("btnMasterAddDocToPreset")?.addEventListener("click", () => {
 			let e = W(document.getElementById("masterPresetAddDocSelect")?.value);
 			if (!e || !this.selectedPreset) return;
 			let t = Array.isArray(this.presetDraftDocs) ? [...this.presetDraftDocs] : [...G.getPresetsMap()[this.selectedPreset] || []];
-			t.includes(e) ? r.show("Already in Preset", `"${e}" is already in "${this.selectedPreset}".`, "warning") : (this.presetDraftDocs = [...t, e], this.presetDirty = !0, this._renderPresetsTab(), r.show("Document Appended", `Added "${e}" — click "Save Preset" or "Save New Preset".`, "info"));
+			t.includes(e) ? r.show("Already in Preset", `"${e}" is already in "${this.selectedPreset}".`, "warning") : (this.presetDraftDocs = [...t, e], this.presetDirty = !0, this._renderPresetsTab(), r.show("Document Added", `Added "${e}" — click "Save Preset" or "Save New Preset".`, "info"));
+		});
+	}
+	_attachPresetPointerDrag(e, t, n) {
+		let r = 0, i = !1, a = null, o = null, s = () => {
+			n.querySelectorAll(".master-preset-doc-row").forEach((e) => {
+				e.classList.remove("border-t-2", "border-b-2", "border-primary", "bg-blue-50/60");
+			});
+		}, c = (c) => {
+			if (!i && Math.abs(c.clientY - r) < 5) return;
+			i || (i = !0, e.classList.add("opacity-45", "border-primary"), document.body.style.userSelect = "none", document.body.style.cursor = "grabbing", o = K("div", "fixed pointer-events-none z-[99999] px-3 py-1.5 rounded-xl bg-white border-2 border-primary shadow-xl text-[11.5px] font-bold text-slate-900", `#${t + 1} ${this.presetDraftDocs[t] || ""}`), document.body.appendChild(o)), o && (o.style.left = `${c.clientX + 12}px`, o.style.top = `${c.clientY + 10}px`);
+			let l = n.closest(".overflow-y-auto") || n, u = l.getBoundingClientRect();
+			c.clientY < u.top + 48 ? l.scrollTop -= 14 : c.clientY > u.bottom - 48 && (l.scrollTop += 14), s(), a = null;
+			let d = Array.from(n.querySelectorAll(".master-preset-doc-row")), f = null, p = Infinity;
+			if (d.forEach((t) => {
+				if (t === e) return;
+				let n = t.getBoundingClientRect(), r = Math.abs(c.clientY - (n.top + n.height / 2));
+				r < p && (p = r, f = t);
+			}), f) {
+				let e = parseInt(f.dataset.idx, 10), n = f.getBoundingClientRect(), r = c.clientY < n.top + n.height / 2, i = r ? e : e + 1;
+				i !== t && i !== t + 1 && (a = i, f.classList.add(r ? "border-t-2" : "border-b-2", "border-primary", "bg-blue-50/60"));
+			}
+		}, l = () => {
+			window.removeEventListener("pointermove", c), window.removeEventListener("pointerup", u), window.removeEventListener("pointercancel", d), document.body.style.userSelect = "", document.body.style.cursor = "", e.classList.remove("opacity-45", "border-primary"), s(), o?.parentNode && o.parentNode.removeChild(o), o = null;
+		}, u = () => {
+			if (l(), i && a !== null) {
+				let e = t < a ? a - 1 : a;
+				if (e !== t && e >= 0 && e < this.presetDraftDocs.length) {
+					let n = [...this.presetDraftDocs], [r] = n.splice(t, 1);
+					n.splice(e, 0, r), this.presetDraftDocs = n, this.presetDirty = !0, this._renderPresetsTab();
+				}
+			}
+			i = !1, a = null;
+		}, d = () => {
+			i = !1, a = null, l();
+		};
+		e.addEventListener("pointerdown", (e) => {
+			e.button !== 0 && e.pointerType === "mouse" || e.target.closest("button, input, select") || (r = e.clientY, i = !1, a = null, window.addEventListener("pointermove", c), window.addEventListener("pointerup", u), window.addEventListener("pointercancel", d));
 		});
 	}
 	_renderPresetsTab() {
 		let e = G.getPresetsMap(), t = Object.keys(e);
 		this.selectedPreset && e[this.selectedPreset] || (this.selectedPreset = G.getActivePresetName() || t[0] || "", this.presetDraftDocs = null, this.presetDirty = !1), Array.isArray(this.presetDraftDocs) || (this.presetDraftDocs = [...e[this.selectedPreset] || []], this.presetDirty = !1);
 		let n = document.getElementById("masterPresetSelect");
-		n && (n.textContent = "", t.forEach((t) => {
-			let r = K("option", "", `${t} (${t === this.selectedPreset ? this.presetDraftDocs.length : e[t].length} Docs)`);
-			r.value = t, t === this.selectedPreset && (r.selected = !0), n.appendChild(r);
-		})), this._syncSavePresetButtonState();
-		let r = document.getElementById("masterPresetAddDocSelect"), i = new Set(this.presetDraftDocs);
-		r && (r.textContent = "", G.getDocuments().forEach((e) => {
-			if (i.has(e.officialName)) return;
-			let t = K("option", "", e.shortCode ? `${e.officialName} [${e.shortCode}]` : e.officialName);
-			t.value = e.officialName, r.appendChild(t);
-		}));
-		let a = document.getElementById("masterPresetDocsList");
-		if (!a) return;
-		a.textContent = "";
-		let o = new Map(G.getDocuments().map((e) => [e.officialName, e])), s = this.presetDraftDocs, c = W(document.getElementById("masterPresetDocSearch")?.value), l = document.getElementById("masterPresetDocSort")?.value || "sequence", u = s.map((e, t) => ({
+		if (n) {
+			let r = document.createDocumentFragment();
+			t.forEach((t) => {
+				let n = K("option", "", `${t} (${t === this.selectedPreset ? this.presetDraftDocs.length : e[t].length} Docs)`);
+				n.value = t, t === this.selectedPreset && (n.selected = !0), r.appendChild(n);
+			}), n.textContent = "", n.appendChild(r);
+		}
+		this._syncSavePresetButtonState();
+		let r = document.getElementById("masterPresetAddDocSelect"), i = document.getElementById("btnMasterAddDocToPreset"), a = new Set(this.presetDraftDocs);
+		if (r) {
+			let e = G.getDocuments().filter((e) => !a.has(e.officialName)), t = document.createDocumentFragment();
+			if (e.length === 0) {
+				let e = K("option", "", "All Master Documents Already Added");
+				e.value = "", e.disabled = !0, e.selected = !0, t.appendChild(e), i && (i.disabled = !0);
+			} else e.forEach((e, n) => {
+				let r = K("option", "", e.shortCode ? `${e.officialName} [${e.shortCode}]` : e.officialName);
+				r.value = e.officialName, n === 0 && (r.selected = !0), t.appendChild(r);
+			}), i && (i.disabled = !1);
+			r.textContent = "", r.appendChild(t);
+		}
+		let o = document.getElementById("masterPresetDocsList");
+		if (!o) return;
+		o.textContent = "";
+		let s = new Map(G.getDocuments().map((e) => [e.officialName, e])), c = this.presetDraftDocs, l = W(document.getElementById("masterPresetDocSearch")?.value), u = document.getElementById("masterPresetDocSort")?.value || "sequence", d = c.map((e, t) => ({
 			title: e,
 			origIdx: t,
-			shortCode: o.get(e)?.shortCode || ""
-		})).filter((e) => !c || e.title.includes(c) || e.shortCode.includes(c));
-		l === "name-asc" ? u.sort((e, t) => e.title.localeCompare(t.title)) : l === "code-asc" && u.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ"));
-		let d = !!c || l !== "sequence";
-		u.length === 0 ? a.appendChild(K("div", "py-6 text-center text-secondary text-[12px] rounded-xl border border-dashed border-outline-variant/40", "No documents match your filter in this preset.")) : u.forEach((e) => {
-			let t = e.origIdx, n = K("div", "flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 transition-all"), r = K("div", "flex items-center gap-2 min-w-0");
-			if (!d) {
-				n.draggable = !0, n.dataset.idx = String(t);
-				let e = K("span", "material-symbols-outlined text-[16px] text-slate-400 cursor-grab shrink-0", "drag_indicator");
-				e.title = "Drag to reorder sequence", r.appendChild(e), n.addEventListener("dragstart", (e) => {
-					this.draggedPresetDocIdx = t, e.dataTransfer.effectAllowed = "move", n.classList.add("opacity-45", "border-primary");
-				}), n.addEventListener("dragend", () => {
-					this.draggedPresetDocIdx = -1, n.classList.remove("opacity-45", "border-primary");
-				}), n.addEventListener("dragover", (e) => {
-					e.preventDefault(), e.dataTransfer.dropEffect = "move", n.classList.add("border-blue-400", "bg-blue-50/40");
-				}), n.addEventListener("dragleave", () => {
-					n.classList.remove("border-blue-400", "bg-blue-50/40");
-				}), n.addEventListener("drop", (e) => {
-					if (e.preventDefault(), n.classList.remove("border-blue-400", "bg-blue-50/40"), this.draggedPresetDocIdx !== -1 && this.draggedPresetDocIdx !== t) {
-						let e = [...this.presetDraftDocs], [n] = e.splice(this.draggedPresetDocIdx, 1);
-						e.splice(t, 0, n), this.presetDraftDocs = e, this.presetDirty = !0, this._renderPresetsTab();
-					}
-				});
+			shortCode: s.get(e)?.shortCode || ""
+		})).filter((e) => !l || e.title.includes(l) || e.shortCode.includes(l));
+		u === "name-asc" ? d.sort((e, t) => e.title.localeCompare(t.title)) : u === "code-asc" && d.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ"));
+		let f = !!l || u !== "sequence";
+		if (d.length === 0) {
+			o.appendChild(K("div", "py-6 text-center text-secondary text-[12px] rounded-xl border border-dashed border-outline-variant/40", "No documents match your filter in this preset."));
+			return;
+		}
+		let p = document.createDocumentFragment();
+		d.forEach((e) => {
+			let t = e.origIdx, n = K("div", "master-preset-doc-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 transition-all select-none"), r = K("div", "flex items-center gap-2 min-w-0");
+			if (!f) {
+				n.dataset.idx = String(t), n.classList.add("cursor-grab", "active:cursor-grabbing");
+				let e = K("span", "material-symbols-outlined text-[16px] text-slate-400 hover:text-primary cursor-grab shrink-0", "drag_indicator");
+				e.title = "Drag up or down to reorder sequence", r.appendChild(e), this._attachPresetPointerDrag(n, t, o);
 			}
 			r.appendChild(K("span", "font-mono-code text-[11px] text-secondary w-7 shrink-0", `#${t + 1}`)), r.appendChild(K("span", "font-bold text-[12px] text-on-surface truncate", e.title)), r.appendChild(K("span", e.shortCode ? "px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-code text-[10px] font-bold shrink-0" : "px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 font-mono-code text-[10px] font-bold shrink-0", e.shortCode || "—")), n.appendChild(r);
 			let i = K("div", "flex items-center gap-1 shrink-0");
-			if (!d) {
-				let e = K("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▲");
+			if (!f) {
+				let e = K("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high disabled:opacity-35 text-[11px] font-bold cursor-pointer", "▲");
 				e.type = "button", e.disabled = t === 0, e.addEventListener("click", () => {
 					let e = [...this.presetDraftDocs], [n] = e.splice(t, 1);
 					e.splice(t - 1, 0, n), this.presetDraftDocs = e, this.presetDirty = !0, this._renderPresetsTab();
 				});
-				let n = K("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-[11px] font-bold cursor-pointer", "▼");
-				n.type = "button", n.disabled = t === s.length - 1, n.addEventListener("click", () => {
+				let n = K("button", "px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high disabled:opacity-35 text-[11px] font-bold cursor-pointer", "▼");
+				n.type = "button", n.disabled = t === c.length - 1, n.addEventListener("click", () => {
 					let e = [...this.presetDraftDocs], [n] = e.splice(t, 1);
 					e.splice(t + 1, 0, n), this.presetDraftDocs = e, this.presetDirty = !0, this._renderPresetsTab();
 				}), i.appendChild(e), i.appendChild(n);
 			}
-			let o = K("button", "px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "✕");
-			o.type = "button", o.addEventListener("click", () => {
+			let a = K("button", "px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "✕");
+			a.type = "button", a.addEventListener("click", () => {
 				this.presetDraftDocs = this.presetDraftDocs.filter((e, n) => n !== t), this.presetDirty = !0, this._renderPresetsTab();
-			}), i.appendChild(o), n.appendChild(i), a.appendChild(n);
-		});
+			}), i.appendChild(a), n.appendChild(i), p.appendChild(n);
+		}), o.appendChild(p);
 	}
 	_bindPrintSetsTab() {
 		document.getElementById("masterPrintSetPresetSelect")?.addEventListener("change", (e) => {
-			this.selectedPrintSetPreset = e.target.value, this._renderPrintSetsTab(), this._updateHeaderCounts();
-		}), document.getElementById("masterPrintSetSearch")?.addEventListener("input", () => this._renderPrintSetsTab()), document.getElementById("btnMasterOpenPrintSetMatrix")?.addEventListener("click", () => {
+			this.selectedPrintSetPreset = e.target.value, this.editingPrintSetIdx = -1, this._renderPrintSetsTab(), this._updateHeaderCounts();
+		}), document.getElementById("masterPrintSetSearch")?.addEventListener("input", () => this._renderPrintSetsTab()), document.getElementById("btnMasterResetPrintSets")?.addEventListener("click", () => {
+			let e = this.selectedPrintSetPreset || this.selectedPreset || G.getActivePresetName();
+			e && (G.resetPresetPrintSets(e), this.editingPrintSetIdx = -1, this._renderPrintSetsTab(), this._updateHeaderCounts(), r.show("Print Sets Reset", `Cleared custom Print Sets for "${e}" (Reset to 1 Standard Set).`, "info"));
+		}), document.getElementById("btnMasterOpenPrintSetMatrix")?.addEventListener("click", () => {
 			let e = this.selectedPrintSetPreset || this.selectedPreset || G.getActivePresetName();
 			this.close(), document.getElementById("tabModPrint")?.click(), setTimeout(() => {
 				window.printStudioUI && (window.printStudioUI.engine.setActivePreset(e), window.printStudioUI.renderPresetSelector(), window.printStudioUI.openMultiSetModal());
@@ -7842,24 +8003,68 @@ var dl = class {
 		let e = G.getPresetsMap(), t = Object.keys(e);
 		this.selectedPrintSetPreset && e[this.selectedPrintSetPreset] || (this.selectedPrintSetPreset = this.selectedPreset || G.getActivePresetName() || t[0] || "");
 		let n = document.getElementById("masterPrintSetPresetSelect");
-		n && (n.textContent = "", t.forEach((e) => {
-			let t = G.getPresetResolvedSets(e).length, r = K("option", "", `${e} (${t} Set${t > 1 ? "s" : ""})`);
-			r.value = e, e === this.selectedPrintSetPreset && (r.selected = !0), n.appendChild(r);
-		}));
-		let r = document.getElementById("masterPresetSetRuleSummary"), i = G.getPresetResolvedSets(this.selectedPrintSetPreset);
-		r && (r.textContent = i.length > 1 ? `${i.length} Sets Active (Print Studio Only)` : "1 Set (Standard All Docs)");
-		let a = document.getElementById("masterPresetSetsPreview");
-		if (!a) return;
-		a.textContent = "";
-		let o = new Map(G.getDocuments().map((e) => [e.officialName, e])), s = W(document.getElementById("masterPrintSetSearch")?.value), c = i.filter((e, t) => !s || W(`Set ${t + 1}: ${e.label}`).includes(s) || e.docs.some((e) => e.includes(s) || (o.get(e)?.shortCode || "").includes(s)) || e.excludedDocs.some((e) => e.includes(s)));
-		c.length === 0 ? a.appendChild(K("div", "col-span-full py-6 text-center text-secondary text-[12px]", "No Print Sets match your search.")) : c.forEach((e, t) => {
-			let n = K("div", "p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2"), r = K("div", "flex items-center justify-between gap-2");
-			r.appendChild(K("span", "text-[12.5px] font-extrabold text-indigo-950", `Set ${t + 1}: ${e.label}`)), r.appendChild(K("span", "px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-mono-code text-[10px] font-bold", `${e.docs.length} Docs`)), n.appendChild(r), e.excludedDocs.length > 0 && n.appendChild(K("div", "text-[10.5px] font-semibold text-rose-700", `Excluded in this Set: ${e.excludedDocs.join(", ")}`));
-			let i = K("div", "flex flex-wrap gap-1.5");
-			e.docs.forEach((e, t) => {
-				let n = o.get(e), r = n?.shortCode ? `${t + 1}. ${e} [${n.shortCode}]` : `${t + 1}. ${e}`;
-				i.appendChild(K("span", "px-2 py-0.5 rounded bg-white border border-outline-variant/40 text-[10px] font-semibold text-slate-700", r));
-			}), e.docs.length === 0 && i.appendChild(K("span", "text-[11px] text-secondary italic", "No documents in this Set.")), n.appendChild(i), a.appendChild(n);
+		if (n) {
+			let e = document.createDocumentFragment();
+			t.forEach((t) => {
+				let n = G.getPresetResolvedSets(t).length, r = K("option", "", `${t} (${n} Set${n > 1 ? "s" : ""})`);
+				r.value = t, t === this.selectedPrintSetPreset && (r.selected = !0), e.appendChild(r);
+			}), n.textContent = "", n.appendChild(e);
+		}
+		let i = document.getElementById("masterPresetSetRuleSummary"), a = G.getPresetResolvedSets(this.selectedPrintSetPreset);
+		i && (i.textContent = a.length > 1 ? `${a.length} Sets Active (Print Studio Only)` : "1 Set (Standard All Docs)");
+		let o = document.getElementById("masterPresetSetsPreview");
+		if (!o) return;
+		o.textContent = "";
+		let s = new Map(G.getDocuments().map((e) => [e.officialName, e])), c = W(document.getElementById("masterPrintSetSearch")?.value), l = a.map((e, t) => ({
+			setInfo: e,
+			sIdx: t
+		})).filter(({ setInfo: e, sIdx: t }) => !c || W(`Set ${t + 1}: ${e.label}`).includes(c) || e.docs.some((e) => e.includes(c) || (s.get(e)?.shortCode || "").includes(c)) || e.excludedDocs.some((e) => e.includes(c)));
+		l.length === 0 ? o.appendChild(K("div", "col-span-full py-6 text-center text-secondary text-[12px]", "No Print Sets match your search.")) : l.forEach(({ setInfo: e, sIdx: t }) => {
+			let n = K("div", "p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2.5"), i = K("div", "flex flex-wrap items-center justify-between gap-2");
+			if (this.editingPrintSetIdx === t) {
+				let n = K("div", "flex items-center gap-1.5 flex-1 min-w-0"), a = K("input", "flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-white border border-indigo-400 text-[12px] font-bold outline-none");
+				a.type = "text", a.value = e.label;
+				let o = () => {
+					let e = a.value.trim();
+					e && (G.renamePrintSetInPreset(this.selectedPrintSetPreset, t, e), this.editingPrintSetIdx = -1, this._renderPrintSetsTab(), r.show("Print Set Renamed", `Set #${t + 1} renamed to "${e}".`, "success"));
+				};
+				a.addEventListener("keydown", (e) => {
+					e.key === "Enter" ? (e.preventDefault(), o()) : e.key === "Escape" && (this.editingPrintSetIdx = -1, this._renderPrintSetsTab());
+				});
+				let s = K("button", "px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer", "Save");
+				s.type = "button", s.addEventListener("click", o);
+				let c = K("button", "px-2 py-1 rounded-lg bg-white border border-outline-variant text-[11px] font-semibold cursor-pointer", "Cancel");
+				c.type = "button", c.addEventListener("click", () => {
+					this.editingPrintSetIdx = -1, this._renderPrintSetsTab();
+				}), n.appendChild(a), n.appendChild(s), n.appendChild(c), i.appendChild(n), setTimeout(() => {
+					a.focus(), a.select();
+				}, 20);
+			} else {
+				let n = K("div", "flex items-center gap-2 min-w-0");
+				n.appendChild(K("span", "px-2 py-0.5 rounded bg-indigo-600 text-white font-mono-code text-[10px] font-extrabold shrink-0", `SET ${t + 1}`)), n.appendChild(K("span", "text-[12.5px] font-extrabold text-indigo-950 truncate", e.label)), i.appendChild(n);
+				let o = K("div", "flex items-center gap-1.5 shrink-0");
+				o.appendChild(K("span", "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-code text-[10px] font-bold", `${e.docs.length} Included`)), e.excludedDocs.length > 0 && o.appendChild(K("span", "px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-mono-code text-[10px] font-bold", `${e.excludedDocs.length} Excluded`));
+				let s = K("button", "px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold cursor-pointer", "Rename");
+				s.type = "button", s.addEventListener("click", () => {
+					this.editingPrintSetIdx = t, this._renderPrintSetsTab();
+				});
+				let c = K("button", "px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-bold cursor-pointer", a.length > 1 ? "Delete" : "Reset");
+				c.type = "button", c.title = a.length > 1 ? `Delete Set #${t + 1}` : "Reset Set exclusions to Standard All Docs", c.addEventListener("click", () => {
+					G.deletePrintSetFromPreset(this.selectedPrintSetPreset, t), this.editingPrintSetIdx = -1, this._renderPrintSetsTab(), this._updateHeaderCounts(), r.show(a.length > 1 ? "Print Set Deleted" : "Print Set Reset", `Updated Print Sets for "${this.selectedPrintSetPreset}".`, "info");
+				}), o.appendChild(s), o.appendChild(c), i.appendChild(o);
+			}
+			n.appendChild(i);
+			let c = K("div", "flex flex-wrap gap-1.5");
+			if (e.docs.forEach((e, t) => {
+				let n = s.get(e), r = n?.shortCode ? `${t + 1}. ${e} [${n.shortCode}]` : `${t + 1}. ${e}`;
+				c.appendChild(K("span", "px-2 py-0.5 rounded bg-white border border-emerald-300/70 text-[10px] font-semibold text-slate-800", r));
+			}), e.docs.length === 0 && c.appendChild(K("span", "text-[11px] text-secondary italic", "No documents included in this Set.")), n.appendChild(c), e.excludedDocs.length > 0) {
+				let t = K("div", "pt-1 border-t border-rose-200/70 flex flex-wrap items-center gap-1");
+				t.appendChild(K("span", "text-[10px] font-bold text-rose-700 mr-1", "Excluded:")), e.excludedDocs.forEach((e) => {
+					t.appendChild(K("span", "px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[9.5px] font-semibold text-rose-700 line-through", e));
+				}), n.appendChild(t);
+			}
+			o.appendChild(n);
 		});
 	}
 	_bindLinkTab() {
@@ -7998,8 +8203,10 @@ var Tl = class e {
 				}
 			});
 		}
-		e.addEventListener("change", () => this.syncFromSelect()), this._observer = new MutationObserver(() => {
-			this.syncFromSelect(), this.isOpen && (this._renderOptions(), this._positionMenu());
+		e.addEventListener("change", () => this.syncFromSelect()), this._syncScheduled = !1, this._observer = new MutationObserver(() => {
+			this._syncScheduled || (this._syncScheduled = !0, queueMicrotask(() => {
+				this._syncScheduled = !1, this.syncFromSelect(), this.isOpen && (this._renderOptions(), this._positionMenu());
+			}));
 		}), this._observer.observe(e, {
 			childList: !0,
 			subtree: !0,
@@ -18977,7 +19184,7 @@ var ff = class {
 	}
 	syncExternalPresets() {
 		let e = Object.keys(this.presets).length;
-		return this._mergeExternalPresetsInto(this.presets), Object.entries(this.presets).forEach(([e, t]) => G.upsertPreset(e, t, !1)), this.presets = G.getPresetsMap(), this.savePresets(), Object.keys(this.presets).length - e;
+		return this._mergeExternalPresetsInto(this.presets), G.batchUpsertPresets(this.presets), this.presets = G.getPresetsMap(), this.savePresets(), Object.keys(this.presets).length - e;
 	}
 	savePresets() {
 		if (typeof localStorage < "u") try {
@@ -19011,10 +19218,20 @@ var ff = class {
 		let n = this.getPresetDocs(e).map((e) => G.resolveCanonicalDocName(e)).filter(Boolean), r = Array.from(new Set((t || []).map((e) => G.resolveCanonicalDocName(e)).filter(Boolean)));
 		if (n.length === 0) return r;
 		if (r.length === 0) return n;
-		let i = new Set(r), a = [], o = 0;
-		for (let e of n) i.has(e) ? o < r.length && a.push(r[o++]) : a.push(e);
-		for (; o < r.length;) a.push(r[o++]);
-		return Array.from(new Set(a));
+		let i = new Set(n), a = r.filter((e) => i.has(e)), o = new Set(a), s = [], c = 0;
+		for (let e of n) o.has(e) ? c < a.length && s.push(a[c++]) : s.push(e);
+		for (; c < a.length;) s.push(a[c++]);
+		for (let e = 0; e < r.length; e++) {
+			let t = r[e];
+			if (i.has(t)) continue;
+			let n = e > 0 ? r[e - 1] : null, a = n ? s.indexOf(n) : -1;
+			if (a !== -1) s.splice(a + 1, 0, t);
+			else {
+				let n = r.slice(e + 1).find((e) => s.includes(e)), i = n ? s.indexOf(n) : s.length;
+				s.splice(i, 0, t);
+			}
+		}
+		return Array.from(new Set(s));
 	}
 	createAutoNumberedSetPreset(e = this.activePreset, t = [], n = {}) {
 		let r = String(e || "CUSTOM PRESET").toUpperCase().trim() || "CUSTOM PRESET", i = r.replace(/\s+\d+$/, "").trim(), a = i && i !== r && this.presets[i] ? i : r, o = 2, s = `${a} ${o}`;
@@ -19138,7 +19355,7 @@ var ff = class {
 		}
 		let r = Qd(e);
 		return r && r.docType ? {
-			matchedDocType: r.docType.toUpperCase(),
+			matchedDocType: G.resolveCanonicalDocName(r.docType.toUpperCase()) || r.docType.toUpperCase(),
 			confidence: r.confidence || 85,
 			matchedKeyword: r.matchedKeyword || "",
 			studentName: rf(e).toUpperCase()
@@ -19244,6 +19461,11 @@ var ff = class {
 		};
 	}
 	getPresetSetConfig(e = this.activePreset) {
+		let t = String(e || this.activePreset || "").trim();
+		if (t) {
+			let e = G.getPresetPrintSetConfig(t);
+			if (e) return this.setConfigs[t] = e, this.normalizeSetConfig(e);
+		}
 		return this.normalizeSetConfig(this.setConfigs[e]);
 	}
 	savePresetSetConfig(e = this.activePreset, t = {}) {
@@ -19252,7 +19474,13 @@ var ff = class {
 			insertSeparator: !0
 		});
 		let n = this.normalizeSetConfig(t);
-		return this.setConfigs[e] = n, this.saveSetConfigs(), this.getPresetSetConfig(e);
+		return this.setConfigs[e] = n, this.saveSetConfigs(), G.savePresetPrintSetConfig(e, n, !0), this.getPresetSetConfig(e);
+	}
+	resetPresetSetConfig(e = this.activePreset) {
+		return e ? (delete this.setConfigs[e], this.saveSetConfigs(), G.resetPresetPrintSets(e), this.getPresetSetConfig(e)) : this.normalizeSetConfig({
+			setCount: 1,
+			insertSeparator: !0
+		});
 	}
 	analyzeQueueAgainstPreset(e = [], t = this.activePreset) {
 		let n = this.getPresetDocs(t), r = Array.isArray(e) ? e : [];
@@ -19437,11 +19665,12 @@ var pf = class {
 	renderPresetSelector() {
 		let e = document.getElementById("sequencePresetSelect");
 		if (e) {
-			for (; e.firstChild;) e.removeChild(e.firstChild);
-			this.engine.getPresetNames().forEach((t) => {
-				let n = (this.engine.presets[t] || []).length, r = X("option", "", `${t} (${n} Docs)`);
-				r.value = t, t === this.engine.activePreset && (r.selected = !0), e.appendChild(r);
-			});
+			let t = document.createDocumentFragment();
+			for (this.engine.getPresetNames().forEach((e) => {
+				let n = (this.engine.presets[e] || []).length, r = X("option", "", `${e} (${n} Docs)`);
+				r.value = e, e === this.engine.activePreset && (r.selected = !0), t.appendChild(r);
+			}); e.firstChild;) e.removeChild(e.firstChild);
+			e.appendChild(t);
 		}
 	}
 	async handleSmartPresetLoad() {
@@ -19476,11 +19705,13 @@ var pf = class {
 	}
 	resequenceCurrentQueueByPreset() {
 		if (this.documents.length === 0) return;
-		let e = this.engine.getPresetDocs(this.engine.activePreset);
-		this.documents.sort((t, n) => {
-			let r = e.findIndex((e) => cf(e) === cf(t.docType)), i = e.findIndex((e) => cf(e) === cf(n.docType));
-			return (r === -1 ? 9999 : r) - (i === -1 ? 9999 : i);
-		}), this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), r.show("Sequence Updated", `Reordered queue by "${this.engine.activePreset}".`, "success");
+		let e = this.engine.getPresetDocs(this.engine.activePreset), t = (t) => {
+			let n = e.findIndex((e) => cf(e) === cf(t));
+			if (n !== -1) return n;
+			let r = G.findLinkedPresetRuleIndex(t, e);
+			return r.ruleIndex === -1 ? 9999 : r.ruleIndex;
+		};
+		this.documents.sort((e, n) => t(e.docType) - t(n.docType)), this.activeDocIndex = 0, this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails(), r.show("Sequence Updated", `Reordered queue by "${this.engine.activePreset}".`, "success");
 	}
 	async handleManualAddFiles() {
 		try {
@@ -19848,10 +20079,10 @@ var pf = class {
 	_applyZoomTransform() {
 		let e = document.getElementById("zoomLevelDisplay");
 		e && (e.textContent = `${this.zoomLevel}%`);
-		let t = document.getElementById("printSheetRenderHost"), n = t?.firstElementChild, r = this.documents[this.activeDocIndex];
-		if (t && (t.classList.toggle("overflow-auto", this.zoomLevel > 100), t.classList.toggle("overflow-hidden", this.zoomLevel <= 100)), n) {
+		let t = document.getElementById("printSheetRenderHost"), n = t?.firstElementChild, r = this.documents[this.activeDocIndex], i = this.zoomLevel > 100;
+		if (t && (t.classList.toggle("overflow-auto", i), t.classList.toggle("overflow-hidden", !i), t.classList.toggle("items-center", !i), t.classList.toggle("justify-center", !i), t.classList.toggle("items-start", i), t.classList.toggle("justify-start", i)), n) {
 			let e = !r?.isPdf && r?.rotation ? `rotate(${r.rotation}deg) ` : "";
-			n.style.transform = `${e}scale(${this.zoomLevel / 100})`, n.style.transformOrigin = "center center";
+			i ? (n.style.transform = e.trim(), n.style.maxWidth = "none", n.style.maxHeight = "none", n.style.width = `${this.zoomLevel}%`, n.style.height = "auto", n.style.margin = "auto") : (n.style.maxWidth = "100%", n.style.maxHeight = "100%", n.style.width = "", n.style.height = "", n.style.margin = "", n.style.transform = `${e}scale(${this.zoomLevel / 100})`, n.style.transformOrigin = "center center");
 		}
 	}
 	async renderActivePreview() {
@@ -19911,7 +20142,9 @@ var pf = class {
 		t && (t.textContent = i ? `Sets: ${n.setCount}${n.insertSeparator && n.setCount > 1 ? " • Sep" : ""}` : "Sets: 1"), e && (e.className = i ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/60 text-[12px] font-bold transition-all cursor-pointer shrink-0" : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0");
 	}
 	_bindMultiSetModal() {
-		document.getElementById("printBtnMultiSetCloseTop")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnMultiSetCancel")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnQuick2Set")?.addEventListener("click", () => {
+		document.getElementById("printBtnMultiSetCloseTop")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnMultiSetCancel")?.addEventListener("click", () => this.closeMultiSetModal()), document.getElementById("printBtnResetMultiSet")?.addEventListener("click", () => {
+			this.activeSetConfig = this.engine.resetPresetSetConfig(this.engine.activePreset), this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig), this._updateMultiSetButtonBadge(), this._renderMultiSetModal(), r.show("Print Sets Reset", `Cleared custom Print Sets for "${this.engine.activePreset}".`, "info");
+		}), document.getElementById("printBtnQuick2Set")?.addEventListener("click", () => {
 			if (!this.draftSetConfig) return;
 			let e = this.draftSetConfig.sets?.[0] || {
 				label: "Set 1 (Original)",
@@ -19967,20 +20200,31 @@ var pf = class {
 		if (r) {
 			for (; r.firstChild;) r.removeChild(r.firstChild);
 			let t = X("tr");
-			t.appendChild(X("th", "py-2 px-3 w-10 text-center border-r border-outline-variant/30", "#")), t.appendChild(X("th", "py-2 px-3 min-w-[200px] border-r border-outline-variant/30", "Document Name"));
+			t.appendChild(X("th", "py-2 px-3 w-10 text-center border-r border-outline-variant/30 sticky left-0 bg-surface-container z-20", "#")), t.appendChild(X("th", "py-2 px-3 min-w-[200px] border-r border-outline-variant/30 sticky left-10 bg-surface-container z-20", "Document Name"));
 			for (let n = 0; n < e.setCount; n++) {
-				let r = e.sets[n], i = X("th", "py-2 px-2 text-center min-w-[105px] border-r border-outline-variant/25"), o = X("div", "flex flex-col items-center gap-1"), s = X("input", "w-24 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case");
-				s.type = "text", s.value = r.label, s.addEventListener("input", (e) => {
+				let r = e.sets[n], i = X("th", "py-2 px-2 text-center min-w-[118px] border-r border-outline-variant/25"), o = X("div", "flex flex-col items-center gap-1"), s = X("div", "flex items-center gap-1"), c = X("input", "w-20 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case");
+				if (c.type = "text", c.value = r.label, c.addEventListener("input", (e) => {
 					r.label = e.target.value, this._renderMultiSetSummary();
-				}), o.appendChild(s);
-				let c = X("div", "flex items-center gap-1 text-[9.5px] font-bold"), l = X("button", "px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer", "All ✓");
-				l.type = "button", l.addEventListener("click", () => {
+				}), s.appendChild(c), e.setCount > 1) {
+					let t = X("button", "w-5 h-5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold flex items-center justify-center cursor-pointer shrink-0", "✕");
+					t.type = "button", t.title = `Delete ${r.label || `Set ${n + 1}`}`, t.addEventListener("click", () => {
+						let t = e.sets.filter((e, t) => t !== n);
+						this.draftSetConfig = this.engine.normalizeSetConfig({
+							...e,
+							setCount: Math.max(1, t.length),
+							sets: t
+						}), this._renderMultiSetModal();
+					}), s.appendChild(t);
+				}
+				o.appendChild(s);
+				let l = X("div", "flex items-center gap-1 text-[9.5px] font-bold"), u = X("button", "px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer", "All ✓");
+				u.type = "button", u.addEventListener("click", () => {
 					r.excludedDocs = [], this._renderMultiSetModal();
 				});
-				let u = X("button", "px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer", "None ✗");
-				u.type = "button", u.addEventListener("click", () => {
+				let d = X("button", "px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer", "None ✗");
+				d.type = "button", d.addEventListener("click", () => {
 					r.excludedDocs = [...a], this._renderMultiSetModal();
-				}), c.appendChild(l), c.appendChild(u), o.appendChild(c), i.appendChild(o), t.appendChild(i);
+				}), l.appendChild(u), l.appendChild(d), o.appendChild(l), i.appendChild(o), t.appendChild(i);
 			}
 			r.appendChild(t);
 		}
@@ -19991,7 +20235,7 @@ var pf = class {
 				n.colSpan = 2 + e.setCount, t.appendChild(n), i.appendChild(t);
 			} else a.forEach((t, n) => {
 				let r = X("tr", "hover:bg-surface-container-low/70");
-				r.appendChild(X("td", "py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25", String(n + 1))), r.appendChild(X("td", "py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25", t));
+				r.appendChild(X("td", "py-2 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25 sticky left-0 bg-surface z-10", String(n + 1))), r.appendChild(X("td", "py-2 px-3 font-bold text-on-surface text-[11.5px] border-r border-outline-variant/25 sticky left-10 bg-surface z-10", t));
 				for (let n = 0; n < e.setCount; n++) {
 					let i = e.sets[n], a = (i.excludedDocs || []).some((e) => cf(e) === cf(t)), o = X("td", "py-2 px-2 text-center border-r border-outline-variant/20"), s = X("input", "w-4 h-4 rounded accent-primary cursor-pointer");
 					s.type = "checkbox", s.checked = !a, s.dataset.setIdx = String(n), s.dataset.docTitle = t, s.addEventListener("change", (e) => {
@@ -20189,7 +20433,7 @@ var pf = class {
 function mf() {
 	if (typeof document > "u") return null;
 	let e = document.getElementById("view-print-studio");
-	return e ? (e.querySelector("#sequencePresetSelect") || (e.innerHTML = "      <section id=\"view-print-studio\"\n        class=\"view-pane flex flex-col h-full overflow-hidden hidden bg-surface select-none print-studio-scope\">\n        <!-- Main 3-Column Light Bento Workstation (Left ~29% Queue | Center Light Preview | Right ~21% Missing Docs) -->\n        <div class=\"flex-1 min-h-0 w-full flex gap-2.5 p-2.5 overflow-hidden\">\n\n          <!-- LEFT COLUMN (~29%): Preset Selector + Dual Colored Add Actions + Compact Queue -->\n          <div class=\"w-[29%] min-w-[305px] max-w-[390px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden\">\n            <!-- Preset & Add Files Controls Pod -->\n            <div\n              class=\"bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-2.5 shadow-2xs flex flex-col gap-2 shrink-0\">\n              <div class=\"flex items-center gap-2\">\n                <label for=\"sequencePresetSelect\"\n                  class=\"text-[10.5px] uppercase tracking-wider text-secondary font-bold flex items-center gap-1 shrink-0\">\n                  <span class=\"material-symbols-outlined text-[15px] text-primary\">tune</span>\n                  <span>Preset</span>\n                </label>\n                <div class=\"relative flex-1 min-w-0\">\n                  <select id=\"sequencePresetSelect\"\n                    class=\"w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-8 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate\">\n                    <option selected value=\"ADMISSION\">ADMISSION (13 Docs)</option>\n                  </select>\n                  <span\n                    class=\"material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none\">expand_more</span>\n                </div>\n              </div>\n\n              <div class=\"grid grid-cols-2 gap-1.5\">\n                <button id=\"addAutoSeqBtn\" type=\"button\"\n                  title=\"Select student documents and automatically filter & sort strictly by the active Preset order\"\n                  class=\"flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white border border-blue-800 transition-all shadow-sm active:scale-[0.98] cursor-pointer\">\n                  <div class=\"flex items-center justify-center gap-1 w-full\">\n                    <span class=\"material-symbols-outlined text-[15px] shrink-0\">auto_awesome</span>\n                    <span class=\"font-bold text-[10.5px] leading-tight whitespace-nowrap\">Auto Add Files</span>\n                  </div>\n                  <span class=\"text-[9.5px] text-blue-100 mt-0.5 font-medium truncate max-w-full\">Match &amp; Sort by\n                    Preset</span>\n                </button>\n\n                <button id=\"addAsIsBtn\" type=\"button\"\n                  title=\"Pick single or multiple PDF, JPG, or PNG files and append to the end of queue\"\n                  class=\"flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 transition-all shadow-sm active:scale-[0.98] cursor-pointer\">\n                  <div class=\"flex items-center justify-center gap-1 w-full\">\n                    <span class=\"material-symbols-outlined text-[15px] shrink-0\">add_to_photos</span>\n                    <span class=\"font-bold text-[10.5px] leading-tight whitespace-nowrap\">Manual Add Files</span>\n                  </div>\n                  <span class=\"text-[9.5px] text-emerald-100 mt-0.5 font-medium truncate max-w-full\">Supported: PDF,\n                    JPG, PNG</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Compact Print Queue Pod -->\n            <div\n              class=\"flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden\">\n              <div\n                class=\"px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n                <div class=\"flex items-center gap-1.5 min-w-0\">\n                  <span class=\"text-[11.5px] font-extrabold text-on-surface\">Print Queue</span>\n                  <span id=\"queueCounterBadge\"\n                    class=\"font-mono-code text-[10px] px-1.5 py-0.2 rounded-full bg-primary text-on-primary font-bold\">0</span>\n                </div>\n              </div>\n\n              <div id=\"documentList\" class=\"flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1\">\n                <div class=\"py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5\">\n                  <span class=\"material-symbols-outlined text-[28px] text-outline-variant\">folder_open</span>\n                  <span class=\"font-semibold text-on-surface\">Queue Empty</span>\n                  <span class=\"text-[10.5px] text-secondary leading-snug\">Click \"Auto Add Files\" to match &amp; sort by\n                    Preset, or \"Manual Add Files\".</span>\n                </div>\n              </div>\n\n              <!-- Styled Bordered Queue Actions (Save Existing vs Save New Preset + Clear Queue) -->\n              <div\n                class=\"px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex flex-wrap items-center justify-between gap-1.5 shrink-0\">\n                <button id=\"btnSavePreset\" type=\"button\" title=\"Save updated sequence and queued docs into the currently selected Preset\"\n                  class=\"flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold border-2 border-emerald-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">save</span>\n                  <span>Save Preset</span>\n                </button>\n                <button id=\"btnSaveNewPreset\" type=\"button\" title=\"Save a full copy as a brand-new Preset\"\n                  class=\"flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">bookmark_add</span>\n                  <span>Save New Preset</span>\n                </button>\n                <button id=\"clearQueueBtn\" type=\"button\" title=\"Clear all loaded files from queue\"\n                  class=\"inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">clear_all</span>\n                  <span>Clear</span>\n                </button>\n              </div>\n            </div>\n          </div>\n\n          <!-- CENTER COLUMN: Clean Full-Width Light Sheet Preview Canvas + Top-Right Settings -->\n          <div\n            class=\"flex-1 min-w-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden min-h-0\">\n            <!-- Minimal Toolbar Header -->\n            <div\n              class=\"px-3 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n              <!-- Sheet Pager -->\n              <div\n                class=\"flex items-center bg-surface-container-lowest border border-outline-variant/40 rounded-lg p-0.5\">\n                <button id=\"prevPageBtn\" type=\"button\" disabled\n                  class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors disabled:opacity-30 cursor-pointer\"\n                  title=\"Previous Sheet\">\n                  <span class=\"material-symbols-outlined text-[16px]\">chevron_left</span>\n                </button>\n                <span id=\"pageStepLabel\" class=\"px-2 font-mono-code text-[11px] text-on-surface font-bold select-none\">0\n                  / 0</span>\n                <button id=\"nextPageBtn\" type=\"button\" disabled\n                  class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors disabled:opacity-30 cursor-pointer\"\n                  title=\"Next Sheet\">\n                  <span class=\"material-symbols-outlined text-[16px]\">chevron_right</span>\n                </button>\n              </div>\n\n              <!-- Right Side: Zoom + Rotate + Top-Right Settings -->\n              <div class=\"flex items-center gap-2\">\n                <div\n                  class=\"flex items-center bg-surface-container-lowest border border-outline-variant/40 rounded-lg p-0.5\">\n                  <button id=\"zoomOutBtn\" type=\"button\" title=\"Zoom Out\"\n                    class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    <span class=\"material-symbols-outlined text-[15px]\">remove</span>\n                  </button>\n                  <span id=\"zoomLevelDisplay\"\n                    class=\"px-2 font-mono-code text-[11px] text-on-surface font-bold select-none\">100%</span>\n                  <button id=\"zoomInBtn\" type=\"button\" title=\"Zoom In\"\n                    class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    <span class=\"material-symbols-outlined text-[15px]\">add</span>\n                  </button>\n                  <button id=\"fitScreenBtn\" type=\"button\" title=\"Reset Zoom to Fit\"\n                    class=\"px-2 py-0.5 rounded text-[11px] font-bold text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    Fit\n                  </button>\n                </div>\n\n                <button id=\"rotateSheetBtn\" type=\"button\" title=\"Rotate Active Sheet 90°\"\n                  class=\"h-7 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/50 text-on-surface-variant hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[15px]\">rotate_right</span>\n                  <span>Rotate</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Centered Full-Fit Light Stage -->\n            <div class=\"flex-1 min-h-0 bg-slate-100/75 p-2.5 flex items-center justify-center overflow-hidden\">\n              <div id=\"a4Sheet\"\n                class=\"relative h-full max-h-full aspect-[210/297] max-w-full bg-white rounded-xl shadow-md border border-outline-variant/60 flex flex-col overflow-hidden transition-transform duration-150 ease-out origin-center select-none\">\n                <div id=\"printSheetEmpty\"\n                  class=\"p-6 h-full flex flex-col items-center justify-center text-center gap-2.5 text-secondary\">\n                  <span class=\"material-symbols-outlined text-[42px] text-outline-variant\">print_connect</span>\n                  <p class=\"text-[13.5px] text-on-surface font-bold\">A4 Sheet Preview Ready</p>\n                  <p class=\"text-[11px] max-w-[230px] leading-relaxed\">Click <strong>Auto Add Files</strong> or\n                    <strong>Manual Add Files</strong> on the left to load printable PDF/image sheets.\n                  </p>\n                </div>\n                <div id=\"printSheetContent\"\n                  class=\"hidden flex flex-col w-full h-full bg-white text-on-surface overflow-hidden\">\n                  <div\n                    class=\"px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] shrink-0\">\n                    <div class=\"flex items-center gap-2 min-w-0\">\n                      <span id=\"sheetMainTitle\" class=\"font-bold text-slate-900 truncate\">--</span>\n                      <span id=\"sheetSubTitle\" class=\"text-[10px] font-mono-code text-slate-500 truncate\">--</span>\n                    </div>\n                    <div class=\"flex items-center gap-1.5 shrink-0\">\n                      <span id=\"printPdfInnerPager\"\n                        class=\"hidden inline-flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono-code\">\n                        <button id=\"printPdfSubPrevBtn\" type=\"button\"\n                          class=\"px-1 hover:text-primary font-bold cursor-pointer\">◀</button>\n                        <span id=\"printPdfSubPageText\">p.1/1</span>\n                        <button id=\"printPdfSubNextBtn\" type=\"button\"\n                          class=\"px-1 hover:text-primary font-bold cursor-pointer\">▶</button>\n                      </span>\n                      <span id=\"docCodeDisplay\"\n                        class=\"px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono-code text-[10px] font-bold\">PDF</span>\n                    </div>\n                  </div>\n                  <div id=\"printSheetRenderHost\"\n                    class=\"flex-1 min-h-0 flex items-center justify-center p-1.5 bg-white overflow-hidden\">\n                    <!-- Real high-DPI PDF <canvas> or JPG/PNG <img> mounted cleanly here -->\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n\n          <!-- RIGHT COLUMN (~21%): Dedicated Missing Documents Watch Panel (Bulk-Renamer Style + Blink Alert) -->\n          <div class=\"w-[21%] min-w-[205px] max-w-[260px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden\">\n            <!-- Summary Cards Row: Loaded vs Missing -->\n            <div class=\"grid grid-cols-2 gap-1.5 shrink-0\">\n              <div\n                class=\"bg-surface-container-lowest border border-emerald-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0\">\n                <div\n                  class=\"w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0\">\n                  <span class=\"material-symbols-outlined text-[16px]\">verified</span>\n                </div>\n                <div class=\"min-w-0\">\n                  <span class=\"text-[9px] text-secondary uppercase font-bold block leading-tight truncate\">Loaded</span>\n                  <span id=\"printLoadedCountText\"\n                    class=\"font-mono-code text-[11.5px] font-extrabold text-emerald-800 block leading-tight truncate\">0\n                    Docs</span>\n                </div>\n              </div>\n\n              <div\n                class=\"bg-surface-container-lowest border border-rose-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0\">\n                <div\n                  class=\"w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 relative\">\n                  <span class=\"material-symbols-outlined text-[16px]\">pending_actions</span>\n                  <span id=\"printMissingPulseDot\" class=\"hidden absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5\">\n                    <span\n                      class=\"animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80\"></span>\n                    <span class=\"relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600\"></span>\n                  </span>\n                </div>\n                <div class=\"min-w-0\">\n                  <span\n                    class=\"text-[9px] text-secondary uppercase font-bold block leading-tight truncate\">Missing</span>\n                  <span id=\"printMissingCountText\"\n                    class=\"font-mono-code text-[11.5px] font-extrabold text-rose-700 block leading-tight truncate\">0\n                    Docs</span>\n                </div>\n              </div>\n            </div>\n\n            <!-- Missing Documents Blink List Pod -->\n            <div\n              class=\"flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden\">\n              <div\n                class=\"px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n                <span class=\"text-[11px] font-extrabold text-on-surface uppercase tracking-wide\">Missing Docs</span>\n                <button id=\"printMissingRescanBtn\" type=\"button\"\n                  title=\"Re-scan / Auto Add missing documents from student folder\"\n                  class=\"px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[12px]\">sync</span>\n                  <span>Rescan</span>\n                </button>\n              </div>\n\n              <div id=\"printMissingDocsList\" class=\"flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5\">\n                <!-- Dynamically populated blinking missing doc cards -->\n              </div>\n\n              <div class=\"p-2 bg-surface-container-low border-t border-outline-variant/30 shrink-0\">\n                <button id=\"printMissingAddBtn\" type=\"button\"\n                  class=\"w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer transition-colors\">\n                  <span class=\"material-symbols-outlined text-[14px]\">add_circle</span>\n                  <span>Add Missing File</span>\n                </button>\n              </div>\n            </div>\n          </div>\n\n        </div>\n\n        <!-- Single Slim Black Bottom Execution Footer (Matches Document Register & Bulk Renamer) -->\n        <footer\n          class=\"h-14 shrink-0 bg-on-secondary-fixed text-on-secondary px-4 flex items-center justify-between gap-3 shadow-[0_-2px_10px_rgba(0,0,0,0.18)] z-40\">\n          <div class=\"flex items-center gap-2 shrink-0\">\n            <span class=\"w-2.5 h-2.5 rounded-full bg-emerald-400\"></span>\n            <span class=\"text-[12px] font-bold text-surface-container-lowest\">Print Studio Ready</span>\n          </div>\n\n          <div class=\"flex items-center gap-2 flex-1 min-w-0 justify-end\">\n            <div class=\"bottom-toast-slot flex-1 min-w-0 h-7 flex items-center justify-end pr-1\" aria-live=\"polite\"></div>\n            <button id=\"printMultiSetBtn\" type=\"button\"\n              title=\"Configure 1 to 10 Print Sets with per-set document skip checkboxes & Separator Page\"\n              class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0\">\n              <span class=\"material-symbols-outlined text-[16px] text-amber-400\">layers</span>\n              <span id=\"printMultiSetBtnLabel\">Sets: 1</span>\n            </button>\n            <button id=\"primaryPrintBtn\" type=\"button\"\n              class=\"inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-[12.5px] font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0\">\n              <span class=\"material-symbols-outlined text-[17px]\">print</span>\n              <span>Print Documents</span>\n              <kbd\n                class=\"ml-0.5 px-1.5 py-0.2 rounded bg-on-primary/20 text-on-primary font-mono-code text-[10px]\">F8</kbd>\n            </button>\n          </div>\n        </footer>\n\n\n\n        <!-- In-App 1:1 Multi-Page Print Preview Modal (Same Clean UX as Document Register) -->\n        <div id=\"printStudioPreviewModal\"\n          class=\"hidden fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-sm flex flex-col overflow-hidden no-print select-none\">\n          <div\n            class=\"px-5 py-3 bg-slate-900 border-b border-slate-700/80 text-white flex items-center justify-between gap-3 shrink-0 shadow-lg\">\n            <div class=\"flex items-center gap-3 min-w-0\">\n              <button id=\"printBtnBackFromPreview\" type=\"button\"\n                class=\"px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-[12px] font-bold border border-slate-600 flex items-center gap-1.5 cursor-pointer transition-colors shrink-0\">\n                <span class=\"material-symbols-outlined text-[16px]\">arrow_back</span>\n                <span>Back to Print Studio</span>\n              </button>\n              <div class=\"h-5 w-px bg-slate-700 shrink-0\"></div>\n              <div class=\"flex items-center gap-2 min-w-0\">\n                <span class=\"material-symbols-outlined text-[19px] text-blue-400 shrink-0\">preview</span>\n                <span class=\"text-[13px] font-extrabold tracking-tight truncate\">1:1 A4 Print Preview</span>\n                <span id=\"printPreviewSheetBadge\"\n                  class=\"px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono-code text-[11px] font-extrabold shrink-0\">Total:\n                  0 Sheets</span>\n              </div>\n            </div>\n\n            <div class=\"flex items-center gap-2 shrink-0\">\n              <div\n                class=\"hidden sm:flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5 text-[11px] font-bold\">\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer\"\n                  data-zoom=\"0.72\">Fit</button>\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer\"\n                  data-zoom=\"0.85\">85%</button>\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer\"\n                  data-zoom=\"1\">100%</button>\n              </div>\n\n              <button id=\"printBtnTriggerSystemPrint\" type=\"button\"\n                class=\"px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[13px] font-extrabold shadow-lg border border-blue-400/40 flex items-center gap-2 cursor-pointer transition-all active:scale-98\">\n                <span class=\"material-symbols-outlined text-[18px]\">print</span>\n                <span>Print / Save as PDF</span>\n              </button>\n\n              <button id=\"printBtnClosePreview\" type=\"button\"\n                class=\"px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[12px] font-extrabold border border-rose-400/40 flex items-center gap-1 cursor-pointer transition-all\"\n                title=\"Close Preview & Return to Print Studio (Esc)\">\n                <span class=\"material-symbols-outlined text-[17px]\">close</span>\n                <span>Close Preview</span>\n              </button>\n            </div>\n          </div>\n\n          <div id=\"printPreviewBody\"\n            class=\"flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/90\">\n            <div id=\"printPreviewSheetsHost\" class=\"flex flex-col items-center gap-6\">\n              <!-- Populated dynamically with exact 1:1 printable A4 sheets -->\n            </div>\n          </div>\n        </div>\n\n        <!-- In-App Prompt Modal for Print Studio Preset Actions -->\n        <div id=\"printCustomPromptModal\"\n          class=\"hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 select-none\">\n          <div\n            class=\"w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden\">\n            <div\n              class=\"px-5 py-3.5 border-b border-outline-variant/30 bg-surface-container-low flex items-center justify-between\">\n              <div class=\"flex items-center gap-2\">\n                <span class=\"material-symbols-outlined text-[18px] text-primary\">bookmarks</span>\n                <h3 id=\"printCustomPromptTitle\" class=\"text-[13.5px] font-extrabold text-on-surface\">Preset Name</h3>\n              </div>\n              <button id=\"printCustomPromptClose\" type=\"button\"\n                class=\"w-7 h-7 rounded-lg hover:bg-surface-container text-secondary flex items-center justify-center cursor-pointer\">\n                <span class=\"material-symbols-outlined text-[17px]\">close</span>\n              </button>\n            </div>\n            <div class=\"p-5 space-y-2\">\n              <label id=\"printCustomPromptLabel\" for=\"printCustomPromptInput\"\n                class=\"block text-[11.5px] font-bold text-secondary\">Enter Preset Name</label>\n              <input id=\"printCustomPromptInput\" type=\"text\"\n                class=\"w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12.5px] font-bold text-on-surface\"\n                placeholder=\"Enter name...\">\n            </div>\n            <div\n              class=\"px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2\">\n              <button id=\"printCustomPromptCancel\" type=\"button\"\n                class=\"px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer\">Cancel</button>\n              <button id=\"printCustomPromptConfirm\" type=\"button\"\n                class=\"px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-[12px] font-bold cursor-pointer\">Confirm</button>\n            </div>\n          </div>\n        </div>\n\n        <!-- Multi-Set Print Matrix Modal (1..10 Sets + Per-Set Doc Skip Checkboxes + White Corner-Labeled Separator) -->\n        <div id=\"printMultiSetModal\"\n          class=\"hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 select-none\">\n          <div\n            class=\"w-full max-w-5xl max-h-[90vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden\">\n            <!-- Header -->\n            <div\n              class=\"px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0\">\n              <div class=\"flex items-center gap-2.5\">\n                <span class=\"material-symbols-outlined text-[22px] text-primary\">layers</span>\n                <div>\n                  <h3 class=\"text-[14.5px] font-extrabold text-on-surface\">Multi-Set Print Matrix (1–10 Sets)</h3>\n                  <p class=\"text-[11px] text-secondary\">Apply Sets once for this print, or click Save This Preset to\n                    create an auto-numbered Preset (2, 3...) keeping Sets</p>\n                </div>\n              </div>\n              <div class=\"flex items-center gap-2\">\n                <button id=\"printBtnQuick2Set\" type=\"button\"\n                  class=\"px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer\"\n                  title=\"Quickly configure 2 Sets (Set 1 + Set 2 Full)\">\n                  <span class=\"material-symbols-outlined text-[15px]\">filter_2</span>\n                  <span>Quick 2 Sets</span>\n                </button>\n                <button id=\"printBtnMultiSetCloseTop\" type=\"button\"\n                  class=\"p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[18px]\">close</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Set Count Selector & Separator Toggle -->\n            <div\n              class=\"px-5 py-3 border-b border-outline-variant/30 bg-surface-container/40 flex flex-wrap items-center justify-between gap-3 shrink-0\">\n              <div class=\"flex items-center gap-2 flex-wrap\">\n                <span class=\"text-[11.5px] font-bold text-on-surface\">Total Sets:</span>\n                <div id=\"printMultiSetPillsHost\" class=\"flex items-center gap-1\">\n                  <!-- Populated dynamically: 1..10 pills -->\n                </div>\n              </div>\n\n              <label\n                class=\"inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 cursor-pointer\">\n                <input id=\"chkPrintSeparatorPage\" type=\"checkbox\" checked class=\"w-4 h-4 rounded accent-primary\">\n                <span class=\"text-[11.5px] font-bold text-on-surface\">Separator Page Between Sets</span>\n                <span\n                  class=\"px-1.5 py-0.2 rounded bg-slate-100 border border-slate-300 font-mono-code text-[9.5px] font-bold text-slate-600\">Bottom\n                  Dot (.)</span>\n              </label>\n            </div>\n\n            <!-- Doc x Set Checkbox Matrix Table -->\n            <div class=\"flex-1 min-h-0 overflow-auto p-4\">\n              <div class=\"border border-outline-variant/40 rounded-xl overflow-x-auto bg-surface\">\n                <table class=\"w-full text-left text-[12px] border-collapse\">\n                  <thead id=\"printMultiSetMatrixHead\"\n                    class=\"bg-surface-container text-secondary text-[11px] font-bold uppercase sticky top-0 z-10\">\n                    <!-- Dynamic Set Columns -->\n                  </thead>\n                  <tbody id=\"printMultiSetMatrixBody\" class=\"divide-y divide-outline-variant/25\">\n                    <!-- Dynamic Document Rows -->\n                  </tbody>\n                </table>\n              </div>\n            </div>\n\n            <!-- Footer Summary & Save/Apply Actions -->\n            <div\n              class=\"px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0\">\n              <span id=\"printMultiSetSummaryText\" class=\"text-[11.5px] font-mono-code font-bold text-primary\">\n                Set 1 (0 Docs) = 0 Sheets\n              </span>\n              <div class=\"flex items-center gap-2\">\n                <button id=\"printBtnMultiSetCancel\" type=\"button\"\n                  class=\"px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer\">Cancel</button>\n                <button id=\"printBtnApplyMultiSetTemp\" type=\"button\"\n                  class=\"px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold cursor-pointer\">Apply\n                  Sets (This Print)</button>\n                <button id=\"printBtnSaveMultiSetPreset\" type=\"button\"\n                  title=\"Saves these Set rules directly under the current Preset without cloning or modifying Master Preset documents\"\n                  class=\"px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer\">Save\n                  Sets to Preset</button>\n              </div>\n            </div>\n          </div>\n        </div>\n\n        <!-- Native 1:1 Multi-Page Print Stage Container (Mounted onto body during window.print()) -->\n        <div id=\"printStudioBatchContainer\" aria-hidden=\"true\"></div>\n      </section>\n".replace(/^[\s\S]*?<section\b[^>]*>/i, "").replace(/<\/section>\s*$/i, "")), e) : null;
+	return e ? (e.querySelector("#sequencePresetSelect") || (e.innerHTML = "      <section id=\"view-print-studio\"\n        class=\"view-pane flex flex-col h-full overflow-hidden hidden bg-surface select-none print-studio-scope\">\n        <!-- Main 3-Column Light Bento Workstation (Left ~29% Queue | Center Light Preview | Right ~21% Missing Docs) -->\n        <div class=\"flex-1 min-h-0 w-full flex gap-2.5 p-2.5 overflow-hidden\">\n\n          <!-- LEFT COLUMN (~29%): Preset Selector + Dual Colored Add Actions + Compact Queue -->\n          <div class=\"w-[29%] min-w-[305px] max-w-[390px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden\">\n            <!-- Preset & Add Files Controls Pod -->\n            <div\n              class=\"bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-2.5 shadow-2xs flex flex-col gap-2 shrink-0\">\n              <div class=\"flex items-center gap-2\">\n                <label for=\"sequencePresetSelect\"\n                  class=\"text-[10.5px] uppercase tracking-wider text-secondary font-bold flex items-center gap-1 shrink-0\">\n                  <span class=\"material-symbols-outlined text-[15px] text-primary\">tune</span>\n                  <span>Preset</span>\n                </label>\n                <div class=\"relative flex-1 min-w-0\">\n                  <select id=\"sequencePresetSelect\"\n                    class=\"w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-8 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate\">\n                    <option selected value=\"ADMISSION\">ADMISSION (13 Docs)</option>\n                  </select>\n                  <span\n                    class=\"material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none\">expand_more</span>\n                </div>\n              </div>\n\n              <div class=\"grid grid-cols-2 gap-1.5\">\n                <button id=\"addAutoSeqBtn\" type=\"button\"\n                  title=\"Select student documents and automatically filter & sort strictly by the active Preset order\"\n                  class=\"flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white border border-blue-800 transition-all shadow-sm active:scale-[0.98] cursor-pointer\">\n                  <div class=\"flex items-center justify-center gap-1 w-full\">\n                    <span class=\"material-symbols-outlined text-[15px] shrink-0\">auto_awesome</span>\n                    <span class=\"font-bold text-[10.5px] leading-tight whitespace-nowrap\">Auto Add Files</span>\n                  </div>\n                  <span class=\"text-[9.5px] text-blue-100 mt-0.5 font-medium truncate max-w-full\">Match &amp; Sort by\n                    Preset</span>\n                </button>\n\n                <button id=\"addAsIsBtn\" type=\"button\"\n                  title=\"Pick single or multiple PDF, JPG, or PNG files and append to the end of queue\"\n                  class=\"flex flex-col items-center justify-center py-2 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 transition-all shadow-sm active:scale-[0.98] cursor-pointer\">\n                  <div class=\"flex items-center justify-center gap-1 w-full\">\n                    <span class=\"material-symbols-outlined text-[15px] shrink-0\">add_to_photos</span>\n                    <span class=\"font-bold text-[10.5px] leading-tight whitespace-nowrap\">Manual Add Files</span>\n                  </div>\n                  <span class=\"text-[9.5px] text-emerald-100 mt-0.5 font-medium truncate max-w-full\">Supported: PDF,\n                    JPG, PNG</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Compact Print Queue Pod -->\n            <div\n              class=\"flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden\">\n              <div\n                class=\"px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n                <div class=\"flex items-center gap-1.5 min-w-0\">\n                  <span class=\"text-[11.5px] font-extrabold text-on-surface\">Print Queue</span>\n                  <span id=\"queueCounterBadge\"\n                    class=\"font-mono-code text-[10px] px-1.5 py-0.2 rounded-full bg-primary text-on-primary font-bold\">0</span>\n                </div>\n              </div>\n\n              <div id=\"documentList\" class=\"flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1\">\n                <div class=\"py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5\">\n                  <span class=\"material-symbols-outlined text-[28px] text-outline-variant\">folder_open</span>\n                  <span class=\"font-semibold text-on-surface\">Queue Empty</span>\n                  <span class=\"text-[10.5px] text-secondary leading-snug\">Click \"Auto Add Files\" to match &amp; sort by\n                    Preset, or \"Manual Add Files\".</span>\n                </div>\n              </div>\n\n              <!-- Styled Bordered Queue Actions (Save Existing vs Save New Preset + Clear Queue) -->\n              <div\n                class=\"px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex flex-wrap items-center justify-between gap-1.5 shrink-0\">\n                <button id=\"btnSavePreset\" type=\"button\" title=\"Save updated sequence and queued docs into the currently selected Preset\"\n                  class=\"flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold border-2 border-emerald-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">save</span>\n                  <span>Save Preset</span>\n                </button>\n                <button id=\"btnSaveNewPreset\" type=\"button\" title=\"Save a full copy as a brand-new Preset\"\n                  class=\"flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">bookmark_add</span>\n                  <span>Save New Preset</span>\n                </button>\n                <button id=\"clearQueueBtn\" type=\"button\" title=\"Clear all loaded files from queue\"\n                  class=\"inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap\">\n                  <span class=\"material-symbols-outlined text-[14px] shrink-0\">clear_all</span>\n                  <span>Clear</span>\n                </button>\n              </div>\n            </div>\n          </div>\n\n          <!-- CENTER COLUMN: Clean Full-Width Light Sheet Preview Canvas + Top-Right Settings -->\n          <div\n            class=\"flex-1 min-w-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden min-h-0\">\n            <!-- Minimal Toolbar Header -->\n            <div\n              class=\"px-3 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n              <!-- Sheet Pager -->\n              <div\n                class=\"flex items-center bg-surface-container-lowest border border-outline-variant/40 rounded-lg p-0.5\">\n                <button id=\"prevPageBtn\" type=\"button\" disabled\n                  class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors disabled:opacity-30 cursor-pointer\"\n                  title=\"Previous Sheet\">\n                  <span class=\"material-symbols-outlined text-[16px]\">chevron_left</span>\n                </button>\n                <span id=\"pageStepLabel\" class=\"px-2 font-mono-code text-[11px] text-on-surface font-bold select-none\">0\n                  / 0</span>\n                <button id=\"nextPageBtn\" type=\"button\" disabled\n                  class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors disabled:opacity-30 cursor-pointer\"\n                  title=\"Next Sheet\">\n                  <span class=\"material-symbols-outlined text-[16px]\">chevron_right</span>\n                </button>\n              </div>\n\n              <!-- Right Side: Zoom + Rotate + Top-Right Settings -->\n              <div class=\"flex items-center gap-2\">\n                <div\n                  class=\"flex items-center bg-surface-container-lowest border border-outline-variant/40 rounded-lg p-0.5\">\n                  <button id=\"zoomOutBtn\" type=\"button\" title=\"Zoom Out\"\n                    class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    <span class=\"material-symbols-outlined text-[15px]\">remove</span>\n                  </button>\n                  <span id=\"zoomLevelDisplay\"\n                    class=\"px-2 font-mono-code text-[11px] text-on-surface font-bold select-none\">100%</span>\n                  <button id=\"zoomInBtn\" type=\"button\" title=\"Zoom In\"\n                    class=\"w-7 h-6 rounded flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    <span class=\"material-symbols-outlined text-[15px]\">add</span>\n                  </button>\n                  <button id=\"fitScreenBtn\" type=\"button\" title=\"Reset Zoom to Fit\"\n                    class=\"px-2 py-0.5 rounded text-[11px] font-bold text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer\">\n                    Fit\n                  </button>\n                </div>\n\n                <button id=\"rotateSheetBtn\" type=\"button\" title=\"Rotate Active Sheet 90°\"\n                  class=\"h-7 px-2.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/50 text-on-surface-variant hover:text-primary text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[15px]\">rotate_right</span>\n                  <span>Rotate</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Centered Full-Fit Light Stage -->\n            <div class=\"flex-1 min-h-0 bg-slate-100/75 p-2.5 flex items-center justify-center overflow-hidden\">\n              <div id=\"a4Sheet\"\n                class=\"relative h-full max-h-full aspect-[210/297] max-w-full bg-white rounded-xl shadow-md border border-outline-variant/60 flex flex-col overflow-hidden transition-transform duration-150 ease-out origin-center select-none\">\n                <div id=\"printSheetEmpty\"\n                  class=\"p-6 h-full flex flex-col items-center justify-center text-center gap-2.5 text-secondary\">\n                  <span class=\"material-symbols-outlined text-[42px] text-outline-variant\">print_connect</span>\n                  <p class=\"text-[13.5px] text-on-surface font-bold\">A4 Sheet Preview Ready</p>\n                  <p class=\"text-[11px] max-w-[230px] leading-relaxed\">Click <strong>Auto Add Files</strong> or\n                    <strong>Manual Add Files</strong> on the left to load printable PDF/image sheets.\n                  </p>\n                </div>\n                <div id=\"printSheetContent\"\n                  class=\"hidden flex flex-col w-full h-full bg-white text-on-surface overflow-hidden\">\n                  <div\n                    class=\"px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-[11px] shrink-0\">\n                    <div class=\"flex items-center gap-2 min-w-0\">\n                      <span id=\"sheetMainTitle\" class=\"font-bold text-slate-900 truncate\">--</span>\n                      <span id=\"sheetSubTitle\" class=\"text-[10px] font-mono-code text-slate-500 truncate\">--</span>\n                    </div>\n                    <div class=\"flex items-center gap-1.5 shrink-0\">\n                      <span id=\"printPdfInnerPager\"\n                        class=\"hidden inline-flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[10px] font-mono-code\">\n                        <button id=\"printPdfSubPrevBtn\" type=\"button\"\n                          class=\"px-1 hover:text-primary font-bold cursor-pointer\">◀</button>\n                        <span id=\"printPdfSubPageText\">p.1/1</span>\n                        <button id=\"printPdfSubNextBtn\" type=\"button\"\n                          class=\"px-1 hover:text-primary font-bold cursor-pointer\">▶</button>\n                      </span>\n                      <span id=\"docCodeDisplay\"\n                        class=\"px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono-code text-[10px] font-bold\">PDF</span>\n                    </div>\n                  </div>\n                  <div id=\"printSheetRenderHost\"\n                    class=\"flex-1 min-h-0 flex items-center justify-center p-1.5 bg-white overflow-hidden\">\n                    <!-- Real high-DPI PDF <canvas> or JPG/PNG <img> mounted cleanly here -->\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n\n          <!-- RIGHT COLUMN (~21%): Dedicated Missing Documents Watch Panel (Bulk-Renamer Style + Blink Alert) -->\n          <div class=\"w-[21%] min-w-[205px] max-w-[260px] shrink-0 flex flex-col gap-2 min-h-0 overflow-hidden\">\n            <!-- Summary Cards Row: Loaded vs Missing -->\n            <div class=\"grid grid-cols-2 gap-1.5 shrink-0\">\n              <div\n                class=\"bg-surface-container-lowest border border-emerald-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0\">\n                <div\n                  class=\"w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0\">\n                  <span class=\"material-symbols-outlined text-[16px]\">verified</span>\n                </div>\n                <div class=\"min-w-0\">\n                  <span class=\"text-[9px] text-secondary uppercase font-bold block leading-tight truncate\">Loaded</span>\n                  <span id=\"printLoadedCountText\"\n                    class=\"font-mono-code text-[11.5px] font-extrabold text-emerald-800 block leading-tight truncate\">0\n                    Docs</span>\n                </div>\n              </div>\n\n              <div\n                class=\"bg-surface-container-lowest border border-rose-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0\">\n                <div\n                  class=\"w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 relative\">\n                  <span class=\"material-symbols-outlined text-[16px]\">pending_actions</span>\n                  <span id=\"printMissingPulseDot\" class=\"hidden absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5\">\n                    <span\n                      class=\"animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80\"></span>\n                    <span class=\"relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600\"></span>\n                  </span>\n                </div>\n                <div class=\"min-w-0\">\n                  <span\n                    class=\"text-[9px] text-secondary uppercase font-bold block leading-tight truncate\">Missing</span>\n                  <span id=\"printMissingCountText\"\n                    class=\"font-mono-code text-[11.5px] font-extrabold text-rose-700 block leading-tight truncate\">0\n                    Docs</span>\n                </div>\n              </div>\n            </div>\n\n            <!-- Missing Documents Blink List Pod -->\n            <div\n              class=\"flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden\">\n              <div\n                class=\"px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0\">\n                <span class=\"text-[11px] font-extrabold text-on-surface uppercase tracking-wide\">Missing Docs</span>\n                <button id=\"printMissingRescanBtn\" type=\"button\"\n                  title=\"Re-scan / Auto Add missing documents from student folder\"\n                  class=\"px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[12px]\">sync</span>\n                  <span>Rescan</span>\n                </button>\n              </div>\n\n              <div id=\"printMissingDocsList\" class=\"flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5\">\n                <!-- Dynamically populated blinking missing doc cards -->\n              </div>\n\n              <div class=\"p-2 bg-surface-container-low border-t border-outline-variant/30 shrink-0\">\n                <button id=\"printMissingAddBtn\" type=\"button\"\n                  class=\"w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer transition-colors\">\n                  <span class=\"material-symbols-outlined text-[14px]\">add_circle</span>\n                  <span>Add Missing File</span>\n                </button>\n              </div>\n            </div>\n          </div>\n\n        </div>\n\n        <!-- Single Slim Black Bottom Execution Footer (Matches Document Register & Bulk Renamer) -->\n        <footer\n          class=\"h-14 shrink-0 bg-on-secondary-fixed text-on-secondary px-4 flex items-center justify-between gap-3 shadow-[0_-2px_10px_rgba(0,0,0,0.18)] z-40\">\n          <div class=\"flex items-center gap-2 shrink-0\">\n            <span class=\"w-2.5 h-2.5 rounded-full bg-emerald-400\"></span>\n            <span class=\"text-[12px] font-bold text-surface-container-lowest\">Print Studio Ready</span>\n          </div>\n\n          <div class=\"flex items-center gap-2 flex-1 min-w-0 justify-end\">\n            <div class=\"bottom-toast-slot flex-1 min-w-0 h-7 flex items-center justify-end pr-1\" aria-live=\"polite\"></div>\n            <button id=\"printMultiSetBtn\" type=\"button\"\n              title=\"Configure 1 to 10 Print Sets with per-set document skip checkboxes & Separator Page\"\n              class=\"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0\">\n              <span class=\"material-symbols-outlined text-[16px] text-amber-400\">layers</span>\n              <span id=\"printMultiSetBtnLabel\">Sets: 1</span>\n            </button>\n            <button id=\"primaryPrintBtn\" type=\"button\"\n              class=\"inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-[12.5px] font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0\">\n              <span class=\"material-symbols-outlined text-[17px]\">print</span>\n              <span>Print Documents</span>\n              <kbd\n                class=\"ml-0.5 px-1.5 py-0.2 rounded bg-on-primary/20 text-on-primary font-mono-code text-[10px]\">F8</kbd>\n            </button>\n          </div>\n        </footer>\n\n\n\n        <!-- In-App 1:1 Multi-Page Print Preview Modal (Same Clean UX as Document Register) -->\n        <div id=\"printStudioPreviewModal\"\n          class=\"hidden fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-sm flex flex-col overflow-hidden no-print select-none\">\n          <div\n            class=\"px-5 py-3 bg-slate-900 border-b border-slate-700/80 text-white flex items-center justify-between gap-3 shrink-0 shadow-lg\">\n            <div class=\"flex items-center gap-3 min-w-0\">\n              <button id=\"printBtnBackFromPreview\" type=\"button\"\n                class=\"px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-[12px] font-bold border border-slate-600 flex items-center gap-1.5 cursor-pointer transition-colors shrink-0\">\n                <span class=\"material-symbols-outlined text-[16px]\">arrow_back</span>\n                <span>Back to Print Studio</span>\n              </button>\n              <div class=\"h-5 w-px bg-slate-700 shrink-0\"></div>\n              <div class=\"flex items-center gap-2 min-w-0\">\n                <span class=\"material-symbols-outlined text-[19px] text-blue-400 shrink-0\">preview</span>\n                <span class=\"text-[13px] font-extrabold tracking-tight truncate\">1:1 A4 Print Preview</span>\n                <span id=\"printPreviewSheetBadge\"\n                  class=\"px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono-code text-[11px] font-extrabold shrink-0\">Total:\n                  0 Sheets</span>\n              </div>\n            </div>\n\n            <div class=\"flex items-center gap-2 shrink-0\">\n              <div\n                class=\"hidden sm:flex items-center bg-slate-800 rounded-xl border border-slate-700 p-0.5 text-[11px] font-bold\">\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg bg-primary text-white cursor-pointer\"\n                  data-zoom=\"0.72\">Fit</button>\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer\"\n                  data-zoom=\"0.85\">85%</button>\n                <button type=\"button\"\n                  class=\"print-preview-zoom-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white cursor-pointer\"\n                  data-zoom=\"1\">100%</button>\n              </div>\n\n              <button id=\"printBtnTriggerSystemPrint\" type=\"button\"\n                class=\"px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-[13px] font-extrabold shadow-lg border border-blue-400/40 flex items-center gap-2 cursor-pointer transition-all active:scale-98\">\n                <span class=\"material-symbols-outlined text-[18px]\">print</span>\n                <span>Print / Save as PDF</span>\n              </button>\n\n              <button id=\"printBtnClosePreview\" type=\"button\"\n                class=\"px-3.5 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-[12px] font-extrabold border border-rose-400/40 flex items-center gap-1 cursor-pointer transition-all\"\n                title=\"Close Preview & Return to Print Studio (Esc)\">\n                <span class=\"material-symbols-outlined text-[17px]\">close</span>\n                <span>Close Preview</span>\n              </button>\n            </div>\n          </div>\n\n          <div id=\"printPreviewBody\"\n            class=\"flex-1 min-h-0 overflow-y-auto p-6 flex flex-col items-center gap-6 bg-slate-800/90\">\n            <div id=\"printPreviewSheetsHost\" class=\"flex flex-col items-center gap-6\">\n              <!-- Populated dynamically with exact 1:1 printable A4 sheets -->\n            </div>\n          </div>\n        </div>\n\n        <!-- In-App Prompt Modal for Print Studio Preset Actions -->\n        <div id=\"printCustomPromptModal\"\n          class=\"hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 select-none\">\n          <div\n            class=\"w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden\">\n            <div\n              class=\"px-5 py-3.5 border-b border-outline-variant/30 bg-surface-container-low flex items-center justify-between\">\n              <div class=\"flex items-center gap-2\">\n                <span class=\"material-symbols-outlined text-[18px] text-primary\">bookmarks</span>\n                <h3 id=\"printCustomPromptTitle\" class=\"text-[13.5px] font-extrabold text-on-surface\">Preset Name</h3>\n              </div>\n              <button id=\"printCustomPromptClose\" type=\"button\"\n                class=\"w-7 h-7 rounded-lg hover:bg-surface-container text-secondary flex items-center justify-center cursor-pointer\">\n                <span class=\"material-symbols-outlined text-[17px]\">close</span>\n              </button>\n            </div>\n            <div class=\"p-5 space-y-2\">\n              <label id=\"printCustomPromptLabel\" for=\"printCustomPromptInput\"\n                class=\"block text-[11.5px] font-bold text-secondary\">Enter Preset Name</label>\n              <input id=\"printCustomPromptInput\" type=\"text\"\n                class=\"w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12.5px] font-bold text-on-surface\"\n                placeholder=\"Enter name...\">\n            </div>\n            <div\n              class=\"px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2\">\n              <button id=\"printCustomPromptCancel\" type=\"button\"\n                class=\"px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer\">Cancel</button>\n              <button id=\"printCustomPromptConfirm\" type=\"button\"\n                class=\"px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-[12px] font-bold cursor-pointer\">Confirm</button>\n            </div>\n          </div>\n        </div>\n\n        <!-- Multi-Set Print Matrix Modal (1..10 Sets + Per-Set Doc Skip Checkboxes + White Corner-Labeled Separator) -->\n        <div id=\"printMultiSetModal\"\n          class=\"hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 select-none\">\n          <div\n            class=\"w-full max-w-5xl max-h-[90vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden\">\n            <!-- Header -->\n            <div\n              class=\"px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0\">\n              <div class=\"flex items-center gap-2.5\">\n                <span class=\"material-symbols-outlined text-[22px] text-primary\">layers</span>\n                <div>\n                  <h3 class=\"text-[14.5px] font-extrabold text-on-surface\">Multi-Set Print Matrix (1–10 Sets)</h3>\n                  <p class=\"text-[11px] text-secondary\">Apply Sets once for this print, or click Save This Preset to\n                    create an auto-numbered Preset (2, 3...) keeping Sets</p>\n                </div>\n              </div>\n              <div class=\"flex items-center gap-2\">\n                <button id=\"printBtnResetMultiSet\" type=\"button\"\n                  class=\"px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer\"\n                  title=\"Delete all custom Print Sets for this preset and reset to 1 Standard Set\">\n                  <span class=\"material-symbols-outlined text-[15px]\">delete_sweep</span>\n                  <span>Reset Sets</span>\n                </button>\n                <button id=\"printBtnQuick2Set\" type=\"button\"\n                  class=\"px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer\"\n                  title=\"Quickly configure 2 Sets (Set 1 + Set 2 Full)\">\n                  <span class=\"material-symbols-outlined text-[15px]\">filter_2</span>\n                  <span>Quick 2 Sets</span>\n                </button>\n                <button id=\"printBtnMultiSetCloseTop\" type=\"button\"\n                  class=\"p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer\">\n                  <span class=\"material-symbols-outlined text-[18px]\">close</span>\n                </button>\n              </div>\n            </div>\n\n            <!-- Set Count Selector & Separator Toggle -->\n            <div\n              class=\"px-5 py-3 border-b border-outline-variant/30 bg-surface-container/40 flex flex-wrap items-center justify-between gap-3 shrink-0\">\n              <div class=\"flex items-center gap-2 flex-wrap\">\n                <span class=\"text-[11.5px] font-bold text-on-surface\">Total Sets:</span>\n                <div id=\"printMultiSetPillsHost\" class=\"flex items-center gap-1\">\n                  <!-- Populated dynamically: 1..10 pills -->\n                </div>\n              </div>\n\n              <label\n                class=\"inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 cursor-pointer\">\n                <input id=\"chkPrintSeparatorPage\" type=\"checkbox\" checked class=\"w-4 h-4 rounded accent-primary\">\n                <span class=\"text-[11.5px] font-bold text-on-surface\">Separator Page Between Sets</span>\n                <span\n                  class=\"px-1.5 py-0.2 rounded bg-slate-100 border border-slate-300 font-mono-code text-[9.5px] font-bold text-slate-600\">Bottom\n                  Dot (.)</span>\n              </label>\n            </div>\n\n            <!-- Doc x Set Checkbox Matrix Table -->\n            <div class=\"flex-1 min-h-0 overflow-auto p-4\">\n              <div class=\"border border-outline-variant/40 rounded-xl overflow-x-auto bg-surface\">\n                <table class=\"w-full text-left text-[12px] border-collapse\">\n                  <thead id=\"printMultiSetMatrixHead\"\n                    class=\"bg-surface-container text-secondary text-[11px] font-bold uppercase sticky top-0 z-10\">\n                    <!-- Dynamic Set Columns -->\n                  </thead>\n                  <tbody id=\"printMultiSetMatrixBody\" class=\"divide-y divide-outline-variant/25\">\n                    <!-- Dynamic Document Rows -->\n                  </tbody>\n                </table>\n              </div>\n            </div>\n\n            <!-- Footer Summary & Save/Apply Actions -->\n            <div\n              class=\"px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0\">\n              <span id=\"printMultiSetSummaryText\" class=\"text-[11.5px] font-mono-code font-bold text-primary\">\n                Set 1 (0 Docs) = 0 Sheets\n              </span>\n              <div class=\"flex items-center gap-2\">\n                <button id=\"printBtnMultiSetCancel\" type=\"button\"\n                  class=\"px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer\">Cancel</button>\n                <button id=\"printBtnApplyMultiSetTemp\" type=\"button\"\n                  class=\"px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold cursor-pointer\">Apply\n                  Sets (This Print)</button>\n                <button id=\"printBtnSaveMultiSetPreset\" type=\"button\"\n                  title=\"Saves these Set rules directly under the current Preset without cloning or modifying Master Preset documents\"\n                  class=\"px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer\">Save\n                  Sets to Preset</button>\n              </div>\n            </div>\n          </div>\n        </div>\n\n        <!-- Native 1:1 Multi-Page Print Stage Container (Mounted onto body during window.print()) -->\n        <div id=\"printStudioBatchContainer\" aria-hidden=\"true\"></div>\n      </section>\n".replace(/^[\s\S]*?<section\b[^>]*>/i, "").replace(/<\/section>\s*$/i, "")), e) : null;
 }
 function hf() {
 	mf();
@@ -22543,9 +22787,7 @@ var Of = class {
 	}
 	savePresets() {
 		try {
-			localStorage.setItem(Z.PRESETS, JSON.stringify(this.presets)), this._suppressMasterEmit || Object.entries(this.presets || {}).forEach(([e, t]) => {
-				Array.isArray(t) && G.upsertPreset(e, t, !1);
-			});
+			localStorage.setItem(Z.PRESETS, JSON.stringify(this.presets)), this._suppressMasterEmit || G.batchUpsertPresets(this.presets, this.activePreset);
 		} catch (e) {
 			console.error("[DocRegister] Failed to save presets:", e);
 		}
@@ -22685,7 +22927,7 @@ var Of = class {
 	deleteMasterDocumentGlobal(e) {
 		let t = String(e || "").trim().toUpperCase();
 		if (!t) return !1;
-		Object.keys(this.presets || {}).forEach((e) => {
+		this._suppressMasterEmit || G.deleteDocument(t), Object.keys(this.presets || {}).forEach((e) => {
 			let n = Array.isArray(this.presets[e]) ? this.presets[e] : [];
 			this.presets[e] = n.filter((e) => String(e || "").trim().toUpperCase() !== t);
 		}), this.savePresets();
@@ -23467,12 +23709,7 @@ var Of = class {
 			try {
 				G.init(!0);
 				let e = G.getPresetsMap();
-				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.loadStudents(), this.engine.loadRecycleBin();
-				let t = G.getDocumentBadgeMap();
-				this.engine.settings.documentBadges = {
-					...this.engine.settings.documentBadges || {},
-					...t
-				}, this.engine.settings.customColumns = G.getCustomColumns();
+				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.presets[this.engine.activePreset] || (this.engine.activePreset = G.getActivePresetName() || Object.keys(this.engine.presets)[0] || "ADMISSION", localStorage.setItem("docmitra_docreg_active_preset", this.engine.activePreset)), this.engine.loadStudents(), this.engine.loadRecycleBin(), this.engine.settings.documentBadges = G.getDocumentBadgeMap(), this.engine.settings.masterDocsPool = G.getDocuments().map((e) => e.officialName), this.engine.settings.customColumns = G.getCustomColumns();
 			} finally {
 				this.engine._suppressMasterEmit = !1;
 			}
@@ -23535,8 +23772,10 @@ var Of = class {
 				category: "OPEN"
 			});
 			this.sidebarSearchQuery = "", this.elSidebarSearchInput && (this.elSidebarSearchInput.value = ""), this.elBtnSidebarClearSearch?.classList.add("hidden"), this.engine.setActiveStudent(r.id), this._renderAll(), this._openEditStudentModal(r.id);
-		}), this.elSidebarSearchInput?.addEventListener("input", (e) => {
-			this.sidebarSearchQuery = e.target.value || "", this.sidebarSearchQuery.trim() ? this.elBtnSidebarClearSearch?.classList.remove("hidden") : this.elBtnSidebarClearSearch?.classList.add("hidden"), this._renderLeftSidebar();
+		});
+		let e = null;
+		this.elSidebarSearchInput?.addEventListener("input", (t) => {
+			this.sidebarSearchQuery = t.target.value || "", this.sidebarSearchQuery.trim() ? this.elBtnSidebarClearSearch?.classList.remove("hidden") : this.elBtnSidebarClearSearch?.classList.add("hidden"), clearTimeout(e), e = setTimeout(() => this._renderLeftSidebar(), 75);
 		}), this.elBtnSidebarClearSearch?.addEventListener("click", () => {
 			this.sidebarSearchQuery = "", this.elSidebarSearchInput && (this.elSidebarSearchInput.value = ""), this.elBtnSidebarClearSearch?.classList.add("hidden"), this._renderLeftSidebar(), this.elSidebarSearchInput?.focus();
 		}), this.elSidebarYearFilters?.addEventListener("click", (e) => {
@@ -23579,13 +23818,13 @@ var Of = class {
 			let e = this.engine.settings.showDateColumn === !1;
 			this.engine.saveSettings({ showDateColumn: e }), this._renderDateColumnToggleButton(), this._renderLiveReceiptPreview(), r.info(e ? "Date Column ON (Shows Date & auto-stamps today on OK ✓)" : "Date Column OFF (Hidden on Receipt & Print)");
 		});
-		let e = (e, t) => {
+		let t = (e, t) => {
 			e?.addEventListener("change", (e) => {
 				let n = { ...this.engine.settings.copyOptions || $.copyOptions };
 				n[t] = e.target.checked, this.engine.saveSettings({ copyOptions: n }), this._renderCopyTogglesState(), this._renderLiveReceiptPreview();
 			});
 		};
-		e(this.elChkStudentCopy, "studentCopyEnabled"), e(this.elChkCollegeCopy, "collegeCopyEnabled"), this.elBtnEditStudentClearPhoto?.addEventListener("click", () => {
+		t(this.elChkStudentCopy, "studentCopyEnabled"), t(this.elChkCollegeCopy, "collegeCopyEnabled"), this.elBtnEditStudentClearPhoto?.addEventListener("click", () => {
 			this.editingStudentTempPhoto = "", this._renderEditModalPhotoPreview("");
 		}), this.elBtnEditStudentDeleteReceipt?.addEventListener("click", () => {
 			let e = this.editingStudentId;
@@ -23600,79 +23839,79 @@ var Of = class {
 		}), this.elBtnMasterRemoveLogo?.addEventListener("click", () => {
 			this.engine.saveSettings({ logoDataUrl: "" }), this._renderLogoPreviews(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview(), r.info("College logo removed");
 		});
-		let t = () => {
+		let n = () => {
 			this._renderCopyTogglesState(), this._renderStudioCopyBadgesPreview(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
-		}, n = (e) => {
-			let n = {
+		}, i = (e) => {
+			let t = {
 				...$.badgeStyle || {},
 				...this.engine.settings.badgeStyle || {},
 				...e
 			};
 			this.engine.saveSettings({
-				badgeShape: n.shape || this.engine.settings.badgeShape || "stamp",
-				badgeStyle: n
-			}), t();
+				badgeShape: t.shape || this.engine.settings.badgeShape || "stamp",
+				badgeStyle: t
+			}), n();
 		};
 		this.badgeShapeBtns.forEach((e) => {
 			e.addEventListener("click", () => {
 				let t = e.id.replace("badgeShape", "").toLowerCase();
-				n({
+				i({
 					shape: t,
 					borderStyle: t === "stamp" ? "dashed" : "solid"
 				}), this._renderHeaderAndFooterTab();
 			});
 		}), this.elStudioBadgeBorderStyle?.addEventListener("change", (e) => {
-			n({ borderStyle: e.target.value || "dashed" });
+			i({ borderStyle: e.target.value || "dashed" });
 		}), this.elStudioBadgeNumSize?.addEventListener("input", (e) => {
 			let t = parseFloat(e.target.value);
-			Number.isNaN(t) || n({ numberFontSize: Math.max(9, Math.min(28, t)) });
+			Number.isNaN(t) || i({ numberFontSize: Math.max(9, Math.min(28, t)) });
 		}), this.elStudioBadgeLblColor?.addEventListener("input", (e) => {
-			n({ labelColor: e.target.value });
+			i({ labelColor: e.target.value });
 		}), this.elStudioBadgeNumColor?.addEventListener("input", (e) => {
-			n({ numberColor: e.target.value });
+			i({ numberColor: e.target.value });
 		}), this.elStudioBadgeBorderColor?.addEventListener("input", (e) => {
-			n({ borderColor: e.target.value });
+			i({ borderColor: e.target.value });
 		}), this.elMasterBadgeLabel?.addEventListener("input", (e) => {
-			this.engine.saveSettings({ badgeLabel: e.target.value.trim().toUpperCase() }), t();
+			this.engine.saveSettings({ badgeLabel: e.target.value.trim().toUpperCase() }), n();
 		}), this.elBadgeValueSourceSelect?.addEventListener("change", (e) => {
-			this.engine.saveSettings({ badgeValueSource: e.target.value || "rollNo" }), t(), r.success("Top-Right Badge source updated!");
+			this.engine.saveSettings({ badgeValueSource: e.target.value || "rollNo" }), n(), r.success("Top-Right Badge source updated!");
 		});
-		let i = (e, n) => {
+		let a = (e, t) => {
 			let r = { ...this.engine.settings.copyOptions || $.copyOptions };
-			r[e] = n, this.engine.saveSettings({ copyOptions: r }), t();
-		}, a = (e, t, n) => {
+			r[e] = t, this.engine.saveSettings({ copyOptions: r }), n();
+		}, o = (e, t, n) => {
 			e?.addEventListener("input", (e) => {
-				i(t, e.target.value);
+				a(t, e.target.value);
 			}), e?.addEventListener("blur", (e) => {
-				e.target.value.trim() || (e.target.value = n, i(t, n));
+				e.target.value.trim() || (e.target.value = n, a(t, n));
 			});
 		};
-		a(this.elInputStudentCopyLabel, "studentCopyLabel", "STUDENT COPY"), a(this.elInputCollegeCopyLabel, "collegeCopyLabel", "COLLEGE COPY");
-		let o = (e, t, n = "input", r = (e) => e) => {
+		o(this.elInputStudentCopyLabel, "studentCopyLabel", "STUDENT COPY"), o(this.elInputCollegeCopyLabel, "collegeCopyLabel", "COLLEGE COPY");
+		let s = (e, t, n = "input", r = (e) => e) => {
 			e?.addEventListener(n, (e) => {
-				i(t, r(e.target.value));
+				a(t, r(e.target.value));
 			});
-		}, s = (e, n) => {
+		}, c = (e, t) => {
 			e?.addEventListener("change", (e) => {
-				let r = e.target.value, i = { ...this.engine.settings.copyOptions || $.copyOptions }, a = n === "studentCopy" ? "#1d4ed8" : "#be123c", o = n === "studentCopy" ? "#eff6ff" : "#fff1f2", s = i[`${n}Border`] || i[`${n}Color`] || a, c = { [`${n}Style`]: r };
-				if (r === "solid") c[`${n}Bg`] = s === "#ffffff" ? a : s, c[`${n}Color`] = "#ffffff", c[`${n}Border`] = s === "#ffffff" ? a : s;
+				let r = e.target.value, i = { ...this.engine.settings.copyOptions || $.copyOptions }, a = t === "studentCopy" ? "#1d4ed8" : "#be123c", o = t === "studentCopy" ? "#eff6ff" : "#fff1f2", s = i[`${t}Border`] || i[`${t}Color`] || a, c = { [`${t}Style`]: r };
+				if (r === "solid") c[`${t}Bg`] = s === "#ffffff" ? a : s, c[`${t}Color`] = "#ffffff", c[`${t}Border`] = s === "#ffffff" ? a : s;
 				else if (r === "stamp") {
-					let e = i[`${n}Border`] && i[`${n}Border`] !== "#ffffff" ? i[`${n}Border`] : a;
-					c[`${n}Bg`] = "#ffffff", c[`${n}Color`] = e, c[`${n}Border`] = e;
+					let e = i[`${t}Border`] && i[`${t}Border`] !== "#ffffff" ? i[`${t}Border`] : a;
+					c[`${t}Bg`] = "#ffffff", c[`${t}Color`] = e, c[`${t}Border`] = e;
 				} else {
-					let e = i[`${n}Border`] && i[`${n}Border`] !== "#ffffff" ? i[`${n}Border`] : a;
-					c[`${n}Bg`] = o, c[`${n}Color`] = e, c[`${n}Border`] = e;
+					let e = i[`${t}Border`] && i[`${t}Border`] !== "#ffffff" ? i[`${t}Border`] : a;
+					c[`${t}Bg`] = o, c[`${t}Color`] = e, c[`${t}Border`] = e;
 				}
 				this.engine.saveSettings({ copyOptions: {
 					...i,
 					...c
-				} }), this._renderHeaderAndFooterTab(), t();
+				} }), this._renderHeaderAndFooterTab(), n();
 			});
 		};
-		o(this.elStudioInputStudentCopyColor, "studentCopyColor"), o(this.elStudioInputStudentCopyBg, "studentCopyBg"), o(this.elStudioInputStudentCopyBorder, "studentCopyBorder"), o(this.elStudioInputCollegeCopyColor, "collegeCopyColor"), o(this.elStudioInputCollegeCopyBg, "collegeCopyBg"), o(this.elStudioInputCollegeCopyBorder, "collegeCopyBorder"), s(this.elStudioSelectStudentCopyStyle, "studentCopy"), s(this.elStudioSelectCollegeCopyStyle, "collegeCopy"), o(this.elStudioInputStudentCopySize, "studentCopyFontSize", "input", (e) => {
+		s(this.elStudioInputStudentCopyColor, "studentCopyColor"), s(this.elStudioInputStudentCopyBg, "studentCopyBg"), s(this.elStudioInputStudentCopyBorder, "studentCopyBorder"), s(this.elStudioInputCollegeCopyColor, "collegeCopyColor"), s(this.elStudioInputCollegeCopyBg, "collegeCopyBg"), s(this.elStudioInputCollegeCopyBorder, "collegeCopyBorder"), c(this.elStudioSelectStudentCopyStyle, "studentCopy"), c(this.elStudioSelectCollegeCopyStyle, "collegeCopy"), s(this.elStudioInputStudentCopySize, "studentCopyFontSize", "input", (e) => {
 			let t = parseFloat(e);
 			return Number.isNaN(t) ? 8.5 : Math.max(7, Math.min(15, t));
-		}), o(this.elStudioInputCollegeCopySize, "collegeCopyFontSize", "input", (e) => {
+		}), s(this.elStudioInputCollegeCopySize, "collegeCopyFontSize", "input", (e) => {
 			let t = parseFloat(e);
 			return Number.isNaN(t) ? 8.5 : Math.max(7, Math.min(15, t));
 		}), this.elBtnMasterAddHeaderLine?.addEventListener("click", () => {
@@ -23687,7 +23926,7 @@ var Of = class {
 				enabled: !0
 			}), this.engine.saveSettings({ headerLines: e }), this._renderHeaderLinesRepeater(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		});
-		let c = () => {
+		let l = () => {
 			let e = (this.elTab3NewFieldInput?.value || "").trim();
 			if (!e) {
 				r.warning("Enter a new column/field name (e.g. Blood Group)"), this.elTab3NewFieldInput?.focus();
@@ -23696,15 +23935,15 @@ var Of = class {
 			let t = this.engine.addCustomColumn(e);
 			this.elTab3NewFieldInput && (this.elTab3NewFieldInput.value = ""), t?.key && (this.studioSelectedFieldElId = `field_${t.key}`, this.studioSelectedElId = this.studioSelectedFieldElId), this._renderAll(), this._renderHeaderAndFooterTab(), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), r.success(t?.restoredBuiltIn ? `Restored "${t.label}" to both Student List & Receipt Fields!` : `Added "${t?.label}" to BOTH Student List & Receipt Fields!`);
 		};
-		this.elBtnTab3AddCustomField?.addEventListener("click", c), this.elTab3NewFieldInput?.addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), c());
+		this.elBtnTab3AddCustomField?.addEventListener("click", l), this.elTab3NewFieldInput?.addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), l());
 		}), this.arrLinesBtns?.forEach((e) => {
 			e.addEventListener("click", () => {
 				let t = parseInt(e.dataset.lines, 10) === 2 ? 2 : 1, n = t === 2 ? "2-col" : "1-col";
 				this.engine.setFieldArrangement({ linesCount: t }), this.engine.syncFieldArrangementToCanvas(n), this._renderHeaderAndFooterTab(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview(), r.info(`Switched metadata grid to ${t} Column${t > 1 ? "s" : ""} (Student Name alone on Line 1)`);
 			});
 		});
-		let l = () => {
+		let u = () => {
 			let e = this.engine.settings, t = {
 				clerk: {
 					...e.signatures.clerk,
@@ -23759,7 +23998,7 @@ var Of = class {
 		].forEach((e) => {
 			if (!e) return;
 			let t = e.type === "checkbox" ? "change" : "input";
-			e.addEventListener(t, l);
+			e.addEventListener(t, u);
 		}), this.elBtnCanvasSaveMaster?.addEventListener("click", () => this._handleSaveMasterTemplate()), this.elBtnCloseLayoutStudio?.addEventListener("click", () => this._closeLayoutStudioModal(!1)), this.elBtnStudioLockAndApply?.addEventListener("click", () => this._lockAndApplyStudioLayout()), this.elBtnStudioResetLayout?.addEventListener("click", () => {
 			this.engine.resetCanvasLayout(), this._renderLayoutStudioModal(), this._renderLiveReceiptPreview(), r.info("Reset Studio layout to Default Imperial Gold");
 		}), this.elBtnStudioFit1Page?.addEventListener("click", () => {
@@ -23768,7 +24007,7 @@ var Of = class {
 			let e = (this.elStudioCustomTplName?.value || "").trim();
 			e ? (this.engine.saveMasterTemplate(e), this.elStudioCustomTplName && (this.elStudioCustomTplName.value = ""), this._renderLayoutStudioModal(), this._renderDesignerTab(), r.success(`Saved Custom Layout Template "${e}"!`)) : (r.warning("Enter a Template Name (e.g. Royal Nursing Blue)"), this.elStudioCustomTplName?.focus());
 		});
-		let u = (e) => {
+		let d = (e) => {
 			let t = {
 				...this.engine.settings.sheetTheme || {},
 				sheetBg: "#ffffff",
@@ -23776,38 +24015,38 @@ var Of = class {
 			};
 			this.engine.saveSettings({ sheetTheme: t }), this.elStudioLabelBorderColor && (this.elStudioLabelBorderColor.textContent = t.borderColor || "#111827"), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioInputBorderColor?.addEventListener("input", (e) => u({
+		this.elStudioInputBorderColor?.addEventListener("input", (e) => d({
 			id: "custom-studio",
 			borderColor: e.target.value
-		})), this.elStudioInputHeaderBg?.addEventListener("input", (e) => u({
+		})), this.elStudioInputHeaderBg?.addEventListener("input", (e) => d({
 			id: "custom-studio",
 			headerBg: e.target.value
-		})), this.elBtnStudioClearHeaderBg?.addEventListener("click", () => u({
+		})), this.elBtnStudioClearHeaderBg?.addEventListener("click", () => d({
 			id: "custom-studio",
 			headerBg: "transparent"
-		})), this.elStudioInputTableHeaderBg?.addEventListener("input", (e) => u({
+		})), this.elStudioInputTableHeaderBg?.addEventListener("input", (e) => d({
 			id: "custom-studio",
 			tableHeaderBg: e.target.value
-		})), this.elStudioInputTableHeaderText?.addEventListener("input", (e) => u({
+		})), this.elStudioInputTableHeaderText?.addEventListener("input", (e) => d({
 			id: "custom-studio",
 			tableHeaderColor: e.target.value
-		})), this.elStudioSelectBorderStyle?.addEventListener("change", (e) => u({
+		})), this.elStudioSelectBorderStyle?.addEventListener("change", (e) => d({
 			id: "custom-studio",
 			borderStyle: e.target.value
-		})), this.elStudioSelectFontFamily?.addEventListener("change", (e) => u({
+		})), this.elStudioSelectFontFamily?.addEventListener("change", (e) => d({
 			id: "custom-studio",
 			fontFamily: e.target.value
 		}));
-		let d = (e) => {
+		let f = (e) => {
 			let t = Math.max(4.5, Math.min(14, parseFloat(e) || 9));
 			this.elStudioLabelRowHeight && (this.elStudioLabelRowHeight.textContent = `${t.toFixed(1)}mm`), this.elStudioSliderRowHeight && (this.elStudioSliderRowHeight.value = t), this.elStudioInputRowHeightMm && (this.elStudioInputRowHeightMm.value = t.toFixed(1)), this.engine.saveSettings({ rowHeight: t }), this._renderLayoutStudioCanvas(), this._applyTableStyleToSheet(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioSliderRowHeight?.addEventListener("input", (e) => d(e.target.value)), this.elStudioInputRowHeightMm?.addEventListener("input", (e) => d(e.target.value));
-		let f = (e) => {
+		this.elStudioSliderRowHeight?.addEventListener("input", (e) => f(e.target.value)), this.elStudioInputRowHeightMm?.addEventListener("input", (e) => f(e.target.value));
+		let p = (e) => {
 			let t = Math.max(8, Math.min(16, parseFloat(e) || 12.5));
 			this.elStudioLabelTableFont && (this.elStudioLabelTableFont.textContent = `${t}px`), this.elStudioSliderTableFont && (this.elStudioSliderTableFont.value = t), this.elStudioInputTableFontPx && (this.elStudioInputTableFontPx.value = t), this.engine.saveSettings({ tableFontSize: t }), this._renderLayoutStudioCanvas(), this._applyTableStyleToSheet(), this._renderLiveReceiptPreview();
 		};
-		this.elStudioSliderTableFont?.addEventListener("input", (e) => f(e.target.value)), this.elStudioInputTableFontPx?.addEventListener("input", (e) => f(e.target.value)), this.elStudioSelectTableStyle?.addEventListener("change", (e) => {
+		this.elStudioSliderTableFont?.addEventListener("input", (e) => p(e.target.value)), this.elStudioInputTableFontPx?.addEventListener("input", (e) => p(e.target.value)), this.elStudioSelectTableStyle?.addEventListener("change", (e) => {
 			this.engine.saveSettings({ tableStyle: e.target.value }), this._renderLayoutStudioCanvas(), this._renderDesignerTab(), this._renderLiveReceiptPreview();
 		}), this.elStudioSelectPhotoPosition?.addEventListener("change", (e) => {
 			let t = e.target.value, n = {
@@ -23824,8 +24063,8 @@ var Of = class {
 				}
 			}), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		});
-		let p = () => this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name", m = (e) => {
-			let t = p();
+		let m = () => this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name", h = (e) => {
+			let t = m();
 			this.engine.updateCanvasFieldStyle(t, this.studioFieldStyleTarget, e);
 		};
 		this.elStudioBtnTargetLabelStyle?.addEventListener("click", () => {
@@ -23833,56 +24072,56 @@ var Of = class {
 		}), this.elStudioBtnTargetValueStyle?.addEventListener("click", () => {
 			this.studioFieldStyleTarget = "value", this._renderStudioInspectorState();
 		}), this.elStudioElRenameInput?.addEventListener("input", (e) => {
-			let t = p().replace(/^field_/, ""), n = e.target.value;
+			let t = m().replace(/^field_/, ""), n = e.target.value;
 			n.trim() && (this.engine.renameReceiptField(t, n.trim()), this._renderLayoutStudioCanvas(), this._renderReceiptFieldToggles(), this._renderLiveReceiptPreview());
 		}), this.elStudioBtnDeleteField?.addEventListener("click", () => {
-			let e = p().replace(/^field_/, "");
+			let e = m().replace(/^field_/, "");
 			this.engine.deleteReceiptField(e) && (this.studioSelectedFieldElId = "field_name", this.studioSelectedElId = "field_name", this._renderLayoutStudioModal(), this._renderAll(), r.info("Removed field from Receipt & Student List cleanly."));
 		}), this.elStudioElFontSize?.addEventListener("input", (e) => {
-			m({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			h({ fontSize: parseFloat(e.target.value) || 11 }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElWidthMm?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(p(), { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.engine.updateCanvasElement(m(), { wMm: Math.max(10, Math.min(200, parseFloat(e.target.value) || 60)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElColor?.addEventListener("input", (e) => {
-			m({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			h({ color: e.target.value }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElPosX?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(p(), { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.engine.updateCanvasElement(m(), { xMm: Math.max(0, Math.min(198, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElPosY?.addEventListener("input", (e) => {
-			this.engine.updateCanvasElement(p(), { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			this.engine.updateCanvasElement(m(), { yMm: Math.max(0, Math.min(285, parseFloat(e.target.value) || 10)) }), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnBold?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(p());
-			m({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			let e = this._getEffectiveInspectorStyle(m());
+			h({ bold: !e.bold }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnItalic?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(p());
-			m({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			let e = this._getEffectiveInspectorStyle(m());
+			h({ italic: !e.italic }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.elStudioElBtnUnderline?.addEventListener("click", () => {
-			let e = this._getEffectiveInspectorStyle(p());
-			m({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+			let e = this._getEffectiveInspectorStyle(m());
+			h({ underline: !e.underline }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 		}), this.studioAlignBtns.forEach((e) => {
 			e.addEventListener("click", () => {
-				this.engine.updateCanvasElement(p(), { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
+				this.engine.updateCanvasElement(m(), { align: e.dataset.align }), this._renderStudioInspectorState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview();
 			});
 		});
-		let h = (e, t) => {
+		let g = (e, t) => {
 			e && (this.engine.updateCanvasElement(e, t), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas(), this._renderLiveReceiptPreview());
 		};
 		this.studioHdrTargetBtns.forEach((e) => {
 			e.addEventListener("click", () => {
 				this.studioHdrTargetId = e.dataset.elId || "collegeName", this.studioSelectedElId = this.studioHdrTargetId, this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas();
 			});
-		}), this.elStudioHdrPosX?.addEventListener("input", (e) => h(this.studioHdrTargetId || "collegeName", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioHdrPosY?.addEventListener("input", (e) => h(this.studioHdrTargetId || "collegeName", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioHdrWidthMm?.addEventListener("input", (e) => h(this.studioHdrTargetId || "collegeName", { wMm: Math.max(20, Math.min(200, parseFloat(e.target.value) || 132)) })), this.elStudioHdrAlign?.addEventListener("change", (e) => h(this.studioHdrTargetId || "collegeName", { align: e.target.value || "center" })), this.elStudioLogoPosX?.addEventListener("input", (e) => h("logo", { xMm: Math.max(0, Math.min(190, parseFloat(e.target.value) || 0)) })), this.elStudioLogoPosY?.addEventListener("input", (e) => h("logo", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioLogoWidthMm?.addEventListener("input", (e) => h("logo", { wMm: Math.max(10, Math.min(60, parseFloat(e.target.value) || 24)) })), this.elStudioBadgePosX?.addEventListener("input", (e) => h("badge", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioBadgePosY?.addEventListener("input", (e) => h("badge", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioBadgeWidthMm?.addEventListener("input", (e) => h("badge", { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 16)) })), this.elStudioPhotoPosX?.addEventListener("input", (e) => h("photo", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioPhotoPosY?.addEventListener("input", (e) => h("photo", { yMm: Math.max(0, Math.min(200, parseFloat(e.target.value) || 0)) })), this.elStudioPhotoWidthMm?.addEventListener("input", (e) => h("photo", { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 24)) })), this.elStudioPhotoBorderColor?.addEventListener("input", (e) => u({
+		}), this.elStudioHdrPosX?.addEventListener("input", (e) => g(this.studioHdrTargetId || "collegeName", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioHdrPosY?.addEventListener("input", (e) => g(this.studioHdrTargetId || "collegeName", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioHdrWidthMm?.addEventListener("input", (e) => g(this.studioHdrTargetId || "collegeName", { wMm: Math.max(20, Math.min(200, parseFloat(e.target.value) || 132)) })), this.elStudioHdrAlign?.addEventListener("change", (e) => g(this.studioHdrTargetId || "collegeName", { align: e.target.value || "center" })), this.elStudioLogoPosX?.addEventListener("input", (e) => g("logo", { xMm: Math.max(0, Math.min(190, parseFloat(e.target.value) || 0)) })), this.elStudioLogoPosY?.addEventListener("input", (e) => g("logo", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioLogoWidthMm?.addEventListener("input", (e) => g("logo", { wMm: Math.max(10, Math.min(60, parseFloat(e.target.value) || 24)) })), this.elStudioBadgePosX?.addEventListener("input", (e) => g("badge", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioBadgePosY?.addEventListener("input", (e) => g("badge", { yMm: Math.max(0, Math.min(120, parseFloat(e.target.value) || 0)) })), this.elStudioBadgeWidthMm?.addEventListener("input", (e) => g("badge", { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 16)) })), this.elStudioPhotoPosX?.addEventListener("input", (e) => g("photo", { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 0)) })), this.elStudioPhotoPosY?.addEventListener("input", (e) => g("photo", { yMm: Math.max(0, Math.min(200, parseFloat(e.target.value) || 0)) })), this.elStudioPhotoWidthMm?.addEventListener("input", (e) => g("photo", { wMm: Math.max(12, Math.min(50, parseFloat(e.target.value) || 24)) })), this.elStudioPhotoBorderColor?.addEventListener("input", (e) => d({
 			id: "custom-studio",
 			photoBorderColor: e.target.value
-		})), this.elStudioTablePosX?.addEventListener("input", (e) => h("docTable", { xMm: Math.max(4, Math.min(60, parseFloat(e.target.value) || 12)) })), this.elStudioTablePosY?.addEventListener("input", (e) => h("docTable", { yMm: Math.max(40, Math.min(150, parseFloat(e.target.value) || 66)) })), this.elStudioTableWidthMm?.addEventListener("input", (e) => h("docTable", { wMm: Math.max(100, Math.min(200, parseFloat(e.target.value) || 186)) }));
-		let g = () => this.elStudioFooterTargetSelect?.value || "sigClerk";
+		})), this.elStudioTablePosX?.addEventListener("input", (e) => g("docTable", { xMm: Math.max(4, Math.min(60, parseFloat(e.target.value) || 12)) })), this.elStudioTablePosY?.addEventListener("input", (e) => g("docTable", { yMm: Math.max(40, Math.min(150, parseFloat(e.target.value) || 66)) })), this.elStudioTableWidthMm?.addEventListener("input", (e) => g("docTable", { wMm: Math.max(100, Math.min(200, parseFloat(e.target.value) || 186)) }));
+		let _ = () => this.elStudioFooterTargetSelect?.value || "sigClerk";
 		this.elStudioFooterTargetSelect?.addEventListener("change", () => {
-			this.studioSelectedElId = g(), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas();
-		}), this.elStudioFtrFontSize?.addEventListener("input", (e) => h(g(), { fontSize: Math.max(7, Math.min(20, parseFloat(e.target.value) || 11)) })), this.elStudioFtrColor?.addEventListener("input", (e) => h(g(), { color: e.target.value })), this.elStudioFtrBtnBold?.addEventListener("click", () => {
-			let e = g(), t = this.engine.settings.canvasTemplate?.elements?.[e];
-			h(e, { bold: !t?.bold });
+			this.studioSelectedElId = _(), this._renderStudioSectionGeometryState(), this._renderLayoutStudioCanvas();
+		}), this.elStudioFtrFontSize?.addEventListener("input", (e) => g(_(), { fontSize: Math.max(7, Math.min(20, parseFloat(e.target.value) || 11)) })), this.elStudioFtrColor?.addEventListener("input", (e) => g(_(), { color: e.target.value })), this.elStudioFtrBtnBold?.addEventListener("click", () => {
+			let e = _(), t = this.engine.settings.canvasTemplate?.elements?.[e];
+			g(e, { bold: !t?.bold });
 		}), this.elStudioFtrBtnItalic?.addEventListener("click", () => {
-			let e = g(), t = this.engine.settings.canvasTemplate?.elements?.[e];
-			h(e, { italic: !t?.italic });
-		}), this.elStudioFtrPosX?.addEventListener("input", (e) => h(g(), { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 14)) })), this.elStudioFtrPosY?.addEventListener("input", (e) => h(g(), { yMm: Math.max(180, Math.min(288, parseFloat(e.target.value) || 248)) })), this.elStudioFtrWidthMm?.addEventListener("input", (e) => h(g(), { wMm: Math.max(20, Math.min(190, parseFloat(e.target.value) || 52)) })), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
+			let e = _(), t = this.engine.settings.canvasTemplate?.elements?.[e];
+			g(e, { italic: !t?.italic });
+		}), this.elStudioFtrPosX?.addEventListener("input", (e) => g(_(), { xMm: Math.max(0, Math.min(195, parseFloat(e.target.value) || 14)) })), this.elStudioFtrPosY?.addEventListener("input", (e) => g(_(), { yMm: Math.max(180, Math.min(288, parseFloat(e.target.value) || 248)) })), this.elStudioFtrWidthMm?.addEventListener("input", (e) => g(_(), { wMm: Math.max(20, Math.min(190, parseFloat(e.target.value) || 52)) })), this.elBtnCanvasResetLayout?.addEventListener("click", () => {
 			this.engine.resetCanvasLayout(), this._renderCanvasToolbarState(), this._renderLiveReceiptPreview(), r.info("Layout positions reset to default");
 		}), this.elElFontSize?.addEventListener("input", (e) => {
 			this.selectedCanvasElementId && (this.engine.updateCanvasElement(this.selectedCanvasElementId, { fontSize: parseFloat(e.target.value) || 11 }), this._renderLiveReceiptPreview());
@@ -25248,37 +25487,50 @@ var Of = class {
 				let r = parseInt(t.dataset.idx, 10);
 				this.engine.deleteDocumentAt(e.id, this.engine.activePreset, r), this._renderLiveReceiptPreview(), this._renderLeftSidebar(), this._updateFooterTelemetry();
 			});
-		}), this.elA4Page.querySelectorAll("tr.doc-item-row").forEach((t) => {
-			t.addEventListener("dragstart", (e) => {
-				this.draggedDocIndex = parseInt(t.dataset.idx, 10), e.dataTransfer.effectAllowed = "move", t.classList.add("opacity-50");
-			}), t.addEventListener("dragend", () => {
-				t.classList.remove("opacity-50"), this.draggedDocIndex = -1;
-			}), t.addEventListener("dragover", (e) => {
-				e.preventDefault(), e.dataTransfer.dropEffect = "move";
-			}), t.addEventListener("drop", (n) => {
-				n.preventDefault();
+		});
+		let i = Array.from(this.elA4Page.querySelectorAll("tr.doc-item-row"));
+		i.forEach((t) => {
+			t.addEventListener("pointerdown", (n) => {
+				if (n.button !== 0 && n.pointerType === "mouse" || n.target.closest("input, button, select, textarea")) return;
 				let r = parseInt(t.dataset.idx, 10);
-				this.draggedDocIndex !== -1 && this.draggedDocIndex !== r && (this.engine.reorderDocument(e.id, this.engine.activePreset, this.draggedDocIndex, r), this._renderLiveReceiptPreview());
+				if (Number.isNaN(r)) return;
+				let a = n.clientY, o = !1, s = -1, c = () => {
+					i.forEach((e) => e.classList.remove("opacity-50", "bg-blue-50/70"));
+				}, l = (e) => {
+					if (!o && Math.abs(e.clientY - a) < 6) return;
+					o || (o = !0, t.classList.add("opacity-50"), document.body.style.userSelect = "none", document.body.style.cursor = "grabbing"), c(), t.classList.add("opacity-50");
+					let n = null, r = Infinity;
+					i.forEach((i) => {
+						if (i === t) return;
+						let a = i.getBoundingClientRect(), o = Math.abs(e.clientY - (a.top + a.height / 2));
+						o < r && (r = o, n = i);
+					}), n && (s = parseInt(n.dataset.idx, 10), n.classList.add("bg-blue-50/70"));
+				}, u = () => {
+					window.removeEventListener("pointermove", l), window.removeEventListener("pointerup", d), window.removeEventListener("pointercancel", f), document.body.style.userSelect = "", document.body.style.cursor = "", c();
+				}, d = () => {
+					u(), o && s !== -1 && s !== r && (this.engine.reorderDocument(e.id, this.engine.activePreset, r, s), this._renderLiveReceiptPreview());
+				}, f = () => u();
+				window.addEventListener("pointermove", l), window.addEventListener("pointerup", d), window.addEventListener("pointercancel", f);
 			});
 		});
-		let i = this.elA4Page.querySelector("#quickAddDocSelect");
-		i && Tl.enhance(i);
-		let a = this.elA4Page.querySelector("#quickAddDocRemark"), o = this.elA4Page.querySelector("#btnQuickAddSubmit"), s = () => {
-			let n = i?.value.trim();
+		let a = this.elA4Page.querySelector("#quickAddDocSelect");
+		a && Tl.enhance(a);
+		let o = this.elA4Page.querySelector("#quickAddDocRemark"), s = this.elA4Page.querySelector("#btnQuickAddSubmit"), c = () => {
+			let n = a?.value.trim();
 			if (!n) {
-				r.info("Select a document from the Master Document List dropdown."), i?.focus();
+				r.info("Select a document from the Master Document List dropdown."), a?.focus();
 				return;
 			}
-			let o = a?.value.trim() || "";
+			let i = o?.value.trim() || "";
 			this.engine.insertDocumentAt(e.id, this.engine.activePreset, t.documents.length - 1, {
 				name: n,
 				submitted: !1,
-				remarks: o
+				remarks: i
 			}), this._renderLiveReceiptPreview(), r.success(`Added "${n}" to receipt`);
 		};
-		i?.addEventListener("change", () => {
-			i.value && s();
-		}), o?.addEventListener("click", s);
+		a?.addEventListener("change", () => {
+			a.value && c();
+		}), s?.addEventListener("click", c);
 	}
 	_setZoom(e) {
 		this.currentZoom = Math.max(.4, Math.min(1.4, e));
@@ -25593,9 +25845,9 @@ function jf() {
 }
 // src/core/build-info.js
 var Mf = {
-	version: "2.0.8",
-	checkpoint: "CP-119",
-	checkpointNumber: 119,
+	version: "2.0.9",
+	checkpoint: "CP-120",
+	checkpointNumber: 120,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Nf = Mf.version, Pf = Mf.checkpoint, Ff = Mf.repo, If = `https://api.github.com/repos/${Ff}/releases?per_page=1`;
