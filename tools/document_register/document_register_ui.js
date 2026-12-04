@@ -18,6 +18,7 @@
 import { DocumentRegisterEngine, DEFAULT_SETTINGS, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import { toast } from '../../shared/toast.js';
+import { tryLaunchChromePrint } from '../../shared/chrome-print.js';
 import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
 const PX_PER_MM = 96 / 25.4;
@@ -4171,16 +4172,9 @@ export class DocumentRegisterUI {
       };
     }
 
-    this._isBatchPrinting = true;
-    document.body.classList.add('docreg-printing');
-    document.title = jobTitle;
-
     const invoke = typeof window !== 'undefined'
       ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
       : null;
-    if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: true }).catch(() => {});
-    }
 
     const cleanupPrint = () => {
       document.title = prevDocTitle;
@@ -4196,6 +4190,31 @@ export class DocumentRegisterUI {
       }
       window.removeEventListener('afterprint', cleanupPrint);
     };
+
+    const chromeRes = await tryLaunchChromePrint({
+      title: jobTitle,
+      containerEl: container,
+      scopeClass: 'document-register-scope',
+      bodyClass: 'docreg-printing'
+    });
+
+    if (chromeRes.launched) {
+      container.innerHTML = '';
+      if (origParent && origParent !== document.body) {
+        origParent.appendChild(container);
+      }
+      this._commitPendingPrintRevision(students, true);
+      return true;
+    }
+
+    this._isBatchPrinting = true;
+    document.body.classList.add('docreg-printing');
+    document.title = jobTitle;
+
+    if (typeof invoke === 'function') {
+      invoke('set_print_preview_active', { active: true }).catch(() => {});
+    }
+
     window.addEventListener('afterprint', cleanupPrint, { once: true });
 
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -4207,6 +4226,16 @@ export class DocumentRegisterUI {
       return false;
     }
 
+    this._commitPendingPrintRevision(students, false);
+
+    // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
+    setTimeout(() => {
+      if (this._isBatchPrinting) cleanupPrint();
+    }, 1500);
+    return true;
+  }
+
+  _commitPendingPrintRevision(students, viaChrome = false) {
     // Commit revision increment & Printed Rev toast ONLY after print execution is triggered
     if (this._pendingPrintCommit && Array.isArray(this._pendingPrintCommit.studentIds)) {
       const isSingle = this._pendingPrintCommit.mode === 'single';
@@ -4217,19 +4246,16 @@ export class DocumentRegisterUI {
       });
       this._pendingPrintCommit = null;
       this._renderAll();
+      const viaSuffix = viaChrome ? ' [Chrome]' : '';
       if (isSingle && lastSaved) {
         const copyCount = this.engine.getActiveReceiptCopies().length;
-        toast.success(`Printed Rev #${lastSaved.revision} — Today's Date Applied (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
+        toast.success(`Printed Rev #${lastSaved.revision}${viaSuffix} — Today's Date Applied (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
       } else {
-        toast.success(`Printed ${students.length} student receipt(s)`);
+        toast.success(`Printed ${students.length} student receipt(s)${viaSuffix}`);
       }
+    } else if (viaChrome) {
+      toast.success('Opened receipt preview in Google Chrome Print.');
     }
-
-    // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
-    setTimeout(() => {
-      if (this._isBatchPrinting) cleanupPrint();
-    }, 1500);
-    return true;
   }
 
   async _executeSaveAndPrint() {

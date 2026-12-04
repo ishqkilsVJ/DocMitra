@@ -12,6 +12,7 @@
  */
 
 import { toast } from '../../shared/toast.js';
+import { tryLaunchChromePrint } from '../../shared/chrome-print.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import {
   selectNativeFiles,
@@ -1608,6 +1609,20 @@ export class PrintStudioUIManager {
         renderedPages.forEach(rp => {
           container.appendChild(this._createRenderedSheetNode(rp, false));
         });
+      }
+
+      const chromeRes = await tryLaunchChromePrint({
+        title: `${this.engine.activePreset || 'DocMitra'} - Print Job`,
+        containerEl: container,
+        scopeClass: 'print-studio-scope',
+        bodyClass: 'print-studio-is-printing'
+      });
+      if (chromeRes.launched) {
+        while (container.firstChild) container.removeChild(container.firstChild);
+        if (origParent && origParent !== document.body) origParent.appendChild(container);
+        this.isPrinting = false;
+        toast.show('Chrome Print Ready', 'Opened built-in Print Preview in Google Chrome.', 'success');
+        return;
       }
 
       document.body.classList.add('print-studio-is-printing');

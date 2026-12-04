@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-114`**  
-> **Status:** `LOCKED`  
+> **Status:** `UNLOCKED` (Multi-Module Plan Approved — White Compact Preview Toolbar, Zoom/Pan Hand & Unified Linking)  
 > **Governance Policy:** `AGENTS.md` (RULE 3 & 7) & `RENAME_TOOL_AGENT.md`  
 > **Modification Authorization:** STRICTLY PROHIBITED unless explicitly unlocked via `UNLOCK RENAME_TOOL`. Casual approvals ("ok", "proceed", "looks good") are strictly INVALID.
 

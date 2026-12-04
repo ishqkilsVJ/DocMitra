@@ -909,6 +909,217 @@ fn set_print_preview_active(active: bool) {
     PRINT_PREVIEW_ACTIVE.store(active, Ordering::SeqCst);
 }
 
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ChromeDetectResult {
+    pub installed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub executable_path: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ChromePrintResult {
+    pub launched: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub executable_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+#[cfg(target_os = "windows")]
+fn find_chrome_executable() -> Option<PathBuf> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    for env_key in ["PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"] {
+        if let Ok(base) = std::env::var(env_key) {
+            if !base.trim().is_empty() {
+                candidates.push(PathBuf::from(&base).join("Google\\Chrome\\Application\\chrome.exe"));
+            }
+        }
+    }
+    candidates.push(PathBuf::from(r"C:\Program Files\Google\Chrome\Application\chrome.exe"));
+    candidates.push(PathBuf::from(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"));
+
+    for p in candidates {
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+
+    // Fallback: query Windows Registry App Paths for chrome.exe
+    for reg_key in [
+        r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe",
+        r"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe",
+        r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe",
+    ] {
+        let mut cmd = std::process::Command::new("reg");
+        cmd.args(["query", reg_key, "/ve"]);
+        cmd.creation_flags(CREATE_NO_WINDOW);
+        if let Ok(out) = cmd.output() {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                for line in text.lines() {
+                    if let Some(pos) = line.find("REG_SZ") {
+                        let raw = line[pos + 6..].trim().trim_matches('"');
+                        if !raw.is_empty() {
+                            let pb = PathBuf::from(raw);
+                            if pb.is_file() {
+                                return Some(pb);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+#[cfg(not(target_os = "windows"))]
+fn find_chrome_executable() -> Option<PathBuf> {
+    None
+}
+
+fn encode_file_url_from_path(path: &Path) -> String {
+    let slash_path = path.to_string_lossy().replace('\\', "/");
+    let mut encoded = String::with_capacity(slash_path.len() + 16);
+    for byte in slash_path.as_bytes() {
+        match *byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' | b':' => {
+                encoded.push(*byte as char);
+            }
+            _ => {
+                encoded.push_str(&format!("%{:02X}", byte));
+            }
+        }
+    }
+    if encoded.starts_with('/') {
+        format!("file://{}", encoded)
+    } else {
+        format!("file:///{}", encoded)
+    }
+}
+
+#[tauri::command]
+fn detect_chrome_browser() -> ChromeDetectResult {
+    match find_chrome_executable() {
+        Some(p) => ChromeDetectResult {
+            installed: true,
+            executable_path: Some(p.to_string_lossy().replace('/', "\\")),
+        },
+        None => ChromeDetectResult {
+            installed: false,
+            executable_path: None,
+        },
+    }
+}
+
+#[tauri::command]
+fn launch_chrome_print_job(html_content: String, job_title: String) -> Result<ChromePrintResult, String> {
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Stdio;
+        let chrome_path = match find_chrome_executable() {
+            Some(p) => p,
+            None => {
+                return Ok(ChromePrintResult {
+                    launched: false,
+                    executable_path: None,
+                    reason: Some("Google Chrome not installed".to_string()),
+                });
+            }
+        };
+
+        let base_local = std::env::var("LOCALAPPDATA")
+            .or_else(|_| std::env::var("TEMP"))
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| std::env::temp_dir());
+        let app_data_dir = base_local.join("DocMitra");
+        let temp_print_dir = app_data_dir.join("temp_print");
+        let profile_dir = app_data_dir.join("chrome_print_profile");
+
+        fs::create_dir_all(&temp_print_dir)
+            .map_err(|e| format!("Failed to create temp_print folder: {}", e))?;
+        let _ = fs::create_dir_all(&profile_dir);
+
+        // Clean up temporary print HTML files older than 1 hour
+        if let Ok(entries) = fs::read_dir(&temp_print_dir) {
+            let now = std::time::SystemTime::now();
+            for entry in entries.flatten() {
+                if let Ok(meta) = entry.metadata() {
+                    if let Ok(modified) = meta.modified() {
+                        if let Ok(age) = now.duration_since(modified) {
+                            if age.as_secs() > 3600 {
+                                let _ = fs::remove_file(entry.path());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let clean_slug: String = job_title
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+            .take(40)
+            .collect();
+        let slug = if clean_slug.is_empty() { "DocMitra_Print".to_string() } else { clean_slug };
+        let ts = std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let file_path = temp_print_dir.join(format!("{}_{}.html", slug, ts));
+
+        fs::write(&file_path, html_content.as_bytes())
+            .map_err(|e| format!("Failed to write print HTML: {}", e))?;
+
+        let file_url = encode_file_url_from_path(&file_path);
+        let profile_arg = format!("--user-data-dir={}", profile_dir.to_string_lossy().replace('/', "\\"));
+        let app_arg = format!("--app={}", file_url);
+
+        match std::process::Command::new(&chrome_path)
+            .args([
+                &app_arg,
+                "--new-window",
+                "--window-size=1080,820",
+                &profile_arg,
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-sync",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            Ok(_) => Ok(ChromePrintResult {
+                launched: true,
+                executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
+                reason: None,
+            }),
+            Err(e) => Ok(ChromePrintResult {
+                launched: false,
+                executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
+                reason: Some(format!("Failed to launch Chrome: {}", e)),
+            }),
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (html_content, job_title);
+        Ok(ChromePrintResult {
+            launched: false,
+            executable_path: None,
+            reason: Some("Chrome print dispatch is Windows-only".to_string()),
+        })
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -937,6 +1148,8 @@ pub fn run() {
       pick_native_files,
       resolve_docmitra_downloads_dir,
       set_print_preview_active,
+      detect_chrome_browser,
+      launch_chrome_print_job,
       list_native_directory,
       rename_native_file,
       rename_native_folder,

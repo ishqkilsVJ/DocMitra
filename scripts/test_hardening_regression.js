@@ -128,16 +128,18 @@ async function run() {
   const tauriConf = JSON.parse(readText('src-tauri/tauri.conf.json'));
   const buildInfoSrc = readText('src/core/build-info.js');
   const verMatch = cargoToml.match(/^version\s*=\s*"([^"]+)"/m);
+  const cpMatch = buildInfoSrc.match(/checkpoint:\s*'(CP-\d+)'/);
+  const cpNumMatch = buildInfoSrc.match(/checkpointNumber:\s*(\d+)/);
   assert(verMatch && verMatch[1] === tauriConf.version, `Cargo.toml (${verMatch?.[1]}) and tauri.conf.json (${tauriConf.version}) versions must match`);
+  assert(cpMatch && cpNumMatch && cpMatch[1] === `CP-${cpNumMatch[1]}`, 'build-info.js checkpoint and checkpointNumber must match');
   assert(buildInfoSrc.includes(`version: '${tauriConf.version}'`), `build-info.js version must match ${tauriConf.version}`);
-  assert(buildInfoSrc.includes('checkpointNumber: 114'), 'build-info.js checkpointNumber must be 114');
-  assert(indexHtml.includes(`v${tauriConf.version}`) && indexHtml.includes('CP-114'), 'app/index.html must display matching version and CP-114');
+  assert(indexHtml.includes(`v${tauriConf.version}`) && indexHtml.includes(cpMatch[1]), `app/index.html must display matching version and ${cpMatch[1]}`);
   assert(!indexHtml.includes('DM-SYS-D83E-714F-3E56-D773') && !indexHtml.includes('CM-SYS-D83E-714F-3E56-D773') && !indexHtml.includes('Lifetime Pro |'), 'app/index.html must not expose hardcoded DM-SYS-D83E HWID or raw Lifetime Pro | UI');
   assert(indexHtml.includes('Lifetime License') && !/Locked<\/span>\s*$/.test(indexHtml), 'Clean Lifetime License badge expected');
   assert(!indexHtml.includes('🔒 Locked'), 'Coming Soon tags must replace 🔒 Locked badges on nav tabs');
   const analyticsSrc = readText('src/services/analytics-service.js');
   assert(!analyticsSrc.includes('localhost:3000/api/license-status') && !analyticsSrc.includes('CM-SYS-'), 'analytics-service.js must have zero dead localhost license calls or hardcoded HWID');
-  console.log(`✓ Test C: Versions aligned cleanly (${tauriConf.version} / CP-114) & clean License/Coming Soon UI.`);
+  console.log(`✓ Test C: Versions aligned cleanly (${tauriConf.version} / ${cpMatch[1]}) & clean License/Coming Soon UI.`);
 
   // =========================================================================
   // (d) PDF Studio Unified KB/MB Controls, Physical Rotation & Zero-Overwrite

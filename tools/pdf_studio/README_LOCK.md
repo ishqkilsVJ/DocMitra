@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **STRICTLY LOCKED & SEALED UNDER CHECKPOINT `CP-114`**  
-> **Status:** **`LOCKED`**  
+> **Status:** **`UNLOCKED`** (Multi-Module Plan Approved — White Compact Preview Toolbar & Zoom/Pan Hand)  
 > **Milestone Tag:** `CP-114`  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
