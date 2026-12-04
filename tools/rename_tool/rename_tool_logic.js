@@ -3017,10 +3017,13 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
 
   // 0. Active User-Configured Preset / Shortcut Documents Match (Primary Source of Truth)
   if (presetDocuments) {
-    const pList = Array.isArray(presetDocuments) ? presetDocuments : Object.values(presetDocuments);
+    const rawPList = Array.isArray(presetDocuments) ? presetDocuments : Object.values(presetDocuments);
+    const getPName = (p) => (!p ? '' : (typeof p === 'string' ? p : (p.name || p.canonical || (Array.isArray(p) ? p[0] : ''))).trim().toUpperCase());
+    // Evaluate longest/most-specific document names first so e.g. "12TH MARKSHEET CUM CERTIFICATE" beats "12TH MARKSHEET"
+    const pList = [...rawPList].sort((a, b) => getPName(b).length - getPName(a).length);
     for (const pDoc of pList) {
       if (!pDoc) continue;
-      const docName = (typeof pDoc === 'string' ? pDoc : (pDoc.name || pDoc.canonical || (Array.isArray(pDoc) ? pDoc[0] : ''))).trim().toUpperCase();
+      const docName = getPName(pDoc);
       if (!docName) continue;
       const docCode = (pDoc.code || (Array.isArray(pDoc) && pDoc[2]) || '').trim().toUpperCase();
       const rawKws = pDoc.keywords || (Array.isArray(pDoc) && pDoc[1]) || [];

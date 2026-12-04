@@ -28,8 +28,9 @@ class UnifiedToastManager {
   _getActiveSlot() {
     if (typeof document === 'undefined') return null;
 
-    // 1. Prefer an open modal's bottom toast slot if visible (e.g. Master Data Hub or Settings)
+    // 1. Prefer an open modal's bottom toast slot if visible (child popups first, then Master Data Hub or Settings)
     const modalSelectors = [
+      '#masterStudentFormModal:not(.hidden) .bottom-toast-slot',
       '#docmitraMasterHubModal:not(.hidden) .bottom-toast-slot',
       '#settings-modal-overlay:not(.hidden) .bottom-toast-slot'
     ];

@@ -267,7 +267,38 @@ function runTests() {
   assert.strictEqual(linkedAnalysis.displaySlots.filter(s => s.isMissingDummy).length, 0);
   console.log('  ✓ Print Studio LINKED OK suppression verified with zero duplicate printable rows.');
 
-  console.log('\n🎉 ALL 10 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  // Test 11: Folder Auto-Scan Includes Linked Combined File (12th Marksheet Cum Certificate)
+  console.log('\nTest 11: Folder Scan Auto-Includes Linked Combined Document & Marks Parts LINKED OK');
+  engine.createPreset('ADMISSION PARTS ONLY', [
+    'AADHAAR CARD',
+    '12TH MARKSHEET CERTIFICATE',
+    '12TH PASSING CERTIFICATE'
+  ]);
+  const scanFiles = [
+    { name: 'AADHAAR CARD STUDENT.pdf' },
+    { name: '12TH MARKSHEET CUM CERTIFICATE STUDENT.pdf' }
+  ];
+  const scanRes = engine.filterAndSequenceFiles(scanFiles, 'ADMISSION PARTS ONLY');
+  assert.strictEqual(scanRes.matchedEntries.length, 2, 'Linked 12TH MARKSHEET CUM CERTIFICATE must enter Print Queue');
+  assert.ok(scanRes.matchedEntries.some(e => e.matchedDocType === '12TH MARKSHEET CUM CERTIFICATE' && e.viaLinked), 'Entry must preserve linked combined docType');
+  const postScanAnalysis = engine.analyzeQueueAgainstPreset(
+    scanRes.matchedEntries.map(e => ({ docType: e.presetLabel || e.matchedDocType, name: e.file.name })),
+    'ADMISSION PARTS ONLY'
+  );
+  assert.strictEqual(postScanAnalysis.missingRules.length, 0, 'Both 12th Marksheet and 12th Passing must clear as LINKED OK');
+  assert.strictEqual(postScanAnalysis.linkedCount, 2, '2 linked parts satisfied');
+  console.log('  ✓ Folder scan auto-inclusion of linked documents verified.');
+
+  // Test 12: Save Existing Preset Merges Queue Without Dropping Unloaded Docs
+  console.log('\nTest 12: Merge Queue Into Preset Preserves Full Checklist (Never Shrinks to 4-5 Docs)');
+  const full13Docs = engine.getPresetDocs('ADMISSION');
+  assert.ok(full13Docs.length >= 10, 'ADMISSION preset baseline must have >= 10 docs');
+  const merged = engine.mergeQueueIntoPresetDocs('ADMISSION', ['DOMICILE CERTIFICATE', 'AADHAAR CARD', 'CUSTOM EXTRA DOC']);
+  assert.ok(merged.length >= full13Docs.length + 1, 'Merged preset must preserve all unloaded docs plus new custom doc');
+  assert.ok(merged.indexOf('DOMICILE CERTIFICATE') < merged.indexOf('AADHAAR CARD'), 'Reordered queue docs must preserve new relative order');
+  console.log('  ✓ Save Existing Preset merge guard verified.');
+
+  console.log('\n🎉 ALL 12 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();

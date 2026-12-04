@@ -70,18 +70,23 @@
                 </div>
               </div>
 
-              <!-- Styled Bordered Queue Actions (Only Clear Queue here — no duplicate in footer) -->
+              <!-- Styled Bordered Queue Actions (Save Existing vs Save New Preset + Clear Queue) -->
               <div
-                class="px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
-                <button id="btnSavePreset" type="button" title="Save current queue documents as a new custom Set Preset (never overwrites ADMISSION)"
-                  class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+                class="px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                <button id="btnSavePreset" type="button" title="Save updated sequence and queued docs into the currently selected Preset"
+                  class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold border-2 border-emerald-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+                  <span class="material-symbols-outlined text-[14px] shrink-0">save</span>
+                  <span>Save Preset</span>
+                </button>
+                <button id="btnSaveNewPreset" type="button" title="Save a full copy as a brand-new Preset"
+                  class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
                   <span class="material-symbols-outlined text-[14px] shrink-0">bookmark_add</span>
-                  <span>Save as New Set Preset...</span>
+                  <span>Save New Preset</span>
                 </button>
                 <button id="clearQueueBtn" type="button" title="Clear all loaded files from queue"
-                  class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+                  class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
                   <span class="material-symbols-outlined text-[14px] shrink-0">clear_all</span>
-                  <span>Clear Queue</span>
+                  <span>Clear</span>
                 </button>
               </div>
             </div>

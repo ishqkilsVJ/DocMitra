@@ -104,7 +104,8 @@ export class PrintStudioUIManager {
     document.getElementById('addAsIsBtn')?.addEventListener('click', () => this.handleManualAddFiles());
     document.getElementById('printMissingRescanBtn')?.addEventListener('click', () => this.handleSmartPresetLoad());
     document.getElementById('printMissingAddBtn')?.addEventListener('click', () => this.handleManualAddFiles());
-    document.getElementById('btnSavePreset')?.addEventListener('click', () => this.handleSaveCurrentQueueAsPreset());
+    document.getElementById('btnSavePreset')?.addEventListener('click', () => this.handleSaveExistingPreset());
+    document.getElementById('btnSaveNewPreset')?.addEventListener('click', () => this.handleSaveCurrentQueueAsPreset());
 
     document.getElementById('clearQueueBtn')?.addEventListener('click', () => this.handleClearQueue());
 
@@ -410,42 +411,83 @@ export class PrintStudioUIManager {
   }
 
   _updateSavePresetLockState() {
-    const btn = document.getElementById('btnSavePreset');
-    if (!btn) return;
+    const btnExisting = document.getElementById('btnSavePreset');
+    const btnNew = document.getElementById('btnSaveNewPreset');
     const hasMultiCopy = this.documents.some(d => (d.copies || 1) > 1);
-    btn.disabled = hasMultiCopy;
-    if (hasMultiCopy) {
-      btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap';
-      btn.title = 'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset';
-    } else {
-      btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap';
-      btn.title = 'Save current queue documents as a new custom Set Preset...';
+    const applyState = (btn, activeCls, activeTitle) => {
+      if (!btn) return;
+      btn.disabled = hasMultiCopy;
+      if (hasMultiCopy) {
+        btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[10.5px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap';
+        btn.title = 'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset';
+      } else {
+        btn.className = activeCls;
+        btn.title = activeTitle;
+      }
+    };
+    applyState(
+      btnExisting,
+      'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold border-2 border-emerald-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap',
+      'Save updated sequence and queued docs into the currently selected Preset'
+    );
+    applyState(
+      btnNew,
+      'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap',
+      'Save a full copy as a brand-new Preset'
+    );
+  }
+
+  handleSaveExistingPreset() {
+    if (this.documents.length === 0) {
+      toast.show('Queue Empty', 'Load or reorder documents first before saving the active Preset.', 'warning');
+      return;
     }
+    if (this.documents.some(d => (d.copies || 1) > 1)) {
+      toast.show('Multi-Copy Active', 'Set all document copies back to 1 before saving a Preset.', 'warning');
+      return;
+    }
+    const activeName = String(this.engine.activePreset || 'ADMISSION').trim();
+    const queueDocs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
+    if (queueDocs.length === 0) {
+      toast.show('No Mapped Docs', 'At least one mapped document is required to save a Preset.', 'warning');
+      return;
+    }
+
+    const mergedDocs = this.engine.mergeQueueIntoPresetDocs(activeName, queueDocs);
+    const saved = this.engine.updatePresetDocs(activeName, mergedDocs);
+    if (!saved) {
+      toast.show('Save Failed', `Could not update "${activeName}".`, 'error');
+      return;
+    }
+    this.renderPresetSelector();
+    this.renderDocumentList();
+    toast.show('Existing Preset Saved', `Updated "${activeName}" (${mergedDocs.length} Docs) safely.`, 'success');
   }
 
   async handleSaveCurrentQueueAsPreset() {
     if (this.documents.length === 0) {
-      toast.show('Queue Empty', 'Load documents first before saving a new Set Preset.', 'warning');
+      toast.show('Queue Empty', 'Load documents first before saving a new Preset.', 'warning');
       return;
     }
     if (this.documents.some(d => (d.copies || 1) > 1)) {
-      toast.show('Multi-Copy Active', 'Set all document copies back to 1 before saving a Set Preset.', 'warning');
+      toast.show('Multi-Copy Active', 'Set all document copies back to 1 before saving a Preset.', 'warning');
       return;
     }
-    const docs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
-    if (docs.length === 0) {
-      toast.show('No Mapped Docs', 'At least one mapped document is required to save a Set Preset.', 'warning');
+    const queueDocs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
+    if (queueDocs.length === 0) {
+      toast.show('No Mapped Docs', 'At least one mapped document is required to save a Preset.', 'warning');
       return;
     }
 
     const activeName = String(this.engine.activePreset || 'ADMISSION').trim();
+    const mergedDocs = this.engine.mergeQueueIntoPresetDocs(activeName, queueDocs);
     const suggested = activeName === 'ADMISSION' || activeName === 'EXTRA'
       ? `CUSTOM SET ${Object.keys(this.engine.presets || {}).length + 1}`
       : `${activeName} COPY`;
 
     const rawName = await this._openInAppPrompt({
-      title: 'Save as New Set Preset',
-      label: 'New Preset Name (never overwrites ADMISSION)',
+      title: 'Save New Preset',
+      label: `Copy all ${mergedDocs.length} preset docs + sequence into a new Preset`,
       placeholder: 'e.g. NURSING ADMISSION SET',
       defaultValue: suggested,
       confirmText: 'Save New Preset'
@@ -456,18 +498,18 @@ export class PrintStudioUIManager {
     if (!cleanName) return;
 
     if (this.engine.presets && this.engine.presets[cleanName]) {
-      toast.show('Preset Already Exists', `"${cleanName}" already exists. Choose a unique name to avoid overwriting.`, 'warning');
+      toast.show('Preset Already Exists', `"${cleanName}" already exists. Use "Save Preset" to update it or pick a new name.`, 'warning');
       return;
     }
 
-    const created = this.engine.createPreset(cleanName, docs);
+    const created = this.engine.createPreset(cleanName, mergedDocs);
     if (!created) {
       toast.show('Save Failed', 'Could not create new Set Preset.', 'error');
       return;
     }
     this.renderPresetSelector();
     this.renderDocumentList();
-    toast.show('New Set Preset Saved', `Created "${cleanName}" with ${docs.length} document(s).`, 'success');
+    toast.show('New Preset Saved', `Created "${cleanName}" with all ${mergedDocs.length} document(s).`, 'success');
   }
 
   _openInAppPrompt({ title = 'Input Required', label = 'Value', placeholder = '', defaultValue = '', confirmText = 'Confirm' } = {}) {

@@ -51,6 +51,7 @@ export class DocumentRegisterUI {
     this.rosterSubView = 'home'; // 'home' | 'quickPaste' | 'recycleBin'
     this.tab2SubView = 'home';   // 'home' (Master Registry) | 'presets'
     this.editingReceiptFieldKey = null;
+    this.pendingInsertAfterIdx = null;
     this.lastPdfCompletionInfo = null;
   }
 
@@ -3161,6 +3162,13 @@ export class DocumentRegisterUI {
 
   _buildTableMarkup(docs, settings, forPdfExport = false) {
     const showDateCol = settings.showDateColumn !== false;
+    const masterPool = !forPdfExport ? this.engine.getAllUniqueMasterDocuments() : [];
+    const existingSet = new Set(docs.map(d => String(d.name || '').trim().toUpperCase()));
+    const availableDocs = masterPool.filter(m => !existingSet.has(String(m.title || '').trim().toUpperCase()));
+    const availableOptionsHtml = availableDocs.length > 0
+      ? availableDocs.map(m => `<option value="${this._escapeHtml(m.title)}">${this._escapeHtml(m.title)}</option>`).join('')
+      : '<option value="" disabled>All Master Documents already in table</option>';
+
     const tableRowsHtml = docs.map((doc, idx) => {
       const isOk = doc.submitted;
       const displayDate = doc.date ? formatDisplayDate(doc.date) : '';
@@ -3187,11 +3195,31 @@ export class DocumentRegisterUI {
         : `
           <td class="col-action action-col remove-col no-print">
             <div class="flex items-center justify-center gap-1">
-              <button type="button" class="row-action-btn btn-insert-row" data-idx="${idx}" title="Insert new document row below">＋</button>
+              <button type="button" class="row-action-btn btn-insert-row ${this.pendingInsertAfterIdx === idx ? 'bg-blue-100 text-blue-700' : ''}" data-idx="${idx}" title="Insert Master Document below this row (dropdown)">＋</button>
               <button type="button" class="row-action-btn btn-del-row" data-idx="${idx}" title="Delete this document row">🗑</button>
             </div>
           </td>
         `;
+
+      const inlineInsertRowHtml = (!forPdfExport && this.pendingInsertAfterIdx === idx) ? `
+        <tr class="insert-row no-print bg-blue-50/70" data-insert-after="${idx}">
+          <td class="col-sr" style="font-weight: bold; color: #2563eb;">${idx + 2}</td>
+          <td class="col-name">
+            <select id="inlineInsertDocSelect" class="w-full px-1.5 py-0.5 rounded bg-white border border-blue-400 text-[10.5px] font-semibold text-slate-800 outline-none cursor-pointer" title="Pick a document from Master Registry to insert here">
+              <option value="">＋ Select Document to Insert...</option>
+              ${availableOptionsHtml}
+            </select>
+          </td>
+          <td class="col-ok" style="color: #64748b; font-size: 10px;">✗</td>
+          ${showDateCol ? '<td class="col-date" style="color: #94a3b8; font-size: 10px;">Auto</td>' : ''}
+          <td class="col-remark">
+            <input id="inlineInsertDocRemark" class="cell-input" placeholder="Remark...">
+          </td>
+          <td class="col-action action-col remove-col no-print">
+            <button id="btnCancelInlineInsert" type="button" class="row-action-btn text-rose-600 font-bold px-2" title="Cancel insertion">✕</button>
+          </td>
+        </tr>
+      ` : '';
 
       return `
         <tr ${forPdfExport ? '' : 'draggable="true"'} data-idx="${idx}" class="doc-item-row">
@@ -3204,21 +3232,17 @@ export class DocumentRegisterUI {
           <td class="col-remark">${remarkCellInner}</td>
           ${actionCellHtml}
         </tr>
+        ${inlineInsertRowHtml}
       `;
     }).join('');
 
-    const masterPool = !forPdfExport ? this.engine.getAllUniqueMasterDocuments() : [];
-    const existingSet = new Set(docs.map(d => String(d.name || '').trim().toUpperCase()));
     const quickAddRowHtml = forPdfExport ? '' : `
       <tr class="add-row no-print">
         <td class="col-sr" style="font-weight: bold; color: #64748b;">${docs.length + 1}</td>
         <td class="col-name">
           <select id="quickAddDocSelect" class="w-full px-1.5 py-0.5 rounded bg-slate-50 border border-dashed border-slate-400 text-[10.5px] font-semibold text-slate-800 outline-none cursor-pointer" title="Pick from verified Master Document Registry (prevents spelling errors)">
             <option value="">＋ Select from Master Document List...</option>
-            ${masterPool.map(m => {
-              const already = existingSet.has(m.title);
-              return `<option value="${this._escapeHtml(m.title)}" ${already ? 'disabled' : ''}>${this._escapeHtml(m.title)}${already ? ' (In Receipt)' : ''}</option>`;
-            }).join('')}
+            ${availableOptionsHtml}
           </select>
         </td>
         <td class="col-ok">
@@ -3617,21 +3641,48 @@ export class DocumentRegisterUI {
       });
     });
 
-    this.elA4Page.querySelectorAll('.btn-insert-row').forEach(btn => {
+    this.elA4Page.querySelectorAll('.btn-insert-row[data-idx]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const idx = parseInt(btn.dataset.idx, 10);
-        const res = this.engine.insertDocumentAt(student.id, this.engine.activePreset, idx, 'NEW DOCUMENT');
+        this.pendingInsertAfterIdx = (this.pendingInsertAfterIdx === idx) ? null : idx;
         this._renderLiveReceiptPreview();
-        this._updateFooterTelemetry();
-        if (res) {
-          const nextInput = this.elA4Page.querySelector(`.in-sheet-doc-name[data-idx="${res.newIdx}"]`);
-          if (nextInput) {
-            nextInput.focus();
-            nextInput.select();
-          }
+        if (this.pendingInsertAfterIdx !== null) {
+          requestAnimationFrame(() => {
+            const inlineSel = this.elA4Page.querySelector('#inlineInsertDocSelect');
+            if (inlineSel) {
+              const dd = DocMitraDropdown.enhance(inlineSel);
+              if (dd && typeof dd.open === 'function') dd.open();
+            }
+          });
         }
       });
+    });
+
+    const inlineInsertSelect = this.elA4Page.querySelector('#inlineInsertDocSelect');
+    if (inlineInsertSelect) {
+      DocMitraDropdown.enhance(inlineInsertSelect);
+      inlineInsertSelect.addEventListener('change', () => {
+        const name = inlineInsertSelect.value.trim();
+        if (!name) return;
+        const remark = this.elA4Page.querySelector('#inlineInsertDocRemark')?.value.trim() || '';
+        const afterIdx = typeof this.pendingInsertAfterIdx === 'number' ? this.pendingInsertAfterIdx : receipt.documents.length - 1;
+        this.engine.insertDocumentAt(student.id, this.engine.activePreset, afterIdx, {
+          name,
+          submitted: false,
+          remarks: remark
+        });
+        this.pendingInsertAfterIdx = null;
+        this._renderLiveReceiptPreview();
+        this._updateFooterTelemetry();
+        toast.success(`Inserted "${name}" at row #${afterIdx + 2}`);
+      });
+    }
+
+    this.elA4Page.querySelector('#btnCancelInlineInsert')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.pendingInsertAfterIdx = null;
+      this._renderLiveReceiptPreview();
     });
 
     this.elA4Page.querySelectorAll('.btn-del-row').forEach(btn => {
@@ -3673,6 +3724,7 @@ export class DocumentRegisterUI {
     });
 
     const quickAddSelect = this.elA4Page.querySelector('#quickAddDocSelect');
+    if (quickAddSelect) DocMitraDropdown.enhance(quickAddSelect);
     const quickAddRemark = this.elA4Page.querySelector('#quickAddDocRemark');
     const btnQuickSubmit = this.elA4Page.querySelector('#btnQuickAddSubmit');
 

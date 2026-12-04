@@ -71,6 +71,7 @@ export class PdfStudioUIManager {
     this.modalTotalPages = 1;
     this.modalZoom = 'fit';
     this.modalRotation = 0;
+    this.modalPanEnabled = true;
     this.modalPdfDoc = null;
     this.renderTask = null;
   }
@@ -2025,6 +2026,60 @@ export class PdfStudioUIManager {
     if (btnCCW) btnCCW.addEventListener('click', () => this.modalRotate(-90));
     if (btnCW) btnCW.addEventListener('click', () => this.modalRotate(90));
     if (btnFlip) btnFlip.addEventListener('click', () => this.modalRotate(180));
+
+    const btnPan = document.getElementById('btnPdfModalPanHand');
+    const viewport = document.getElementById('pdfModalViewport');
+    if (btnPan) {
+      const syncModalPan = () => {
+        if (viewport) viewport.classList.toggle('cursor-grab', this.modalPanEnabled);
+        btnPan.classList.toggle('bg-blue-100', this.modalPanEnabled);
+        btnPan.classList.toggle('text-primary', this.modalPanEnabled);
+        btnPan.classList.toggle('text-slate-500', !this.modalPanEnabled);
+      };
+      syncModalPan();
+      btnPan.addEventListener('click', () => {
+        this.modalPanEnabled = !this.modalPanEnabled;
+        syncModalPan();
+      });
+    }
+
+    if (viewport) {
+      let isPanning = false;
+      let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+      viewport.addEventListener('mousedown', (e) => {
+        if (!this.modalPanEnabled || e.button !== 0) return;
+        isPanning = true;
+        viewport.classList.add('cursor-grabbing');
+        startX = e.clientX;
+        startY = e.clientY;
+        startLeft = viewport.scrollLeft;
+        startTop = viewport.scrollTop;
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isPanning) return;
+        e.preventDefault();
+        viewport.scrollLeft = startLeft - (e.clientX - startX);
+        viewport.scrollTop = startTop - (e.clientY - startY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isPanning) {
+          isPanning = false;
+          viewport.classList.remove('cursor-grabbing');
+        }
+      });
+
+      viewport.addEventListener('wheel', (e) => {
+        if (e.ctrlKey) {
+          e.preventDefault();
+          if (e.deltaY < 0) this.modalZoomIn();
+          else this.modalZoomOut();
+        }
+      }, { passive: false });
+    }
   }
 
   async openPreviewModal(idx) {
@@ -2197,6 +2252,15 @@ export class PdfStudioUIManager {
       const viewport = page.getViewport({ scale, rotation: effRot });
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
+      if (this.modalZoom === 'fit') {
+        canvas.classList.add('max-w-full', 'max-h-full', 'object-contain');
+        canvas.style.width = '';
+        canvas.style.height = '';
+      } else {
+        canvas.classList.remove('max-w-full', 'max-h-full', 'object-contain');
+        canvas.style.width = `${canvas.width}px`;
+        canvas.style.height = `${canvas.height}px`;
+      }
 
       const ctx = canvas.getContext('2d');
       this.renderTask = page.render({ canvasContext: ctx, viewport });
@@ -2251,6 +2315,15 @@ export class PdfStudioUIManager {
 
       canvas.width = Math.max(1, Math.floor(natW * scale));
       canvas.height = Math.max(1, Math.floor(natH * scale));
+      if (this.modalZoom === 'fit') {
+        canvas.classList.add('max-w-full', 'max-h-full', 'object-contain');
+        canvas.style.width = '';
+        canvas.style.height = '';
+      } else {
+        canvas.classList.remove('max-w-full', 'max-h-full', 'object-contain');
+        canvas.style.width = `${canvas.width}px`;
+        canvas.style.height = `${canvas.height}px`;
+      }
       const ctx = canvas.getContext('2d');
       ctx.save();
       ctx.translate(canvas.width / 2, canvas.height / 2);

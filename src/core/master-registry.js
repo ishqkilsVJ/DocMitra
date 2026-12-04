@@ -1466,6 +1466,94 @@ export class DocMitraMasterRegistry {
   }
 
   /**
+   * Resolves the first index inside `presetRules` that is linked to `docTitle` via Unified Linking Rules.
+   */
+  findLinkedPresetRuleIndex(docTitle, presetRules = []) {
+    this.init();
+    const canonDoc = this._resolveDocFromList(docTitle);
+    if (!canonDoc || !Array.isArray(presetRules) || presetRules.length === 0) {
+      return { ruleIndex: -1, ruleType: '', linkedToRule: '' };
+    }
+
+    const canonRules = presetRules.map(r => this._resolveDocFromList(r));
+    const findRuleIdx = (targetCanon) => {
+      if (!targetCanon) return -1;
+      return canonRules.findIndex(r => r === targetCanon);
+    };
+
+    for (const rule of (this.linkedRules || [])) {
+      const p1 = this._resolveDocFromList(rule.part1);
+      const p2 = this._resolveDocFromList(rule.part2);
+      const comb = this._resolveDocFromList(rule.combined);
+
+      if (rule.type === 'combined') {
+        if (canonDoc === comb) {
+          const idx1 = findRuleIdx(p1);
+          const idx2 = findRuleIdx(p2);
+          const bestIdx = (idx1 !== -1 && idx2 !== -1) ? Math.min(idx1, idx2) : (idx1 !== -1 ? idx1 : idx2);
+          if (bestIdx !== -1) {
+            return { ruleIndex: bestIdx, ruleType: 'combined-covers-part', linkedToRule: presetRules[bestIdx] };
+          }
+        }
+        if (canonDoc === p1 || canonDoc === p2) {
+          const idxComb = findRuleIdx(comb);
+          if (idxComb !== -1) {
+            return { ruleIndex: idxComb, ruleType: 'parts-cover-combined', linkedToRule: presetRules[idxComb] };
+          }
+        }
+      } else if (rule.type === 'alias') {
+        if (canonDoc === p1) {
+          const idx2 = findRuleIdx(p2);
+          if (idx2 !== -1) return { ruleIndex: idx2, ruleType: 'alias', linkedToRule: presetRules[idx2] };
+        }
+        if (canonDoc === p2) {
+          const idx1 = findRuleIdx(p1);
+          if (idx1 !== -1) return { ruleIndex: idx1, ruleType: 'alias', linkedToRule: presetRules[idx1] };
+        }
+      }
+    }
+
+    return { ruleIndex: -1, ruleType: '', linkedToRule: '' };
+  }
+
+  /**
+   * Returns Master Registry document metadata for all linked siblings of docs in `presetDocs`.
+   */
+  getLinkedSiblingsForPreset(presetDocs = []) {
+    this.init();
+    const present = new Set();
+    (Array.isArray(presetDocs) ? presetDocs : []).forEach(item => {
+      const raw = typeof item === 'string'
+        ? item
+        : (item?.officialName || item?.name || item?.canonical || (Array.isArray(item) ? item[0] : ''));
+      const canon = this._resolveDocFromList(raw);
+      if (canon) present.add(canon);
+    });
+
+    const siblingNames = new Set();
+    for (const rule of (this.linkedRules || [])) {
+      const p1 = this._resolveDocFromList(rule.part1);
+      const p2 = this._resolveDocFromList(rule.part2);
+      const comb = this._resolveDocFromList(rule.combined);
+      const members = rule.type === 'alias' ? [p1, p2] : [p1, p2, comb];
+      const touchesPreset = members.some(m => m && present.has(m));
+      if (touchesPreset) {
+        members.forEach(m => {
+          if (m && !present.has(m)) siblingNames.add(m);
+        });
+      }
+    }
+
+    const docMap = new Map(this.docs.map(d => [d.officialName, d]));
+    return Array.from(siblingNames).map(name => {
+      const meta = docMap.get(name);
+      return meta
+        ? { ...meta, keywords: [...meta.keywords], aliases: [...meta.aliases] }
+        : { officialName: name, shortCode: '', keywords: [name.toLowerCase()], aliases: [], badge: '' };
+    });
+  }
+
+  /**
    * Computes auto-checked/unchecked sibling targets for Document Register receipts.
    */
   computeLinkedChecklistUpdates(toggledDocName, isSubmitted, allDocTitles = [], submittedDocsInput = []) {

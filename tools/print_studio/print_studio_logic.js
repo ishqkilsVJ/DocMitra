@@ -365,6 +365,36 @@ export class PrintStudioEngine {
     return true;
   }
 
+  mergeQueueIntoPresetDocs(presetName = this.activePreset, queueDocs = []) {
+    const existing = this.getPresetDocs(presetName)
+      .map(d => masterRegistry.resolveCanonicalDocName(d))
+      .filter(Boolean);
+    const cleanQueue = Array.from(new Set(
+      (queueDocs || []).map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)
+    ));
+    if (existing.length === 0) return cleanQueue;
+    if (cleanQueue.length === 0) return existing;
+
+    // Preserve all existing preset checklist items while honoring user's reordered queue slots
+    const queueSet = new Set(cleanQueue);
+    const merged = [];
+    let qCursor = 0;
+
+    for (const exDoc of existing) {
+      if (queueSet.has(exDoc)) {
+        if (qCursor < cleanQueue.length) {
+          merged.push(cleanQueue[qCursor++]);
+        }
+      } else {
+        merged.push(exDoc);
+      }
+    }
+    while (qCursor < cleanQueue.length) {
+      merged.push(cleanQueue[qCursor++]);
+    }
+    return Array.from(new Set(merged));
+  }
+
   createAutoNumberedSetPreset(basePresetName = this.activePreset, docs = [], setConfig = {}) {
     const rawBase = String(basePresetName || 'CUSTOM PRESET').toUpperCase().trim() || 'CUSTOM PRESET';
     const stripped = rawBase.replace(/\s+\d+$/, '').trim();
@@ -599,30 +629,42 @@ export class PrintStudioEngine {
         continue;
       }
 
-      const ruleIdx = rules.findIndex(ruleName => isPresetRuleMatch(ruleName, res.matchedDocType));
+      let ruleIdx = rules.findIndex(ruleName => isPresetRuleMatch(ruleName, res.matchedDocType));
+      let viaLinked = false;
+      if (ruleIdx === -1) {
+        const linkedHit = masterRegistry.findLinkedPresetRuleIndex(res.matchedDocType, rules);
+        if (linkedHit.ruleIndex !== -1) {
+          ruleIdx = linkedHit.ruleIndex;
+          viaLinked = true;
+        }
+      }
       if (ruleIdx === -1) {
         skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: `Not in "${presetName}" preset` });
         continue;
       }
 
-      const canonKey = canonicalizeDocKey(rules[ruleIdx] || res.matchedDocType);
-      if (seenRuleIdx.has(ruleIdx) || (canonKey && seenCanonDoc.has(canonKey))) {
+      const canonicalMatch = masterRegistry.resolveCanonicalDocName(res.matchedDocType) || res.matchedDocType;
+      const canonKey = viaLinked
+        ? canonicalizeDocKey(canonicalMatch)
+        : canonicalizeDocKey(rules[ruleIdx] || canonicalMatch);
+      if ((!viaLinked && seenRuleIdx.has(ruleIdx)) || (canonKey && seenCanonDoc.has(canonKey))) {
         skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: 'Duplicate document skipped (use Queue copies or Sets)' });
         continue;
       }
 
       if (fileSig) seenFileSig.add(fileSig);
-      seenRuleIdx.add(ruleIdx);
+      if (!viaLinked) seenRuleIdx.add(ruleIdx);
       if (canonKey) seenCanonDoc.add(canonKey);
 
       matchedPresetIndices.add(ruleIdx);
       matchedEntries.push({
         file,
         ruleIdx,
-        presetLabel: rules[ruleIdx],
-        matchedDocType: res.matchedDocType,
+        presetLabel: viaLinked ? canonicalMatch : rules[ruleIdx],
+        matchedDocType: canonicalMatch,
         confidence: res.confidence,
-        studentName: res.studentName
+        studentName: res.studentName,
+        viaLinked
       });
     }
 

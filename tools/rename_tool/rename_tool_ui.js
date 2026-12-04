@@ -241,7 +241,7 @@ export class RenamerUIManager {
       history: [],
       zoom: 100,
       rotation: 0,
-      panEnabled: false,
+      panEnabled: true,
       splitCompare: false,
       watcherActive: true,
       lastMtimeCheck: 0,
@@ -725,7 +725,7 @@ export class RenamerUIManager {
     const btnRotateFlip = colPreview.querySelector('#btnRotateFlip');
     const zoomSlider = colPreview.querySelector('input[type="range"]');
     const btnFitA4 = colPreview.querySelector('button[title*="Fit to A4 Width"]');
-    const btnPan = colPreview.querySelector('button[title*="Pan Hand"]');
+    const btnPan = colPreview.querySelector('#btnRenamerPanHand') || colPreview.querySelector('button[title*="Pan Hand"]');
     const btnSplit = colPreview.querySelector('button[title*="Split Compare"]');
     const btnResetFilters = colPreview.querySelector('.border-t button');
 
@@ -856,15 +856,19 @@ export class RenamerUIManager {
     }
 
     if (btnPan) {
-      btnPan.addEventListener('click', () => {
-        this.state.panEnabled = !this.state.panEnabled;
+      const syncPanVisual = () => {
         const stageWrapper = colPreview.querySelector('.overflow-auto');
         if (stageWrapper) {
           stageWrapper.classList.toggle('cursor-grab', this.state.panEnabled);
-          stageWrapper.classList.toggle('bg-primary/5', this.state.panEnabled);
         }
-        btnPan.classList.toggle('bg-primary/20', this.state.panEnabled);
+        btnPan.classList.toggle('bg-blue-100', this.state.panEnabled);
         btnPan.classList.toggle('text-primary', this.state.panEnabled);
+        btnPan.classList.toggle('text-slate-500', !this.state.panEnabled);
+      };
+      syncPanVisual();
+      btnPan.addEventListener('click', () => {
+        this.state.panEnabled = !this.state.panEnabled;
+        syncPanVisual();
         toast.show('Pan Hand', this.state.panEnabled ? 'Pan mode active: click & drag preview' : 'Pan mode disabled', 'info');
       });
     }
@@ -872,6 +876,9 @@ export class RenamerUIManager {
     // Attach dragging & mouse wheel (Ctrl+Wheel Zoom, Normal Wheel Page navigation)
     const stageWrapper = colPreview.querySelector('.overflow-auto');
     if (stageWrapper) {
+      if (this.state.panEnabled) {
+        stageWrapper.classList.add('cursor-grab');
+      }
       let wheelThrottle = false;
       // Mouse wheel: Ctrl + Wheel for zoom, Normal Wheel for multi-page PDF navigation
       stageWrapper.addEventListener('wheel', (e) => {
@@ -906,22 +913,24 @@ export class RenamerUIManager {
       let startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
 
       stageWrapper.addEventListener('mousedown', (e) => {
-        if (!this.state.panEnabled) return;
+        if (!this.state.panEnabled || e.button !== 0) return;
+        if (e.target.closest('button, input, select, a')) return;
         isPanning = true;
         stageWrapper.classList.add('cursor-grabbing');
-        startX = e.pageX - stageWrapper.offsetLeft;
-        startY = e.pageY - stageWrapper.offsetTop;
+        startX = e.clientX;
+        startY = e.clientY;
         scrollLeft = stageWrapper.scrollLeft;
         scrollTop = stageWrapper.scrollTop;
+        e.preventDefault();
       });
 
       window.addEventListener('mousemove', (e) => {
         if (!isPanning) return;
         e.preventDefault();
-        const x = e.pageX - stageWrapper.offsetLeft;
-        const y = e.pageY - stageWrapper.offsetTop;
-        stageWrapper.scrollLeft = scrollLeft - (x - startX);
-        stageWrapper.scrollTop = scrollTop - (y - startY);
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        stageWrapper.scrollLeft = scrollLeft - dx;
+        stageWrapper.scrollTop = scrollTop - dy;
       });
 
       window.addEventListener('mouseup', () => {
@@ -993,15 +1002,41 @@ export class RenamerUIManager {
 
   _applyPreviewTransform() {
     const stage = document.getElementById('previewContainerStage');
+    const colPreview = document.getElementById('col-preview');
+    const stageWrapper = colPreview?.querySelector('.overflow-auto');
     const currentFile = this.state.files[this.state.currentIndex];
     const fileRot = currentFile ? (currentFile.rotation || 0) : (this.state.rotation || 0);
     if (stage) {
-      stage.style.transform = `scale(${this.state.zoom / 100}) rotate(${fileRot}deg)`;
+      const zoomFactor = (this.state.zoom || 100) / 100;
+      if (!stage.dataset.baseW || !stage.dataset.baseH) {
+        const wrapH = stageWrapper && stageWrapper.clientHeight > 80 ? Math.max(260, stageWrapper.clientHeight - 32) : 520;
+        const measuredH = stage.clientHeight > 80 ? stage.clientHeight : wrapH;
+        const measuredW = stage.clientWidth > 80 ? stage.clientWidth : Math.round(measuredH / 1.414);
+        stage.dataset.baseW = String(measuredW);
+        stage.dataset.baseH = String(measuredH);
+      }
+      if (this.state.zoom === 100) {
+        stage.style.width = '';
+        stage.style.height = '';
+        stage.style.minWidth = '';
+        stage.style.minHeight = '';
+        stage.style.maxHeight = '';
+      } else {
+        const baseW = Number(stage.dataset.baseW) || 380;
+        const baseH = Number(stage.dataset.baseH) || 537;
+        const targetW = `${Math.round(baseW * zoomFactor)}px`;
+        const targetH = `${Math.round(baseH * zoomFactor)}px`;
+        stage.style.width = targetW;
+        stage.style.height = targetH;
+        stage.style.minWidth = targetW;
+        stage.style.minHeight = targetH;
+        stage.style.maxHeight = 'none';
+      }
+      stage.style.transform = fileRot ? `rotate(${fileRot}deg)` : '';
       stage.style.transformOrigin = 'center center';
-      stage.style.transition = 'transform 0.15s ease-out';
+      stage.style.transition = 'width 0.12s ease-out, height 0.12s ease-out, transform 0.15s ease-out';
     }
 
-    const colPreview = document.getElementById('col-preview');
     if (colPreview) {
       const zoomLabel = colPreview.querySelector('#renamerZoomReadout') || colPreview.querySelector('.font-mono-code.text-label-sm');
       if (zoomLabel) {
@@ -3613,8 +3648,8 @@ export class RenamerUIManager {
         if (signal.aborted) break;
 
         try {
-          // Strictly Filename-Based Smart Matching (No OCR extraction)
-          const evalRes = matchFilenameSmart(f.name, this.state.studentName, this.state.settings?.groups, this.getActivePresetDocuments());
+          // Strictly Filename-Based Smart Matching (includes Unified Master Linked Docs for active preset)
+          const evalRes = matchFilenameSmart(f.name, this.state.studentName, this.state.settings?.groups, this.getActivePresetWithLinkedDocuments());
           f.smartEvaluation = evalRes;
           f.smartConfidence = evalRes.confidence;
           f.smartDocType = evalRes.docType;
@@ -4219,6 +4254,19 @@ export class RenamerUIManager {
         });
       }
     }
+    // Include all Master Registry documents so custom/linked docs always work in Smart Match & Suggestions
+    for (const m of masterRegistry.getDocuments()) {
+      const canon = (m.officialName || '').toUpperCase().trim();
+      const code = (m.shortCode || '').toUpperCase().trim();
+      const key = code || canon;
+      if (key && !map.has(key)) {
+        map.set(key, {
+          name: canon,
+          code,
+          keywords: Array.isArray(m.keywords) ? m.keywords : []
+        });
+      }
+    }
     return Array.from(map.values());
   }
 
@@ -4262,6 +4310,25 @@ export class RenamerUIManager {
         keywords: item.keywords || [item.name?.toLowerCase()]
       };
     });
+  }
+
+  getActivePresetWithLinkedDocuments() {
+    const baseDocs = this.getActivePresetDocuments();
+    const seen = new Set(baseDocs.map(d => (d.name || '').toUpperCase().trim()).filter(Boolean));
+    const linkedSiblings = masterRegistry.getLinkedSiblingsForPreset(baseDocs);
+    const expanded = [...baseDocs];
+    linkedSiblings.forEach(sib => {
+      const name = (sib.officialName || '').toUpperCase().trim();
+      if (name && !seen.has(name)) {
+        seen.add(name);
+        expanded.push({
+          name,
+          code: (sib.shortCode || '').toUpperCase().trim(),
+          keywords: Array.isArray(sib.keywords) && sib.keywords.length > 0 ? sib.keywords : [name.toLowerCase()]
+        });
+      }
+    });
+    return expanded;
   }
 
   handleOpenSettingsModal(tab = 'presets') {
@@ -5207,7 +5274,7 @@ export class RenamerUIManager {
   _createStageElement(file, compareLabel = null) {
     const stage = document.createElement('div');
     if (!compareLabel) stage.id = 'previewContainerStage';
-    stage.className = 'h-full max-h-[calc(100vh-175px)] aspect-[1/1.414] bg-surface-container-lowest rounded shadow-2xl p-space-md flex flex-col justify-between relative overflow-hidden select-text border border-outline-variant/40 shrink-0';
+    stage.className = 'm-auto h-full max-h-[calc(100vh-175px)] aspect-[1/1.414] bg-surface-container-lowest rounded shadow-2xl p-space-md flex flex-col justify-between relative overflow-hidden select-none border border-outline-variant/40 shrink-0';
 
     if (compareLabel) {
       const topBadge = document.createElement('div');
@@ -5229,7 +5296,8 @@ export class RenamerUIManager {
     if (isImage) {
       const img = document.createElement('img');
       img.alt = file.name;
-      img.className = 'w-full h-full object-contain';
+      img.draggable = false;
+      img.className = 'w-full h-full object-contain pointer-events-none select-none';
 
       const applyBlob = (blobUrl) => {
         file._blobUrl = blobUrl;

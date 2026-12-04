@@ -1943,6 +1943,13 @@ export class DocumentRegisterEngine {
         map.set(clean, { title: clean, badge: badges[clean] || '', presets: [] });
       }
     });
+    // Include all canonical documents from Unified Master Registry (single source of truth)
+    masterRegistry.getDocuments().forEach(doc => {
+      const clean = String(doc?.officialName || '').trim().toUpperCase();
+      if (clean && !map.has(clean)) {
+        map.set(clean, { title: clean, badge: doc.badge || badges[clean] || '', presets: [] });
+      }
+    });
     return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
   }
 

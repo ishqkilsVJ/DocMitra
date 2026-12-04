@@ -216,7 +216,22 @@ function runTests() {
   assert.strictEqual(reloadedV2.findStudentByFolderName('New Folder Scan 2026'), null, 'Pure noise folder must not false-match');
   console.log('  ✓ Spelling mistakes, truncated folder names, spaceless names & noise guard verified.');
 
-  console.log('\n🎉 ALL 7 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 8: Linked Siblings Expansion & Preset Rule Index Lookup (12th Cum Certificate)
+  console.log('\nTest 8: Linked Siblings Expansion & Preset Rule Index Lookup');
+  reloadedV2.upsertLinkedRule({
+    part1: '12TH MARKSHEET CERTIFICATE',
+    part2: '12TH PASSING CERTIFICATE',
+    combined: '12TH MARKSHEET CUM CERTIFICATE',
+    type: 'combined'
+  });
+  const activePartsPreset = ['AADHAAR CARD', '12TH MARKSHEET CERTIFICATE', '12TH PASSING CERTIFICATE'];
+  const siblings = reloadedV2.getLinkedSiblingsForPreset(activePartsPreset);
+  assert.ok(siblings.some(s => s.officialName === '12TH MARKSHEET CUM CERTIFICATE'), 'Linked combined sibling must expand into preset matchers');
+  const linkedHit = reloadedV2.findLinkedPresetRuleIndex('12TH MARKSHEET CUM CERTIFICATE', activePartsPreset);
+  assert.strictEqual(linkedHit.ruleIndex, 1, '12TH MARKSHEET CUM CERTIFICATE must map to 12TH MARKSHEET slot #1');
+  console.log('  ✓ Linked siblings & preset rule index resolution verified.');
+
+  console.log('\n🎉 ALL 8 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests();

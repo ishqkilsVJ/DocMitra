@@ -35,6 +35,9 @@ export class MasterHubUIManager {
     this.editingLinkId = null;
     this.studentPhotoDraft = '';
     this.selectedPreset = '';
+    this.presetDraftDocs = null;
+    this.presetDirty = false;
+    this.draggedPresetDocIdx = -1;
     this.selectedPrintSetPreset = '';
     this.selectedStudentIds = new Set();
   }
@@ -85,15 +88,45 @@ export class MasterHubUIManager {
     setTimeout(() => card.classList.remove('docmitra-shake'), 500);
   }
 
+  _triggerStudentModalShake() {
+    const card = document.getElementById('masterStudentFormCard');
+    if (!card) return;
+    card.classList.remove('docmitra-shake');
+    void card.offsetWidth;
+    card.classList.add('docmitra-shake');
+    setTimeout(() => card.classList.remove('docmitra-shake'), 500);
+  }
+
+  _closeStudentFormModal() {
+    document.getElementById('masterStudentFormModal')?.classList.add('hidden');
+    this.editingStudentId = null;
+  }
+
   _bindOpenClose() {
     document.getElementById('btnOpenMasterHub')?.addEventListener('click', () => this.open('students'));
     document.getElementById('btnCloseMasterHub')?.addEventListener('click', () => this.close());
     document.getElementById('btnDoneMasterHub')?.addEventListener('click', () => this.close());
+
+    // Never close Master Data Hub on outside backdrop clicks — shake gently instead
     document.getElementById('docmitraMasterHubModal')?.addEventListener('click', (e) => {
-      if (e.target?.id === 'docmitraMasterHubModal') this.close();
+      if (e.target?.id === 'docmitraMasterHubModal') {
+        this._triggerModalShake();
+      }
     });
+
+    // Never close Student Add/Edit popup on outside backdrop clicks — user must click Save, Cancel, or Close
+    document.getElementById('masterStudentFormModal')?.addEventListener('click', (e) => {
+      if (e.target?.id === 'masterStudentFormModal') {
+        this._triggerStudentModalShake();
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const studentModal = document.getElementById('masterStudentFormModal');
+        if (studentModal && !studentModal.classList.contains('hidden')) {
+          return;
+        }
         const modal = document.getElementById('docmitraMasterHubModal');
         if (modal && !modal.classList.contains('hidden')) {
           this.close();
@@ -170,10 +203,8 @@ export class MasterHubUIManager {
     document.getElementById('masterStudentSort')?.addEventListener('change', () => this._renderStudentsTab());
 
     document.getElementById('btnMasterAddStudent')?.addEventListener('click', () => this._openStudentForm(null));
-    document.getElementById('btnCancelMasterStudentForm')?.addEventListener('click', () => {
-      document.getElementById('masterStudentFormCard')?.classList.add('hidden');
-      this.editingStudentId = null;
-    });
+    document.getElementById('btnCancelMasterStudentForm')?.addEventListener('click', () => this._closeStudentFormModal());
+    document.getElementById('btnCloseMasterStudentModal')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
 
     // Photo picker
@@ -375,10 +406,15 @@ export class MasterHubUIManager {
   }
 
   _openStudentForm(student = null) {
-    const card = document.getElementById('masterStudentFormCard');
-    if (!card) return;
+    const modal = document.getElementById('masterStudentFormModal');
+    if (!modal) return;
     this.editingStudentId = student?.id || null;
     this.studentPhotoDraft = student?.photoDataUrl || '';
+
+    const titleEl = document.getElementById('masterStudentFormTitle');
+    if (titleEl) {
+      titleEl.textContent = student ? `Edit Student — ${student.name || 'Record'}` : 'Add New Student Record';
+    }
 
     const setVal = (id, v) => {
       const node = document.getElementById(id);
@@ -420,7 +456,7 @@ export class MasterHubUIManager {
       });
     }
 
-    card.classList.remove('hidden');
+    modal.classList.remove('hidden');
     document.getElementById('masterStudentName')?.focus();
   }
 
@@ -486,8 +522,7 @@ export class MasterHubUIManager {
     }
 
     masterRegistry.setStudents(list, true);
-    document.getElementById('masterStudentFormCard')?.classList.add('hidden');
-    this.editingStudentId = null;
+    this._closeStudentFormModal();
     this._renderStudentsTab();
     this._updateHeaderCounts();
     toast.show('Student Saved Everywhere', `Synced "${name}" across Bulk Renamer & Document Register.`, 'success');
@@ -880,39 +915,69 @@ export class MasterHubUIManager {
   }
 
   // =========================================================================
-  // TAB 3: PRESET LIST (Clean Sequence + Bottom "+ Add Document" Row)
+  // TAB 3: PRESET LIST (Drag Reorder + Save Existing vs Save New Preset)
   // =========================================================================
+
+  _syncSavePresetButtonState() {
+    const saveBtn = document.getElementById('btnMasterSavePreset');
+    if (!saveBtn) return;
+    const labelSpan = saveBtn.querySelector('span:last-child');
+    if (labelSpan) {
+      labelSpan.textContent = this.presetDirty ? 'Save Preset *' : 'Save Preset';
+    }
+    saveBtn.classList.toggle('ring-2', this.presetDirty);
+    saveBtn.classList.toggle('ring-emerald-300', this.presetDirty);
+  }
 
   _bindPresetTab() {
     document.getElementById('masterPresetSelect')?.addEventListener('change', (e) => {
       this.selectedPreset = e.target.value;
+      this.presetDraftDocs = null;
+      this.presetDirty = false;
       masterRegistry.setActivePreset(this.selectedPreset);
       this._renderPresetsTab();
     });
     document.getElementById('masterPresetDocSearch')?.addEventListener('input', () => this._renderPresetsTab());
     document.getElementById('masterPresetDocSort')?.addEventListener('change', () => this._renderPresetsTab());
 
+    document.getElementById('btnMasterSavePreset')?.addEventListener('click', () => {
+      if (!this.selectedPreset) return;
+      const docsToSave = Array.isArray(this.presetDraftDocs)
+        ? [...this.presetDraftDocs]
+        : [...(masterRegistry.getPresetsMap()[this.selectedPreset] || [])];
+      masterRegistry.upsertPreset(this.selectedPreset, docsToSave, true);
+      this.presetDraftDocs = [...(masterRegistry.getPresetsMap()[this.selectedPreset] || docsToSave)];
+      this.presetDirty = false;
+      this._renderPresetsTab();
+      this._updateHeaderCounts();
+      toast.show('Existing Preset Saved', `Updated "${this.selectedPreset}" (${this.presetDraftDocs.length} Docs) everywhere.`, 'success');
+    });
+
     document.getElementById('btnMasterNewPreset')?.addEventListener('click', () => {
       const input = document.getElementById('masterNewPresetInput');
       const raw = cleanDocUpper(input?.value);
       if (!raw) {
-        toast.show('Enter Preset Name', 'Type a new preset name first.', 'warning');
+        toast.show('Enter New Preset Name', 'Type a new preset name next to Save New Preset.', 'warning');
         input?.focus();
         return;
       }
       const existing = masterRegistry.getPresetsMap()[raw];
       if (existing) {
-        this.selectedPreset = raw;
-        masterRegistry.setActivePreset(raw);
-      } else {
-        const curList = masterRegistry.getPresetsMap()[this.selectedPreset] || [];
-        masterRegistry.upsertPreset(raw, curList, true);
-        this.selectedPreset = raw;
+        toast.show('Preset Already Exists', `"${raw}" already exists. Use Save Preset to update it, or pick a new name.`, 'warning');
+        input?.focus();
+        return;
       }
+      const curList = Array.isArray(this.presetDraftDocs)
+        ? [...this.presetDraftDocs]
+        : [...(masterRegistry.getPresetsMap()[this.selectedPreset] || [])];
+      masterRegistry.upsertPreset(raw, curList, true);
+      this.selectedPreset = raw;
+      this.presetDraftDocs = [...(masterRegistry.getPresetsMap()[raw] || curList)];
+      this.presetDirty = false;
       if (input) input.value = '';
       this._renderPresetsTab();
       this._updateHeaderCounts();
-      toast.show('Unified Preset Created', `"${raw}" is now synced across Renamer, Print Studio & Doc Register.`, 'success');
+      toast.show('New Preset Saved', `Copied ${this.presetDraftDocs.length} Docs into "${raw}" across all tools.`, 'success');
     });
 
     document.getElementById('btnMasterDeletePreset')?.addEventListener('click', () => {
@@ -924,6 +989,8 @@ export class MasterHubUIManager {
       const target = this.selectedPreset;
       masterRegistry.deletePreset(target);
       this.selectedPreset = masterRegistry.getActivePresetName();
+      this.presetDraftDocs = null;
+      this.presetDirty = false;
       this._renderPresetsTab();
       this._updateHeaderCounts();
       toast.show('Preset Deleted', `Deleted "${target}".`, 'info');
@@ -933,15 +1000,17 @@ export class MasterHubUIManager {
       const picker = document.getElementById('masterPresetAddDocSelect');
       const docName = cleanDocUpper(picker?.value);
       if (!docName || !this.selectedPreset) return;
-      const map = masterRegistry.getPresetsMap();
-      const list = map[this.selectedPreset] || [];
+      const list = Array.isArray(this.presetDraftDocs)
+        ? [...this.presetDraftDocs]
+        : [...(masterRegistry.getPresetsMap()[this.selectedPreset] || [])];
       if (list.includes(docName)) {
         toast.show('Already in Preset', `"${docName}" is already in "${this.selectedPreset}".`, 'warning');
         return;
       }
-      masterRegistry.upsertPreset(this.selectedPreset, [...list, docName], false);
+      this.presetDraftDocs = [...list, docName];
+      this.presetDirty = true;
       this._renderPresetsTab();
-      toast.show('Document Appended', `Added "${docName}" at bottom of "${this.selectedPreset}".`, 'success');
+      toast.show('Document Appended', `Added "${docName}" — click "Save Preset" or "Save New Preset".`, 'info');
     });
   }
 
@@ -950,28 +1019,36 @@ export class MasterHubUIManager {
     const names = Object.keys(presetsMap);
     if (!this.selectedPreset || !presetsMap[this.selectedPreset]) {
       this.selectedPreset = masterRegistry.getActivePresetName() || names[0] || '';
+      this.presetDraftDocs = null;
+      this.presetDirty = false;
+    }
+
+    if (!Array.isArray(this.presetDraftDocs)) {
+      this.presetDraftDocs = [...(presetsMap[this.selectedPreset] || [])];
+      this.presetDirty = false;
     }
 
     const selectEl = document.getElementById('masterPresetSelect');
     if (selectEl) {
       selectEl.textContent = '';
       names.forEach(n => {
-        const opt = el('option', '', `${n} (${presetsMap[n].length} Docs)`);
+        const count = n === this.selectedPreset ? this.presetDraftDocs.length : presetsMap[n].length;
+        const opt = el('option', '', `${n} (${count} Docs)`);
         opt.value = n;
         if (n === this.selectedPreset) opt.selected = true;
         selectEl.appendChild(opt);
       });
     }
 
+    this._syncSavePresetButtonState();
+
     const addSelect = document.getElementById('masterPresetAddDocSelect');
-    const existingInPreset = new Set(presetsMap[this.selectedPreset] || []);
+    const existingInPreset = new Set(this.presetDraftDocs);
     if (addSelect) {
       addSelect.textContent = '';
       masterRegistry.getDocuments().forEach(d => {
-        const already = existingInPreset.has(d.officialName);
-        const label = d.shortCode
-          ? `${d.officialName} [${d.shortCode}]${already ? ' (In Preset)' : ''}`
-          : `${d.officialName}${already ? ' (In Preset)' : ''}`;
+        if (existingInPreset.has(d.officialName)) return;
+        const label = d.shortCode ? `${d.officialName} [${d.shortCode}]` : d.officialName;
         const opt = el('option', '', label);
         opt.value = d.officialName;
         addSelect.appendChild(opt);
@@ -983,7 +1060,7 @@ export class MasterHubUIManager {
     listHost.textContent = '';
 
     const docMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
-    const fullDocs = presetsMap[this.selectedPreset] || [];
+    const fullDocs = this.presetDraftDocs;
     const search = cleanDocUpper(document.getElementById('masterPresetDocSearch')?.value);
     const sortMode = document.getElementById('masterPresetDocSort')?.value || 'sequence';
 
@@ -1008,8 +1085,45 @@ export class MasterHubUIManager {
 
     viewItems.forEach((item) => {
       const idx = item.origIdx;
-      const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30');
+      const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/30 transition-all');
       const left = el('div', 'flex items-center gap-2 min-w-0');
+      if (!isFilteredOrSorted) {
+        row.draggable = true;
+        row.dataset.idx = String(idx);
+        const grip = el('span', 'material-symbols-outlined text-[16px] text-slate-400 cursor-grab shrink-0', 'drag_indicator');
+        grip.title = 'Drag to reorder sequence';
+        left.appendChild(grip);
+
+        row.addEventListener('dragstart', (e) => {
+          this.draggedPresetDocIdx = idx;
+          e.dataTransfer.effectAllowed = 'move';
+          row.classList.add('opacity-45', 'border-primary');
+        });
+        row.addEventListener('dragend', () => {
+          this.draggedPresetDocIdx = -1;
+          row.classList.remove('opacity-45', 'border-primary');
+        });
+        row.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          row.classList.add('border-blue-400', 'bg-blue-50/40');
+        });
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('border-blue-400', 'bg-blue-50/40');
+        });
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          row.classList.remove('border-blue-400', 'bg-blue-50/40');
+          if (this.draggedPresetDocIdx !== -1 && this.draggedPresetDocIdx !== idx) {
+            const next = [...this.presetDraftDocs];
+            const [moved] = next.splice(this.draggedPresetDocIdx, 1);
+            next.splice(idx, 0, moved);
+            this.presetDraftDocs = next;
+            this.presetDirty = true;
+            this._renderPresetsTab();
+          }
+        });
+      }
       left.appendChild(el('span', 'font-mono-code text-[11px] text-secondary w-7 shrink-0', `#${idx + 1}`));
       left.appendChild(el('span', 'font-bold text-[12px] text-on-surface truncate', item.title));
       left.appendChild(
@@ -1029,10 +1143,11 @@ export class MasterHubUIManager {
         btnUp.type = 'button';
         btnUp.disabled = idx === 0;
         btnUp.addEventListener('click', () => {
-          const next = [...fullDocs];
+          const next = [...this.presetDraftDocs];
           const [m] = next.splice(idx, 1);
           next.splice(idx - 1, 0, m);
-          masterRegistry.upsertPreset(this.selectedPreset, next, false);
+          this.presetDraftDocs = next;
+          this.presetDirty = true;
           this._renderPresetsTab();
         });
 
@@ -1040,10 +1155,11 @@ export class MasterHubUIManager {
         btnDown.type = 'button';
         btnDown.disabled = idx === fullDocs.length - 1;
         btnDown.addEventListener('click', () => {
-          const next = [...fullDocs];
+          const next = [...this.presetDraftDocs];
           const [m] = next.splice(idx, 1);
           next.splice(idx + 1, 0, m);
-          masterRegistry.upsertPreset(this.selectedPreset, next, false);
+          this.presetDraftDocs = next;
+          this.presetDirty = true;
           this._renderPresetsTab();
         });
         right.appendChild(btnUp);
@@ -1053,8 +1169,8 @@ export class MasterHubUIManager {
       const btnRm = el('button', 'px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', '✕');
       btnRm.type = 'button';
       btnRm.addEventListener('click', () => {
-        const next = fullDocs.filter((_, i) => i !== idx);
-        masterRegistry.upsertPreset(this.selectedPreset, next, false);
+        this.presetDraftDocs = this.presetDraftDocs.filter((_, i) => i !== idx);
+        this.presetDirty = true;
         this._renderPresetsTab();
       });
 

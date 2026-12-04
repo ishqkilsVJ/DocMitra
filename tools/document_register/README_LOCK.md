@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED (`CP-115`)**  
-> **Milestone Achieved:** `CP-115` (Native Google Chrome App-Window Print Preview Dispatch with Silent System Print Fallback across Print Studio & Document Register)  
-> **Status:** `UNLOCKED` (Multi-Module Plan Approved — Row `+` Dropdown Insertion & Existing-Doc Filtering)  
+> **STRICTLY LOCKED & SEALED (`CP-116`)**  
+> **Milestone Achieved:** `CP-116` (White Compact Preview Toolbars & Zoom/Pan Hand, Master Hub Presets Drag/Save & Student Modal, Doc Register Row `+` Dropdown & Unified Linking Engine — Dual-MCP Verified)  
+> **Status:** `LOCKED`  
 > **Authorized Action:** Clickable `ask_question` unlock confirmation required before any future edits.  
 
 ---
