@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'CP-*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,15 +19,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: 'npm'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install frontend dependencies & build UI
-        run: |
-          npm ci
-          node build-ui.js
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build UI bundle & offline CSS
+        run: node build-ui.js
 
       - name: Build Tauri release binary
         run: cargo build --release --manifest-path src-tauri/Cargo.toml
@@ -35,6 +38,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $ErrorActionPreference = 'Stop'
           $tag = "${{ github.ref_name }}"
           Copy-Item -Force "src-tauri/target/release/app.exe" "DocMitra-app.exe"
-          gh release create $tag DocMitra-app.exe --title "DocMitra $tag" --notes "Automated release build for checkpoint $tag" || gh release upload $tag DocMitra-app.exe --clobber
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag DocMitra-app.exe --clobber
+          } else {
+            gh release create $tag DocMitra-app.exe --title "DocMitra $tag" --notes "Automated release build for checkpoint $tag"
+          }
