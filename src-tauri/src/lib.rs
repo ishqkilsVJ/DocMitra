@@ -1018,11 +1018,213 @@ fn detect_chrome_browser() -> ChromeDetectResult {
     }
 }
 
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PrintWorkspaceInfo {
+    pub available: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job_dir: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assets_dir: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+fn resolve_temp_print_root() -> (PathBuf, PathBuf) {
+    let base_local = std::env::var("LOCALAPPDATA")
+        .or_else(|_| std::env::var("TEMP"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let app_data_dir = base_local.join("DocMitra");
+    (app_data_dir.join("temp_print"), app_data_dir.join("chrome_print_profile"))
+}
+
+fn cleanup_stale_print_entries(temp_print_dir: &Path) {
+    if let Ok(entries) = fs::read_dir(temp_print_dir) {
+        let now = std::time::SystemTime::now();
+        for entry in entries.flatten() {
+            if let Ok(meta) = entry.metadata() {
+                if let Ok(modified) = meta.modified() {
+                    if let Ok(age) = now.duration_since(modified) {
+                        if age.as_secs() > 3600 {
+                            if meta.is_dir() {
+                                let _ = fs::remove_dir_all(entry.path());
+                            } else {
+                                let _ = fs::remove_file(entry.path());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn sanitize_print_slug(raw: &str) -> String {
+    let clean: String = raw
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .take(40)
+        .collect();
+    if clean.is_empty() { "DocMitra_Print".to_string() } else { clean }
+}
+
+fn spawn_chrome_app_window(chrome_path: &Path, html_file: &Path, profile_dir: &Path) -> ChromePrintResult {
+    use std::process::Stdio;
+    let file_url = encode_file_url_from_path(html_file);
+    let profile_arg = format!("--user-data-dir={}", profile_dir.to_string_lossy().replace('/', "\\"));
+    let app_arg = format!("--app={}", file_url);
+
+    match std::process::Command::new(chrome_path)
+        .args([
+            &app_arg,
+            "--new-window",
+            "--window-size=1080,820",
+            &profile_arg,
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-sync",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(_) => ChromePrintResult {
+            launched: true,
+            executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
+            reason: None,
+        },
+        Err(e) => ChromePrintResult {
+            launched: false,
+            executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
+            reason: Some(format!("Failed to launch Chrome: {}", e)),
+        },
+    }
+}
+
+#[tauri::command]
+fn prepare_chrome_print_workspace(job_title: String) -> Result<PrintWorkspaceInfo, String> {
+    #[cfg(target_os = "windows")]
+    {
+        if find_chrome_executable().is_none() {
+            return Ok(PrintWorkspaceInfo {
+                available: false,
+                job_dir: None,
+                assets_dir: None,
+                reason: Some("Google Chrome not installed".to_string()),
+            });
+        }
+        let (temp_print_dir, profile_dir) = resolve_temp_print_root();
+        fs::create_dir_all(&temp_print_dir)
+            .map_err(|e| format!("Failed to create temp_print folder: {}", e))?;
+        let _ = fs::create_dir_all(&profile_dir);
+        cleanup_stale_print_entries(&temp_print_dir);
+
+        let slug = sanitize_print_slug(&job_title);
+        let ts = std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let job_dir = temp_print_dir.join(format!("job_{}_{}", slug, ts));
+        let assets_dir = job_dir.join("assets");
+        fs::create_dir_all(&assets_dir)
+            .map_err(|e| format!("Failed to create print assets dir: {}", e))?;
+
+        Ok(PrintWorkspaceInfo {
+            available: true,
+            job_dir: Some(job_dir.to_string_lossy().replace('/', "\\")),
+            assets_dir: Some(assets_dir.to_string_lossy().replace('/', "\\")),
+            reason: None,
+        })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = job_title;
+        Ok(PrintWorkspaceInfo {
+            available: false,
+            job_dir: None,
+            assets_dir: None,
+            reason: Some("Chrome print dispatch is Windows-only".to_string()),
+        })
+    }
+}
+
+fn validate_under_temp_print(target_dir: &str) -> Result<PathBuf, String> {
+    let (temp_root, _) = resolve_temp_print_root();
+    let cand = PathBuf::from(target_dir);
+    let root_norm = temp_root.to_string_lossy().replace('/', "\\").to_lowercase();
+    let cand_norm = cand.to_string_lossy().replace('/', "\\").to_lowercase();
+    if !cand_norm.starts_with(&root_norm) {
+        return Err("Invalid print workspace path".to_string());
+    }
+    Ok(cand)
+}
+
+#[tauri::command]
+fn stage_print_asset_bytes(assets_dir: String, file_name: String, bytes: Vec<u8>) -> Result<String, String> {
+    let dir_path = validate_under_temp_print(&assets_dir)?;
+    let safe_name = Path::new(&file_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "Invalid asset filename".to_string())?;
+    let dest = dir_path.join(safe_name);
+    fs::write(&dest, &bytes).map_err(|e| format!("Failed to write print asset {}: {}", safe_name, e))?;
+    Ok(format!("assets/{}", safe_name))
+}
+
+#[tauri::command]
+fn stage_print_asset_copy(assets_dir: String, file_name: String, source_path: String) -> Result<String, String> {
+    let dir_path = validate_under_temp_print(&assets_dir)?;
+    let safe_name = Path::new(&file_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "Invalid asset filename".to_string())?;
+    let src = PathBuf::from(&source_path);
+    if !src.is_file() {
+        return Err("Source file missing".to_string());
+    }
+    let dest = dir_path.join(safe_name);
+    fs::copy(&src, &dest).map_err(|e| format!("Failed to copy print asset {}: {}", safe_name, e))?;
+    Ok(format!("assets/{}", safe_name))
+}
+
+#[tauri::command]
+fn launch_staged_chrome_print(job_dir: String, html_content: String) -> Result<ChromePrintResult, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let chrome_path = match find_chrome_executable() {
+            Some(p) => p,
+            None => {
+                return Ok(ChromePrintResult {
+                    launched: false,
+                    executable_path: None,
+                    reason: Some("Google Chrome not installed".to_string()),
+                });
+            }
+        };
+        let dir_path = validate_under_temp_print(&job_dir)?;
+        let (_, profile_dir) = resolve_temp_print_root();
+        let html_file = dir_path.join("print_job.html");
+        fs::write(&html_file, html_content.as_bytes())
+            .map_err(|e| format!("Failed to write print HTML: {}", e))?;
+        Ok(spawn_chrome_app_window(&chrome_path, &html_file, &profile_dir))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (job_dir, html_content);
+        Ok(ChromePrintResult {
+            launched: false,
+            executable_path: None,
+            reason: Some("Chrome print dispatch is Windows-only".to_string()),
+        })
+    }
+}
+
 #[tauri::command]
 fn launch_chrome_print_job(html_content: String, job_title: String) -> Result<ChromePrintResult, String> {
     #[cfg(target_os = "windows")]
     {
-        use std::process::Stdio;
         let chrome_path = match find_chrome_executable() {
             Some(p) => p,
             None => {
@@ -1034,40 +1236,13 @@ fn launch_chrome_print_job(html_content: String, job_title: String) -> Result<Ch
             }
         };
 
-        let base_local = std::env::var("LOCALAPPDATA")
-            .or_else(|_| std::env::var("TEMP"))
-            .map(PathBuf::from)
-            .unwrap_or_else(|_| std::env::temp_dir());
-        let app_data_dir = base_local.join("DocMitra");
-        let temp_print_dir = app_data_dir.join("temp_print");
-        let profile_dir = app_data_dir.join("chrome_print_profile");
-
+        let (temp_print_dir, profile_dir) = resolve_temp_print_root();
         fs::create_dir_all(&temp_print_dir)
             .map_err(|e| format!("Failed to create temp_print folder: {}", e))?;
         let _ = fs::create_dir_all(&profile_dir);
+        cleanup_stale_print_entries(&temp_print_dir);
 
-        // Clean up temporary print HTML files older than 1 hour
-        if let Ok(entries) = fs::read_dir(&temp_print_dir) {
-            let now = std::time::SystemTime::now();
-            for entry in entries.flatten() {
-                if let Ok(meta) = entry.metadata() {
-                    if let Ok(modified) = meta.modified() {
-                        if let Ok(age) = now.duration_since(modified) {
-                            if age.as_secs() > 3600 {
-                                let _ = fs::remove_file(entry.path());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        let clean_slug: String = job_title
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
-            .take(40)
-            .collect();
-        let slug = if clean_slug.is_empty() { "DocMitra_Print".to_string() } else { clean_slug };
+        let slug = sanitize_print_slug(&job_title);
         let ts = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_millis())
@@ -1077,36 +1252,7 @@ fn launch_chrome_print_job(html_content: String, job_title: String) -> Result<Ch
         fs::write(&file_path, html_content.as_bytes())
             .map_err(|e| format!("Failed to write print HTML: {}", e))?;
 
-        let file_url = encode_file_url_from_path(&file_path);
-        let profile_arg = format!("--user-data-dir={}", profile_dir.to_string_lossy().replace('/', "\\"));
-        let app_arg = format!("--app={}", file_url);
-
-        match std::process::Command::new(&chrome_path)
-            .args([
-                &app_arg,
-                "--new-window",
-                "--window-size=1080,820",
-                &profile_arg,
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--disable-sync",
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
-            Ok(_) => Ok(ChromePrintResult {
-                launched: true,
-                executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
-                reason: None,
-            }),
-            Err(e) => Ok(ChromePrintResult {
-                launched: false,
-                executable_path: Some(chrome_path.to_string_lossy().replace('/', "\\")),
-                reason: Some(format!("Failed to launch Chrome: {}", e)),
-            }),
-        }
+        Ok(spawn_chrome_app_window(&chrome_path, &file_path, &profile_dir))
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -1149,6 +1295,10 @@ pub fn run() {
       resolve_docmitra_downloads_dir,
       set_print_preview_active,
       detect_chrome_browser,
+      prepare_chrome_print_workspace,
+      stage_print_asset_bytes,
+      stage_print_asset_copy,
+      launch_staged_chrome_print,
       launch_chrome_print_job,
       list_native_directory,
       rename_native_file,

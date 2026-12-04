@@ -127,6 +127,7 @@ export class PrintStudioUIManager {
       if (!current) return;
       current.rotation = (current.rotation + 90) % 360;
       current.thumbUrl = '';
+      this._invalidateDocRenderCache(current);
       await this._hydrateDocMedia(current);
       this.renderThumbnails();
       await this.renderActivePreview();
@@ -250,6 +251,7 @@ export class PrintStudioUIManager {
   async loadFilesUsingActivePreset(rawFiles, fromPresetSwitch = false) {
     const result = this.engine.filterAndSequenceFiles(rawFiles, this.engine.activePreset);
     if (result.matchedEntries.length === 0) {
+      this._invalidateAllDocCaches();
       this.documents = [];
       this.activeDocIndex = 0;
       this.activePdfInnerPage = 1;
@@ -264,6 +266,7 @@ export class PrintStudioUIManager {
       return;
     }
 
+    this._invalidateAllDocCaches();
     this.documents = result.matchedEntries.map((entry, idx) => this._buildDocEntry(entry.file, idx, {
       docType: entry.presetLabel || entry.matchedDocType,
       studentName: entry.studentName
@@ -397,6 +400,8 @@ export class PrintStudioUIManager {
   }
 
   handleClearQueue() {
+    this._mediaLoadSeq++;
+    this._invalidateAllDocCaches();
     this.documents = [];
     this.lastLoadedRawFiles = [];
     this.activeDocIndex = 0;
@@ -667,6 +672,52 @@ export class PrintStudioUIManager {
     this.renderDocumentList();
     this.renderThumbnails();
     await this.renderActivePreview();
+    this._preRenderQueueInBackground(seq);
+  }
+
+  _invalidateDocRenderCache(doc) {
+    if (!doc) return;
+    doc._printRenderPromise = null;
+    if (doc._printCache?.pages) {
+      for (const pg of doc._printCache.pages) {
+        if (pg?.kind === 'jpeg-blob' && pg.url && pg.url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(pg.url); } catch (_) {}
+        }
+      }
+    }
+    doc._printCache = null;
+  }
+
+  _invalidateAllDocCaches() {
+    for (const doc of this.documents || []) {
+      this._invalidateDocRenderCache(doc);
+    }
+  }
+
+  _preRenderQueueInBackground(seq) {
+    if (typeof window === 'undefined' || !this.documents.length) return;
+    const docsSnapshot = [...this.documents];
+    let idx = 0;
+    const scheduleNext = (cb) => {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(cb, { timeout: 300 });
+      } else {
+        setTimeout(cb, 24);
+      }
+    };
+    const step = async () => {
+      if (seq !== this._mediaLoadSeq || idx >= docsSnapshot.length) return;
+      const batch = [];
+      while (batch.length < 2 && idx < docsSnapshot.length) {
+        const d = docsSnapshot[idx++];
+        if (d) batch.push(this._renderDocRenderedImages(d));
+      }
+      await Promise.all(batch).catch(() => {});
+      if (seq === this._mediaLoadSeq && idx < docsSnapshot.length) {
+        scheduleNext(step);
+      }
+    };
+    scheduleNext(step);
   }
 
   /* ========================================================================
@@ -1020,11 +1071,13 @@ export class PrintStudioUIManager {
       actions.appendChild(mkBtn('rotate_right', 'Rotate 90°', 'text-secondary hover:text-primary hover:bg-surface-container', async () => {
         doc.rotation = (doc.rotation + 90) % 360;
         doc.thumbUrl = '';
+        this._invalidateDocRenderCache(doc);
         await this._hydrateDocMedia(doc);
         this.renderThumbnails();
         await this.renderActivePreview();
       }));
       actions.appendChild(mkBtn('close', 'Remove from Queue', 'text-secondary hover:text-error hover:bg-error-container/40', () => {
+        this._invalidateDocRenderCache(doc);
         this.documents.splice(idx, 1);
         if (this.activeDocIndex >= this.documents.length) {
           this.activeDocIndex = Math.max(0, this.documents.length - 1);
@@ -1497,34 +1550,109 @@ export class PrintStudioUIManager {
     summaryEl.textContent = `${activeSetsCount} Active Set(s) • ${totalDocItems} Docs + ${separatorPagesCount} Separator(s) = ${totalSheets} Print Sheets`;
   }
 
-  async _renderDocRenderedImages(doc, scale = 1.6) {
-    await this._hydrateDocMedia(doc);
-    if (doc.isPdf && doc.pdfDoc) {
-      const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
-      const pageUrls = [];
-      for (let p = 1; p <= numPages; p++) {
-        const page = await doc.pdfDoc.getPage(p);
-        const viewport = page.getViewport({ scale, rotation: doc.rotation || 0 });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-        pageUrls.push({ kind: 'canvas', dataUrl: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height });
+  async _renderDocRenderedImages(doc, scale = 1.75) {
+    const rot = doc.rotation || 0;
+    const cacheKey = `${rot}:${scale}:jpeg90`;
+    if (doc._printCache?.key === cacheKey && Array.isArray(doc._printCache.pages)) {
+      return doc._printCache.pages;
+    }
+    if (doc._printRenderPromise && doc._printRenderPromiseKey === cacheKey) {
+      return doc._printRenderPromise;
+    }
+
+    const workPromise = (async () => {
+      await this._hydrateDocMedia(doc);
+      let pages = [];
+      if (doc.isPdf && doc.pdfDoc) {
+        const numPages = doc.totalPages || doc.pdfDoc.numPages || 1;
+        for (let p = 1; p <= numPages; p++) {
+          const page = await doc.pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale, rotation: rot });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(viewport.width);
+          canvas.height = Math.round(viewport.height);
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+          const assetKey = `${doc.id}:p${p}:r${rot}`;
+          let blob = null;
+          if (typeof canvas.toBlob === 'function') {
+            blob = await new Promise((resolve) => {
+              try {
+                canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.90);
+              } catch (_) {
+                resolve(null);
+              }
+            });
+          }
+          if (blob) {
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const url = URL.createObjectURL(blob);
+            pages.push({ kind: 'jpeg-blob', assetKey, url, bytes, width: canvas.width, height: canvas.height });
+          } else {
+            let dataUrl;
+            try {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+            } catch (_) {
+              dataUrl = canvas.toDataURL('image/png');
+            }
+            pages.push({ kind: 'canvas', assetKey, dataUrl, width: canvas.width, height: canvas.height });
+          }
+        }
+      } else if (doc.url) {
+        pages = [{
+          kind: 'img',
+          assetKey: `img:${doc.id}:r${rot}`,
+          src: doc.url,
+          diskSrc: rot === 0 ? (doc.path || '') : '',
+          alt: doc.name,
+          rotation: rot
+        }];
       }
-      return pageUrls;
+
+      this._invalidateDocRenderCache(doc);
+      doc._printCache = { key: cacheKey, pages };
+      return pages;
+    })().finally(() => {
+      if (doc._printRenderPromise === workPromise) {
+        doc._printRenderPromise = null;
+        doc._printRenderPromiseKey = '';
+      }
+    });
+
+    doc._printRenderPromise = workPromise;
+    doc._printRenderPromiseKey = cacheKey;
+    return workPromise;
+  }
+
+  async _prewarmPlanDocs(plan, concurrency = 4) {
+    const uniqueDocs = [];
+    const seenIds = new Set();
+    for (const item of plan.items || []) {
+      if (!item.isSeparator && item.doc && !seenIds.has(item.doc.id)) {
+        seenIds.add(item.doc.id);
+        uniqueDocs.push(item.doc);
+      }
     }
-    if (doc.url) {
-      return [{ kind: 'img', src: doc.url, alt: doc.name, rotation: doc.rotation || 0 }];
-    }
-    return [];
+    let idx = 0;
+    const worker = async () => {
+      while (idx < uniqueDocs.length) {
+        const d = uniqueDocs[idx++];
+        await this._renderDocRenderedImages(d);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, uniqueDocs.length) }, worker));
   }
 
   _createRenderedSheetNode(renderedPage, isPreviewModal = true) {
     const cls = isPreviewModal ? 'print-preview-a4-sheet' : 'print-studio-a4-page';
     const card = createEl('div', cls);
     const img = createEl('img', '');
-    img.src = renderedPage.kind === 'canvas' ? renderedPage.dataUrl : renderedPage.src;
+    img.src = renderedPage.kind === 'jpeg-blob'
+      ? renderedPage.url
+      : (renderedPage.kind === 'canvas' ? renderedPage.dataUrl : renderedPage.src);
     img.alt = renderedPage.alt || 'Document Sheet';
+    if (renderedPage.assetKey) img.dataset.assetKey = renderedPage.assetKey;
+    if (renderedPage.diskSrc && !renderedPage.rotation) img.dataset.diskSrc = renderedPage.diskSrc;
     if (renderedPage.kind === 'img' && renderedPage.rotation) {
       img.style.transform = `rotate(${renderedPage.rotation}deg)`;
     }
@@ -1562,8 +1690,9 @@ export class PrintStudioUIManager {
       return;
     }
 
+    await this._prewarmPlanDocs(plan, 4);
+
     while (host.firstChild) host.removeChild(host.firstChild);
-    const cache = new Map();
     let sheetCount = 0;
 
     for (const item of plan.items) {
@@ -1573,11 +1702,7 @@ export class PrintStudioUIManager {
         continue;
       }
 
-      const doc = item.doc;
-      if (!cache.has(doc.id)) {
-        cache.set(doc.id, await this._renderDocRenderedImages(doc, 1.6));
-      }
-      const renderedPages = cache.get(doc.id) || [];
+      const renderedPages = await this._renderDocRenderedImages(item.doc);
       renderedPages.forEach(rp => {
         sheetCount++;
         host.appendChild(this._createRenderedSheetNode(rp, true));
@@ -1634,21 +1759,22 @@ export class PrintStudioUIManager {
     }
 
     while (container.firstChild) container.removeChild(container.firstChild);
-    toast.show('Preparing Print Window', `Rendering ${plan.summary.activeSetsCount} Set(s) for A4 Print...`, 'info');
+    toast.show('Preparing Print Window', `Staging ${plan.summary.activeSetsCount} Set(s) for Chrome Print...`, 'info');
 
     try {
-      const cache = new Map();
+      await this._prewarmPlanDocs(plan, 4);
+      const assetBytesMap = new Map();
+
       for (const item of plan.items) {
         if (item.isSeparator) {
           container.appendChild(this._createSeparatorSheetNode(item.cornerText, false));
           continue;
         }
-        const doc = item.doc;
-        if (!cache.has(doc.id)) {
-          cache.set(doc.id, await this._renderDocRenderedImages(doc, 2.0));
-        }
-        const renderedPages = cache.get(doc.id) || [];
+        const renderedPages = await this._renderDocRenderedImages(item.doc);
         renderedPages.forEach(rp => {
+          if (rp.assetKey && rp.bytes) {
+            assetBytesMap.set(rp.assetKey, rp.bytes);
+          }
           container.appendChild(this._createRenderedSheetNode(rp, false));
         });
       }
@@ -1657,7 +1783,8 @@ export class PrintStudioUIManager {
         title: `${this.engine.activePreset || 'DocMitra'} - Print Job`,
         containerEl: container,
         scopeClass: 'print-studio-scope',
-        bodyClass: 'print-studio-is-printing'
+        bodyClass: 'print-studio-is-printing',
+        assetBytesMap
       });
       if (chromeRes.launched) {
         while (container.firstChild) container.removeChild(container.firstChild);
