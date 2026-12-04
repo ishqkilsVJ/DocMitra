@@ -19,14 +19,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "npm ci hit optional lock mismatch; falling back to npm install..."
+            npm install --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Build UI bundle & offline CSS
         run: node build-ui.js
