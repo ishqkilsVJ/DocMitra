@@ -1648,15 +1648,15 @@ body>#view-document-register.view-pane {
   #docregEditAllModal,
   .docreg-toast-wrapper,
   .modal-backdrop,
-  header,
-  footer,
-  nav,
-  .action-col,
-  .remove-col,
-  .drag-handle,
-  .add-row,
-  .btn-date-picker,
-  .btn-row-date-picker {
+  body.docreg-is-batch-printing header,
+  body.docreg-is-batch-printing footer,
+  body.docreg-is-batch-printing nav,
+  body.docreg-is-batch-printing .action-col,
+  body.docreg-is-batch-printing .remove-col,
+  body.docreg-is-batch-printing .drag-handle,
+  body.docreg-is-batch-printing .add-row,
+  body.docreg-is-batch-printing .btn-date-picker,
+  body.docreg-is-batch-printing .btn-row-date-picker {
     display: none !important;
   }
 

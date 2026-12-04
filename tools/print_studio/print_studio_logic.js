@@ -1,0 +1,892 @@
+/* ==========================================================================
+   ClerkMaster — Document Print Studio (क्रमिक प्रिंट स्टुडिओ)
+   1-Page Portrait Sequence, Multi-Preset Engine, Duplex & Smart Hybrid Printing
+   ========================================================================== */
+
+import { DEFAULT_SPELLING_RULES } from '../../src/core/constants.js';
+import { evaluateMatch } from '../../src/libraries/document-matcher.js';
+import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME } from '../../src/core/master-registry.js';
+
+export const PRINT_STORAGE_KEYS = {
+  PRESETS: 'docmitra_print_presets',
+  ACTIVE_PRESET: 'docmitra_print_active_preset',
+  DOC_POOL: 'docmitra_print_doc_pool',
+  SET_CONFIGS: 'docmitra_print_set_configs'
+};
+
+export const PRINTABLE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
+
+export const DEFAULT_PRINT_DOC_POOL = DEFAULT_MASTER_DOCS.map(d => ({
+  id: d.id,
+  outputName: d.officialName,
+  shortcut: d.shortCode,
+  keywords: [...d.keywords]
+}));
+
+export const BUILTIN_PRINT_PRESETS_EXTENDED = {
+  ADMISSION: [...DEFAULT_MASTER_PRESETS.ADMISSION],
+  EXTRA: [...DEFAULT_MASTER_PRESETS.EXTRA]
+};
+
+const LEGACY_BUILTIN_PRINT_PRESETS = new Set([
+  'MAHA DBT FORM',
+  'MH CET FORM',
+  'SWAYAM FORM',
+  'SWAYAM / DEEN DAYAL SCHEME',
+  'CET CELL',
+  'EDUCATIONAL DOCUMENTS',
+  'MSBNPE',
+  'MSBTE',
+  'GNM',
+  'MAHA DBT',
+  'MH CET',
+  'SWAYAM DEENDAYAL YOJANA',
+  'CET CELL ADMISSION',
+  'ST CATEGORY',
+  'OBC CATEGORY',
+  'OPEN CATEGORY',
+  'GNM BATCH 2026',
+  'GNM NURSING 2026',
+  'GENERAL DOCUMENTS',
+  '10TH ADMISSION',
+  'ADMISSION STANDARD'
+]);
+
+const DEFAULT_PRINT_PRESETS = {
+  ADMISSION: [...BUILTIN_PRINT_PRESETS_EXTENDED.ADMISSION],
+  EXTRA: [...BUILTIN_PRINT_PRESETS_EXTENDED.EXTRA]
+};
+
+
+/**
+ * Extracts student name from filename if prefixed with document type
+ * e.g., "10TH MARKSHEET GAVIT AMISHA KASHIRAM.pdf" -> "GAVIT AMISHA KASHIRAM"
+ */
+export function extractStudentName(filenameOrFolder) {
+  if (!filenameOrFolder || typeof filenameOrFolder !== 'string') return '';
+  let clean = filenameOrFolder.replace(/\.[^/.]+$/, '').trim();
+  const match = evaluateMatch(clean);
+  if (match && match.docType) {
+    // Remove docType or pattern from string
+    const docType = match.docType;
+    let stripped = clean;
+    const docRegex = new RegExp(`^${docType}\\b`, 'i');
+    if (docRegex.test(stripped)) {
+      stripped = stripped.replace(docRegex, '').trim();
+    } else {
+      // Try with words
+      const words = docType.split(/\s+/);
+      words.forEach(w => {
+        if (w.length > 2) {
+          const r = new RegExp(`\\b${w}\\b`, 'gi');
+          stripped = stripped.replace(r, '').trim();
+        }
+      });
+    }
+    // Clean leading/trailing hyphens, underscores, dots
+    stripped = stripped.replace(/^[-_.\s]+|[-_.\s]+$/g, '').trim();
+    if (stripped.length >= 3) {
+      return stripped;
+    }
+  }
+  return clean;
+}
+
+/* ==========================================================================
+   V2 Print Studio Engine: Presets, Document Pool & Smart Preset Matching
+   ========================================================================== */
+
+const DOC_SYNONYM_MAP = {
+  'PASSBOOK BANK': 'BANK PASSBOOK',
+  'BANK PASSBOOK': 'BANK PASSBOOK',
+  'CASTE VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
+  'CASTE VALIDITY': 'VALIDITY CERTIFICATE',
+  'VALIDITY CERTIFICATE': 'VALIDITY CERTIFICATE',
+  'DOMICILE & NATIONALITY': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'DOMICILE AND NATIONALITY': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'DOMICILE AND NATIONALITY CERTIFICATE': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  'NATIONALITY AND DOMICILE CERTIFICATE': 'NATIONALITY AND DOMICILE CERTIFICATE',
+  '10TH MARKSHEET CERTIFICATE': '10TH MARKSHEET CERTIFICATE',
+  '10TH MARKSHEET': '10TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET CERTIFICATE': '12TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET': '12TH MARKSHEET CERTIFICATE',
+  '12TH MARKSHEET CUM CERTIFICATE': '12TH MARKSHEET CUM CERTIFICATE',
+  '12TH MARKSHEET AND PASSING CERTIFICATE': '12TH MARKSHEET CUM CERTIFICATE',
+  '10TH MARKSHEET CUM CERTIFICATE': '10TH MARKSHEET CUM CERTIFICATE',
+  '10TH MARKSHEET AND PASSING CERTIFICATE': '10TH MARKSHEET CUM CERTIFICATE',
+  '12TH LEAVING CERTIFICATE': '12TH LEAVING CERTIFICATE',
+  'LEAVING CERTIFICATE': '12TH LEAVING CERTIFICATE',
+  '12TH LC': '12TH LEAVING CERTIFICATE',
+  '10TH PASSING': '10TH PASSING CERTIFICATE',
+  '12TH PASSING CUM CERTIFICATE': '12TH PASSING CERTIFICATE',
+  '12TH PASSING CERTIFICATE': '12TH PASSING CERTIFICATE',
+  '12TH PASSING': '12TH PASSING CERTIFICATE',
+  'CET ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
+  'CAP ALLOTMENT LETTER': 'CET ALLOTMENT LETTER',
+  'CAP ALLOTMENT': 'CET ALLOTMENT LETTER',
+  'AADHAR CARD': 'AADHAAR CARD',
+  'PASSPORT PHOTO': 'PHOTO',
+  'PASSPORT PHOTO (5 COPIES)': 'PHOTO'
+};
+
+export function isPrintableFile(filename = '') {
+  const lower = String(filename || '').trim().toLowerCase();
+  return PRINTABLE_EXTENSIONS.some(ext => lower.endsWith(ext));
+}
+
+export function normalizeFilenameForMatch(filename = '') {
+  let clean = String(filename || '')
+    .replace(/^.*[\\/]/, '')
+    .replace(/\.[^/.]+$/, '')
+    .replace(/\(\s*p\.\d+\s*\)/gi, ' ')
+    .replace(/[_\-.,()/\\[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+  if (!clean) return '';
+  const words = clean.split(' ').map(w => DEFAULT_SPELLING_RULES[w] || w);
+  return words.join(' ').trim();
+}
+
+export function canonicalizeDocKey(docName = '') {
+  const upper = String(docName || '')
+    .toUpperCase()
+    .replace(/&/g, ' AND ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const mapped = DOC_SYNONYM_MAP[upper] || upper;
+  return masterRegistry.resolveCanonicalDocName(mapped) || mapped;
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function violatesStandardGuard(normalizedText, candidateOutputName) {
+  const target = canonicalizeDocKey(candidateOutputName);
+  const textHas10 = /\b(10th|10|ssc|dahavi)\b/i.test(normalizedText);
+  const textHas11 = /\b(11th|11)\b/i.test(normalizedText);
+  const textHas12 = /\b(12th|12|hsc|baravi)\b/i.test(normalizedText);
+
+  if (/\b10TH\b/.test(target) && (textHas11 || textHas12) && !textHas10) return true;
+  if (/\b11TH\b/.test(target) && (textHas10 || textHas12) && !textHas11) return true;
+  if (/\b12TH\b/.test(target) && (textHas10 || textHas11) && !textHas12) return true;
+  return false;
+}
+
+export function isPresetRuleMatch(presetDocName, candidateDocName) {
+  const canonRule = canonicalizeDocKey(presetDocName);
+  const canonCand = canonicalizeDocKey(candidateDocName);
+  if (!canonRule || !canonCand) return false;
+  if (canonRule === canonCand) return true;
+
+  // Handle composite/alias links cleanly (e.g. 10TH MARKSHEET AND PASSING)
+  const stripCert = (s) => s.replace(/\s+CERTIFICATE$/i, '').trim();
+  if (stripCert(canonRule) === stripCert(canonCand)) return true;
+
+  // Never allow 10th to match 12th
+  const r10 = /\b10TH\b/.test(canonRule);
+  const r12 = /\b12TH\b/.test(canonRule);
+  const c10 = /\b10TH\b/.test(canonCand);
+  const c12 = /\b12TH\b/.test(canonCand);
+  if (r10 !== c10 || r12 !== c12) return false;
+
+  return false;
+}
+
+export class PrintStudioEngine {
+  constructor() {
+    this.presets = {};
+    this.activePreset = DEFAULT_MASTER_PRESET_NAME;
+    this.docPool = [];
+    this.setConfigs = {};
+  }
+
+  init() {
+    masterRegistry.init(true);
+    this.loadDocPool();
+    this.loadPresets();
+    this.loadSetConfigs();
+    return this;
+  }
+
+  loadDocPool() {
+    masterRegistry.init();
+    this.docPool = masterRegistry.getDocuments().map(d => ({
+      id: d.id,
+      outputName: d.officialName,
+      shortcut: d.shortCode || '',
+      keywords: Array.from(new Set([...(d.keywords || []), ...(d.aliases || []).map(a => a.toLowerCase())]))
+    }));
+    this.saveDocPool();
+    return this.docPool;
+  }
+
+  saveDocPool() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.DOC_POOL, JSON.stringify(this.docPool));
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving doc pool:', e);
+    }
+  }
+
+  loadPresets() {
+    masterRegistry.init();
+    this.presets = masterRegistry.getPresetsMap();
+    const names = Object.keys(this.presets);
+    const savedActive = typeof localStorage !== 'undefined'
+      ? localStorage.getItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET)
+      : '';
+    if (savedActive && this.presets[savedActive]) {
+      this.activePreset = savedActive;
+    } else if (this.presets[masterRegistry.getActivePresetName()]) {
+      this.activePreset = masterRegistry.getActivePresetName();
+    } else {
+      this.activePreset = this.presets[DEFAULT_MASTER_PRESET_NAME]
+        ? DEFAULT_MASTER_PRESET_NAME
+        : (names[0] || DEFAULT_MASTER_PRESET_NAME);
+    }
+    this.savePresets();
+    return this.presets;
+  }
+
+  _mergeExternalPresetsInto(targetMap) {
+    if (typeof localStorage === 'undefined') return 0;
+    let addedCount = 0;
+
+    // 1. Read Bulk Renamer Checklists / Presets
+    for (const key of ['checklists', 'docmitra_rename_presets']) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') continue;
+        for (const [pName, items] of Object.entries(parsed)) {
+          if (!Array.isArray(items) || items.length === 0) continue;
+          const cleanName = String(pName).toUpperCase().trim();
+          if (LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
+          const normalizedDocs = items
+            .map(entry => Array.isArray(entry) ? String(entry[0] || '') : String(entry?.name || entry || ''))
+            .map(s => s.toUpperCase().trim())
+            .filter(Boolean);
+          if (normalizedDocs.length > 0 && !targetMap[cleanName]) {
+            targetMap[cleanName] = Array.from(new Set(normalizedDocs));
+            addedCount++;
+          }
+        }
+      } catch {
+        // Safe ignore
+      }
+    }
+
+    // 2. Read Document Register Presets
+    try {
+      const rawDocReg = localStorage.getItem('docmitra_docreg_presets');
+      if (rawDocReg) {
+        const parsed = JSON.parse(rawDocReg);
+        if (parsed && typeof parsed === 'object') {
+          for (const [pName, items] of Object.entries(parsed)) {
+            if (!Array.isArray(items) || items.length === 0) continue;
+            const cleanName = String(pName).toUpperCase().trim();
+            if (LEGACY_BUILTIN_PRINT_PRESETS.has(cleanName)) continue;
+            const normalizedDocs = items.map(s => String(s || '').toUpperCase().trim()).filter(Boolean);
+            if (normalizedDocs.length > 0 && !targetMap[cleanName]) {
+              targetMap[cleanName] = Array.from(new Set(normalizedDocs));
+              addedCount++;
+            }
+          }
+        }
+      }
+    } catch {
+      // Safe ignore
+    }
+
+    return addedCount;
+  }
+
+  syncExternalPresets() {
+    const before = Object.keys(this.presets).length;
+    this._mergeExternalPresetsInto(this.presets);
+    Object.entries(this.presets).forEach(([k, v]) => masterRegistry.upsertPreset(k, v, false));
+    this.presets = masterRegistry.getPresetsMap();
+    this.savePresets();
+    return Object.keys(this.presets).length - before;
+  }
+
+  savePresets() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.PRESETS, JSON.stringify(this.presets));
+      localStorage.setItem(PRINT_STORAGE_KEYS.ACTIVE_PRESET, this.activePreset);
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving presets:', e);
+    }
+  }
+
+  getPresetNames() {
+    return Object.keys(this.presets);
+  }
+
+  getPresetDocs(presetName = this.activePreset) {
+    return [...(this.presets[presetName] || [])];
+  }
+
+  setActivePreset(presetName) {
+    if (!this.presets[presetName]) return false;
+    this.activePreset = presetName;
+    masterRegistry.setActivePreset(presetName);
+    this.savePresets();
+    return true;
+  }
+
+  createPreset(name, docs = []) {
+    const clean = String(name || '').toUpperCase().trim();
+    if (!clean || this.presets[clean]) return false;
+    const uniqueDocs = Array.from(new Set(docs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    masterRegistry.upsertPreset(clean, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
+    this.activePreset = clean;
+    this.loadDocPool();
+    this.savePresets();
+    return clean;
+  }
+
+  updatePresetDocs(presetName = this.activePreset, docs = []) {
+    const cleanName = String(presetName || '').toUpperCase().trim();
+    if (!cleanName) return false;
+    const uniqueDocs = Array.from(new Set((docs || []).map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    masterRegistry.upsertPreset(cleanName, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
+    this.activePreset = cleanName;
+    this.loadDocPool();
+    this.savePresets();
+    return true;
+  }
+
+  createAutoNumberedSetPreset(basePresetName = this.activePreset, docs = [], setConfig = {}) {
+    const rawBase = String(basePresetName || 'CUSTOM PRESET').toUpperCase().trim() || 'CUSTOM PRESET';
+    const stripped = rawBase.replace(/\s+\d+$/, '').trim();
+    const baseRoot = (stripped && stripped !== rawBase && this.presets[stripped]) ? stripped : rawBase;
+    let suffix = 2;
+    let candidate = `${baseRoot} ${suffix}`;
+    while (this.presets[candidate]) {
+      suffix++;
+      candidate = `${baseRoot} ${suffix}`;
+    }
+
+    const fallbackDocs = (Array.isArray(docs) && docs.length > 0)
+      ? docs
+      : (this.presets[rawBase] || []);
+    const uniqueDocs = Array.from(new Set(fallbackDocs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+
+    masterRegistry.upsertPreset(candidate, uniqueDocs, true);
+    this.presets = masterRegistry.getPresetsMap();
+    this.setConfigs[candidate] = this.normalizeSetConfig(setConfig);
+    this.activePreset = candidate;
+    this.savePresets();
+    this.saveSetConfigs();
+    return candidate;
+  }
+
+  duplicatePreset(sourceName, newName) {
+    const srcDocs = this.presets[sourceName];
+    if (!srcDocs) return false;
+    let target = String(newName || `${sourceName} COPY`).toUpperCase().trim();
+    if (!target) return false;
+    let suffix = 2;
+    while (this.presets[target]) {
+      target = `${String(newName || `${sourceName} COPY`).toUpperCase().trim()} ${suffix}`;
+      suffix++;
+    }
+    masterRegistry.upsertPreset(target, [...srcDocs], true);
+    this.presets = masterRegistry.getPresetsMap();
+    if (this.setConfigs[sourceName]) {
+      this.setConfigs[target] = JSON.parse(JSON.stringify(this.setConfigs[sourceName]));
+    }
+    this.activePreset = target;
+    this.savePresets();
+    this.saveSetConfigs();
+    return target;
+  }
+
+  renamePreset(oldName, newName) {
+    const cleanNew = String(newName || '').toUpperCase().trim();
+    if (!this.presets[oldName] || !cleanNew || (cleanNew !== oldName && this.presets[cleanNew])) return false;
+    if (cleanNew === oldName) return true;
+    masterRegistry.renamePreset(oldName, cleanNew);
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadSetConfigs();
+    if (this.activePreset === oldName) this.activePreset = cleanNew;
+    this.savePresets();
+    return true;
+  }
+
+  deletePreset(name) {
+    const keys = Object.keys(this.presets);
+    if (keys.length <= 1 || !this.presets[name]) return false;
+    masterRegistry.deletePreset(name);
+    this.presets = masterRegistry.getPresetsMap();
+    if (this.setConfigs[name]) {
+      delete this.setConfigs[name];
+      this.saveSetConfigs();
+    }
+    if (this.activePreset === name) {
+      this.activePreset = masterRegistry.getActivePresetName() || Object.keys(this.presets)[0];
+    }
+    this.savePresets();
+    return true;
+  }
+
+  addDocToPreset(presetName, docName) {
+    if (!this.presets[presetName]) return false;
+    const cleanDoc = masterRegistry.resolveCanonicalDocName(docName);
+    if (!cleanDoc) return false;
+    if (this.presets[presetName].some(d => d.toUpperCase() === cleanDoc)) return false;
+    const nextList = [...this.presets[presetName], cleanDoc];
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadDocPool();
+    this.savePresets();
+    return true;
+  }
+
+  removeDocFromPreset(presetName, idx) {
+    const list = this.presets[presetName];
+    if (!list || idx < 0 || idx >= list.length) return false;
+    const nextList = list.filter((_, i) => i !== idx);
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
+    this.savePresets();
+    return true;
+  }
+
+  reorderPresetDocs(presetName, fromIdx, toIdx) {
+    const list = this.presets[presetName];
+    if (!list || fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return false;
+    if (fromIdx === toIdx) return true;
+    const nextList = [...list];
+    const [moved] = nextList.splice(fromIdx, 1);
+    nextList.splice(toIdx, 0, moved);
+    masterRegistry.upsertPreset(presetName, nextList, false);
+    this.presets = masterRegistry.getPresetsMap();
+    this.savePresets();
+    return true;
+  }
+
+  addDocumentType({ outputName, shortcut = '', keywords = [] }) {
+    const cleanName = String(outputName || '').toUpperCase().trim();
+    if (!cleanName) return null;
+    const existing = this.docPool.find(d => d.outputName.toUpperCase() === cleanName);
+    if (existing) return existing;
+
+    const cleanShortcut = String(shortcut || '').toUpperCase().trim();
+    const kwList = Array.from(new Set([
+      ...(cleanShortcut ? [cleanShortcut.toLowerCase()] : []),
+      cleanName.toLowerCase(),
+      ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
+    ]));
+    const saved = masterRegistry.upsertDocument({
+      id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      officialName: cleanName,
+      shortCode: cleanShortcut,
+      keywords: kwList
+    });
+    this.loadDocPool();
+    return this.docPool.find(d => d.id === saved?.id || d.outputName === cleanName) || null;
+  }
+
+  updateDocumentType(docId, { outputName, shortcut = '', keywords = [] }) {
+    const existing = this.docPool.find(d => d.id === docId);
+    if (!existing) return false;
+    const oldName = existing.outputName;
+    const cleanName = String(outputName || oldName).toUpperCase().trim();
+    const cleanShortcut = String(shortcut || '').toUpperCase().trim();
+    const kwList = Array.from(new Set([
+      ...(cleanShortcut ? [cleanShortcut.toLowerCase()] : []),
+      cleanName.toLowerCase(),
+      ...(Array.isArray(keywords) ? keywords : String(keywords || '').split(',')).map(k => k.trim().toLowerCase()).filter(Boolean)
+    ]));
+    masterRegistry.upsertDocument({
+      id: docId,
+      oldName,
+      officialName: cleanName,
+      shortCode: cleanShortcut,
+      keywords: kwList
+    });
+    this.loadDocPool();
+    this.presets = masterRegistry.getPresetsMap();
+    this.loadSetConfigs();
+    this.savePresets();
+    return true;
+  }
+
+  deleteDocumentType(docId) {
+    const ok = masterRegistry.deleteDocument(docId);
+    if (!ok) return false;
+    this.loadDocPool();
+    return true;
+  }
+
+  resolveDocumentMatch(filename = '') {
+    const normalized = normalizeFilenameForMatch(filename);
+    if (!normalized) return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
+
+    // Build flattened sorted candidates: exact shortcuts & longest multi-word keywords first
+    const candidates = [];
+    for (const item of this.docPool) {
+      if (item.shortcut) {
+        candidates.push({ item, kw: item.shortcut.toLowerCase(), isShortcut: true, len: item.shortcut.length + 100 });
+      }
+      (item.keywords || []).forEach(kw => {
+        const cleanKw = String(kw || '').trim().toLowerCase();
+        if (cleanKw) candidates.push({ item, kw: cleanKw, isShortcut: false, len: cleanKw.length });
+      });
+      candidates.push({ item, kw: item.outputName.toLowerCase(), isShortcut: false, len: item.outputName.length });
+    }
+    candidates.sort((a, b) => b.len - a.len);
+
+    for (const cand of candidates) {
+      if (violatesStandardGuard(normalized, cand.item.outputName)) continue;
+      const re = new RegExp(`(?:^|\\b)${escapeRegex(cand.kw)}(?:$|\\b)`, 'i');
+      if (re.test(normalized)) {
+        const remainder = normalized.replace(re, ' ').replace(/\s+/g, ' ').trim();
+        return {
+          matchedDocType: cand.item.outputName,
+          confidence: cand.isShortcut ? 100 : 95,
+          matchedKeyword: cand.kw,
+          studentName: remainder ? remainder.toUpperCase() : ''
+        };
+      }
+    }
+
+    // Fallback to document-matcher.js regex dictionary
+    const evalRes = evaluateMatch(filename);
+    if (evalRes && evalRes.docType) {
+      return {
+        matchedDocType: evalRes.docType.toUpperCase(),
+        confidence: evalRes.confidence || 85,
+        matchedKeyword: evalRes.matchedKeyword || '',
+        studentName: extractStudentName(filename).toUpperCase()
+      };
+    }
+
+    return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
+  }
+
+  filterAndSequenceFiles(rawFiles = [], presetName = this.activePreset) {
+    const rules = this.presets[presetName] || [];
+    const printable = (rawFiles || []).filter(f => isPrintableFile(f?.name || f?.path || ''));
+    const matchedEntries = [];
+    const skippedFiles = [];
+    const matchedPresetIndices = new Set();
+
+    const seenRuleIdx = new Set();
+    const seenCanonDoc = new Set();
+    const seenFileSig = new Set();
+
+    for (const file of printable) {
+      const fileSig = String(file.path || file.name || '').toLowerCase().trim();
+      if (fileSig && seenFileSig.has(fileSig)) {
+        skippedFiles.push({ file, reason: 'Duplicate file skipped (use Queue copies or Sets)' });
+        continue;
+      }
+
+      const res = this.resolveDocumentMatch(file.name);
+      if (!res.matchedDocType) {
+        skippedFiles.push({ file, reason: 'Unrecognized document type' });
+        continue;
+      }
+
+      const ruleIdx = rules.findIndex(ruleName => isPresetRuleMatch(ruleName, res.matchedDocType));
+      if (ruleIdx === -1) {
+        skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: `Not in "${presetName}" preset` });
+        continue;
+      }
+
+      const canonKey = canonicalizeDocKey(rules[ruleIdx] || res.matchedDocType);
+      if (seenRuleIdx.has(ruleIdx) || (canonKey && seenCanonDoc.has(canonKey))) {
+        skippedFiles.push({ file, matchedDocType: res.matchedDocType, reason: 'Duplicate document skipped (use Queue copies or Sets)' });
+        continue;
+      }
+
+      if (fileSig) seenFileSig.add(fileSig);
+      seenRuleIdx.add(ruleIdx);
+      if (canonKey) seenCanonDoc.add(canonKey);
+
+      matchedPresetIndices.add(ruleIdx);
+      matchedEntries.push({
+        file,
+        ruleIdx,
+        presetLabel: rules[ruleIdx],
+        matchedDocType: res.matchedDocType,
+        confidence: res.confidence,
+        studentName: res.studentName
+      });
+    }
+
+    matchedEntries.sort((a, b) => {
+      if (a.ruleIdx !== b.ruleIdx) return a.ruleIdx - b.ruleIdx;
+      return String(a.file.name || '').localeCompare(String(b.file.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+    });
+
+    return {
+      presetName,
+      totalScanned: printable.length,
+      presetDocsCount: rules.length,
+      matchedPresetDocsCount: matchedPresetIndices.size,
+      matchedEntries,
+      skippedFiles
+    };
+  }
+
+  loadSetConfigs() {
+    let loaded = {};
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(PRINT_STORAGE_KEYS.SET_CONFIGS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') loaded = parsed;
+        }
+      } catch (e) {
+        console.warn('[PrintStudio] Failed reading set configs:', e);
+      }
+    }
+    this.setConfigs = loaded;
+    return this.setConfigs;
+  }
+
+  saveSetConfigs() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(PRINT_STORAGE_KEYS.SET_CONFIGS, JSON.stringify(this.setConfigs));
+    } catch (e) {
+      console.warn('[PrintStudio] Failed saving set configs:', e);
+    }
+  }
+
+  normalizeSetConfig(config = null) {
+    const safeCount = Math.max(1, Math.min(10, parseInt(config?.setCount, 10) || 1));
+    const insertSeparator = config?.insertSeparator !== false;
+    const rawSets = Array.isArray(config?.sets) ? config.sets : [];
+    const sets = [];
+    for (let i = 0; i < safeCount; i++) {
+      const existing = rawSets[i] || {};
+      const label = String(existing.label || `Set ${i + 1}`).trim() || `Set ${i + 1}`;
+      const excludedDocs = Array.isArray(existing.excludedDocs)
+        ? Array.from(new Set(existing.excludedDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)))
+        : [];
+      sets.push({ label, excludedDocs });
+    }
+    return { setCount: safeCount, insertSeparator, sets };
+  }
+
+  getPresetSetConfig(presetName = this.activePreset) {
+    return this.normalizeSetConfig(this.setConfigs[presetName]);
+  }
+
+  savePresetSetConfig(presetName = this.activePreset, config = {}) {
+    if (!presetName) return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+    const clean = this.normalizeSetConfig(config);
+    this.setConfigs[presetName] = clean;
+    this.saveSetConfigs();
+    return this.getPresetSetConfig(presetName);
+  }
+
+  analyzeQueueAgainstPreset(loadedDocs = [], presetName = this.activePreset) {
+    const presetRules = this.getPresetDocs(presetName);
+    const safeDocs = Array.isArray(loadedDocs) ? loadedDocs : [];
+
+    if (safeDocs.length === 0) {
+      return {
+        presetName,
+        presetRules,
+        loadedStates: [],
+        matchedCount: 0,
+        linkedCount: 0,
+        extraCount: 0,
+        missingRules: [],
+        linkedSatisfiedRules: [],
+        displaySlots: []
+      };
+    }
+
+    const matchedRuleSet = new Set();
+    const docMatchRuleIdx = new Array(safeDocs.length).fill(-1);
+    const loadedStates = safeDocs.map((doc, idx) => {
+      const docTitle = doc?.docType || doc?.name || '';
+      const rIdx = presetRules.findIndex(ruleName =>
+        isPresetRuleMatch(ruleName, docTitle) || canonicalizeDocKey(ruleName) === canonicalizeDocKey(docTitle)
+      );
+      if (rIdx !== -1) {
+        matchedRuleSet.add(rIdx);
+        docMatchRuleIdx[idx] = rIdx;
+      }
+      return {
+        docIdx: idx,
+        inPreset: rIdx !== -1,
+        presetRuleIndex: rIdx
+      };
+    });
+
+    const loadedTitles = safeDocs.map(doc => doc?.docType || doc?.name || '').filter(Boolean);
+    const linkedRuleMap = new Map();
+    const contributingLinkedDocs = new Set();
+    const missingRules = [];
+    presetRules.forEach((ruleName, idx) => {
+      if (!matchedRuleSet.has(idx)) {
+        const linkInfo = masterRegistry.resolveSatisfiedDocInfo(ruleName, loadedTitles);
+        if (linkInfo.satisfied) {
+          linkedRuleMap.set(idx, {
+            ruleName,
+            presetIndex: idx,
+            viaDoc: linkInfo.viaDoc,
+            reason: linkInfo.reason
+          });
+          // Mark any loaded combined/part doc contributing to this link as fulfilling preset (not red EXTRA)
+          safeDocs.forEach(d => {
+            const cDoc = masterRegistry.resolveCanonicalDocName(d?.docType || d?.name || '');
+            if (cDoc && (linkInfo.viaDoc === cDoc || linkInfo.viaDoc.split(' + ').includes(cDoc))) {
+              contributingLinkedDocs.add(cDoc);
+            }
+          });
+        } else {
+          missingRules.push({ ruleName, presetIndex: idx });
+        }
+      }
+    });
+
+    loadedStates.forEach((st, idx) => {
+      if (!st.inPreset) {
+        const cDoc = masterRegistry.resolveCanonicalDocName(safeDocs[idx]?.docType || safeDocs[idx]?.name || '');
+        if (cDoc && contributingLinkedDocs.has(cDoc)) {
+          st.inPreset = true;
+          st.viaLinkedContributor = true;
+        }
+      }
+    });
+
+    const emittedSlots = new Set();
+    const displaySlots = [];
+    let ruleCursor = 0;
+
+    const pushGapSlot = (m) => {
+      if (linkedRuleMap.has(m)) {
+        const lInfo = linkedRuleMap.get(m);
+        displaySlots.push({
+          isMissingDummy: false,
+          isLinkedOk: true,
+          docType: presetRules[m],
+          presetIndex: m,
+          viaDoc: lInfo.viaDoc,
+          reason: lInfo.reason
+        });
+      } else {
+        displaySlots.push({
+          isMissingDummy: true,
+          isLinkedOk: false,
+          docType: presetRules[m],
+          presetIndex: m
+        });
+      }
+    };
+
+    safeDocs.forEach((doc, idx) => {
+      const rIdx = docMatchRuleIdx[idx];
+      if (rIdx !== -1 && rIdx >= ruleCursor) {
+        for (let m = ruleCursor; m < rIdx; m++) {
+          if (!matchedRuleSet.has(m) && !emittedSlots.has(m)) {
+            emittedSlots.add(m);
+            pushGapSlot(m);
+          }
+        }
+        ruleCursor = rIdx + 1;
+      }
+      displaySlots.push({
+        isMissingDummy: false,
+        isLinkedOk: false,
+        docIdx: idx,
+        doc,
+        inPreset: Boolean(loadedStates[idx]?.inPreset),
+        presetRuleIndex: rIdx
+      });
+    });
+
+    for (let m = 0; m < presetRules.length; m++) {
+      if (!matchedRuleSet.has(m) && !emittedSlots.has(m)) {
+        emittedSlots.add(m);
+        pushGapSlot(m);
+      }
+    }
+
+    return {
+      presetName,
+      presetRules,
+      loadedStates,
+      matchedCount: matchedRuleSet.size,
+      linkedCount: linkedRuleMap.size,
+      extraCount: loadedStates.filter(s => !s.inPreset).length,
+      missingRules,
+      linkedSatisfiedRules: Array.from(linkedRuleMap.values()),
+      displaySlots
+    };
+  }
+
+  resolveSetPrintSequence(docs = [], setConfig = null) {
+    const cfg = this.normalizeSetConfig(setConfig || this.getPresetSetConfig());
+    const safeDocs = Array.isArray(docs) ? docs : [];
+    const items = [];
+    let activeSetsCount = 0;
+    let totalDocItems = 0;
+    let separatorPagesCount = 0;
+
+    for (let s = 0; s < cfg.setCount; s++) {
+      const setObj = cfg.sets[s] || { label: `Set ${s + 1}`, excludedDocs: [] };
+      const excluded = setObj.excludedDocs || [];
+      const includedDocs = safeDocs.filter(doc => {
+        const docTitle = doc?.docType || doc?.name || '';
+        return !excluded.some(ex => isPresetRuleMatch(ex, docTitle) || canonicalizeDocKey(ex) === canonicalizeDocKey(docTitle));
+      });
+
+      if (includedDocs.length === 0) continue;
+
+      if (activeSetsCount > 0 && cfg.insertSeparator) {
+        separatorPagesCount++;
+        items.push({
+          isSeparator: true,
+          setNumber: s + 1,
+          setLabel: setObj.label || `Set ${s + 1}`,
+          cornerText: '.'
+        });
+      }
+
+      activeSetsCount++;
+      includedDocs.forEach(doc => {
+        const copies = Math.max(1, Math.min(5, parseInt(doc?.copies, 10) || 1));
+        for (let c = 0; c < copies; c++) {
+          totalDocItems++;
+          items.push({
+            isSeparator: false,
+            setNumber: s + 1,
+            setLabel: setObj.label || `Set ${s + 1}`,
+            copyIndex: c + 1,
+            totalCopies: copies,
+            doc
+          });
+        }
+      });
+    }
+
+    return {
+      items,
+      summary: {
+        configuredSets: cfg.setCount,
+        activeSetsCount,
+        totalDocItems,
+        separatorPagesCount
+      }
+    };
+  }
+}

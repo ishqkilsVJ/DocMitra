@@ -11,7 +11,7 @@ import {
   isPrintableFile,
   normalizeFilenameForMatch,
   isPresetRuleMatch
-} from '../src/modules/print-studio.js';
+} from '../tools/print_studio/print_studio_logic.js';
 
 const mockStorage = {};
 global.localStorage = {

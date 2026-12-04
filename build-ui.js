@@ -2,8 +2,28 @@ import { build } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+const postcss = require('postcss');
+const tailwindcss = require('tailwindcss');
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+async function compileTailwind() {
+  const configPath = resolve(__dirname, 'tailwind.config.cjs');
+  const inputCss = '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n';
+  const outPath = resolve(__dirname, 'app/assets/css/tailwind.css');
+
+  const result = await postcss([tailwindcss(configPath)]).process(inputCss, {
+    from: resolve(__dirname, 'src/ui/index.js'),
+    to: outPath,
+  });
+
+  fs.mkdirSync(dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, result.css, 'utf8');
+  console.log(`[DocMitra] Compiled offline Tailwind CSS -> app/assets/css/tailwind.css (${Math.round(result.css.length / 1024)} KB)`);
+}
 
 async function run() {
   await build({
@@ -22,29 +42,23 @@ async function run() {
   });
 
   // Mirror scoped tool stylesheets into app/assets/css for desktop release bundling
-  const renameToolCss = resolve(__dirname, 'tools/rename_tool/rename_tool.css');
-  const targetCss = resolve(__dirname, 'app/assets/css/rename_tool.css');
-  if (fs.existsSync(renameToolCss)) {
-    fs.copyFileSync(renameToolCss, targetCss);
+  const cssMirrors = [
+    ['tools/rename_tool/rename_tool.css', 'app/assets/css/rename_tool.css'],
+    ['tools/pdf_studio/pdf_studio.css', 'app/assets/css/pdf_studio.css'],
+    ['tools/print_studio/print_studio.css', 'app/assets/css/print_studio.css'],
+    ['tools/document_register/document_register.css', 'app/assets/css/document_register.css'],
+    ['shared/dm_dropdown.css', 'app/assets/css/dm_dropdown.css'],
+  ];
+
+  for (const [srcRel, dstRel] of cssMirrors) {
+    const srcAbs = resolve(__dirname, srcRel);
+    const dstAbs = resolve(__dirname, dstRel);
+    if (fs.existsSync(srcAbs)) {
+      fs.copyFileSync(srcAbs, dstAbs);
+    }
   }
 
-  const pdfStudioCss = resolve(__dirname, 'tools/pdf_studio/pdf_studio.css');
-  const targetPdfCss = resolve(__dirname, 'app/assets/css/pdf_studio.css');
-  if (fs.existsSync(pdfStudioCss)) {
-    fs.copyFileSync(pdfStudioCss, targetPdfCss);
-  }
-
-  const docRegCss = resolve(__dirname, 'tools/document_register/document_register.css');
-  const targetDocRegCss = resolve(__dirname, 'app/assets/css/document_register.css');
-  if (fs.existsSync(docRegCss)) {
-    fs.copyFileSync(docRegCss, targetDocRegCss);
-  }
-
-  const dmDropdownCss = resolve(__dirname, 'shared/dm_dropdown.css');
-  const targetDmDropdownCss = resolve(__dirname, 'app/assets/css/dm_dropdown.css');
-  if (fs.existsSync(dmDropdownCss)) {
-    fs.copyFileSync(dmDropdownCss, targetDmDropdownCss);
-  }
+  await compileTailwind();
 
   console.log('[DocMitra] UI bundle built successfully -> app/assets/js/app.js');
 }

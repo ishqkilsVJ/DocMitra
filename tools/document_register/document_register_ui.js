@@ -18,7 +18,7 @@
 import { DocumentRegisterEngine, DEFAULT_SETTINGS, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import { toast } from '../../shared/toast.js';
-import html2canvas from 'html2canvas';
+import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
 const PX_PER_MM = 96 / 25.4;
 
@@ -96,6 +96,7 @@ export class DocumentRegisterUI {
     this.elStudentDropdownSelect = document.getElementById('docregStudentDropdownSelect');
     this.elInputSchoolNo = document.getElementById('docregInputSchoolNo');
     this.elInputAcademicYear = document.getElementById('docregInputAcademicYear');
+    this.elPresetSelect = document.getElementById('docregPresetSelect');
     this.elBtnPresetDropdown = document.getElementById('docregBtnPresetDropdown');
     this.elCurrentPresetLabel = document.getElementById('docregCurrentPresetLabel');
     this.elCurrentPresetDefaultStar = document.getElementById('docregCurrentPresetDefaultStar');
@@ -103,7 +104,6 @@ export class DocumentRegisterUI {
     this.elBtnMenuSaveAsPreset = document.getElementById('docregBtnMenuSaveAsPreset');
     this.elPresetFloatingMenu = document.getElementById('docregPresetFloatingMenu');
     this.elPresetMenuItems = document.getElementById('docregPresetMenuItems');
-    this.elBtnImportRenameToolPresets = document.getElementById('docregBtnImportRenameToolPresets');
     this.elBtnLayoutSingle = document.getElementById('docregBtnLayoutSingle');
     this.elBtnLayoutDual = document.getElementById('docregBtnLayoutDual');
     this.elBtnZoomIn = document.getElementById('docregBtnZoomIn');
@@ -180,21 +180,6 @@ export class DocumentRegisterUI {
     this.elBtnPrintSelectedLabel = document.getElementById('docregBtnPrintSelectedLabel');
     this.elBtnSaveAndPrint = document.getElementById('docregBtnSaveAndPrint');
 
-    // PDF Completion Summary Modal (Matches Compress PDF UX)
-    this.elPdfCompletionModal = document.getElementById('docregPdfCompletionModal');
-    this.elPdfCompletionTitle = document.getElementById('docregPdfCompletionTitle');
-    this.elPdfCompletionSubtitle = document.getElementById('docregPdfCompletionSubtitle');
-    this.elPdfCompletionFilesList = document.getElementById('docregPdfCompletionFilesList');
-    this.elPdfCompletionFolderPath = document.getElementById('docregPdfCompletionFolderPath');
-    this.elBtnCompletionOpenFolder = document.getElementById('docregBtnCompletionOpenFolder');
-    this.elBtnCompletionOpenFile = document.getElementById('docregBtnCompletionOpenFile');
-    this.elBtnCompletionDone = document.getElementById('docregBtnCompletionDone');
-
-    // Master Settings Modal (4 Tabs)
-    this.elMasterSettingsModal = document.getElementById('docregMasterSettingsModal');
-    this.elBtnCloseMasterSettingsModalTop = document.getElementById('docregBtnCloseMasterSettingsModalTop');
-    this.elBtnCloseMasterSettingsModalFooter = document.getElementById('docregBtnCloseMasterSettingsModalFooter');
-    this.masterTabBtns = document.querySelectorAll('.master-tab-btn');
 
     // Tab 1: Student List + Custom Columns + Recycle Bin + Scrollbar Controls
     this.elCustomColInput = document.getElementById('docregCustomColInput');
@@ -487,7 +472,7 @@ export class DocumentRegisterUI {
     this.elBtnNextStudent?.addEventListener('click', () => this._navigateStudent(1));
 
     this.elActiveStudentPill?.addEventListener('click', () => {
-      this._openMasterSettingsModal('docregPanelStudents');
+      window.masterHubUI?.open('students');
     });
 
     this.elBtnOpenSavePresetModal?.addEventListener('click', () => this._openSavePresetModal());
@@ -521,29 +506,13 @@ export class DocumentRegisterUI {
       this._renderLiveReceiptPreview();
     });
 
-    this.elBtnPresetDropdown?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.elPresetFloatingMenu?.classList.toggle('hidden');
-    });
-
-    document.addEventListener('click', (e) => {
-      if (!this.elPresetFloatingMenu?.contains(e.target) && !this.elBtnPresetDropdown?.contains(e.target)) {
-        this.elPresetFloatingMenu?.classList.add('hidden');
-      }
-    });
-
-    this.elBtnImportRenameToolPresets?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const count = this.engine.importRenameToolPresets();
-      this._renderPresetsDropdown();
-      toast.success(`Synced ${count} checklists from Rename Tool!`);
-    });
-
-    this.elBtnSyncRenameMasterTab?.addEventListener('click', () => {
-      const count = this.engine.importRenameToolPresets();
-      this._renderPresetsDropdown();
-      this._renderMasterDocList();
-      toast.success(`Synced ${count} checklists from Rename Tool!`);
+    this.elPresetSelect?.addEventListener('change', (e) => {
+      const presetName = e.target.value;
+      if (!presetName || presetName === this.engine.activePreset) return;
+      this.engine.setActivePreset(presetName);
+      this.masterEditPresetName = presetName;
+      this._renderAll();
+      toast.info(`Switched document list to preset: ${presetName} (student details preserved)`);
     });
 
     // Layout Switcher
@@ -730,21 +699,11 @@ export class DocumentRegisterUI {
     });
 
     // Sub-Header Settings & Unlock Layout Toggle (Opens directly to Visual A4 Layout Studio — Single Gate Architecture)
-    this.elBtnOpenMasterSettings?.addEventListener('click', () => this._openMasterSettingsModal('docregPanelDesigner'));
-    this.elBtnCloseMasterSettingsModalTop?.addEventListener('click', () => this._closeMasterSettingsModal());
-    this.elBtnCloseMasterSettingsModalFooter?.addEventListener('click', () => this._closeMasterSettingsModal());
+    this.elBtnOpenMasterSettings?.addEventListener('click', () => this._openLayoutStudioModal());
 
     this.elBtnToggleUnlockLayout?.addEventListener('click', () => {
       const currentlyUnlocked = Boolean(this.engine.settings.canvasTemplate?.unlocked);
       this._setCanvasUnlockedState(!currentlyUnlocked);
-    });
-
-    // Master Settings Modal Navigation Tabs (4 Tabs)
-    this.masterTabBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const targetId = btn.id.replace('docregTabBtn', 'docregPanel');
-        this._switchMasterTab(targetId);
-      });
     });
 
     // Tab 1: Custom Columns Add
@@ -1779,32 +1738,21 @@ export class DocumentRegisterUI {
       }).catch(() => {});
     }
 
-    // PDF Completion Modal Controls (Matches Compress PDF UX)
-    this.elBtnCompletionOpenFolder?.addEventListener('click', () => {
-      const folder = this.lastPdfCompletionInfo?.folderPath;
-      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-      if (folder && typeof invoke === 'function') {
-        invoke('open_in_explorer', { path: folder }).catch(() => {});
-      } else {
-        toast.info(`Saved inside: ${folder || 'Downloads/DocMitra Receipts'}`);
-      }
-    });
-    this.elBtnCompletionOpenFile?.addEventListener('click', () => {
-      const filePath = this.lastPdfCompletionInfo?.primaryFilePath;
-      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-      if (filePath && typeof invoke === 'function') {
-        invoke('open_file_external', { path: filePath }).catch(() => {});
-      } else if (this.lastPdfCompletionInfo?.blobUrl) {
-        window.open(this.lastPdfCompletionInfo.blobUrl, '_blank');
-      }
-    });
-    this.elBtnCompletionDone?.addEventListener('click', () => this._closePdfCompletionModal());
-
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (this.elPdfCompletionModal && !this.elPdfCompletionModal.classList.contains('hidden')) {
+        if (this.elCustomPromptModal && !this.elCustomPromptModal.classList.contains('hidden')) {
           e.preventDefault();
-          this._closePdfCompletionModal();
+          this.elBtnCustomPromptCancel?.click();
+          return;
+        }
+        if (this.elDocEditorModal && !this.elDocEditorModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeDocEditorModal();
+          return;
+        }
+        if (this.elEditStudentModal && !this.elEditStudentModal.classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeEditStudentModal();
           return;
         }
         if (this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains('hidden')) {
@@ -1828,11 +1776,15 @@ export class DocumentRegisterUI {
         const viewEl = document.getElementById('view-document-register');
         if (!viewEl || viewEl.classList.contains('hidden') || viewEl.offsetParent === null) return;
         const anyModalOpen = [
-          this.elMasterSettingsModal,
           this.elEditStudentModal,
           this.elSavePresetModal,
           this.elDeleteReceiptModal,
-          this.elLayoutStudioModal
+          this.elLayoutStudioModal,
+          this.elPrintPreviewModal,
+          this.elDocEditorModal,
+          this.elCustomPromptModal,
+          document.getElementById('docmitraMasterHubModal'),
+          document.getElementById('settings-modal-overlay')
         ].some(m => m && !m.classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -2288,46 +2240,15 @@ export class DocumentRegisterUI {
       this.elCurrentPresetDefaultStar.classList.toggle('hidden', activePreset !== defaultPreset);
     }
 
-    if (this.elPresetMenuItems) {
-      this.elPresetMenuItems.innerHTML = Object.keys(presets).map(name => {
-        const isSelected = name === activePreset;
+    if (this.elPresetSelect) {
+      const names = Object.keys(presets);
+      this.elPresetSelect.innerHTML = names.map(name => {
         const isDefault = name === defaultPreset;
+        const count = presets[name]?.length || 0;
         const safeName = this._escapeHtml(name);
-        return `
-          <div class="docreg-preset-row flex items-center justify-between px-2.5 py-1.5 hover:bg-surface-container ${isSelected ? 'bg-primary/10' : ''}">
-            <button type="button" class="docreg-preset-item flex-1 min-w-0 text-left flex items-center justify-between gap-2 text-[11px] font-bold ${isSelected ? 'text-primary' : 'text-on-surface'} cursor-pointer" data-preset="${safeName}">
-              <span class="truncate">${safeName}</span>
-              <span class="text-[10px] font-mono-code text-secondary shrink-0">(${presets[name]?.length || 0})</span>
-            </button>
-            <button type="button" class="docreg-preset-star-btn ml-1.5 px-1.5 py-0.5 rounded text-[12px] cursor-pointer shrink-0 ${isDefault ? 'text-amber-500 bg-amber-500/15 font-extrabold' : 'text-slate-400 hover:text-amber-500'}" data-preset="${safeName}" title="${isDefault ? 'Active Default Template for new students' : 'Set as Default Template'}">
-              ${isDefault ? '★' : '☆'}
-            </button>
-          </div>
-        `;
+        return `<option value="${safeName}" ${name === activePreset ? 'selected' : ''}>${safeName} (${count})${isDefault ? ' ★' : ''}</option>`;
       }).join('');
-
-      this.elPresetMenuItems.querySelectorAll('.docreg-preset-item').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const presetName = btn.dataset.preset;
-          this.engine.setActivePreset(presetName);
-          this.masterEditPresetName = presetName;
-          this.elPresetFloatingMenu?.classList.add('hidden');
-          this._renderAll();
-          toast.info(`Switched document list to preset: ${presetName} (student details preserved)`);
-        });
-      });
-
-      this.elPresetMenuItems.querySelectorAll('.docreg-preset-star-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const presetName = btn.dataset.preset;
-          if (this.engine.setDefaultPreset(presetName)) {
-            this._renderPresetsDropdown();
-            this._renderMasterDocList();
-            toast.success(`"${presetName}" set as Default Template ★`);
-          }
-        });
-      });
+      DocMitraDropdown.enhance(this.elPresetSelect);
     }
   }
 
@@ -4606,7 +4527,7 @@ export class DocumentRegisterUI {
     } else {
       this.elA4Page.innerHTML = `
         <div class="sheet-frame">
-          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENT (ORIGNAL)', false, '', 'student')}
+          ${this._buildClassicReceiptHtml(student, receipt, docs, settings, 'LIST OF DOCUMENTS (ORIGINAL)', false, '', 'student')}
         </div>
       `;
     }
@@ -5178,51 +5099,6 @@ export class DocumentRegisterUI {
 
   // --- MODAL CONTROLS & ZOOM ---
 
-  _openMasterSettingsModal(activePanelId = 'docregPanelDesigner') {
-    if (!this.elMasterSettingsModal) return;
-    this.elMasterSettingsModal.classList.remove('hidden');
-    this._switchMasterTab(activePanelId);
-  }
-
-  _closeMasterSettingsModal() {
-    if (!this.elMasterSettingsModal) return;
-    this.editingMasterDocIdx = null;
-    this.elMasterSettingsModal.classList.add('hidden');
-    this._renderAll();
-  }
-
-  _switchMasterTab(panelId) {
-    const panels = [
-      { id: 'docregPanelStudents', tab: 'docregTabBtnStudents', hideTab: true },
-      { id: 'docregPanelPresets', tab: 'docregTabBtnPresets', hideTab: true },
-      { id: 'docregPanelDesigner', tab: 'docregTabBtnDesigner', hideTab: false }
-    ];
-
-    panels.forEach(p => {
-      const panelEl = document.getElementById(p.id);
-      const tabEl = document.getElementById(p.tab);
-      const isTarget = p.id === panelId;
-
-      if (panelEl) {
-        if (isTarget) panelEl.classList.remove('hidden');
-        else panelEl.classList.add('hidden');
-      }
-
-      if (tabEl) {
-        const hideCls = p.hideTab ? 'hidden ' : 'flex ';
-        tabEl.className = isTarget
-          ? `${hideCls}master-tab-btn active px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-primary text-primary cursor-pointer transition-colors`
-          : `${hideCls}master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors`;
-      }
-    });
-
-    if (panelId === 'docregPanelStudents') {
-      this._renderCustomColumnsPills();
-      this._renderSpreadsheetRoster();
-    }
-    if (panelId === 'docregPanelPresets') this._renderMasterDocList();
-    if (panelId === 'docregPanelDesigner') this._renderDesignerTab();
-  }
 
   _setZoom(scale) {
     this.currentZoom = Math.max(0.4, Math.min(1.4, scale));
@@ -5239,9 +5115,7 @@ export class DocumentRegisterUI {
       });
     }
     if (this.elZoomLabel) {
-      this.elZoomLabel.textContent = this.isFitZoomMode
-        ? 'Fit'
-        : `${Math.round(this.currentZoom * 100)}%`;
+      this.elZoomLabel.textContent = `${Math.round(this.currentZoom * 100)}%`;
     }
   }
 
@@ -5527,232 +5401,6 @@ export class DocumentRegisterUI {
     return { success: true, cancelled: false, path: defaultFileName, isBrowserDownload: true };
   }
 
-  _closePdfCompletionModal() {
-    this.elPdfCompletionModal?.classList.add('hidden');
-  }
-
-  _showPdfCompletionModal(summary) {
-    this.lastPdfCompletionInfo = summary;
-    if (!this.elPdfCompletionModal) return;
-
-    const count = summary.files?.length || 1;
-    if (this.elPdfCompletionTitle) {
-      this.elPdfCompletionTitle.textContent = count > 1
-        ? `${count} Separate Receipt PDFs Saved!`
-        : 'A4 Receipt PDF Saved Successfully!';
-    }
-    if (this.elPdfCompletionSubtitle) {
-      this.elPdfCompletionSubtitle.textContent = count > 1
-        ? `Saved ${count} numbered student PDFs directly to your Downloads folder.`
-        : `Saved directly with zero manual prompts.`;
-    }
-    if (this.elPdfCompletionFilesList) {
-      this.elPdfCompletionFilesList.innerHTML = (summary.files || []).map(f => `
-        <div class="flex items-center justify-between gap-2 text-on-surface">
-          <span class="truncate font-bold">📄 ${this._escapeHtml(f.fileName)}</span>
-          <span class="text-[10px] text-emerald-600 font-bold shrink-0">${f.pageCount || 1} pg</span>
-        </div>
-      `).join('');
-    }
-    if (this.elPdfCompletionFolderPath) {
-      this.elPdfCompletionFolderPath.textContent = summary.folderPath || 'Downloads\\DocMitra Receipts';
-    }
-    this.elPdfCompletionModal.classList.remove('hidden');
-  }
-
-  async _savePdfDirectToDownloads(bytesUint8, fileName) {
-    const invoke = typeof window !== 'undefined'
-      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
-      : null;
-
-    if (typeof invoke === 'function') {
-      const dlDir = await invoke('resolve_docmitra_downloads_dir');
-      const fullPath = `${dlDir.replace(/[\\/]+$/, '')}\\${fileName}`;
-      await invoke('write_binary_file', {
-        path: fullPath,
-        bytes: Array.from(bytesUint8)
-      });
-      return { success: true, folderPath: dlDir, fullPath, fileName };
-    }
-
-    // Browser / Playwright fallback
-    const blob = new Blob([bytesUint8], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    return { success: true, folderPath: 'Downloads\\DocMitra Receipts', fullPath: fileName, fileName, blobUrl: url };
-  }
-
-  async _renderStudentA4ToCanvas(student, stage, settings, isDual, isCanvasMode) {
-    const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-    let inner = '';
-    if (isDual) {
-      inner = `
-        <div class="sheet-frame">
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'COLLEGE OFFICE COPY', true)}</div>
-          <div class="dual-split-divider"></div>
-          <div class="dual-copy-half">${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'CANDIDATE ACKNOWLEDGEMENT COPY', true)}</div>
-        </div>
-      `;
-    } else if (isCanvasMode) {
-      inner = this._buildCanvasReceiptHtml(student, receipt, receipt.documents, settings, true);
-    } else {
-      inner = `
-        <div class="sheet-frame">
-          ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true)}
-        </div>
-      `;
-    }
-
-    const sheetModeClass = isCanvasMode ? 'is-canvas-mode' : (!isDual ? 'is-single-flow' : '');
-    stage.innerHTML = `
-      <div class="sheet style-${settings.tableStyle || 'academic'} ${sheetModeClass} is-print-clean is-pdf-export">
-        ${inner}
-      </div>
-    `;
-    this._applyTableStyleToSheet(stage);
-
-    const sheetEl = stage.querySelector('.sheet');
-    this._applySheetThemeVariables(sheetEl, settings);
-    if (!isDual && !isCanvasMode && sheetEl) {
-      const docLen = receipt?.documents?.length || 18;
-      if (docLen > 18) {
-        const fit = this.engine.calculate1PageFit(docLen);
-        sheetEl.style.setProperty('--row-height', `${Math.min(Number(settings.rowHeight || 7), fit.rowHeight)}mm`);
-        sheetEl.style.setProperty('--table-font-size', `${Math.min(Number(settings.tableFontSize || 11), fit.tableFontSize)}px`);
-        sheetEl.style.setProperty('--sig-gap', `${Math.min(Number(settings.signatureGap || 45), fit.signatureGap)}mm`);
-      }
-    }
-
-    const imgs = Array.from(sheetEl.querySelectorAll('img'));
-    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
-
-    const activeBg = '#ffffff';
-    return await html2canvas(sheetEl, {
-      scale: 3,
-      useCORS: true,
-      backgroundColor: activeBg,
-      logging: false,
-      width: sheetEl.offsetWidth,
-      height: sheetEl.offsetHeight,
-      windowWidth: sheetEl.offsetWidth,
-      windowHeight: sheetEl.offsetHeight,
-      onclone: (clonedDoc) => {
-        clonedDoc.documentElement.style.background = activeBg;
-        clonedDoc.body.style.background = activeBg;
-      }
-    });
-  }
-
-  async _generateAndSaveA4Pdf(students, options = {}) {
-    if (!Array.isArray(students) || students.length === 0) return null;
-    const PDFDocument = window.PDFLib?.PDFDocument;
-    if (!PDFDocument) {
-      toast.error('PDF library not loaded yet. Please try again.');
-      return null;
-    }
-
-    if (this.engine.settings.canvasTemplate?.unlocked) {
-      this.engine.setCanvasUnlocked(false);
-    }
-
-    const stage = this.elPdfExportStage || (() => {
-      const d = document.createElement('div');
-      d.id = 'docregPdfExportStage';
-      document.querySelector('.document-register-scope')?.appendChild(d) || document.body.appendChild(d);
-      this.elPdfExportStage = d;
-      return d;
-    })();
-
-    const settings = this.engine.settings;
-    const isDual = settings.layoutMode === 'dual';
-    const isCanvasMode = Boolean(settings.canvasTemplate?.useCustomLayout) && !isDual;
-    const mode = options.separateFiles && students.length > 1 ? 'separate' : 'combined';
-    const namingPlan = this.engine.buildSmartPdfFileNames(students, mode, this.sidebarYearFilter);
-
-    try {
-      const A4_WIDTH_PT = 595.28;
-      const A4_HEIGHT_PT = 841.89;
-      let lastRenderedCanvas = null;
-      const savedEntries = [];
-      let totalBytes = 0;
-
-      if (namingPlan.mode === 'separate') {
-        for (let i = 0; i < namingPlan.files.length; i++) {
-          const item = namingPlan.files[i];
-          toast.info(`Saving PDF ${i + 1} of ${namingPlan.files.length}: ${item.fileName}...`);
-          const canvas = await this._renderStudentA4ToCanvas(item.student, stage, settings, isDual, isCanvasMode);
-          lastRenderedCanvas = canvas;
-          const pdfDoc = await PDFDocument.create();
-          const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-          const pngImage = await pdfDoc.embedPng(pngBytes);
-          const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
-          page.drawImage(pngImage, { x: 0, y: 0, width: A4_WIDTH_PT, height: A4_HEIGHT_PT });
-          const pdfBytes = await pdfDoc.save();
-          totalBytes += pdfBytes.length;
-          const res = await this._savePdfDirectToDownloads(pdfBytes, item.fileName);
-          savedEntries.push({ ...res, pageCount: 1 });
-        }
-      } else {
-        const pdfDoc = await PDFDocument.create();
-        for (let i = 0; i < students.length; i++) {
-          if (students.length > 1) {
-            toast.info(`Generating A4 PDF page ${i + 1} of ${students.length}...`);
-          }
-          const canvas = await this._renderStudentA4ToCanvas(students[i], stage, settings, isDual, isCanvasMode);
-          lastRenderedCanvas = canvas;
-          const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
-          const pngImage = await pdfDoc.embedPng(pngBytes);
-          const page = pdfDoc.addPage([A4_WIDTH_PT, A4_HEIGHT_PT]);
-          page.drawImage(pngImage, { x: 0, y: 0, width: A4_WIDTH_PT, height: A4_HEIGHT_PT });
-        }
-        const pdfBytes = await pdfDoc.save();
-        totalBytes = pdfBytes.length;
-        const res = await this._savePdfDirectToDownloads(pdfBytes, namingPlan.fileName);
-        savedEntries.push({ ...res, pageCount: pdfDoc.getPageCount() });
-      }
-
-      const firstEntry = savedEntries[0] || {};
-      if (typeof window !== 'undefined') {
-        window.__DOCREG_LAST_PDF = {
-          fileName: firstEntry.fileName,
-          fileNames: savedEntries.map(e => e.fileName),
-          pageCount: savedEntries.reduce((acc, e) => acc + (e.pageCount || 1), 0),
-          byteLength: totalBytes,
-          previewDataUrl: typeof lastRenderedCanvas?.toDataURL === 'function' ? lastRenderedCanvas.toDataURL('image/png') : null
-        };
-      }
-
-      const invoke = typeof window !== 'undefined'
-        ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
-        : null;
-      if (firstEntry.folderPath && typeof invoke === 'function') {
-        invoke('open_in_explorer', { path: firstEntry.folderPath }).catch(() => {});
-      }
-
-      this._showPdfCompletionModal({
-        folderPath: firstEntry.folderPath || 'Downloads\\DocMitra Receipts',
-        primaryFilePath: firstEntry.fullPath,
-        blobUrl: firstEntry.blobUrl,
-        files: savedEntries
-      });
-
-      toast.success(`Saved ${savedEntries.length > 1 ? savedEntries.length + ' PDFs' : firstEntry.fileName} directly to Downloads!`);
-      return firstEntry;
-    } catch (err) {
-      console.error('[DocRegister] Failed to generate A4 PDF:', err);
-      toast.error(`PDF generation failed: ${err.message}`);
-      return null;
-    } finally {
-      stage.innerHTML = '';
-    }
-  }
 
   _buildPrintableSheetsInto(hostContainer, students, withPreviewHeaders = false) {
     const settings = this.engine.settings;
@@ -5782,7 +5430,7 @@ export class DocumentRegisterUI {
         } else {
           inner = `
             <div class="sheet-frame">
-              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENT (ORIGNAL)', true, copyItem.label, copyItem.key || 'student')}
+              ${this._buildClassicReceiptHtml(student, receipt, receipt.documents, settings, 'LIST OF DOCUMENTS (ORIGINAL)', true, copyItem.label, copyItem.key || 'student')}
             </div>
           `;
         }
@@ -5981,6 +5629,24 @@ export class DocumentRegisterUI {
       return false;
     }
 
+    // Commit revision increment & Printed Rev toast ONLY after print execution is triggered
+    if (this._pendingPrintCommit && Array.isArray(this._pendingPrintCommit.studentIds)) {
+      const isSingle = this._pendingPrintCommit.mode === 'single';
+      let lastSaved = null;
+      this._pendingPrintCommit.studentIds.forEach(sid => {
+        const rec = this.engine.getOrCreateStudentReceipt(sid, this.engine.activePreset);
+        lastSaved = this.engine.saveStudentReceipt(sid, this.engine.activePreset, rec.documents, isSingle, true);
+      });
+      this._pendingPrintCommit = null;
+      this._renderAll();
+      if (isSingle && lastSaved) {
+        const copyCount = this.engine.getActiveReceiptCopies().length;
+        toast.success(`Printed Rev #${lastSaved.revision} — Today's Date Applied (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
+      } else {
+        toast.success(`Printed ${students.length} student receipt(s)`);
+      }
+    }
+
     // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
     setTimeout(() => {
       if (this._isBatchPrinting) cleanupPrint();
@@ -5997,17 +5663,13 @@ export class DocumentRegisterUI {
     if (this.engine.settings.canvasTemplate?.unlocked) {
       this.engine.setCanvasUnlocked(false);
     }
-    // Stamp Today's current Date of Admission on Print unless explicitly customized inline
+    // Stamp Today's current Date of Admission on Preview/Print unless explicitly customized inline
     if (!student._manualAdmDate) {
       const todayStr = formatDisplayDate(getTodayDateString());
       this.engine.updateStudent(student.id, { admissionDate: todayStr });
       student = this.engine.getActiveStudent();
     }
-    const receipt = this.engine.getOrCreateStudentReceipt(student.id, this.engine.activePreset);
-    const saved = this.engine.saveStudentReceipt(student.id, this.engine.activePreset, receipt.documents, true, true);
-    this._renderAll();
-    const copyCount = this.engine.getActiveReceiptCopies().length;
-    toast.success(`Printed Rev #${saved.revision} — Today's Date Applied (${copyCount} ${copyCount > 1 ? 'copies' : 'page'})`);
+    this._pendingPrintCommit = { mode: 'single', studentIds: [student.id] };
     await this._openPrintPreviewModal([student]);
   }
 
@@ -6026,12 +5688,9 @@ export class DocumentRegisterUI {
       if (!st._manualAdmDate) {
         this.engine.updateStudent(st.id, { admissionDate: todayStr });
       }
-      const latestSt = this.engine.students.find(x => x.id === st.id) || st;
-      const rec = this.engine.getOrCreateStudentReceipt(latestSt.id, this.engine.activePreset);
-      this.engine.saveStudentReceipt(latestSt.id, this.engine.activePreset, rec.documents, false, true);
-      return latestSt;
+      return this.engine.students.find(x => x.id === st.id) || st;
     });
-    this._renderAll();
+    this._pendingPrintCommit = { mode: 'batch', studentIds: students.map(s => s.id) };
 
     const copyCount = this.engine.getActiveReceiptCopies().length;
     const totalPages = students.length * (this.engine.settings.layoutMode === 'dual' ? 1 : copyCount);

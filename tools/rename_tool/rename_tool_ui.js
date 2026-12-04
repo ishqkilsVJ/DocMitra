@@ -23,6 +23,7 @@
  */
 
 import { toast } from '../../shared/toast.js';
+import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 import { masterRegistry, cleanDocUpper } from '../../src/core/master-registry.js';
 import {
   selectNativeFolder,
@@ -36,7 +37,7 @@ import {
   openFolderInExplorer,
   isNativeAvailable
 } from '../../shared/native-bridge.js';
-import { rotateFilePhysicallyOnDisk } from './rotation_engine.js';
+import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
 import {
   matchDocument,
   getMatchingSuggestions,
@@ -247,7 +248,7 @@ export class RenamerUIManager {
       style: 'preserve', // 'preserve' | 'upper' | 'lower' | 'title'
       settings: null,
       documentPresets: null,
-      activePreset: 'MAHA DBT',
+      activePreset: 'ADMISSION',
       customShortcuts: [],
       history: [],
       zoom: 100,
@@ -491,107 +492,6 @@ export class RenamerUIManager {
     if (btnCancelAddDoc) {
       btnCancelAddDoc.addEventListener('click', () => this.closeAddDocumentModal());
     }
-    const btnSaveAddDoc = document.getElementById('btnSaveAddDoc');
-    if (btnSaveAddDoc) {
-      btnSaveAddDoc.addEventListener('click', () => this.handleSaveDocumentType());
-    }
-
-    // Master Settings live exclusively in top-header Unified Master Data Hub
-    const btnCloseSettings = document.getElementById('btnCloseRenameSettings');
-    if (btnCloseSettings) {
-      btnCloseSettings.addEventListener('click', () => this.handleCloseSettingsModal());
-    }
-    const btnDoneSettings = document.getElementById('btnDoneRenameSettings');
-    if (btnDoneSettings) {
-      btnDoneSettings.addEventListener('click', () => this.handleCloseSettingsModal());
-    }
-    const tabBtnPresets = document.getElementById('tabBtnPresets');
-    if (tabBtnPresets) {
-      tabBtnPresets.addEventListener('click', () => this.renderSettingsModal('presets'));
-    }
-    const tabBtnShortcuts = document.getElementById('tabBtnShortcuts');
-    if (tabBtnShortcuts) {
-      tabBtnShortcuts.addEventListener('click', () => this.renderSettingsModal('shortcuts'));
-    }
-    const tabBtnLinked = document.getElementById('tabBtnLinked');
-    if (tabBtnLinked) {
-      tabBtnLinked.addEventListener('click', () => this.renderSettingsModal('linked'));
-    }
-    const btnOpenAddLinkModal = document.getElementById('btnOpenAddLinkRuleModal');
-    if (btnOpenAddLinkModal) {
-      btnOpenAddLinkModal.addEventListener('click', () => this.openAddLinkRuleModal());
-    }
-    const btnCloseLinkModal = document.getElementById('btnCloseLinkRuleModal');
-    if (btnCloseLinkModal) {
-      btnCloseLinkModal.addEventListener('click', () => this.closeAddLinkRuleModal());
-    }
-    const btnCancelLinkModal = document.getElementById('btnCancelLinkRuleModal');
-    if (btnCancelLinkModal) {
-      btnCancelLinkModal.addEventListener('click', () => this.closeAddLinkRuleModal());
-    }
-    const btnSaveLinkRule = document.getElementById('btnSaveLinkRule');
-    if (btnSaveLinkRule) {
-      btnSaveLinkRule.addEventListener('click', () => this.handleSaveLinkRule());
-    }
-    const inputSearchLinked = document.getElementById('inputSearchLinkedRules');
-    if (inputSearchLinked) {
-      inputSearchLinked.addEventListener('input', (e) => {
-        this._linkedRulesSearchQuery = e.target.value;
-        this.renderLinkedRulesTable();
-      });
-    }
-    const selectActivePreset = document.getElementById('selectActivePreset');
-    if (selectActivePreset) {
-      selectActivePreset.addEventListener('change', (e) => this.handleSwitchActivePreset(e.target.value));
-    }
-    const btnNewPreset = document.getElementById('btnNewPreset');
-    if (btnNewPreset) {
-      btnNewPreset.addEventListener('click', () => this.handleNewPreset());
-    }
-    const btnCopyPreset = document.getElementById('btnCopyPreset');
-    if (btnCopyPreset) {
-      btnCopyPreset.addEventListener('click', () => this.handleCopyPreset());
-    }
-    const btnRenamePreset = document.getElementById('btnRenamePreset');
-    if (btnRenamePreset) {
-      btnRenamePreset.addEventListener('click', () => this.handleRenamePreset());
-    }
-    const btnDeletePreset = document.getElementById('btnDeletePreset');
-    if (btnDeletePreset) {
-      btnDeletePreset.addEventListener('click', () => this.handleDeletePreset());
-    }
-    const btnResetPresets = document.getElementById('btnResetPresetsDefault');
-    if (btnResetPresets) {
-      btnResetPresets.addEventListener('click', () => this.handleResetPresetsDefault());
-    }
-    const btnAddDocToPreset = document.getElementById('btnAddDocToPreset');
-    if (btnAddDocToPreset) {
-      btnAddDocToPreset.addEventListener('click', () => this.openAddDocumentModal());
-    }
-    const btnAddNewShortcut = document.getElementById('btnAddNewShortcut');
-    if (btnAddNewShortcut) {
-      btnAddNewShortcut.addEventListener('click', () => this.openAddDocumentModal(null, true));
-    }
-    // Sample 1: Single Unified Top Action Button (+ Add Document / Shortcut)
-    const btnAddDocOrShortcut = document.getElementById('btnAddDocOrShortcut');
-    if (btnAddDocOrShortcut) {
-      btnAddDocOrShortcut.addEventListener('click', () => {
-        const isFromShortcuts = this.state.settingsActiveTab === 'shortcuts' || (document.getElementById('tabContentShortcuts') && !document.getElementById('tabContentShortcuts').classList.contains('hidden'));
-        this.openAddDocumentModal(null, isFromShortcuts);
-      });
-    }
-
-    // Keyboard shortcut Ctrl+N / Cmd+N for adding document/shortcut when Settings modal is open
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
-        const modalSettings = document.getElementById('modalRenameSettings');
-        if (modalSettings && !modalSettings.classList.contains('hidden')) {
-          e.preventDefault();
-          const btnAdd = document.getElementById('btnAddDocOrShortcut') || document.getElementById('btnAddDocToPreset');
-          if (btnAdd) btnAdd.click();
-        }
-      }
-    });
 
     // Close any open keyword popovers when clicking outside
     document.addEventListener('click', (e) => {
@@ -599,22 +499,6 @@ export class RenamerUIManager {
         document.querySelectorAll('.keyword-popover-card:not(.hidden)').forEach(p => p.classList.add('hidden'));
       }
     });
-
-    const inputSearchPresetDocs = document.getElementById('inputSearchPresetDocs');
-    if (inputSearchPresetDocs) {
-      inputSearchPresetDocs.addEventListener('input', (e) => {
-        this._presetDocsSearchQuery = e.target.value.trim().toLowerCase();
-        this.renderPresetDocsTable();
-      });
-    }
-
-    const inputSearchShortcuts = document.getElementById('inputSearchShortcuts');
-    if (inputSearchShortcuts) {
-      inputSearchShortcuts.addEventListener('input', (e) => {
-        this._shortcutsSearchQuery = e.target.value.trim().toLowerCase();
-        this.renderShortcutsTable();
-      });
-    }
 
     // Modal: Cross-Check Preview & Power Utilities Events
     this._initCrossCheckEvents();
@@ -733,24 +617,6 @@ export class RenamerUIManager {
           } else {
             this.missingModal.close();
           }
-          return;
-        }
-        const modalRenameSettings = document.getElementById('modalRenameSettings');
-        if (modalRenameSettings && !modalRenameSettings.classList.contains('hidden')) {
-          e.preventDefault();
-          this.handleCloseSettingsModal();
-          return;
-        }
-        const modalAddLink = document.getElementById('modalAddLinkRule');
-        if (modalAddLink && !modalAddLink.classList.contains('hidden')) {
-          e.preventDefault();
-          this.closeAddLinkRuleModal();
-          return;
-        }
-        const modalAddDoc = document.getElementById('modalAddDocument');
-        if (modalAddDoc && !modalAddDoc.classList.contains('hidden')) {
-          e.preventDefault();
-          this.closeAddDocumentModal();
           return;
         }
         const modalCrossCheck = document.getElementById('modalCrossCheck');
@@ -1177,7 +1043,7 @@ export class RenamerUIManager {
     if (colPreview) {
       const zoomLabel = colPreview.querySelector('#renamerZoomReadout') || colPreview.querySelector('.font-mono-code.text-label-sm');
       if (zoomLabel) {
-        zoomLabel.textContent = this.state.zoom === 100 ? 'Fit' : `${this.state.zoom}%`;
+        zoomLabel.textContent = `${this.state.zoom}%`;
       }
     }
   }
@@ -2485,128 +2351,62 @@ export class RenamerUIManager {
   }
 
   /**
-   * Build Bento PRESET Dropdown Component (Replacing native <select> / old black box)
+   * Build Bento PRESET Dropdown using unified DocMitraDropdown standard (Rule 8)
    */
   buildPresetDropdown() {
     const presetCard = document.createElement('div');
     presetCard.id = 'customPresetCard';
-    presetCard.className = 'group relative flex items-center justify-between bg-surface-container-lowest border border-outline-variant/60 hover:border-primary/80 rounded-xl px-3 h-[38px] shadow-2xs hover:shadow-[0_0_15px_rgba(0,55,176,0.18)] transition-all duration-200 cursor-pointer select-none';
+    presetCard.className = 'group relative flex items-center justify-between gap-2 bg-surface-container-lowest border border-outline-variant/60 hover:border-primary/80 rounded-xl px-2.5 h-[38px] shadow-2xs transition-all duration-200 select-none';
     presetCard.title = 'Click to switch active document preset';
 
-    // Left content: dot + PRESET: + active name
-    const leftContent = document.createElement('div');
-    leftContent.className = 'flex items-center gap-1.5 min-w-0 flex-1 mr-2';
+    const leftLabel = document.createElement('div');
+    leftLabel.className = 'flex items-center gap-1.5 shrink-0';
 
     const dot = document.createElement('span');
     dot.className = 'w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0 shadow-[0_0_6px_rgba(0,55,176,0.4)]';
-    leftContent.appendChild(dot);
+    leftLabel.appendChild(dot);
 
     const presetLabel = document.createElement('span');
-    presetLabel.className = 'font-mono-code text-[10px] text-secondary group-hover:text-primary uppercase font-bold tracking-wider shrink-0 transition-colors';
+    presetLabel.className = 'font-mono-code text-[10px] text-secondary uppercase font-bold tracking-wider shrink-0';
     presetLabel.textContent = 'PRESET:';
-    leftContent.appendChild(presetLabel);
+    leftLabel.appendChild(presetLabel);
+    presetCard.appendChild(leftLabel);
 
-    const activeName = document.createElement('span');
-    activeName.id = 'customPresetActiveName';
-    activeName.className = 'font-mono-code text-[12px] font-bold text-on-surface truncate text-left tracking-wide flex-1';
-    activeName.textContent = this.state.activePreset || 'MAHA DBT';
-    leftContent.appendChild(activeName);
-    presetCard.appendChild(leftContent);
+    const selectWrap = document.createElement('div');
+    selectWrap.className = 'flex-1 min-w-0';
 
-    // Right content: chevron
-    const chevron = document.createElement('span');
-    chevron.id = 'customPresetChevron';
-    chevron.className = 'material-symbols-outlined text-[18px] text-secondary group-hover:text-primary transition-transform duration-200 shrink-0';
-    chevron.textContent = 'expand_more';
-    presetCard.appendChild(chevron);
+    const select = document.createElement('select');
+    select.id = 'selectQuickPreset';
+    select.className = 'w-full text-[12px] font-mono-code font-bold';
 
-    // Hidden native select for backwards compatibility / tests
-    const hiddenSelect = document.createElement('select');
-    hiddenSelect.id = 'selectQuickPreset';
-    hiddenSelect.className = 'hidden';
-    presetCard.appendChild(hiddenSelect);
+    const rawPresets = (this.state.documentPresets && Object.keys(this.state.documentPresets).length > 0)
+      ? Object.keys(this.state.documentPresets)
+      : masterRegistry.getPresetNames();
+    const availablePresets = Array.from(new Set(rawPresets.filter(Boolean)));
+    const activeVal = (this.state.activePreset && availablePresets.includes(this.state.activePreset))
+      ? this.state.activePreset
+      : (availablePresets[0] || 'ADMISSION');
 
-    // Floating elevated menu (z-9999)
-    const floatingMenu = document.createElement('div');
-    floatingMenu.id = 'customPresetMenu';
-    floatingMenu.className = 'hidden absolute top-[calc(100%+6px)] left-0 w-full min-w-[240px] bg-surface-container-lowest border border-outline-variant/60 rounded-xl shadow-xl z-[9999] py-1.5 overflow-hidden backdrop-blur-md transition-all duration-150';
+    availablePresets.forEach(presetName => {
+      const opt = document.createElement('option');
+      opt.value = presetName;
+      opt.textContent = presetName;
+      if (presetName === activeVal) opt.selected = true;
+      select.appendChild(opt);
+    });
 
-    const rawPresets = this.state.documentPresets ? Object.keys(this.state.documentPresets) : ['MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS'];
-    const availablePresets = Array.from(new Set([...rawPresets, 'MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS']));
-
-    const renderMenuItems = () => {
-      floatingMenu.innerHTML = '';
-      hiddenSelect.innerHTML = '';
-
-      availablePresets.forEach(presetName => {
-        const opt = document.createElement('option');
-        opt.value = presetName;
-        opt.textContent = presetName;
-        if (presetName === (this.state.activePreset || 'MAHA DBT')) opt.selected = true;
-        hiddenSelect.appendChild(opt);
-
-        const item = document.createElement('div');
-        const isActive = presetName === (this.state.activePreset || 'MAHA DBT');
-        item.className = `flex items-center justify-between px-3 py-2 text-[12px] font-mono-code font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${
-          isActive
-            ? 'bg-primary/10 text-primary font-bold'
-            : 'text-on-surface hover:bg-surface-container-high/60 hover:text-primary'
-        }`;
-
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'truncate mr-2';
-        nameSpan.textContent = presetName;
-        item.appendChild(nameSpan);
-
-        if (isActive) {
-          const checkIcon = document.createElement('span');
-          checkIcon.className = 'material-symbols-outlined text-[16px] text-primary shrink-0';
-          checkIcon.textContent = 'check';
-          item.appendChild(checkIcon);
-        }
-
-        item.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          this.handleSwitchActivePreset(presetName);
-          activeName.textContent = presetName;
-          hiddenSelect.value = presetName;
-          hiddenSelect.dispatchEvent(new Event('change', { bubbles: true }));
-          floatingMenu.classList.add('hidden');
-          chevron.classList.remove('rotate-180');
-          renderMenuItems();
-          if (this.state.isMissingModalOpen) {
-            this.updateMissingModal();
-          }
-        });
-
-        floatingMenu.appendChild(item);
-      });
-    };
-
-    renderMenuItems();
-
-    presetCard.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      const isHidden = floatingMenu.classList.contains('hidden');
-      if (isHidden) {
-        document.querySelectorAll('#customPresetMenu:not(.hidden)').forEach(m => m.classList.add('hidden'));
-        floatingMenu.classList.remove('hidden');
-        chevron.classList.add('rotate-180');
-      } else {
-        floatingMenu.classList.add('hidden');
-        chevron.classList.remove('rotate-180');
+    select.addEventListener('change', (ev) => {
+      const nextPreset = ev.target.value;
+      if (!nextPreset) return;
+      this.handleSwitchActivePreset(nextPreset);
+      if (this.state.isMissingModalOpen) {
+        this.updateMissingModal();
       }
     });
 
-    const handleOutsideClick = (ev) => {
-      if (!presetCard.contains(ev.target)) {
-        floatingMenu.classList.add('hidden');
-        chevron.classList.remove('rotate-180');
-      }
-    };
-    document.addEventListener('click', handleOutsideClick);
-
-    presetCard.appendChild(floatingMenu);
+    selectWrap.appendChild(select);
+    presetCard.appendChild(selectWrap);
+    DocMitraDropdown.enhance(select);
     return presetCard;
   }
 
@@ -2803,28 +2603,14 @@ export class RenamerUIManager {
 
     // 1. DYNAMIC PRESET AUDIT (ACTIVE FOLDER LOADED)
     const activeRules = this.getActivePresetDocuments();
-    const presentDocs = new Set();
-    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
-    for (const f of this.state.files) {
-      if (f.docType) presentDocs.add(getCanonicalDocumentUpper(f.docType));
-      if (f.smartDocType) presentDocs.add(getCanonicalDocumentUpper(f.smartDocType));
-      if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
-        const rawBase = cleanName(f.name);
-        let docOnly = rawBase;
-        if (effStudent) {
-          const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-          docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
-        }
-        if (docOnly) presentDocs.add(getCanonicalDocumentUpper(docOnly));
-      }
-    }
+    const presentDocs = this._collectPresentDocsSet();
 
     const missingRules = activeRules.filter((rule) => {
       const cleanRule = (rule.name || rule).toUpperCase();
       return !this.isChecklistRuleSatisfied(cleanRule, presentDocs);
     });
 
-    const presentCount = this.state.files.length;
+    const presentCount = Math.max(0, activeRules.length - missingRules.length);
     const missingCount = missingRules.length;
 
     // TOP STATUS CONTAINER (Sample 1: Bento Master)
@@ -4380,7 +4166,6 @@ export class RenamerUIManager {
       this._renderMatchedStudentBanner();
       const sc = ev?.detail?.scope;
       if (sc === 'links' || sc === 'all') {
-        this.renderLinkedRulesTable();
         this.updateLinkedRulesCountBadge();
         this.updateTelemetry();
       }
@@ -4553,6 +4338,38 @@ export class RenamerUIManager {
     return masterRegistry.getLinkedRules();
   }
 
+  _collectPresentDocsSet() {
+    const presentDocsSet = new Set();
+    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
+    const stripStudent = (raw) => {
+      let docOnly = cleanName(raw || '');
+      if (effStudent && docOnly) {
+        const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+      }
+      return docOnly;
+    };
+
+    for (const f of (this.state.files || [])) {
+      if (f.docType) presentDocsSet.add(getCanonicalDocumentUpper(f.docType));
+      if (f.smartDocType) presentDocsSet.add(getCanonicalDocumentUpper(f.smartDocType));
+
+      const targetCandidate = f.targetName || f.suggestedName;
+      if (targetCandidate) {
+        const targetDocOnly = stripStudent(targetCandidate);
+        if (targetDocOnly && (f.isMatched || f.isRenamed || f.matchConfidence > 0 || cleanName(f.name) !== cleanName(targetCandidate))) {
+          presentDocsSet.add(getCanonicalDocumentUpper(targetDocOnly));
+        }
+      }
+
+      if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed' || f.status === 'matched') {
+        const docOnly = stripStudent(f.name);
+        if (docOnly) presentDocsSet.add(getCanonicalDocumentUpper(docOnly));
+      }
+    }
+    return presentDocsSet;
+  }
+
   /**
    * Bi-Directional Satisfaction Logic:
    * Case A: Rule is Part 1 or Part 2, and Combined file is present -> Satisfied!
@@ -4562,28 +4379,9 @@ export class RenamerUIManager {
   isChecklistRuleSatisfied(cleanRule, presentDocsSet = null) {
     const canonRule = getCanonicalDocumentUpper(cleanRule);
     
-    let canonPresentSet;
-    if (presentDocsSet) {
-      canonPresentSet = new Set(
-        Array.from(presentDocsSet).map(d => getCanonicalDocumentUpper(d))
-      );
-    } else {
-      canonPresentSet = new Set();
-      const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
-      for (const f of (this.state.files || [])) {
-        if (f.docType) canonPresentSet.add(getCanonicalDocumentUpper(f.docType));
-        if (f.smartDocType) canonPresentSet.add(getCanonicalDocumentUpper(f.smartDocType));
-        if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
-          const rawBase = cleanName(f.name);
-          let docOnly = rawBase;
-          if (effStudent) {
-            const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
-          }
-          if (docOnly) canonPresentSet.add(getCanonicalDocumentUpper(docOnly));
-        }
-      }
-    }
+    const canonPresentSet = presentDocsSet
+      ? new Set(Array.from(presentDocsSet).map(d => getCanonicalDocumentUpper(d)))
+      : this._collectPresentDocsSet();
 
     if (canonPresentSet.has(canonRule)) return true;
     if (masterRegistry.resolveSatisfiedDocInfo(cleanRule, canonPresentSet).satisfied) return true;
@@ -4732,9 +4530,9 @@ export class RenamerUIManager {
   }
 
   getActivePresetDocuments() {
-    const presetKey = this.state.activePreset || 'MAHA DBT';
+    const presetKey = this.state.activePreset || 'ADMISSION';
     const rawList = (this.state.documentPresets && this.state.documentPresets[presetKey]) ||
-      (this.state.documentPresets && this.state.documentPresets['MAHA DBT']) || [];
+      (this.state.documentPresets && this.state.documentPresets['ADMISSION']) || [];
 
     return rawList.map(item => {
       if (typeof item === 'string') {
@@ -4752,268 +4550,8 @@ export class RenamerUIManager {
   }
 
   handleOpenSettingsModal(tab = 'presets') {
-    if (typeof window !== 'undefined' && window.masterHubUI) {
-      const targetTab = tab === 'linked' ? 'links' : (tab === 'shortcuts' ? 'docs' : 'presets');
-      window.masterHubUI.open(targetTab);
-      return;
-    }
-    const modal = document.getElementById('modalRenameSettings');
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    this.renderSettingsModal(tab);
-  }
-
-  handleCloseSettingsModal() {
-    const modal = document.getElementById('modalRenameSettings');
-    if (modal) modal.classList.add('hidden');
-    this._presetDocsSearchQuery = '';
-    this._shortcutsSearchQuery = '';
-    const inputP = document.getElementById('inputSearchPresetDocs');
-    if (inputP) inputP.value = '';
-    const inputS = document.getElementById('inputSearchShortcuts');
-    if (inputS) inputS.value = '';
-    this._recalculateTargetNames(true);
-    this.updateTelemetry();
-    this.renderQueue();
-    this.renderCurrentPreview();
-  }
-
-  renderSettingsModal(activeTab = 'presets') {
-    const tabPresets = document.getElementById('tabContentPresets');
-    const tabShortcuts = document.getElementById('tabContentShortcuts');
-    const tabLinked = document.getElementById('tabContentLinked');
-    const btnTabPresets = document.getElementById('tabBtnPresets');
-    const btnTabShortcuts = document.getElementById('tabBtnShortcuts');
-    const btnTabLinked = document.getElementById('tabBtnLinked');
-
-    [btnTabPresets, btnTabShortcuts, btnTabLinked].forEach(b => {
-      b?.classList.remove('text-primary', 'border-primary', 'font-bold');
-      b?.classList.add('text-secondary', 'border-transparent', 'font-medium');
-    });
-    tabPresets?.classList.add('hidden');
-    tabShortcuts?.classList.add('hidden');
-    tabLinked?.classList.add('hidden');
-
-    if (activeTab === 'presets') {
-      tabPresets?.classList.remove('hidden');
-      btnTabPresets?.classList.add('text-primary', 'border-primary', 'font-bold');
-      btnTabPresets?.classList.remove('text-secondary', 'border-transparent', 'font-medium');
-    } else if (activeTab === 'shortcuts') {
-      tabShortcuts?.classList.remove('hidden');
-      btnTabShortcuts?.classList.add('text-primary', 'border-primary', 'font-bold');
-      btnTabShortcuts?.classList.remove('text-secondary', 'border-transparent', 'font-medium');
-    } else if (activeTab === 'linked') {
-      tabLinked?.classList.remove('hidden');
-      btnTabLinked?.classList.add('text-primary', 'border-primary', 'font-bold');
-      btnTabLinked?.classList.remove('text-secondary', 'border-transparent', 'font-medium');
-    }
-
-    // 1. Populate Bento PRESET Dropdown in Settings Modal (Exact Parity)
-    this.buildSettingsPresetDropdown();
-
-    // 2. Populate Documents in Active Preset Table
-    this.renderPresetDocsTable();
-
-    // 3. Populate Shortcuts Table
-    this.renderShortcutsTable();
-
-    // 4. Populate Linked Rules Table
-    this.renderLinkedRulesTable();
-  }
-
-  renderPresetDocsTable() {
-    const docs = this.getActivePresetDocuments();
-    const countBadge = document.getElementById('presetDocCountBadge');
-    const tbody = document.getElementById('presetDocsTableBody');
-    if (!tbody) return;
-
-    tbody.innerHTML = '';
-    const q = (this._presetDocsSearchQuery || '').trim().toLowerCase();
-    const filteredDocs = q ? docs.filter(doc => {
-      const name = (doc.name || '').toLowerCase();
-      const kw = (Array.isArray(doc.keywords) ? doc.keywords.join(' ') : (doc.keywords || '')).toLowerCase();
-      return name.includes(q) || kw.includes(q);
-    }) : docs;
-
-    if (countBadge) {
-      countBadge.textContent = q ? `${filteredDocs.length} / ${docs.length}` : String(docs.length);
-    }
-
-    if (filteredDocs.length === 0) {
-      const emptyRow = document.createElement('tr');
-      if (q) {
-        emptyRow.innerHTML = `<td colspan="4" class="py-6 text-center text-secondary italic">No documents match "${this._presetDocsSearchQuery}".</td>`;
-      } else {
-        emptyRow.innerHTML = '<td colspan="4" class="py-6 text-center text-secondary italic">No documents in this preset. Click "Add Document" above.</td>';
-      }
-      tbody.appendChild(emptyRow);
-      return;
-    }
-
-    filteredDocs.forEach((doc, idx) => {
-      const row = document.createElement('tr');
-      row.className = 'row-compact-42 hover:bg-surface-container-low transition-colors group';
-
-      const origIdx = docs.indexOf(doc);
-
-      row.innerHTML = `
-        <td class="py-1 px-3 text-center text-secondary font-mono-code text-[11px]" style="width: 44px;">${idx + 1}</td>
-        <td class="py-1 px-3 font-semibold text-on-surface truncate text-[12px]" style="width: 32%;" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</td>
-        <td class="py-1 px-3 text-secondary text-[11px] overflow-visible relative" style="width: 55%;">${this._renderKeywordsWithPopover(doc.keywords)}</td>
-        <td class="py-1 px-3 text-right whitespace-nowrap pr-4" style="width: 80px;">
-          <div class="flex items-center justify-end gap-1">
-            <button class="w-6 h-6 rounded hover:bg-primary/10 text-secondary hover:text-primary transition-colors flex items-center justify-center cursor-pointer btn-edit-doc" title="Edit document" type="button" data-doc-idx="${origIdx}">
-              <span class="material-symbols-outlined text-[15px]">edit</span>
-            </button>
-            <button class="w-6 h-6 rounded hover:bg-error/10 text-secondary hover:text-error transition-colors flex items-center justify-center cursor-pointer btn-del-doc" title="Remove document from preset" type="button" data-doc-idx="${origIdx}">
-              <span class="material-symbols-outlined text-[15px]">delete</span>
-            </button>
-          </div>
-        </td>
-      `;
-
-      const editBtn = row.querySelector('.btn-edit-doc');
-      if (editBtn) {
-        editBtn.addEventListener('click', () => this.openEditDocumentModal(doc, origIdx));
-      }
-      const delBtn = row.querySelector('.btn-del-doc');
-      if (delBtn) {
-        delBtn.addEventListener('click', () => this.handleRemoveDocFromPreset(origIdx));
-      }
-
-      this._initKeywordPopoverEvents(row);
-      tbody.appendChild(row);
-    });
-  }
-
-  _renderKeywordsWithPopover(keywords) {
-    const kwList = Array.isArray(keywords)
-      ? keywords
-      : (typeof keywords === 'string' && keywords ? keywords.split(',').map(s => s.trim()).filter(Boolean) : []);
-
-    if (!kwList || kwList.length === 0) {
-      return '<span class="italic opacity-50 text-[11px]">-</span>';
-    }
-
-    const maxPrimary = 2;
-    const primary = kwList.slice(0, maxPrimary);
-    const overflow = kwList.slice(maxPrimary);
-
-    const primaryHtml = primary.map(k =>
-      `<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-medium text-[11px] border border-outline-variant/30 shrink-0 truncate max-w-[120px]" title="${escapeHtml(k)}">${escapeHtml(k)}</span>`
-    ).join('');
-
-    if (overflow.length === 0) {
-      return `<div class="flex items-center gap-1.5 h-full overflow-hidden">${primaryHtml}</div>`;
-    }
-
-    const overflowHtml = overflow.map(k =>
-      `<span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary text-[10px] border border-outline-variant/30">${escapeHtml(k)}</span>`
-    ).join('');
-
-    return `
-      <div class="flex items-center gap-1.5 h-full overflow-visible">
-        ${primaryHtml}
-        <div class="relative inline-block keyword-popover-container">
-          <button type="button" class="btn-kw-popover px-2 py-0.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[10px] border border-primary/20 cursor-pointer transition-all flex items-center gap-0.5 shrink-0 select-none" title="Click to view all ${kwList.length} keywords">
-            <span>+${overflow.length} more</span>
-            <span class="material-symbols-outlined text-[12px]">expand_more</span>
-          </button>
-          <div class="keyword-popover-card hidden">
-            <div class="text-[10px] font-bold text-secondary uppercase font-mono-code mb-1.5 flex items-center justify-between">
-              <span>All ${kwList.length} Keyword Aliases</span>
-              <span class="text-primary font-bold">100% Match Engine</span>
-            </div>
-            <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto pr-1 custom-pan-scroll">
-              ${overflowHtml}
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  _initKeywordPopoverEvents(parent) {
-    if (!parent) return;
-    parent.querySelectorAll('.btn-kw-popover').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const container = btn.closest('.keyword-popover-container');
-        const popover = container?.querySelector('.keyword-popover-card');
-        if (!popover) return;
-        const isHidden = popover.classList.contains('hidden');
-        document.querySelectorAll('.keyword-popover-card:not(.hidden)').forEach(p => p.classList.add('hidden'));
-        if (isHidden) {
-          popover.classList.remove('hidden');
-        }
-      });
-    });
-  }
-
-  renderShortcutsTable() {
-    const sTbody = document.getElementById('shortcutsTableBody');
-    if (!sTbody) return;
-
-    sTbody.innerHTML = '';
-    const sCountBadge = document.getElementById('shortcutsCountBadge');
-    const totalCount = this.shortcuts21.length;
-    const sq = (this._shortcutsSearchQuery || '').trim().toLowerCase();
-
-    const filtered = sq ? this.shortcuts21.filter(s => {
-      const codes = Array.isArray(s.codes) && s.codes.length > 0 ? s.codes : (s.code ? [s.code] : []);
-      const codeMatch = codes.some(c => (c || '').toLowerCase().includes(sq));
-      const canonical = (s.canonical || s.label || '').toLowerCase();
-      const kw = (Array.isArray(s.keywords) ? s.keywords.join(' ') : (s.keywords || '')).toLowerCase();
-      return codeMatch || canonical.includes(sq) || kw.includes(sq);
-    }) : this.shortcuts21;
-
-    if (sCountBadge) {
-      sCountBadge.textContent = sq ? `${filtered.length} / ${totalCount}` : String(totalCount);
-    }
-
-    if (filtered.length === 0) {
-      const emptyRow = document.createElement('tr');
-      emptyRow.innerHTML = `<td colspan="5" class="py-6 text-center text-secondary italic">No shortcuts match "${this._shortcutsSearchQuery}".</td>`;
-      sTbody.appendChild(emptyRow);
-      return;
-    }
-
-    filtered.forEach((s, idx) => {
-      const sRow = document.createElement('tr');
-      sRow.className = 'row-compact-42 hover:bg-surface-container-low transition-colors group';
-      const codesList = Array.isArray(s.codes) && s.codes.length > 0 ? s.codes : (s.code ? [s.code] : []);
-      const chipsHtml = codesList.map(c =>
-        `<span class="px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] ${getShortcutBadgeColor(c)}">${c}</span>`
-      ).join(' ');
-
-      sRow.innerHTML = `
-        <td class="py-1 px-3 text-center text-secondary font-mono-code text-[11px]" style="width: 44px;">${idx + 1}</td>
-        <td class="py-1 px-3 whitespace-normal" style="width: 15%;"><div class="flex flex-wrap gap-1 max-h-[30px] overflow-hidden">${chipsHtml}</div></td>
-        <td class="py-1 px-3 font-semibold text-on-surface truncate text-[12px]" style="width: 25%;" title="${escapeHtml(s.canonical || s.label)}">${escapeHtml(s.canonical || s.label)}</td>
-        <td class="py-1 px-3 text-secondary text-[11px] overflow-visible relative" style="width: 46%;">${this._renderKeywordsWithPopover(s.keywords)}</td>
-        <td class="py-1 px-3 text-right whitespace-nowrap pr-4" style="width: 80px;">
-          <div class="flex items-center justify-end gap-1">
-            <button class="w-6 h-6 rounded hover:bg-primary/10 text-secondary hover:text-primary transition-colors flex items-center justify-center cursor-pointer btn-edit-shortcut" title="Edit shortcut" type="button" data-code="${s.code || codesList[0]}">
-              <span class="material-symbols-outlined text-[15px]">edit</span>
-            </button>
-            <button class="w-6 h-6 rounded hover:bg-error/10 text-secondary hover:text-error transition-colors flex items-center justify-center cursor-pointer btn-del-shortcut" title="Delete shortcut" type="button" data-code="${s.code || codesList[0]}">
-              <span class="material-symbols-outlined text-[15px]">delete</span>
-            </button>
-          </div>
-        </td>
-      `;
-
-      const sEditBtn = sRow.querySelector('.btn-edit-shortcut');
-      if (sEditBtn) {
-        sEditBtn.addEventListener('click', () => this.handleEditShortcut(s.code || codesList[0]));
-      }
-      const sDelBtn = sRow.querySelector('.btn-del-shortcut');
-      if (sDelBtn) {
-        sDelBtn.addEventListener('click', () => this.handleRemoveShortcut(s.code || codesList[0]));
-      }
-      this._initKeywordPopoverEvents(sRow);
-      sTbody.appendChild(sRow);
-    });
+    const targetTab = tab === 'linked' ? 'links' : (tab === 'shortcuts' ? 'docs' : 'presets');
+    window.masterHubUI?.open(targetTab);
   }
 
   handleSwitchActivePreset(newPreset) {
@@ -5026,1418 +4564,9 @@ export class RenamerUIManager {
     this.updateTelemetry();
     this.renderQueue();
     this.renderCurrentPreview();
-    this.renderSettingsModal('presets');
     toast.show('Preset Switched', `Active preset: ${newPreset}`, 'success');
   }
 
-  _showInlinePresetAction(mode, defaultValue, onApply) {
-    const container = document.getElementById('settingsPresetContainer');
-    if (!container) return;
-    container.innerHTML = '';
-
-    const wrap = document.createElement('div');
-    wrap.id = 'settingsPresetInlineForm';
-    wrap.className = 'flex items-center gap-1.5 bg-surface-container-lowest border-2 border-primary rounded-xl px-2.5 h-[38px] shadow-sm select-none min-w-[260px] animate-in fade-in duration-100';
-
-    const dot = document.createElement('span');
-    dot.className = 'w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0 shadow-[0_0_6px_rgba(0,55,176,0.4)]';
-    wrap.appendChild(dot);
-
-    const label = document.createElement('span');
-    label.className = 'font-mono-code text-[10px] text-primary uppercase font-bold tracking-wider shrink-0';
-    label.textContent = `${mode}:`;
-    wrap.appendChild(label);
-
-    const input = document.createElement('input');
-    input.id = 'inputInlinePresetAction';
-    input.type = 'text';
-    input.value = defaultValue || '';
-    input.className = 'font-mono-code text-[12px] font-bold text-on-surface bg-transparent border-b border-primary/50 focus:border-primary focus:outline-none w-44 uppercase px-1';
-    wrap.appendChild(input);
-
-    const btnApply = document.createElement('button');
-    btnApply.id = 'btnApplyInlinePresetAction';
-    btnApply.type = 'button';
-    btnApply.className = 'w-6 h-6 rounded bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center cursor-pointer transition shrink-0';
-    btnApply.title = 'Apply (Enter)';
-    btnApply.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    wrap.appendChild(btnApply);
-
-    const btnCancel = document.createElement('button');
-    btnCancel.id = 'btnCancelInlinePresetAction';
-    btnCancel.type = 'button';
-    btnCancel.className = 'w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-700 flex items-center justify-center cursor-pointer transition shrink-0';
-    btnCancel.title = 'Cancel (Esc)';
-    btnCancel.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    wrap.appendChild(btnCancel);
-
-    container.appendChild(wrap);
-    input.focus();
-    input.select();
-
-    const handleConfirm = () => {
-      const val = input.value.trim().toUpperCase();
-      if (!val) {
-        this.buildSettingsPresetDropdown();
-        return;
-      }
-      onApply(val);
-    };
-
-    btnApply.onclick = (e) => {
-      e.stopPropagation();
-      handleConfirm();
-    };
-
-    btnCancel.onclick = (e) => {
-      e.stopPropagation();
-      this.buildSettingsPresetDropdown();
-    };
-
-    input.onkeydown = (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleConfirm();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        this.buildSettingsPresetDropdown();
-      }
-    };
-  }
-
-  showCustomConfirmationDialog({ title = 'Confirm Action', messageHtml = '', confirmText = 'Confirm', onConfirm = null }) {
-    let modal = document.getElementById('modalConfirmActionDialog');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'modalConfirmActionDialog';
-      modal.className = 'fixed inset-0 z-[10000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 select-none animate-in fade-in duration-150';
-      document.body.appendChild(modal);
-    }
-    modal.innerHTML = `
-      <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-rose-200 overflow-hidden p-5 flex flex-col items-center text-center space-y-4">
-        <div class="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="space-y-1">
-          <h3 class="text-base font-bold text-slate-900 font-heading">${escapeHtml(title)}</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            ${messageHtml}
-          </p>
-        </div>
-        <div class="flex items-center justify-center gap-2.5 w-full pt-1">
-          <button id="btnCancelCustomConfirm" type="button" class="flex-1 py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer">
-            Cancel
-          </button>
-          <button id="btnProceedCustomConfirm" type="button" class="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-            ${escapeHtml(confirmText)}
-          </button>
-        </div>
-      </div>
-    `;
-    modal.classList.remove('hidden');
-
-    const cleanup = () => {
-      modal.classList.add('hidden');
-      document.removeEventListener('keydown', handleKey);
-    };
-
-    const handleKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        cleanup();
-      }
-    };
-    document.addEventListener('keydown', handleKey);
-
-    const btnCancel = modal.querySelector('#btnCancelCustomConfirm');
-    if (btnCancel) btnCancel.onclick = cleanup;
-    modal.onclick = (e) => {
-      if (e.target === modal) cleanup();
-    };
-
-    const btnProceed = modal.querySelector('#btnProceedCustomConfirm');
-    if (btnProceed) {
-      btnProceed.onclick = () => {
-        cleanup();
-        if (typeof onConfirm === 'function') onConfirm();
-      };
-    }
-  }
-
-  showCustomPresetDeleteDialog(presetName) {
-    this.showCustomConfirmationDialog({
-      title: 'Delete Preset',
-      messageHtml: `Are you sure you want to permanently delete preset <strong class="text-rose-700 font-mono">${escapeHtml(presetName)}</strong>?`,
-      confirmText: 'Delete Preset',
-      onConfirm: () => {
-        delete this.state.documentPresets[presetName];
-        if (this.state.settings && this.state.settings.checklists) {
-          delete this.state.settings.checklists[presetName];
-        }
-        const remaining = Object.keys(this.state.documentPresets);
-        this.state.activePreset = remaining[0] || 'MAHA DBT';
-        this.savePresetsAndSettings();
-        this._recalculateTargetNames(true);
-        this.updateTelemetry();
-        this.renderQueue();
-        this.renderCurrentPreview();
-        this.renderSettingsModal('presets');
-        toast.show('Preset Deleted', `Preset "${presetName}" deleted. Switched to ${this.state.activePreset}.`, 'info');
-      }
-    });
-  }
-
-  renderLinkedRulesTable() {
-    const rules = this.getLinkedRules();
-    const countBadge = document.getElementById('linkedTableCountBadge');
-    const headerBadge = document.getElementById('linkedRulesCountBadge');
-    const tbody = document.getElementById('linkedRulesTableBody');
-    if (!tbody) return;
-
-    tbody.innerHTML = '';
-    const q = (this._linkedRulesSearchQuery || '').trim().toLowerCase();
-    const filteredRules = q ? rules.filter(r => {
-      const comb = (r.combined || '').toLowerCase();
-      const p1 = (r.part1 || '').toLowerCase();
-      const p2 = (r.part2 || '').toLowerCase();
-      return comb.includes(q) || p1.includes(q) || p2.includes(q);
-    }) : rules;
-
-    if (countBadge) countBadge.textContent = q ? `${filteredRules.length} / ${rules.length}` : String(rules.length);
-    if (headerBadge) headerBadge.textContent = String(rules.length);
-
-    if (filteredRules.length === 0) {
-      const emptyRow = document.createElement('tr');
-      if (q) {
-        emptyRow.innerHTML = `<td colspan="5" class="py-6 text-center text-secondary italic">No linked rules match "${escapeHtml(this._linkedRulesSearchQuery)}".</td>`;
-      } else {
-        emptyRow.innerHTML = '<td colspan="5" class="py-6 text-center text-secondary italic">No linked rules configured. Click "+ Add Link Rule" to link combined documents.</td>';
-      }
-      tbody.appendChild(emptyRow);
-      return;
-    }
-
-    filteredRules.forEach((rule, idx) => {
-      const row = document.createElement('tr');
-      row.className = 'row-compact-42 hover:bg-surface-container-low transition-colors group';
-
-      row.innerHTML = `
-        <td class="py-1 px-3 text-center text-secondary font-mono-code text-[11px]" style="width: 44px;">${idx + 1}</td>
-        <td class="py-1 px-3 font-semibold text-primary truncate text-[12px]" style="width: 32%;" title="${escapeHtml(rule.combined)}">
-          <div class="flex items-center gap-1.5 truncate">
-            <span class="material-symbols-outlined text-[14px] text-primary shrink-0">link</span>
-            <span class="truncate">${escapeHtml(rule.combined)}</span>
-          </div>
-        </td>
-        <td class="py-1 px-3 text-on-surface truncate text-[12px]" style="width: 27%;" title="${escapeHtml(rule.part1)}">
-          <span class="px-2 py-0.5 rounded bg-surface-container text-slate-800 text-[11px] font-mono-code">${escapeHtml(rule.part1)}</span>
-        </td>
-        <td class="py-1 px-3 text-on-surface truncate text-[12px]" style="width: 27%;" title="${escapeHtml(rule.part2)}">
-          <span class="px-2 py-0.5 rounded bg-surface-container text-slate-800 text-[11px] font-mono-code">${escapeHtml(rule.part2)}</span>
-        </td>
-        <td class="py-1 px-3 text-right whitespace-nowrap pr-4" style="width: 80px;">
-          <div class="flex items-center justify-end gap-1">
-            <button class="w-6 h-6 rounded hover:bg-primary/10 text-secondary hover:text-primary transition-colors flex items-center justify-center cursor-pointer btn-edit-link" title="Edit linked rule" type="button" data-rule-id="${escapeHtml(rule.id)}">
-              <span class="material-symbols-outlined text-[15px]">edit</span>
-            </button>
-            <button class="w-6 h-6 rounded hover:bg-error/10 text-secondary hover:text-error transition-colors flex items-center justify-center cursor-pointer btn-del-link" title="Delete linked rule" type="button" data-rule-id="${escapeHtml(rule.id)}">
-              <span class="material-symbols-outlined text-[15px]">delete</span>
-            </button>
-          </div>
-        </td>
-      `;
-
-      const editBtn = row.querySelector('.btn-edit-link');
-      if (editBtn) {
-        editBtn.addEventListener('click', () => this.openAddLinkRuleModal(rule.id));
-      }
-      const delBtn = row.querySelector('.btn-del-link');
-      if (delBtn) {
-        delBtn.addEventListener('click', () => this.handleDeleteLinkRule(rule.id));
-      }
-
-      tbody.appendChild(row);
-    });
-  }
-
-  getMasterCanonicalDocuments() {
-    const docMap = new Map(); // canonName -> { name: canonName, code: code }
-    
-    // 1. From shortcuts21 / registered shortcuts
-    if (Array.isArray(this.shortcuts21)) {
-      for (const s of this.shortcuts21) {
-        const rawName = (s.canonical || s.label || s.name || '').trim();
-        if (!rawName) continue;
-        const canon = getCanonicalDocumentUpper(rawName);
-        if (canon && !docMap.has(canon)) {
-          docMap.set(canon, { name: canon, code: s.code || '' });
-        }
-      }
-    }
-    
-    // 2. From all presets
-    if (this.state.documentPresets) {
-      for (const list of Object.values(this.state.documentPresets)) {
-        if (Array.isArray(list)) {
-          for (const d of list) {
-            const rawName = (d.name || d.label || d || '').trim();
-            if (!rawName) continue;
-            const canon = getCanonicalDocumentUpper(rawName);
-            if (canon && !docMap.has(canon)) {
-              docMap.set(canon, { name: canon, code: d.code || '' });
-            }
-          }
-        }
-      }
-    }
-
-    // 3. Combined standard documents
-    const standardCombined = [
-      { name: "10TH MARKSHEET AND PASSING CERTIFICATE", code: "10MP" },
-      { name: "12TH MARKSHEET AND PASSING CERTIFICATE", code: "12MP" },
-      { name: "NATIONALITY AND DOMICILE CERTIFICATE", code: "DM" }
-    ];
-    for (const sc of standardCombined) {
-      const canon = getCanonicalDocumentUpper(sc.name);
-      if (canon && !docMap.has(canon)) {
-        docMap.set(canon, { name: canon, code: sc.code });
-      }
-    }
-
-    // 4. From existing linked rules
-    const currentLinks = this.getLinkedRules();
-    for (const link of currentLinks) {
-      if (link.combined) {
-        const canon = getCanonicalDocumentUpper(link.combined);
-        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: 'LINK' });
-      }
-      if (link.part1) {
-        const canon = getCanonicalDocumentUpper(link.part1);
-        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: '' });
-      }
-      if (link.part2) {
-        const canon = getCanonicalDocumentUpper(link.part2);
-        if (canon && !docMap.has(canon)) docMap.set(canon, { name: canon, code: '' });
-      }
-    }
-
-    // Eradicate any temporary test tokens or junk patterns
-    const JUNK_NAME_REGEX = /\b(test|anita|vijay|all document|2026)\b/i;
-
-    return Array.from(docMap.values())
-      .filter(item => Boolean(item.name) && !JUNK_NAME_REGEX.test(item.name))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  _renderSearchableCombobox(containerId, hiddenInputId, { placeholder, selectedVal, excludedDocs = [], onChange }) {
-    const container = document.getElementById(containerId);
-    const hiddenInput = document.getElementById(hiddenInputId);
-    if (!container || !hiddenInput) return;
-
-    hiddenInput.value = selectedVal || '';
-    container.innerHTML = '';
-
-    const canonicalDocs = this.getMasterCanonicalDocuments();
-    const excludedSet = new Set((excludedDocs || []).map(d => (d || '').trim().toUpperCase()));
-    const availableDocs = canonicalDocs.filter(d => !excludedSet.has(d.name.trim().toUpperCase()));
-
-    // Find code for currently selected value
-    const selectedItem = canonicalDocs.find(x => x.name.toUpperCase() === (selectedVal || '').toUpperCase());
-    const displayLabel = selectedItem ? (selectedItem.code ? `[${selectedItem.code}] ${selectedItem.name}` : selectedItem.name) : (selectedVal || placeholder);
-
-    // Trigger Box
-    const trigger = document.createElement('div');
-    trigger.className = 'combobox-trigger w-full h-10 px-3 rounded-xl bg-surface border border-outline-variant/60 hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 flex items-center justify-between cursor-pointer transition-all shadow-2xs select-none';
-    
-    const triggerLabel = document.createElement('span');
-    triggerLabel.className = `truncate font-mono-code text-[12px] font-bold ${selectedVal ? 'text-on-surface' : 'text-secondary/70'}`;
-    triggerLabel.textContent = displayLabel;
-    trigger.appendChild(triggerLabel);
-
-    const chevron = document.createElement('span');
-    chevron.className = 'material-symbols-outlined text-[18px] text-secondary shrink-0 transition-transform duration-150';
-    chevron.textContent = 'expand_more';
-    trigger.appendChild(chevron);
-
-    container.appendChild(trigger);
-
-    // Floating Search & List Panel (Option 2-B: Search box + clean plain text with code badge)
-    const panel = document.createElement('div');
-    panel.className = 'combobox-panel hidden absolute top-[calc(100%+4px)] left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-2xl z-[10000] overflow-hidden flex flex-col animate-in fade-in duration-100';
-
-    // Sticky Search Bar with Live Filter Input
-    const searchBar = document.createElement('div');
-    searchBar.className = 'p-2 border-b border-slate-100 bg-slate-50/90 sticky top-0 z-10 flex items-center gap-1.5';
-    searchBar.innerHTML = `
-      <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0">search</span>
-      <input type="text" class="combobox-search-input w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-[12px] font-mono-code font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" placeholder="Type name or code to filter ${availableDocs.length} documents...">
-    `;
-    panel.appendChild(searchBar);
-
-    const searchInput = searchBar.querySelector('input');
-
-    // Scrollable List Container (Clean Plain Text with Code Badge)
-    const listContainer = document.createElement('div');
-    listContainer.className = 'combobox-items-list max-h-52 overflow-y-auto divide-y divide-slate-50 py-1';
-    panel.appendChild(listContainer);
-
-    container.appendChild(panel);
-
-    const renderItems = (filterQuery = '') => {
-      listContainer.innerHTML = '';
-      const q = filterQuery.trim().toLowerCase();
-      const filtered = q ? availableDocs.filter(d => d.name.toLowerCase().includes(q) || (d.code && d.code.toLowerCase().includes(q))) : availableDocs;
-
-      if (filtered.length === 0) {
-        const emptyEl = document.createElement('div');
-        emptyEl.className = 'p-4 text-center text-[12px] text-slate-400 italic';
-        emptyEl.textContent = 'No matching documents found';
-        listContainer.appendChild(emptyEl);
-        return;
-      }
-
-      filtered.forEach(docItem => {
-        const docName = docItem.name;
-        const docCode = docItem.code;
-        const isSelected = selectedVal && docName.toUpperCase() === selectedVal.toUpperCase();
-        const itemEl = document.createElement('div');
-        itemEl.className = `combobox-item px-3 py-2 text-[12px] font-mono-code font-semibold cursor-pointer flex items-center justify-between transition-colors ${
-          isSelected ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-        }`;
-
-        const leftCol = document.createElement('div');
-        leftCol.className = 'flex items-center gap-2 truncate mr-2';
-
-        if (docCode) {
-          const badge = document.createElement('span');
-          badge.className = `px-1.5 py-0.5 rounded font-mono-code font-bold text-[10px] shrink-0 ${getShortcutBadgeColor(docCode)}`;
-          badge.textContent = docCode;
-          leftCol.appendChild(badge);
-        }
-
-        const textSpan = document.createElement('span');
-        textSpan.className = 'truncate';
-        textSpan.textContent = docName;
-        leftCol.appendChild(textSpan);
-
-        itemEl.appendChild(leftCol);
-
-        if (isSelected) {
-          const checkIcon = document.createElement('span');
-          checkIcon.className = 'material-symbols-outlined text-[16px] text-blue-600 shrink-0';
-          checkIcon.textContent = 'check';
-          itemEl.appendChild(checkIcon);
-        }
-
-        itemEl.addEventListener('click', (e) => {
-          e.stopPropagation();
-          hiddenInput.value = docName;
-          triggerLabel.textContent = docCode ? `[${docCode}] ${docName}` : docName;
-          triggerLabel.classList.remove('text-secondary/70');
-          triggerLabel.classList.add('text-on-surface');
-          closePanel();
-          if (typeof onChange === 'function') {
-            onChange(docName);
-          }
-        });
-
-        listContainer.appendChild(itemEl);
-      });
-    };
-
-    renderItems('');
-
-    if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        renderItems(e.target.value);
-      });
-      searchInput.addEventListener('click', (e) => e.stopPropagation());
-    }
-
-    const openPanel = () => {
-      // Close other open combobox panels first
-      document.querySelectorAll('.combobox-panel').forEach(p => {
-        if (p !== panel) p.classList.add('hidden');
-      });
-      panel.classList.remove('hidden');
-      chevron.style.transform = 'rotate(180deg)';
-      if (searchInput) {
-        searchInput.value = '';
-        renderItems('');
-        setTimeout(() => searchInput.focus(), 50);
-      }
-    };
-
-    const closePanel = () => {
-      panel.classList.add('hidden');
-      chevron.style.transform = 'rotate(0deg)';
-    };
-
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (panel.classList.contains('hidden')) {
-        openPanel();
-      } else {
-        closePanel();
-      }
-    });
-
-    // Close on outside click
-    const handleOutsideClick = (e) => {
-      if (!container.contains(e.target)) {
-        closePanel();
-        document.removeEventListener('click', handleOutsideClick);
-      }
-    };
-    document.addEventListener('click', handleOutsideClick);
-  }
-
-  openAddLinkRuleModal(editRuleId = null) {
-    const modal = document.getElementById('modalAddLinkRule');
-    if (!modal) return;
-
-    const titleEl = document.getElementById('modalAddLinkRuleTitle');
-    const inputId = document.getElementById('inputEditLinkRuleId');
-
-    let targetRule = null;
-    if (editRuleId) {
-      targetRule = this.getLinkedRules().find(r => r.id === editRuleId);
-    }
-
-    let currentP1 = targetRule ? (targetRule.part1 || '') : '';
-    let currentP2 = targetRule ? (targetRule.part2 || '') : '';
-    let currentComb = targetRule ? (targetRule.combined || '') : '';
-
-    if (targetRule) {
-      if (titleEl) titleEl.textContent = 'Edit Link Rule';
-      if (inputId) inputId.value = targetRule.id;
-    } else {
-      if (titleEl) titleEl.textContent = 'Add Link Rule';
-      if (inputId) inputId.value = '';
-    }
-
-    const refreshComboboxes = () => {
-      // 1. Document No. 1 (Part 1 Document - No exclusions)
-      this._renderSearchableCombobox('comboboxContainerPart1', 'selectLinkPart1', {
-        placeholder: '-- Select Document No. 1 --',
-        selectedVal: currentP1,
-        excludedDocs: [],
-        onChange: (newP1) => {
-          currentP1 = newP1;
-          // If Doc 2 was identical to new Doc 1, clear Doc 2
-          if (currentP2 && currentP2.toUpperCase() === currentP1.toUpperCase()) {
-            currentP2 = '';
-          }
-          // If Combined was identical to new Doc 1, clear Combined
-          if (currentComb && currentComb.toUpperCase() === currentP1.toUpperCase()) {
-            currentComb = '';
-          }
-          refreshComboboxes();
-        }
-      });
-
-      // 2. Document No. 2 (Part 2 Document - Excludes Document No. 1)
-      this._renderSearchableCombobox('comboboxContainerPart2', 'selectLinkPart2', {
-        placeholder: '-- Select Document No. 2 --',
-        selectedVal: currentP2,
-        excludedDocs: currentP1 ? [currentP1] : [],
-        onChange: (newP2) => {
-          currentP2 = newP2;
-          // If Combined was identical to new Doc 2, clear Combined
-          if (currentComb && currentComb.toUpperCase() === currentP2.toUpperCase()) {
-            currentComb = '';
-          }
-          refreshComboboxes();
-        }
-      });
-
-      // 3. Combined Document (Excludes BOTH Document No. 1 and Document No. 2)
-      this._renderSearchableCombobox('comboboxContainerCombined', 'selectLinkCombined', {
-        placeholder: '-- Select Combined Document --',
-        selectedVal: currentComb,
-        excludedDocs: [currentP1, currentP2].filter(Boolean),
-        onChange: (newComb) => {
-          currentComb = newComb;
-          refreshComboboxes();
-        }
-      });
-    };
-
-    refreshComboboxes();
-    modal.classList.remove('hidden');
-  }
-
-  closeAddLinkRuleModal() {
-    const modal = document.getElementById('modalAddLinkRule');
-    if (modal) modal.classList.add('hidden');
-    const inputId = document.getElementById('inputEditLinkRuleId');
-    if (inputId) inputId.value = '';
-    document.querySelectorAll('.combobox-panel').forEach(p => p.classList.add('hidden'));
-  }
-
-  handleSaveLinkRule() {
-    const inputId = document.getElementById('inputEditLinkRuleId');
-    const selComb = document.getElementById('selectLinkCombined');
-    const selP1 = document.getElementById('selectLinkPart1');
-    const selP2 = document.getElementById('selectLinkPart2');
-
-    const ruleId = inputId ? inputId.value.trim() : '';
-    const comb = selComb ? selComb.value.trim().toUpperCase() : '';
-    const p1 = selP1 ? selP1.value.trim().toUpperCase() : '';
-    const p2 = selP2 ? selP2.value.trim().toUpperCase() : '';
-
-    if (!comb || !p1 || !p2) {
-      toast.show('Missing Selection', 'Please select Document No. 1, Document No. 2, and Combined Document.', 'warning');
-      return;
-    }
-
-    if (p1 === p2) {
-      toast.show('Invalid Rule', 'Document No. 1 and Document No. 2 cannot be the same document.', 'warning');
-      return;
-    }
-
-    if (comb === p1 || comb === p2) {
-      toast.show('Invalid Rule', 'Combined document cannot be identical to its component parts.', 'warning');
-      return;
-    }
-
-    const currentRules = this.getLinkedRules();
-    // Check duplicates
-    const dup = currentRules.find(r => {
-      if (ruleId && r.id === ruleId) return false;
-      const sameComb = (r.combined || '').toUpperCase() === comb;
-      const sameParts = ((r.part1 || '').toUpperCase() === p1 && (r.part2 || '').toUpperCase() === p2) ||
-                        ((r.part1 || '').toUpperCase() === p2 && (r.part2 || '').toUpperCase() === p1);
-      return sameComb || sameParts;
-    });
-
-    if (dup) {
-      toast.show('Duplicate Rule', 'A link rule with these documents already exists.', 'warning');
-      return;
-    }
-
-    if (ruleId) {
-      const idx = this.state.linkedRules.findIndex(r => r.id === ruleId);
-      if (idx !== -1) {
-        this.state.linkedRules[idx] = { id: ruleId, combined: comb, part1: p1, part2: p2 };
-      }
-    } else {
-      const newId = `link_${Date.now()}`;
-      if (!Array.isArray(this.state.linkedRules)) {
-        this.state.linkedRules = [];
-      }
-      this.state.linkedRules.push({
-        id: newId,
-        combined: comb,
-        part1: p1,
-        part2: p2
-      });
-    }
-
-    this.saveLinkedRules();
-    this.closeAddLinkRuleModal();
-    this.renderLinkedRulesTable();
-    this.updateTelemetry();
-    this.updateMissingModal();
-    toast.show('Rule Saved', `Linked rule for "${comb}" saved successfully.`, 'success');
-  }
-
-  handleDeleteLinkRule(id) {
-    const rule = this.getLinkedRules().find(r => r.id === id);
-    if (!rule) return;
-
-    this.showCustomConfirmationDialog({
-      title: 'Delete Link Rule',
-      messageHtml: `Are you sure you want to permanently delete the link rule for <strong class="text-rose-700 font-mono">${escapeHtml(rule.combined)}</strong>?`,
-      confirmText: 'Delete Rule',
-      onConfirm: () => {
-        this.state.linkedRules = this.getLinkedRules().filter(r => r.id !== id);
-        this.saveLinkedRules();
-        this.renderLinkedRulesTable();
-        this.updateTelemetry();
-        this.updateMissingModal();
-        toast.show('Rule Deleted', `Removed linked rule for "${rule.combined}".`, 'info');
-      }
-    });
-  }
-
-  handleNewPreset() {
-    this._showInlinePresetAction('NEW', '', (cleanPreset) => {
-      if (this.state.documentPresets[cleanPreset]) {
-        toast.show('Preset Exists', `Preset "${cleanPreset}" already exists.`, 'warning');
-        return;
-      }
-      this.state.documentPresets[cleanPreset] = [];
-      this.handleSwitchActivePreset(cleanPreset);
-      toast.show('Preset Created', `New preset "${cleanPreset}" created.`, 'success');
-    });
-  }
-
-  handleCopyPreset() {
-    const srcPreset = this.state.activePreset;
-    const list = this.state.documentPresets[srcPreset] || [];
-    let newName = `${srcPreset} 2`;
-    let counter = 2;
-    while (this.state.documentPresets[newName]) {
-      counter++;
-      newName = `${srcPreset} ${counter}`;
-    }
-    this._showInlinePresetAction('COPY TO', newName, (cleanNew) => {
-      if (this.state.documentPresets[cleanNew]) {
-        toast.show('Duplicate Preset', `Preset "${cleanNew}" already exists.`, 'warning');
-        return;
-      }
-      this.state.documentPresets[cleanNew] = JSON.parse(JSON.stringify(list));
-      this.handleSwitchActivePreset(cleanNew);
-      toast.show('Preset Copied', `Copied "${srcPreset}" to "${cleanNew}".`, 'success');
-    });
-  }
-
-  handleRenamePreset() {
-    const currentName = this.state.activePreset;
-    this._showInlinePresetAction('RENAME', currentName, (cleanNew) => {
-      if (cleanNew === currentName) {
-        this.buildSettingsPresetDropdown();
-        return;
-      }
-      if (this.state.documentPresets[cleanNew]) {
-        toast.show('Duplicate Name', `Preset "${cleanNew}" already exists.`, 'warning');
-        return;
-      }
-      this.state.documentPresets[cleanNew] = this.state.documentPresets[currentName];
-      delete this.state.documentPresets[currentName];
-      this.handleSwitchActivePreset(cleanNew);
-      toast.show('Preset Renamed', `Preset renamed to "${cleanNew}".`, 'success');
-    });
-  }
-
-  handleDeletePreset() {
-    const presetKeys = Object.keys(this.state.documentPresets);
-    if (presetKeys.length <= 1) {
-      toast.show('Cannot Delete', 'At least one preset must remain.', 'warning');
-      return;
-    }
-    const toDelete = this.state.activePreset;
-    this.showCustomPresetDeleteDialog(toDelete);
-  }
-
-  handleResetPresetsDefault() {
-    this.showCustomConfirmationDialog({
-      title: 'Reset Presets',
-      messageHtml: 'Reset document presets to factory defaults? All custom presets will be removed and default 4 presets restored.',
-      confirmText: 'Reset Presets',
-      onConfirm: () => {
-        this.state.documentPresets = JSON.parse(JSON.stringify(BUILTIN_PRESETS));
-        this.state.activePreset = 'MAHA DBT';
-        this.state.customShortcuts = [];
-        this.shortcuts21 = JSON.parse(JSON.stringify(DEFAULT_SHORTCUTS));
-        this.savePresetsAndSettings();
-        this._recalculateTargetNames(true);
-        this.updateTelemetry();
-        this.renderQueue();
-        this.renderCurrentPreview();
-        this.renderSettingsModal('presets');
-        toast.show('Reset Complete', 'Document presets restored to factory defaults.', 'success');
-      }
-    });
-  }
-
-  handleRemoveDocFromPreset(idx) {
-    const list = this.state.documentPresets[this.state.activePreset];
-    if (list && list[idx]) {
-      const removed = list.splice(idx, 1)[0];
-      this.savePresetsAndSettings();
-      this._recalculateTargetNames(true);
-      this.updateTelemetry();
-      this.renderQueue();
-      this.renderCurrentPreview();
-      this.renderSettingsModal('presets');
-      toast.show('Document Removed from Preset', `${removed.name || 'Document'} unlinked from "${this.state.activePreset}". Global shortcut preserved.`, 'info');
-    }
-  }
-
-  handleRemoveShortcut(code) {
-    if (!code) return;
-    const cleanCode = String(code).trim().toUpperCase();
-    const targetShortcut = this.shortcuts21.find(s =>
-      (s.code && s.code.toUpperCase() === cleanCode) ||
-      (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === cleanCode))
-    );
-    const targetCanon = (targetShortcut?.canonical || targetShortcut?.label || cleanCode).toUpperCase();
-
-    // 1. Remove from master shortcuts list
-    if (targetShortcut) {
-      this.shortcuts21 = this.shortcuts21.filter(s => s !== targetShortcut);
-    } else {
-      this.shortcuts21 = this.shortcuts21.filter(s => s.code.toUpperCase() !== cleanCode);
-    }
-
-    // 2. Remove from custom shortcuts persistence
-    if (this.state.customShortcuts) {
-      this.state.customShortcuts = this.state.customShortcuts.filter(s => {
-        if (s === targetShortcut) return false;
-        if (s.code && s.code.toUpperCase() === cleanCode) return false;
-        if (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === cleanCode)) return false;
-        const sCanon = (s.canonical || s.label || '').toUpperCase();
-        if (sCanon && sCanon === targetCanon) return false;
-        return true;
-      });
-    }
-
-    // 3. Single Source of Truth: Also unlink from all Presets
-    let unlinkedPresetCount = 0;
-    if (this.state.documentPresets) {
-      for (const presetKey of Object.keys(this.state.documentPresets)) {
-        const list = this.state.documentPresets[presetKey];
-        if (Array.isArray(list)) {
-          const prevLen = list.length;
-          this.state.documentPresets[presetKey] = list.filter(d => {
-            const dCanon = (d.name || '').trim().toUpperCase();
-            const dCode = (d.code || '').trim().toUpperCase();
-            if (dCanon && dCanon === targetCanon) return false;
-            if (dCode && dCode === cleanCode) return false;
-            return true;
-          });
-          if (list.length < prevLen) unlinkedPresetCount++;
-        }
-      }
-    }
-
-    // 4. Record deleted shortcut code so default shortcuts don't resurrect on restart
-    try {
-      const deletedCodes = JSON.parse(localStorage.getItem('docmitra_deleted_shortcuts') || '[]');
-      if (!deletedCodes.includes(cleanCode)) {
-        deletedCodes.push(cleanCode);
-        localStorage.setItem('docmitra_deleted_shortcuts', JSON.stringify(deletedCodes));
-      }
-    } catch (e) {}
-
-    this.savePresetsAndSettings();
-    this.renderSettingsModal('shortcuts');
-    toast.show('Shortcut Removed', `Removed "${targetCanon}" and unlinked from ${unlinkedPresetCount} preset(s).`, 'info');
-  }
-
-  openEditDocumentModal(doc, idx) {
-    this._editingDocIdx = idx;
-    this._editingShortcutCode = null;
-    this.openAddDocumentModal(doc, false);
-  }
-
-  handleEditShortcut(code) {
-    const cleanCode = (code || '').toUpperCase();
-    const s = this.resolveShortcut(cleanCode) || this.shortcuts21.find(x =>
-      (x.code && x.code.toUpperCase() === cleanCode) ||
-      (Array.isArray(x.codes) && x.codes.some(c => c && c.toUpperCase() === cleanCode))
-    );
-    if (!s) return;
-    const cs = (this.state.customShortcuts || []).find(x =>
-      (x.code && x.code.toUpperCase() === cleanCode) ||
-      (Array.isArray(x.codes) && x.codes.some(c => c && c.toUpperCase() === cleanCode))
-    );
-    this._editingShortcutCode = cleanCode;
-    this._editingDocIdx = null;
-    const codes = Array.isArray(s.codes) && s.codes.length > 0 ? s.codes : [s.code || cleanCode];
-    this.openAddDocumentModal({
-      code: s.code || cleanCode,
-      codes: codes,
-      name: s.canonical || s.label,
-      keywords: cs ? cs.keywords : (s.keywords || [])
-    }, true);
-  }
-
-  findAvailableShortcutCode(baseCode, targetCanonical = '') {
-    if (!baseCode) return '';
-    const cleanBase = String(baseCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-    if (!cleanBase) return '';
-    const targetCanon = (targetCanonical || '').trim().toUpperCase();
-
-    const isCodeTaken = (codeToCheck) => {
-      // 1. Check active modal chips
-      if (this._currentShortcutCodes && this._currentShortcutCodes.some(c => c && c.toUpperCase() === codeToCheck)) {
-        return true;
-      }
-      // 2. Check master & custom shortcuts
-      const allShortcuts = [...(this.shortcuts21 || []), ...(this.state.customShortcuts || [])];
-      for (const s of allShortcuts) {
-        const sCanon = (s.canonical || s.label || s.name || '').trim().toUpperCase();
-        if (targetCanon && sCanon === targetCanon) continue;
-        if (s.code && s.code.toUpperCase() === codeToCheck) return true;
-        if (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === codeToCheck)) return true;
-      }
-      // 3. Check preset documents
-      const allDocs = this.getAllPresetDocuments();
-      for (const d of allDocs) {
-        const dCanon = (d.name || '').trim().toUpperCase();
-        if (targetCanon && dCanon === targetCanon) continue;
-        if (d.code && d.code.toUpperCase() === codeToCheck) return true;
-      }
-      return false;
-    };
-
-    if (!isCodeTaken(cleanBase)) {
-      return cleanBase;
-    }
-
-    let suffix = 2;
-    let candidate = `${cleanBase}${suffix}`;
-    while (isCodeTaken(candidate)) {
-      suffix++;
-      candidate = `${cleanBase}${suffix}`;
-    }
-    return candidate;
-  }
-
-  renderShortcutChips(highlightCode = null) {
-    const container = document.getElementById('containerShortcutChips');
-    if (!container) return;
-    container.innerHTML = '';
-    if (!this._currentShortcutCodes || this._currentShortcutCodes.length === 0) {
-      const placeholder = document.createElement('span');
-      placeholder.className = 'text-secondary text-[11px] italic select-none';
-      placeholder.textContent = 'No short codes added. Type code above and click Add or press Enter.';
-      container.appendChild(placeholder);
-      return;
-    }
-    this._currentShortcutCodes.forEach(code => {
-      const isHighlighted = highlightCode && highlightCode.toUpperCase() === code.toUpperCase();
-      const chip = document.createElement('span');
-      chip.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-primary text-white font-mono-code font-bold text-[11px] shadow-xs select-none transition-all duration-300 ${isHighlighted ? 'chip-glow-anim ring-2 ring-primary ring-offset-2' : ''}`;
-      chip.dataset.code = code;
-
-      const textSpan = document.createElement('span');
-      textSpan.textContent = code;
-      chip.appendChild(textSpan);
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'hover:bg-white/20 rounded p-0.5 inline-flex items-center justify-center cursor-pointer text-white/80 hover:text-white transition-colors';
-      delBtn.title = `Remove ${code}`;
-      delBtn.innerHTML = '<span class="material-symbols-outlined text-[13px]">close</span>';
-      delBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        this._currentShortcutCodes = this._currentShortcutCodes.filter(c => c !== code);
-        this.renderShortcutChips();
-        // If aliases were auto-generated, refresh with updated chips
-        const inputName = document.getElementById('inputAddDocName');
-        const inputAliases = document.getElementById('inputAddDocAliases');
-        if (!this._aliasesManuallyEdited && inputName?.value.trim()) {
-          if (inputAliases) inputAliases.value = generateSmartKeywords(inputName.value, this._currentShortcutCodes);
-          this.validateKeywordsInput();
-        }
-      });
-      chip.appendChild(delBtn);
-      container.appendChild(chip);
-    });
-  }
-
-  renderPresetPills() {
-    const container = document.getElementById('containerPresetPills');
-    if (!container) return;
-    container.innerHTML = '';
-    const allPresets = Object.keys(this.state.documentPresets || BUILTIN_PRESETS);
-    if (allPresets.length === 0) {
-      container.innerHTML = '<span class="text-secondary text-[11px] italic">No presets available.</span>';
-      return;
-    }
-
-    allPresets.forEach(presetKey => {
-      const isSelected = this._selectedPresetKeys && this._selectedPresetKeys.has(presetKey);
-      const pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = isSelected
-        ? 'inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#0037b0] text-white font-bold text-[11px] shadow-xs cursor-pointer transition-all border border-[#0037b0]'
-        : 'inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-surface text-secondary hover:text-on-surface font-medium text-[11px] cursor-pointer transition-all border border-outline-variant/50 hover:border-primary/50';
-
-      pill.innerHTML = `
-        <span class="material-symbols-outlined text-[13px] ${isSelected ? 'font-bold' : 'opacity-40'}">${isSelected ? 'check' : 'add'}</span>
-        <span>${escapeHtml(presetKey)}</span>
-      `;
-      pill.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (!this._selectedPresetKeys) this._selectedPresetKeys = new Set();
-        if (this._selectedPresetKeys.has(presetKey)) {
-          this._selectedPresetKeys.delete(presetKey);
-        } else {
-          this._selectedPresetKeys.add(presetKey);
-        }
-        this.renderPresetPills();
-      });
-      container.appendChild(pill);
-    });
-    this.updatePresetFeedbackBanner();
-  }
-
-  updatePresetFeedbackBanner() {
-    const banner = document.getElementById('dynamicPresetFeedback');
-    const textEl = document.getElementById('dynamicPresetFeedbackText');
-    if (!banner || !textEl) return;
-
-    const count = this._selectedPresetKeys ? this._selectedPresetKeys.size : 0;
-    if (count === 0) {
-      banner.className = 'p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 text-[11px] flex items-start gap-2 mt-1';
-      const icon = banner.querySelector('.material-symbols-outlined');
-      if (icon) icon.className = 'material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5';
-      textEl.innerHTML = '<strong>Shortcut Only:</strong> No presets selected. This will be saved purely as a <em>Keyboard Shortcut &amp; Rename Rule</em> without appearing in any preset checklist.';
-    } else {
-      banner.className = 'p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-on-surface text-[11px] flex items-start gap-2 mt-1';
-      const icon = banner.querySelector('.material-symbols-outlined');
-      if (icon) icon.className = 'material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5';
-      const list = Array.from(this._selectedPresetKeys).join(', ');
-      textEl.innerHTML = `<strong>Dual Save:</strong> Will be added to <strong>Shortcuts &amp; Rename Rules</strong> AND simultaneously included in preset checklists for: <strong>${escapeHtml(list)}</strong>.`;
-    }
-  }
-
-  validateKeywordsInput() {
-    const inputAliases = document.getElementById('inputAddDocAliases');
-    const btnSave = document.getElementById('btnSaveAddDoc');
-    const hint = document.getElementById('hintKeywordsValidation');
-    const val = (inputAliases?.value || '').trim();
-    const isValid = val.length > 0;
-    if (btnSave) {
-      btnSave.disabled = !isValid;
-    }
-    if (hint) {
-      hint.classList.toggle('hidden', isValid);
-    }
-    return isValid;
-  }
-
-  openAddDocumentModal(editDoc = null, fromShortcutsTab = false) {
-    const modal = document.getElementById('modalAddDocument');
-    if (!modal) return;
-    const containerCode = document.getElementById('containerAddDocCode');
-    const inputCode = document.getElementById('inputAddDocCode');
-    const inputName = document.getElementById('inputAddDocName');
-    const inputAliases = document.getElementById('inputAddDocAliases');
-    const previewEl = document.getElementById('addDocTargetPreview');
-    const titleEl = modal.querySelector('h3');
-    const subTitleEl = modal.querySelector('p');
-
-    // Short codes are ALWAYS visible in the unified modal
-    if (containerCode) containerCode.classList.remove('hidden');
-    if (subTitleEl) subTitleEl.textContent = 'Define document name, short code(s), keywords, and preset assignments';
-
-    this._fromShortcutsTab = Boolean(fromShortcutsTab);
-    this._selectedPresetKeys = new Set();
-    this._aliasesManuallyEdited = false;
-
-    if (editDoc) {
-      const targetCanon = (editDoc.name || editDoc.canonical || '').trim().toUpperCase();
-      const targetCode = (editDoc.code || (Array.isArray(editDoc.codes) ? editDoc.codes[0] : '')).trim().toUpperCase();
-
-      // Find all presets containing this document
-      if (this.state.documentPresets) {
-        for (const [presetKey, list] of Object.entries(this.state.documentPresets)) {
-          if (Array.isArray(list)) {
-            const hasDoc = list.some(d => {
-              const dCanon = (d.name || '').trim().toUpperCase();
-              const dCode = (d.code || '').trim().toUpperCase();
-              return (targetCanon && dCanon === targetCanon) || (targetCode && dCode === targetCode);
-            });
-            if (hasDoc) {
-              this._selectedPresetKeys.add(presetKey);
-            }
-          }
-        }
-      }
-
-      if (!fromShortcutsTab && this.state.activePreset) {
-        this._selectedPresetKeys.add(this.state.activePreset);
-      }
-
-      let initialCodes = [];
-      if (Array.isArray(editDoc.codes) && editDoc.codes.length > 0) {
-        initialCodes = [...editDoc.codes];
-      } else if (editDoc.code) {
-        initialCodes = [editDoc.code];
-      } else {
-        const found = this.shortcuts21.find(s => (s.canonical || s.label || '').toUpperCase() === targetCanon);
-        if (found) {
-          initialCodes = Array.isArray(found.codes) && found.codes.length > 0 ? [...found.codes] : [found.code];
-        }
-      }
-      this._currentShortcutCodes = initialCodes;
-
-      if (titleEl) titleEl.textContent = 'Edit Document Type';
-      if (inputCode) inputCode.value = '';
-      if (inputName) inputName.value = editDoc.name || editDoc.canonical || '';
-      if (inputAliases) {
-        inputAliases.value = Array.isArray(editDoc.keywords) ? editDoc.keywords.join(', ') : (editDoc.keywords || '');
-        if (inputAliases.value.trim()) this._aliasesManuallyEdited = true;
-      }
-    } else {
-      this._editingDocIdx = null;
-      this._editingShortcutCode = null;
-      this._currentShortcutCodes = [];
-
-      // If opened from Presets tab, pre-select active preset
-      if (!fromShortcutsTab && this.state.activePreset) {
-        this._selectedPresetKeys.add(this.state.activePreset);
-      }
-
-      if (titleEl) titleEl.textContent = 'Add Document Type';
-      if (inputCode) inputCode.value = '';
-      if (inputName) inputName.value = '';
-      if (inputAliases) inputAliases.value = '';
-    }
-
-    this.renderShortcutChips();
-    this.renderPresetPills();
-
-    const updatePreview = () => {
-      const docName = inputName?.value.trim() || 'DOCUMENT';
-      const effStudent = this.getEffectiveStudentName();
-      const formula = buildName(docName, effStudent, null, this.state.style);
-      const cleanBase = formula.replace(/(\.[a-zA-Z0-9]+)+$/i, '').trim();
-      if (previewEl) previewEl.textContent = cleanBase;
-    };
-
-    if (inputName) {
-      inputName.oninput = () => {
-        updatePreview();
-        // If keywords field is empty or was not manually customized, live auto-generate smart keywords
-        if (!this._aliasesManuallyEdited) {
-          const autoKws = generateSmartKeywords(inputName.value, this._currentShortcutCodes);
-          if (inputAliases) inputAliases.value = autoKws;
-        }
-        this.validateKeywordsInput();
-      };
-      inputName.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          this.handleSaveDocumentType();
-        }
-      };
-    }
-
-    const addShortcutChip = () => {
-      const rawVal = (inputCode?.value || '').trim().toUpperCase();
-      const val = rawVal.replace(/[^A-Z0-9_-]/g, '');
-      if (!val) return;
-
-      // 1. Self-duplicate check within current document chips
-      if (this._currentShortcutCodes && this._currentShortcutCodes.includes(val)) {
-        if (inputCode) {
-          inputCode.classList.add('shake-anim', 'border-primary');
-          setTimeout(() => inputCode.classList.remove('shake-anim', 'border-primary'), 600);
-        }
-        this.renderShortcutChips(val);
-        toast.show('Code Already Added', `Code "${val}" is already added as a chip.`, 'info');
-        if (inputCode) inputCode.value = '';
-        return;
-      }
-
-      // 2. Cross-document collision check with auto-suffixing
-      const currentCanon = (inputName?.value || '').trim().toUpperCase();
-      let assignedDoc = null;
-      const allShortcuts = [...(this.shortcuts21 || []), ...(this.state.customShortcuts || [])];
-      for (const s of allShortcuts) {
-        const sCanon = (s.canonical || s.label || s.name || '').trim().toUpperCase();
-        if (currentCanon && sCanon === currentCanon) continue;
-        if (s.code && s.code.toUpperCase() === val) { assignedDoc = sCanon; break; }
-        if (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === val)) { assignedDoc = sCanon; break; }
-      }
-
-      if (!this._currentShortcutCodes) this._currentShortcutCodes = [];
-
-      if (assignedDoc) {
-        const suffixedCode = this.findAvailableShortcutCode(val, currentCanon);
-        this._currentShortcutCodes.push(suffixedCode);
-        this.renderShortcutChips(suffixedCode);
-        toast.show('Auto-Numbered Code', `Code "${val}" is assigned to "${assignedDoc}". Auto-assigned "${suffixedCode}".`, 'info');
-      } else {
-        this._currentShortcutCodes.push(val);
-        this.renderShortcutChips();
-      }
-
-      // Refresh auto-generated keywords if not manually edited
-      if (!this._aliasesManuallyEdited && inputName?.value.trim()) {
-        const autoKws = generateSmartKeywords(inputName.value, this._currentShortcutCodes);
-        if (inputAliases) inputAliases.value = autoKws;
-      }
-      this.validateKeywordsInput();
-
-      if (inputCode) inputCode.value = '';
-      inputCode?.focus();
-    };
-
-    const btnAddChip = document.getElementById('btnAddShortcutChip');
-    if (btnAddChip) {
-      btnAddChip.onclick = (e) => {
-        e.preventDefault();
-        addShortcutChip();
-      };
-    }
-
-    if (inputCode) {
-      inputCode.oninput = () => {
-        inputCode.value = inputCode.value.toUpperCase();
-      };
-      inputCode.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if ((inputCode.value || '').trim()) {
-            addShortcutChip();
-          } else {
-            inputName?.focus();
-          }
-        }
-      };
-    }
-
-    // Auto-Generate Keywords Button
-    const btnAutoKeywords = document.getElementById('btnAutoGenerateKeywords');
-    if (btnAutoKeywords) {
-      btnAutoKeywords.onclick = (e) => {
-        e.preventDefault();
-        const currentName = (inputName?.value || '').trim();
-        if (!currentName) {
-          toast.show('Document Name Required', 'Please enter Full Document Name first to generate smart keywords.', 'info');
-          inputName?.focus();
-          return;
-        }
-        const autoKws = generateSmartKeywords(currentName, this._currentShortcutCodes);
-        if (inputAliases) {
-          inputAliases.value = autoKws;
-          this._aliasesManuallyEdited = false;
-          this.validateKeywordsInput();
-          toast.show('Keywords Auto-Generated', 'Smart Indian academic aliases generated.', 'success');
-        }
-      };
-    }
-
-    if (inputAliases) {
-      inputAliases.oninput = () => {
-        this._aliasesManuallyEdited = true;
-        this.validateKeywordsInput();
-      };
-    }
-
-    updatePreview();
-    this.validateKeywordsInput();
-    modal.classList.remove('hidden');
-    if (inputName) {
-      inputName.focus();
-    }
-  }
-
-  closeAddDocumentModal() {
-    const modal = document.getElementById('modalAddDocument');
-    if (modal) modal.classList.add('hidden');
-    this._editingDocIdx = null;
-    this._editingShortcutCode = null;
-    this._fromShortcutsTab = false;
-    this._currentShortcutCodes = [];
-    this._selectedPresetKeys = new Set();
-    this._aliasesManuallyEdited = false;
-  }
-
-  handleSaveDocumentType() {
-    const inputCode = document.getElementById('inputAddDocCode');
-    const inputName = document.getElementById('inputAddDocName');
-    const inputAliases = document.getElementById('inputAddDocAliases');
-
-    const rawName = (inputName?.value || '').trim();
-    if (!rawName) {
-      toast.show('Document Name Required', 'Please enter a Full Document Name.', 'warning');
-      inputName?.focus();
-      return;
-    }
-
-    const docName = rawName.toUpperCase();
-    const rawAliases = (inputAliases?.value || '').trim();
-    if (!rawAliases) {
-      toast.show('Keywords Required', 'Keywords / Aliases are required for smart scanning & auto-matching.', 'warning');
-      inputAliases?.focus();
-      this.validateKeywordsInput();
-      return;
-    }
-
-    // Process keywords
-    const rawTokens = rawAliases.split(',')
-      .map(s => s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g, ''))
-      .filter(s => s.length >= 2);
-    const keywords = Array.from(new Set(rawTokens));
-
-    // Commit any pending shortcode in the input
-    const pendingRaw = (inputCode?.value || '').trim().toUpperCase();
-    if (pendingRaw) {
-      const cleanCode = pendingRaw.replace(/[^A-Z0-9_-]/g, '');
-      if (cleanCode && !this._currentShortcutCodes.includes(cleanCode)) {
-        const finalCode = this.findAvailableShortcutCode(cleanCode, docName);
-        this._currentShortcutCodes.push(finalCode);
-      }
-    }
-
-    // Auto-generate a shortcode if none provided
-    if (!this._currentShortcutCodes || this._currentShortcutCodes.length === 0) {
-      const words = docName.split(/[\s_-]+/).filter(w => w.length > 0);
-      let candidate = '';
-      if (words.length >= 2) {
-        candidate = (words[0][0] + words[1][0] + (words[2] ? words[2][0] : '')).toUpperCase();
-      } else {
-        candidate = docName.substring(0, 3).toUpperCase();
-      }
-      const autoCode = this.findAvailableShortcutCode(candidate || 'DOC', docName);
-      this._currentShortcutCodes.push(autoCode);
-    }
-
-    const codes = [...this._currentShortcutCodes];
-    const primaryCode = codes[0];
-
-    // Determine target old identifier if editing
-    let oldCanon = null;
-    let oldCode = null;
-    if (this._editingShortcutCode) {
-      oldCode = this._editingShortcutCode.toUpperCase();
-      const oldShortcut = this.shortcuts21.find(s =>
-        (s.code && s.code.toUpperCase() === oldCode) ||
-        (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === oldCode))
-      );
-      oldCanon = (oldShortcut?.canonical || oldShortcut?.label || '').toUpperCase();
-    } else if (this._editingDocIdx !== null && this._editingDocIdx !== undefined) {
-      const activeList = this.state.documentPresets[this.state.activePreset];
-      if (activeList && activeList[this._editingDocIdx]) {
-        oldCanon = (activeList[this._editingDocIdx].name || '').toUpperCase();
-        oldCode = (activeList[this._editingDocIdx].code || '').toUpperCase();
-      }
-    }
-
-    // 1. Clean existing master shortcut if updating
-    if (oldCode || oldCanon) {
-      this.shortcuts21 = this.shortcuts21.filter(s => {
-        const sCanon = (s.canonical || s.label || '').toUpperCase();
-        const sCode = (s.code || '').toUpperCase();
-        if (oldCode && (sCode === oldCode || (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === oldCode)))) return false;
-        if (oldCanon && sCanon === oldCanon) return false;
-        return true;
-      });
-      if (this.state.customShortcuts) {
-        this.state.customShortcuts = this.state.customShortcuts.filter(s => {
-          const sCanon = (s.canonical || s.label || '').toUpperCase();
-          const sCode = (s.code || '').toUpperCase();
-          if (oldCode && (sCode === oldCode || (Array.isArray(s.codes) && s.codes.some(c => c && c.toUpperCase() === oldCode)))) return false;
-          if (oldCanon && sCanon === oldCanon) return false;
-          return true;
-        });
-      }
-    }
-
-    // 2. Insert into master registry
-    const shortcutObj = {
-      code: primaryCode,
-      codes: codes,
-      label: docName,
-      canonical: docName,
-      keywords: keywords
-    };
-
-    this.shortcuts21.push(shortcutObj);
-    if (!this.state.customShortcuts) this.state.customShortcuts = [];
-    this.state.customShortcuts.push(shortcutObj);
-
-    codes.forEach(c => {
-      registerDocumentSignature({
-        canonical: docName,
-        code: c,
-        primaryKeywords: [docName.toLowerCase(), c.toLowerCase()],
-        secondaryKeywords: keywords
-      });
-    });
-
-    // Unmark any of these codes from docmitra_deleted_shortcuts
-    try {
-      let deletedCodes = JSON.parse(localStorage.getItem('docmitra_deleted_shortcuts') || '[]');
-      if (Array.isArray(deletedCodes) && deletedCodes.length > 0) {
-        const upperCodes = new Set(codes.map(c => c.toUpperCase()));
-        deletedCodes = deletedCodes.filter(c => !upperCodes.has(String(c).trim().toUpperCase()));
-        localStorage.setItem('docmitra_deleted_shortcuts', JSON.stringify(deletedCodes));
-      }
-    } catch (e) {}
-
-    updateCanonicalName(docName, docName);
-    updateDocumentPattern(primaryCode, docName, keywords);
-    MASTER_DOCUMENTS_MAP.set(primaryCode, {
-      code: primaryCode,
-      canonical: docName,
-      label: docName,
-      keywords
-    });
-    if (oldCanon && oldCanon !== docName) {
-      removeCanonicalName(oldCanon);
-      updateCanonicalName(oldCanon, docName);
-      for (const f of this.state.files) {
-        if (f.docType && f.docType.toUpperCase() === oldCanon) {
-          f.docType = docName;
-          f.smartDocType = docName;
-        }
-      }
-    }
-
-    // 3. Synchronize across ALL presets
-    const selectedPresets = this._selectedPresetKeys || new Set();
-    if (!this.state.documentPresets) this.state.documentPresets = {};
-
-    for (const presetKey of Object.keys(this.state.documentPresets)) {
-      if (!Array.isArray(this.state.documentPresets[presetKey])) {
-        this.state.documentPresets[presetKey] = [];
-      }
-      const list = this.state.documentPresets[presetKey];
-
-      if (selectedPresets.has(presetKey)) {
-        // Document should be present in this preset
-        const existingIdx = list.findIndex(d => {
-          const dCanon = (d.name || '').trim().toUpperCase();
-          const dCode = (d.code || '').trim().toUpperCase();
-          if (oldCanon && dCanon === oldCanon) return true;
-          if (oldCode && dCode === oldCode) return true;
-          if (dCanon === docName) return true;
-          if (dCode === primaryCode) return true;
-          return false;
-        });
-
-        const entry = { name: docName, code: primaryCode, keywords };
-        if (existingIdx !== -1) {
-          list[existingIdx] = entry;
-        } else {
-          list.push(entry);
-        }
-      } else {
-        // Document is NOT selected for this preset - unlink if it previously existed
-        if (oldCanon || oldCode) {
-          this.state.documentPresets[presetKey] = list.filter(d => {
-            const dCanon = (d.name || '').trim().toUpperCase();
-            const dCode = (d.code || '').trim().toUpperCase();
-            if (oldCanon && dCanon === oldCanon) return false;
-            if (oldCode && dCode === oldCode) return false;
-            return true;
-          });
-        }
-      }
-    }
-
-    const wasFromShortcuts = this._fromShortcutsTab;
-    this.closeAddDocumentModal();
-    this.savePresetsAndSettings();
-    this.syncPresetsToShortcuts();
-    syncCanonicalNames(this.getAllPresetDocuments());
-    this._recalculateTargetNames(true);
-    this.updateTelemetry();
-    this.renderQueue();
-    this.renderCurrentPreview();
-    this.renderSettingsModal(wasFromShortcuts ? 'shortcuts' : 'presets');
-    if (selectedPresets.size === 0) {
-      toast.show('Shortcut Saved', `"${docName}" saved purely as Keyboard Shortcut & Rename Rule.`, 'success');
-    } else {
-      toast.show('Document Type Saved', `"${docName}" saved to Shortcuts & included in ${selectedPresets.size} preset(s).`, 'success');
-    }
-  }
 
   /* ==========================================================================
      Cross-Check Powerhouse: Live Word Diff, Pattern Bar & Power Utilities
@@ -7602,9 +5731,7 @@ export class RenamerUIManager {
     const candidateSources = [
       'assets/js/libs/pdf.min.js',
       '/app/assets/js/libs/pdf.min.js',
-      'app/assets/js/libs/pdf.min.js',
-      'src/js/pdf.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+      'app/assets/js/libs/pdf.min.js'
     ];
 
     let tryIdx = 0;
@@ -7907,33 +6034,39 @@ export class RenamerUIManager {
 
     const studentName = this.state.studentName || this.state.folder?.name || 'Student';
     const folderPath = this.state.folder?.path || '';
-    const activePreset = this.state.activePreset || 'MAHA DBT';
-    const presetsList = this.state.documentPresets ? Object.keys(this.state.documentPresets) : ['MAHA DBT', 'SWAYAM DEENDAYAL YOJANA', 'CET CELL', 'EDUCATIONAL DOCUMENTS'];
+    const activePreset = this.state.activePreset || 'ADMISSION';
+    const presetsList = (this.state.documentPresets && Object.keys(this.state.documentPresets).length > 0)
+      ? Object.keys(this.state.documentPresets)
+      : masterRegistry.getPresetNames();
 
     const activeRules = this.getActivePresetDocuments();
-    const presentDocsSet = new Set();
-    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
-    for (const f of this.state.files) {
-      if (f.docType) presentDocsSet.add(getCanonicalDocumentUpper(f.docType));
-      if (f.smartDocType) presentDocsSet.add(getCanonicalDocumentUpper(f.smartDocType));
-      if (f.isRenamed || f.isMatched || f.status === 'ready' || f.status === 'renamed') {
-        const rawBase = cleanName(f.name);
-        let docOnly = rawBase;
-        if (effStudent) {
-          const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-          docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
-        }
-        if (docOnly) presentDocsSet.add(getCanonicalDocumentUpper(docOnly));
-      }
-    }
+    const presentDocsSet = this._collectPresentDocsSet();
 
     const missingRules = activeRules.filter((rule) => {
       const cleanRule = (rule.name || rule).toUpperCase();
       return !this.isChecklistRuleSatisfied(cleanRule, presentDocsSet);
     });
 
-    const presentDocs = this.state.files.map(f => {
-      const docType = f.docType || f.targetName || f.name;
+    const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
+    const extractDocLabel = (f) => {
+      if (f.docType) return getCanonicalDocumentUpper(f.docType);
+      if (f.smartDocType) return getCanonicalDocumentUpper(f.smartDocType);
+      const targetCandidate = f.targetName || f.suggestedName;
+      if (targetCandidate && (f.isMatched || f.isRenamed || f.matchConfidence > 0 || cleanName(f.name) !== cleanName(targetCandidate))) {
+        let docOnly = cleanName(targetCandidate);
+        if (effStudent && docOnly) {
+          const esc = effStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+          docOnly = docOnly.replace(new RegExp(`(^|\\s)${esc}(\\s|$)`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
+        }
+        if (docOnly) return getCanonicalDocumentUpper(docOnly);
+      }
+      return f.name;
+    };
+
+    const presentDocs = this.state.files
+      .filter(f => Boolean(f.docType || f.smartDocType || f.isMatched || f.isRenamed || f.status === 'ready' || f.status === 'renamed' || f.status === 'matched' || (f.targetName && (f.matchConfidence > 0 || cleanName(f.name) !== cleanName(f.targetName)))))
+      .map(f => {
+      const docType = extractDocLabel(f);
       let isCombined = false;
       const links = this.getLinkedRules();
       for (const link of links) {

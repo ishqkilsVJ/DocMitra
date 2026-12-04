@@ -1,0 +1,259 @@
+/* ==========================================================================
+   DocMitra — Print Studio Scoped Styles & 1:1 Multi-Page A4 Print Layout
+   ========================================================================== */
+
+/* Eliminate native OS select dropdown chevron duplication */
+.print-studio-scope select,
+#printStudioSettingsModal select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+
+.print-studio-scope select::-ms-expand,
+#printStudioSettingsModal select::-ms-expand {
+  display: none;
+}
+
+.print-studio-scope .print-queue-row,
+#printStudioSettingsModal .print-preset-doc-row {
+  user-select: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.print-studio-scope .print-queue-row.row-dragging,
+#printStudioSettingsModal .print-preset-doc-row.row-dragging {
+  opacity: 0.45;
+  transform: scale(0.985);
+}
+
+.print-studio-scope .print-queue-row.row-drag-over-top,
+#printStudioSettingsModal .print-preset-doc-row.row-drag-over-top {
+  border-top: 2.5px solid #0037b0 !important;
+  box-shadow: inset 0 2px 0 rgba(0, 55, 176, 0.25);
+}
+
+.print-studio-scope .print-queue-row.row-drag-over-bottom,
+#printStudioSettingsModal .print-preset-doc-row.row-drag-over-bottom {
+  border-bottom: 2.5px solid #0037b0 !important;
+  box-shadow: inset 0 -2px 0 rgba(0, 55, 176, 0.25);
+}
+
+@keyframes printMissingSoftBlink {
+  0%, 100% {
+    border-color: rgba(244, 63, 94, 0.55);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.15);
+  }
+  50% {
+    border-color: rgba(225, 29, 72, 0.9);
+    box-shadow: 0 0 10px 0 rgba(244, 63, 94, 0.25);
+  }
+}
+
+.print-studio-scope .print-missing-alert-card {
+  animation: printMissingSoftBlink 1.8s ease-in-out infinite;
+}
+
+.print-studio-scope .print-queue-missing-dummy {
+  opacity: 0.88;
+}
+
+/* 1:1 A4 Preview Sheet Card inside In-App Print Preview Modal */
+.print-studio-scope .print-preview-a4-sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6mm;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.print-studio-scope .print-preview-a4-sheet canvas,
+.print-studio-scope .print-preview-a4-sheet img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+/* White Bottom-Corner Single-Dot Separator Sheet (In-App Preview & Native Print) */
+.print-studio-scope .print-preview-separator-sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  position: relative;
+  box-sizing: border-box;
+  border: 1px dashed #cbd5e1;
+}
+
+.print-studio-scope .print-separator-corner-tag {
+  position: absolute;
+  bottom: 6mm;
+  right: 8mm;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  color: #475569;
+  background: transparent;
+}
+
+.print-studio-scope .print-thumb-card {
+  position: relative;
+  user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.print-studio-scope .print-thumb-card.card-dragging,
+.print-studio-scope .print-thumb-card.row-dragging {
+  opacity: 0.4;
+  transform: scale(0.94);
+}
+
+.print-studio-scope .print-thumb-card.row-drag-over-top {
+  border-top: 2.5px solid #0037b0 !important;
+  box-shadow: inset 0 2px 0 rgba(0, 55, 176, 0.25);
+}
+
+.print-studio-scope .print-thumb-card.row-drag-over-bottom {
+  border-bottom: 2.5px solid #0037b0 !important;
+  box-shadow: inset 0 -2px 0 rgba(0, 55, 176, 0.25);
+}
+
+.print-studio-scope .print-thumb-card.card-drag-over-left::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 3px;
+  background: #0037b0;
+  box-shadow: 0 0 8px rgba(0, 55, 176, 0.6);
+  z-index: 20;
+}
+
+.print-studio-scope .print-thumb-card.card-drag-over-right::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 3px;
+  background: #0037b0;
+  box-shadow: 0 0 8px rgba(0, 55, 176, 0.6);
+  z-index: 20;
+}
+
+.print-drag-ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 99999;
+  opacity: 0.9;
+  transform: rotate(1.5deg) scale(0.96);
+  box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.45);
+  border: 2px solid #0037b0 !important;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+#printStudioBatchContainer {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  body.print-studio-is-printing > *:not(#printStudioBatchContainer) {
+    display: none !important;
+  }
+
+  body.print-studio-is-printing,
+  body.print-studio-is-printing html {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.print-studio-is-printing #printStudioBatchContainer {
+    display: block !important;
+    position: static !important;
+    width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-studio-a4-page {
+    width: 210mm !important;
+    height: 296.5mm !important;
+    padding: 4mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .print-studio-separator-page {
+    width: 210mm !important;
+    height: 296.5mm !important;
+    position: relative !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .print-studio-separator-page .print-separator-corner-tag {
+    position: absolute !important;
+    bottom: 6mm !important;
+    right: 8mm !important;
+    top: auto !important;
+    font-size: 13px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    color: #334155 !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-studio-a4-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+
+  .print-studio-a4-page canvas,
+  .print-studio-a4-page img {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    display: block !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

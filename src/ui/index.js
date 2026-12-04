@@ -14,7 +14,7 @@ import { initRenamerUI } from '../../tools/rename_tool/rename_tool_ui.js';
 import { initSettingsUI } from './settings-ui.js';
 import { initPdfStudioUI } from '../../tools/pdf_studio/pdf_studio_ui.js';
 import { initImageStudioUI } from './image-studio-ui.js';
-import { initPrintStudioUI } from './print-studio-ui.js';
+import { initPrintStudioUI } from '../../tools/print_studio/print_studio_ui.js';
 import { initFollowUpUI } from './followup-ui.js';
 import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
 import { updaterService } from '../services/updater-service.js';
@@ -56,12 +56,9 @@ export function initAppShell() {
     }
   }
 
-  // Reset Bulk Renamer whenever navigating away to a different tool tab
-  nav.onViewChange = (newView, oldView) => {
+  // Close any open portal dropdowns on view switch (keep Bulk Renamer queue intact)
+  nav.onViewChange = () => {
     DocMitraDropdown.closeAll();
-    if (oldView === 'bulk-renamer' && newView !== 'bulk-renamer') {
-      renamerUI.handleClearQueue(true); // silent reset on tab switch
-    }
   };
 
   // Initialize PDF Studio UI
@@ -91,12 +88,18 @@ export function initAppShell() {
     window.updaterService = updaterService;
   }
 
-  // Theme Toggle Button
+  // Theme Toggle Button (with persistent light/dark preference)
   const themeBtn = document.getElementById('themeToggleBtn');
+  try {
+    if (localStorage.getItem('docmitra_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (_) {}
   if (themeBtn) {
     themeBtn.addEventListener('click', () => {
       document.documentElement.classList.toggle('dark');
       const isDark = document.documentElement.classList.contains('dark');
+      try { localStorage.setItem('docmitra_theme', isDark ? 'dark' : 'light'); } catch (_) {}
       toast.show(isDark ? 'Dark Theme Enabled' : 'Light Theme Enabled', 'UI Preference Updated', 'info');
     });
   }

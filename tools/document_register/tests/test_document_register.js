@@ -119,10 +119,11 @@ async function runTests() {
   assert.strictEqual(parsed[0].name, 'Dinesh Vilas More');
   console.log('  ✓ Dynamic CSV template generator and parser verified.');
 
-  // --- Test 8: Rename Tool Checklist Sync ---
-  console.log('\nTest 8: Rename Tool Checklist Synchronization');
-  const syncCount = engine.importRenameToolPresets();
-  console.log(`  ✓ Synced ${syncCount} presets from Rename Tool.`);
+  // --- Test 8: Master Registry Preset Synchronization ---
+  console.log('\nTest 8: Master Registry Preset Synchronization');
+  const syncCount = engine.syncFromMasterRegistryPresets();
+  assert.ok(syncCount >= 2, 'Master Registry should provide ADMISSION and EXTRA presets');
+  console.log(`  ✓ Synced ${syncCount} presets from Unified Master Registry.`);
 
   // --- Test 9: Standard Preset Receipt & Revision Counter ---
   console.log('\nTest 9: Standard Preset Receipt State & Revision Increments');

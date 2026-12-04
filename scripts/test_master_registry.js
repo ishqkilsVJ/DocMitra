@@ -6,7 +6,7 @@
 
 import assert from 'assert';
 import { DocMitraMasterRegistry, DEFAULT_MASTER_PRESET_NAME } from '../src/core/master-registry.js';
-import { PrintStudioEngine } from '../src/modules/print-studio.js';
+import { PrintStudioEngine } from '../tools/print_studio/print_studio_logic.js';
 import { DocumentRegisterEngine } from '../tools/document_register/document_register_logic.js';
 
 const mockStorage = {};

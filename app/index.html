@@ -16,15 +16,11 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/docmitra-logo.svg">
   <link rel="apple-touch-icon" href="assets/icons/128x128@2x.png">
 
-  <!-- Google Fonts: Inter, Plus Jakarta Sans, JetBrains Mono, Noto Sans Devanagari -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-    rel="stylesheet">
+  <!-- Local Offline Fonts: Inter, Plus Jakarta Sans, JetBrains Mono, Noto Sans Devanagari & Material Symbols -->
+  <link rel="stylesheet" href="assets/css/fonts.css">
+
+  <!-- Compiled Offline Tailwind CSS (Zero CDN Dependency) -->
+  <link rel="stylesheet" href="assets/css/tailwind.css">
 
   <!-- Shared Design Tokens & Styles -->
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -35,110 +31,6 @@
   <link rel="stylesheet" href="assets/css/pdf_studio.css">
   <link rel="stylesheet" href="assets/css/document_register.css">
   <link rel="stylesheet" href="assets/css/print_studio.css">
-
-  <!-- Tailwind Engine & Administrative Bento Design Tokens -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">
-    tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            "on-primary-fixed": "#001551",
-            "inverse-surface": "#213145",
-            "on-secondary": "#ffffff",
-            "tertiary": "#004f35",
-            "background": "#f8f9ff",
-            "on-background": "#0b1c30",
-            "tertiary-container": "#006948",
-            "on-secondary-container": "#5c647a",
-            "surface-container-lowest": "#ffffff",
-            "outline-variant": "#c4c5d7",
-            "surface": "#f8f9ff",
-            "on-surface": "#0b1c30",
-            "on-tertiary": "#ffffff",
-            "surface-container-high": "#dce9ff",
-            "surface-variant": "#d3e4fe",
-            "primary-fixed-dim": "#b7c4ff",
-            "on-tertiary-fixed-variant": "#005137",
-            "on-primary-fixed-variant": "#0039b5",
-            "on-tertiary-fixed": "#002114",
-            "tertiary-fixed-dim": "#68dba9",
-            "on-error": "#ffffff",
-            "primary": "#0037b0",
-            "error-container": "#ffdad6",
-            "inverse-on-surface": "#eaf1ff",
-            "on-primary-container": "#cad3ff",
-            "on-tertiary-container": "#76eab6",
-            "surface-container-low": "#eff4ff",
-            "outline": "#747686",
-            "secondary": "#565e74",
-            "secondary-container": "#dae2fd",
-            "tertiary-fixed": "#85f8c4",
-            "inverse-primary": "#b7c4ff",
-            "on-error-container": "#93000a",
-            "on-primary": "#ffffff",
-            "secondary-fixed-dim": "#bec6e0",
-            "primary-container": "#1d4ed8",
-            "surface-bright": "#f8f9ff",
-            "on-surface-variant": "#434655",
-            "primary-fixed": "#dce1ff",
-            "secondary-fixed": "#dae2fd",
-            "surface-dim": "#cbdbf5",
-            "on-secondary-fixed-variant": "#3f465c",
-            "surface-tint": "#2151da",
-            "on-secondary-fixed": "#131b2e",
-            "error": "#ba1a1a",
-            "surface-container-highest": "#d3e4fe",
-            "surface-container": "#e5eeff"
-          },
-          borderRadius: {
-            "DEFAULT": "0.125rem",
-            "lg": "0.25rem",
-            "xl": "0.5rem",
-            "full": "0.75rem"
-          },
-          spacing: {
-            "margin-dock": "0.75rem",
-            "space-sm": "0.5rem",
-            "margin": "1.25rem",
-            "space-xs": "0.25rem",
-            "gutter": "1rem",
-            "gutter-compact": "0.75rem",
-            "space-md": "0.75rem",
-            "space-xl": "1.5rem",
-            "space-lg": "1rem"
-          },
-          fontFamily: {
-            "display-lg": ["Plus Jakarta Sans", "sans-serif"],
-            "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
-            "headline-md": ["Plus Jakarta Sans", "sans-serif"],
-            "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
-            "body-lg": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "body-md": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "body-sm": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "label-lg": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "label-md": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "label-sm": ["Inter", "Noto Sans Devanagari", "sans-serif"],
-            "mono-code": ["JetBrains Mono", "monospace"]
-          },
-          fontSize: {
-            "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
-            "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "700" }],
-            "headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-            "headline-sm": ["16px", { lineHeight: "24px", fontWeight: "600" }],
-            "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-            "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-            "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }],
-            "label-lg": ["13px", { lineHeight: "18px", letterSpacing: "0.01em", fontWeight: "600" }],
-            "label-md": ["12px", { lineHeight: "16px", fontWeight: "500" }],
-            "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.03em", fontWeight: "600" }],
-            "mono-code": ["12px", { lineHeight: "16px", fontWeight: "500" }]
-          }
-        }
-      }
-    };
-  </script>
 
   <style>
     @media screen {
@@ -222,11 +114,10 @@
       <!-- Suite Title & Version -->
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
-        <span
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v1.8.1</span>
+        <span id="splashVersionBadge"
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.2</span>
       </h1>
-      <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Localhost Administrative
-        Workstation</p>
+      <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
       <!-- Bento Animated Progress Track -->
       <div
@@ -309,11 +200,11 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v1.8.1</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v2.0.2</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
-            <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">Administrative
-              Bento Workstation (100% Offline Localhost)</span>
+            <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">100% Offline
+              Desktop Workstation</span>
           </div>
 
           <!-- Main Navigation Tabs (5 Views) -->
@@ -372,7 +263,7 @@
           <div
             class="hidden 2xl:flex items-center gap-1.5 px-space-md py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-full font-label-sm text-label-sm font-semibold shadow-sm">
             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-            <span>100% Air-Gapped Localhost</span>
+            <span>100% Offline Desktop Workstation</span>
           </div>
           <div class="hidden 2xl:flex items-center">
             <div
@@ -449,7 +340,7 @@
 
               <!-- Smart Fuzzy Master Student Found Banner + 1-Click Folder Auto-Rename (No Dropdown) -->
               <div id="renamerStudentFoundPill"
-                class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50/90 rounded-xl border border-emerald-300 shadow-2xs shrink-0 max-w-[330px]">
+                class="hidden items-center gap-1.5 px-2.5 py-1 bg-emerald-50/90 rounded-xl border border-emerald-300 shadow-2xs shrink-0 max-w-[330px]">
                 <span class="material-symbols-outlined text-[14px] text-emerald-600 shrink-0">person_check</span>
                 <span id="renamerStudentFoundPrefix"
                   class="text-[10px] font-extrabold uppercase text-emerald-700 shrink-0">Student Found:</span>
@@ -547,13 +438,13 @@
                       <button
                         class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
                         title="Zoom Out (Ctrl -)" type="button"><span
-                          class="material-symbols-outlined text-[16px]">zoom_out</span></button>
+                          class="material-symbols-outlined text-[16px]">remove</span></button>
                       <span id="renamerZoomReadout"
-                        class="font-mono-code text-[11px] font-bold px-2 py-0.5 bg-slate-950 rounded text-sky-400 min-w-[50px] text-center shadow-inner select-none">Fit</span>
+                        class="font-mono-code text-[11px] font-bold px-2 py-0.5 bg-slate-950 rounded text-sky-400 min-w-[50px] text-center shadow-inner select-none">100%</span>
                       <button
                         class="w-7 h-7 rounded hover:bg-slate-700 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
                         title="Zoom In (Ctrl +)" type="button"><span
-                          class="material-symbols-outlined text-[16px]">zoom_in</span></button>
+                          class="material-symbols-outlined text-[16px]">add</span></button>
                       <button
                         class="px-2 h-7 rounded hover:bg-slate-700 flex items-center gap-1 text-[11px] font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
                         title="Fit to Page (Ctrl 0)" type="button"><span
@@ -696,479 +587,8 @@
             <button id="btnRenameAll" type="button"></button>
           </div>
 
-          <!-- Modal: Dedicated Rename Tool Settings (Presets & Shortcuts) -->
-          <div id="modalRenameSettings"
-            class="fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-            <div
-              class="w-[92vw] max-w-6xl h-[86vh] max-h-[86vh] bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-2xl flex flex-col overflow-hidden">
-              <!-- Modal Header (Sample 1: Single Unified Top Action Button) -->
-              <div
-                class="px-5 py-3.5 bg-surface-container-low flex items-center justify-between border-b border-outline-variant/30 shrink-0">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
-                    <span class="material-symbols-outlined text-[20px]">settings</span>
-                  </div>
-                  <div>
-                    <h3 class="font-headline-sm text-[16px] font-bold text-on-surface">Rename Tool Settings</h3>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2.5">
-                  <button id="btnAddDocOrShortcut" type="button"
-                    class="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-[12px] font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 shrink-0"
-                    title="Add a new document or shortcut (Ctrl+N)">
-                    <span class="material-symbols-outlined text-[17px]">add_circle</span>
-                    <span>+ Add Document / Shortcut</span>
-                    <kbd
-                      class="px-1.5 py-0.5 rounded bg-surface-container-lowest/20 font-mono-code text-[9px] text-white font-bold ml-0.5">Ctrl+N</kbd>
-                  </button>
-                  <div class="h-5 w-px bg-outline-variant/40"></div>
-                  <button id="btnCloseRenameSettings" type="button"
-                    class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
-                    title="Close Settings (Esc)">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
-                  </button>
-                </div>
-              </div>
 
-              <!-- Tab Header Bar -->
-              <div
-                class="px-5 pt-2 bg-surface-container flex items-center gap-2 border-b border-outline-variant/30 shrink-0 select-none">
-                <button id="tabBtnPresets" type="button"
-                  class="px-4 py-2 font-label-md font-bold text-primary border-b-2 border-primary flex items-center gap-1.5 cursor-pointer transition-all">
-                  <span class="material-symbols-outlined text-[16px]">checklist</span>
-                  <span>Document Presets &amp; Checklists</span>
-                </button>
-                <button id="tabBtnShortcuts" type="button"
-                  class="px-4 py-2 font-label-md font-medium text-secondary hover:text-on-surface border-b-2 border-transparent flex items-center gap-1.5 cursor-pointer transition-all">
-                  <span class="material-symbols-outlined text-[16px]">keyboard</span>
-                  <span>Shortcuts &amp; Rename Rules</span>
-                </button>
-                <button id="tabBtnLinked" type="button"
-                  class="px-4 py-2 font-label-md font-medium text-secondary hover:text-on-surface border-b-2 border-transparent flex items-center gap-1.5 cursor-pointer transition-all">
-                  <span class="material-symbols-outlined text-[16px]">link</span>
-                  <span>Linked Documents</span>
-                  <span id="linkedRulesCountBadge"
-                    class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono-code text-[11px] font-bold">3</span>
-                </button>
-              </div>
 
-              <!-- Tab Content Area -->
-              <div class="p-5 flex-1 overflow-hidden min-h-0 flex flex-col gap-4">
-                <!-- Tab 1: Document Presets -->
-                <div id="tabContentPresets" class="flex flex-col gap-3 flex-1 min-h-0">
-                  <!-- Preset Selector & Management Bar (Bento PRESET Dropdown) -->
-                  <div
-                    class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <div class="flex items-center gap-2 max-w-sm flex-1 min-w-[220px]">
-                      <div id="settingsPresetContainer" class="flex items-center">
-                        <!-- Dynamically populated by buildSettingsPresetDropdown() with Bento PRESET Card -->
-                        <select id="selectActivePreset" class="hidden"></select>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                      <button id="btnNewPreset" type="button"
-                        class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold border border-outline-variant/40 flex items-center gap-1 cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-[15px] text-primary">add</span>
-                        <span>New Preset</span>
-                      </button>
-                      <button id="btnCopyPreset" type="button"
-                        class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold border border-outline-variant/40 flex items-center gap-1 cursor-pointer transition-colors"
-                        title="Duplicate current preset into a new editable preset">
-                        <span class="material-symbols-outlined text-[15px] text-blue-600">content_copy</span>
-                        <span>Copy Preset</span>
-                      </button>
-                      <button id="btnRenamePreset" type="button"
-                        class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold border border-outline-variant/40 flex items-center gap-1 cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-[15px]">edit</span>
-                        <span>Rename</span>
-                      </button>
-                      <button id="btnDeletePreset" type="button"
-                        class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error/10 text-secondary hover:text-error text-[12px] font-semibold border border-outline-variant/40 hover:border-error/40 flex items-center gap-1 cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-[15px]">delete</span>
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Document List Inside Active Preset -->
-                  <div class="flex flex-col gap-2 flex-1 min-h-0">
-                    <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                      <div class="flex items-center gap-2">
-                        <span class="text-label-md font-bold text-on-surface">Required Documents in Preset</span>
-                        <span id="presetDocCountBadge"
-                          class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono-code text-[11px] font-bold">0</span>
-                      </div>
-                      <div class="flex items-center gap-2 flex-1 max-w-md justify-end">
-                        <div class="relative w-full max-w-xs">
-                          <span
-                            class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-secondary pointer-events-none">search</span>
-                          <input id="inputSearchPresetDocs" type="text" placeholder="Search document, code, keyword..."
-                            autocomplete="off" spellcheck="false"
-                            class="w-full h-8 pl-8 pr-3 rounded-lg bg-surface border border-outline-variant/40 text-[12px] text-on-surface placeholder:text-secondary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                        </div>
-                        <!-- Right: Unified Header Button Replaces Tab-Specific Button (Hidden forwarder for test compatibility) -->
-                        <button id="btnAddDocToPreset" type="button" class="hidden" style="display:none;"
-                          aria-hidden="true"></button>
-                      </div>
-                    </div>
-
-                    <!-- Table of Documents in Active Preset -->
-                    <div
-                      class="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface flex-1 min-h-[300px] overflow-y-auto custom-pan-scroll">
-                      <table class="w-full border-collapse text-left text-[12px]"
-                        style="table-layout: fixed; width: 100%;">
-                        <thead
-                          class="bg-surface-container-low border-b border-outline-variant/30 text-secondary uppercase text-[10px] font-bold font-mono-code tracking-wider sticky top-0 z-10">
-                          <tr>
-                            <th class="py-2.5 px-3 text-center" style="width: 48px;">#</th>
-                            <th class="py-2.5 px-3 truncate" style="width: 32%;">Document Name</th>
-                            <th class="py-2.5 px-3" style="width: 55%;">Keywords / Tokens</th>
-                            <th class="py-2.5 px-3 text-right whitespace-nowrap pr-4" style="width: 90px;">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody id="presetDocsTableBody" class="divide-y divide-outline-variant/20 font-label-sm">
-                          <!-- Dynamically populated -->
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Tab 2: Shortcuts & Rules -->
-                <div id="tabContentShortcuts" class="flex flex-col gap-3 flex-1 min-h-0 hidden">
-                  <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                    <div class="flex items-center gap-2">
-                      <span class="text-label-md font-bold text-on-surface">Shortcuts &amp; Rename Rules</span>
-                      <span id="shortcutsCountBadge"
-                        class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono-code text-[11px] font-bold">53</span>
-                    </div>
-                    <div class="flex items-center gap-2 flex-1 max-w-md justify-end">
-                      <div class="relative w-full max-w-xs">
-                        <span
-                          class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-secondary pointer-events-none">search</span>
-                        <input id="inputSearchShortcuts" type="text"
-                          placeholder="Search shortcut, canonical, keyword..." autocomplete="off" spellcheck="false"
-                          class="w-full h-8 pl-8 pr-3 rounded-lg bg-surface border border-outline-variant/40 text-[12px] text-on-surface placeholder:text-secondary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                      </div>
-                      <!-- Right: Unified Header Button Replaces Tab-Specific Button (Hidden forwarder for test compatibility) -->
-                      <button id="btnAddNewShortcut" type="button" class="hidden" style="display:none;"
-                        aria-hidden="true"></button>
-                    </div>
-                  </div>
-
-                  <div
-                    class="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface flex-1 min-h-[300px] overflow-y-auto custom-pan-scroll">
-                    <table class="w-full border-collapse text-left text-[12px]"
-                      style="table-layout: fixed; width: 100%;">
-                      <thead
-                        class="bg-surface-container-low border-b border-outline-variant/30 text-secondary uppercase text-[10px] font-bold font-mono-code tracking-wider sticky top-0 z-10">
-                        <tr>
-                          <th class="py-2.5 px-3 text-center" style="width: 48px;">#</th>
-                          <th class="py-2.5 px-3 font-mono-code" style="width: 14%;">Short Code(s)</th>
-                          <th class="py-2.5 px-3 truncate" style="width: 25%;">Canonical Document Name</th>
-                          <th class="py-2.5 px-3" style="width: 45%;">Alternate Keywords</th>
-                          <th class="py-2.5 px-3 text-right whitespace-nowrap pr-4" style="width: 90px;">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody id="shortcutsTableBody" class="divide-y divide-outline-variant/20 font-label-sm">
-                        <!-- Dynamically populated -->
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <!-- Tab 3: Linked Documents Manager -->
-                <div id="tabContentLinked" class="flex flex-col gap-3 flex-1 min-h-0 hidden">
-                  <div class="flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <!-- Left: Title, Badge, and Compact Live Search Bar -->
-                    <div class="flex items-center gap-2.5 flex-wrap flex-1 min-w-[280px]">
-                      <span class="text-label-md font-bold text-on-surface">Linked / Combined Document Rules</span>
-                      <span id="linkedTableCountBadge"
-                        class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono-code text-[11px] font-bold">3</span>
-                      <div class="relative w-full max-w-[240px]">
-                        <span
-                          class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[15px] text-secondary pointer-events-none">search</span>
-                        <input id="inputSearchLinkedRules" type="text" placeholder="Search linked rule or document..."
-                          autocomplete="off" autocomplete="one-time-code" aria-autocomplete="none" autocorrect="off"
-                          autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other"
-                          class="w-full h-8 pl-8 pr-3 rounded-lg bg-surface border border-outline-variant/40 text-[12px] text-on-surface placeholder:text-secondary outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
-                      </div>
-                    </div>
-                    <!-- Right: + Add Link Rule Button -->
-                    <div class="flex items-center gap-2 shrink-0">
-                      <button id="btnOpenAddLinkRuleModal" type="button"
-                        class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-bold text-[12px] flex items-center gap-1.5 cursor-pointer transition-all shadow-xs">
-                        <span class="material-symbols-outlined text-[16px]">add_link</span>
-                        <span>+ Add Link Rule</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Table of Linked Rules -->
-                  <div
-                    class="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface flex-1 min-h-[300px] overflow-y-auto custom-pan-scroll">
-                    <table class="w-full border-collapse text-left text-[12px]"
-                      style="table-layout: fixed; width: 100%;">
-                      <thead
-                        class="bg-surface-container-low border-b border-outline-variant/30 text-secondary uppercase text-[10px] font-bold font-mono-code tracking-wider sticky top-0 z-10">
-                        <tr>
-                          <th class="py-2.5 px-3 text-center" style="width: 44px;">#</th>
-                          <th class="py-2.5 px-3 truncate" style="width: 32%;">Combined Document</th>
-                          <th class="py-2.5 px-3 truncate" style="width: 27%;">Part 1 Document</th>
-                          <th class="py-2.5 px-3 truncate" style="width: 27%;">Part 2 Document</th>
-                          <th class="py-2.5 px-3 text-right whitespace-nowrap pr-4" style="width: 80px;">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody id="linkedRulesTableBody" class="divide-y divide-outline-variant/20 font-label-sm">
-                        <!-- Dynamically populated by renderLinkedRulesTable() -->
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Modal Footer -->
-              <div
-                class="px-5 py-3 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-end shrink-0">
-                <button id="btnDoneRenameSettings" type="button"
-                  class="px-5 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-[12px] font-bold border border-outline-variant/40 shadow-xs flex items-center gap-1.5 cursor-pointer transition-all">
-                  <span class="material-symbols-outlined text-[16px] text-primary">arrow_back</span>
-                  <span>Back to Rename Tool</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Modal: Add / Edit Link Rule (Strict Dropdown-Only Builder) -->
-          <div id="modalAddLinkRule"
-            class="fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden select-none animate-in fade-in duration-150">
-            <div
-              class="w-full max-w-lg bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-2xl flex flex-col overflow-hidden">
-              <!-- Modal Header -->
-              <div
-                class="px-5 py-4 bg-surface-container-low flex items-center justify-between border-b border-outline-variant/30">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
-                    <span class="material-symbols-outlined text-[20px]">link</span>
-                  </div>
-                  <div>
-                    <h3 id="modalAddLinkRuleTitle" class="font-headline-sm text-[16px] font-bold text-on-surface">Add
-                      Link Rule</h3>
-                  </div>
-                </div>
-                <button id="btnCloseLinkRuleModal" type="button"
-                  class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer">
-                  <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
-
-              <!-- Modal Body (SMART SEARCHABLE COMBOBOXES - ZERO ERROR EXCLUSION) -->
-              <form autocomplete="off" onsubmit="return false;" class="p-5 flex flex-col gap-4 text-label-md m-0">
-                <input type="hidden" id="inputEditLinkRuleId" value="">
-
-                <!-- Step 1: Document No. 1 (Part 1 Document) -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span
-                        class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">DOC
-                        1</span>
-                      <span>Document No. 1 *</span>
-                    </span>
-                    <span class="text-secondary font-mono-code text-[10px]">First component</span>
-                  </label>
-                  <div id="comboboxContainerPart1" class="relative"></div>
-                  <input type="hidden" id="selectLinkPart1" value="">
-                </div>
-
-                <!-- Step 2: Document No. 2 (Part 2 Document) -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span
-                        class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">DOC
-                        2</span>
-                      <span>Document No. 2 *</span>
-                    </span>
-                    <span class="text-secondary font-mono-code text-[10px]">Second component (Excludes Doc 1)</span>
-                  </label>
-                  <div id="comboboxContainerPart2" class="relative"></div>
-                  <input type="hidden" id="selectLinkPart2" value="">
-                </div>
-
-                <!-- Step 3: Combined Document (Result) -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span
-                        class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-300">COMBINED</span>
-                      <span>Combined Document *</span>
-                    </span>
-                    <span class="text-secondary font-mono-code text-[10px]">United single file (Excludes Doc 1 &amp;
-                      2)</span>
-                  </label>
-                  <div id="comboboxContainerCombined" class="relative"></div>
-                  <input type="hidden" id="selectLinkCombined" value="">
-                </div>
-
-                <!-- Dynamic Feedback Notice -->
-                <div id="linkRuleFeedbackNotice"
-                  class="p-3 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 text-[11px] leading-relaxed flex items-start gap-2">
-                  <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5">info</span>
-                  <span><strong>Bi-Directional Engine:</strong> When <strong>Document 1 + Document 2</strong> are
-                    present, <strong>Combined Document</strong> is satisfied. When <strong>Combined Document</strong> is
-                    present, both <strong>Document 1 and Document 2</strong> are satisfied!</span>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-outline-variant/20">
-                  <button id="btnCancelLinkRuleModal" type="button"
-                    class="px-4 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-bold border border-outline-variant/40 cursor-pointer transition-all">
-                    Cancel
-                  </button>
-                  <button id="btnSaveLinkRule" type="button"
-                    class="px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-bold text-[12px] shadow-xs flex items-center gap-1.5 cursor-pointer transition-all">
-                    <span class="material-symbols-outlined text-[16px]">save</span>
-                    <span>Save Link Rule</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          <!-- Modal: Add New Document Type to Preset Flow -->
-          <div id="modalAddDocument"
-            class="fixed inset-0 z-[9999] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-            <div
-              class="w-full max-w-lg bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-2xl flex flex-col overflow-hidden">
-              <!-- Modal Header -->
-              <div
-                class="px-5 py-4 bg-surface-container-low flex items-center justify-between border-b border-outline-variant/30">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
-                    <span class="material-symbols-outlined text-[20px]">description</span>
-                  </div>
-                  <div>
-                    <h3 class="font-headline-sm text-[16px] font-bold text-on-surface">Add / Edit Document Type</h3>
-                  </div>
-                </div>
-                <button id="btnCloseAddDocModal" type="button"
-                  class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer">
-                  <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              </div>
-
-              <!-- Modal Body (Browser Autofill Completely Disabled) -->
-              <form autocomplete="off" onsubmit="return false;" class="p-5 flex flex-col gap-4 text-label-md m-0">
-                <!-- Input: Short Code(s) (Multi-chip UI for Shortcuts & Master Document Types) -->
-                <div id="containerAddDocCode" class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <span>Short Code(s)</span>
-                    <span class="text-secondary font-mono-code text-[11px]">Type code &amp; press Enter or Add</span>
-                  </label>
-                  <div class="flex items-center gap-2">
-                    <input id="inputAddDocCode" type="text" maxlength="8" placeholder="e.g. PIC" autocomplete="off"
-                      autocomplete="one-time-code" aria-autocomplete="none" autocorrect="off" autocapitalize="off"
-                      spellcheck="false" data-lpignore="true" data-form-type="other"
-                      class="flex-1 h-9 px-3 rounded-lg bg-surface border border-outline-variant/50 focus:border-primary focus:ring-1 focus:ring-primary font-mono-code text-[13px] uppercase font-bold text-on-surface outline-none">
-                    <button id="btnAddShortcutChip" type="button"
-                      class="h-9 px-3.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-[12px] flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-xs">
-                      <span class="material-symbols-outlined text-[16px]">add</span>
-                      <span>Add</span>
-                    </button>
-                  </div>
-                  <!-- Dynamic Chips Container for Multiple Short Codes -->
-                  <div id="containerShortcutChips"
-                    class="flex flex-wrap gap-1.5 min-h-[34px] p-2 rounded-lg bg-surface-container-low border border-outline-variant/30 items-center">
-                    <!-- Chips rendered dynamically -->
-                  </div>
-                </div>
-
-                <!-- Input: Full Document Name -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <span>Full Document Name</span>
-                  </label>
-                  <input id="inputAddDocName" type="text" placeholder="e.g. Bonafide Certificate" autocomplete="off"
-                    autocomplete="one-time-code" aria-autocomplete="none" autocorrect="off" autocapitalize="off"
-                    spellcheck="false" data-lpignore="true" data-form-type="other"
-                    class="w-full h-9 px-3 rounded-lg bg-surface border border-outline-variant/50 focus:border-primary focus:ring-1 focus:ring-primary font-mono-code text-[13px] font-bold text-on-surface outline-none">
-                </div>
-
-                <!-- Input: Keywords / Aliases * (Required) -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                      <span>Keywords / Aliases</span>
-                      <span class="text-error font-bold">* (Required)</span>
-                    </div>
-                    <button id="btnAutoGenerateKeywords" type="button"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                      title="Auto-generate smart aliases & Indian academic synonyms">
-                      <span class="material-symbols-outlined text-[13px]">auto_awesome</span>
-                      <span>✨ Auto-Generate</span>
-                    </button>
-                  </label>
-                  <input id="inputAddDocAliases" type="text" placeholder="e.g. bonafide, bonafied, cert"
-                    autocomplete="off" autocomplete="one-time-code" aria-autocomplete="none" autocorrect="off"
-                    autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other"
-                    class="w-full h-9 px-3 rounded-lg bg-surface border border-outline-variant/50 focus:border-primary focus:ring-1 focus:ring-primary font-mono-code text-[12px] text-on-surface outline-none">
-                  <div id="hintKeywordsValidation"
-                    class="text-error text-[10px] hidden font-semibold flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[12px]">info</span>
-                    <span>At least one keyword is required for smart scanning & auto-matching.</span>
-                  </div>
-                  <span class="text-secondary text-[10px]">Comma-separated variations used by Smart Scan for 100%
-                    accurate file matching.</span>
-                </div>
-
-                <!-- Section: Include in Presets (Optional) -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="font-semibold text-on-surface text-[12px] flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                      <span>Include in Presets</span>
-                      <span class="text-secondary text-[11px] font-normal">(Optional)</span>
-                    </div>
-                  </label>
-                  <div id="containerPresetPills"
-                    class="flex flex-wrap gap-1.5 min-h-[38px] p-2 rounded-lg bg-surface-container-low border border-outline-variant/30 items-center">
-                    <!-- Dynamic clickable pill badges for all presets -->
-                  </div>
-
-                  <!-- Dynamic Preset Assignment Feedback Banner (Requirement 2) -->
-                  <div id="dynamicPresetFeedback"
-                    class="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-on-surface text-[11px] flex items-start gap-2 mt-1">
-                    <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">info</span>
-                    <div id="dynamicPresetFeedbackText" class="leading-relaxed">
-                      <!-- Dynamically populated based on selected presets -->
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Live Target Preview (Without file extension) -->
-                <div
-                  class="p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col gap-1">
-                  <span class="text-[10px] font-mono-code uppercase font-bold text-secondary">Target Name Preview</span>
-                  <div id="addDocTargetPreview" class="font-mono-code text-[12px] font-bold text-primary break-all">
-                    BONAFIDE CERTIFICATE</div>
-                </div>
-              </form>
-
-              <!-- Modal Footer -->
-              <div
-                class="px-5 py-3 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-end gap-2">
-                <button id="btnCancelAddDoc" type="button"
-                  class="px-4 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-[12px] font-semibold transition-colors cursor-pointer">
-                  Cancel
-                </button>
-                <button id="btnSaveAddDoc" type="button"
-                  class="px-5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-[12px] font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                  <span class="material-symbols-outlined text-[16px]">save</span>
-                  <span>Save Document Type</span>
-                </button>
-              </div>
-            </div>
-          </div>
 
           <!-- Modal: Quick Cross-Check Preview Modal (Sample 5: Split Minimalist Bar) -->
           <div id="modalCrossCheck"
@@ -2473,7 +1893,7 @@
 
 
       <section id="view-print-studio"
-        class="view-pane flex flex-col h-full overflow-hidden hidden bg-surface select-none">
+        class="view-pane flex flex-col h-full overflow-hidden hidden bg-surface select-none print-studio-scope">
         <!-- Main 3-Column Light Bento Workstation (Left ~29% Queue | Center Light Preview | Right ~21% Missing Docs) -->
         <div class="flex-1 min-h-0 w-full flex gap-2.5 p-2.5 overflow-hidden">
 
@@ -2547,10 +1967,10 @@
               <!-- Styled Bordered Queue Actions (Only Clear Queue here — no duplicate in footer) -->
               <div
                 class="px-2.5 py-2 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
-                <button id="btnSavePreset" type="button" title="Save current document order as reusable preset"
+                <button id="btnSavePreset" type="button" title="Save current queue documents as a new custom Set Preset (never overwrites ADMISSION)"
                   class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
                   <span class="material-symbols-outlined text-[14px] shrink-0">bookmark_add</span>
-                  <span>Save Preset</span>
+                  <span>Save as New Set Preset...</span>
                 </button>
                 <button id="clearQueueBtn" type="button" title="Clear all loaded files from queue"
                   class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border-2 border-rose-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
@@ -2749,173 +2169,7 @@
           </div>
         </footer>
 
-        <!-- Print Studio Settings Modal (Clean Presets & Document List Manager) -->
-        <div id="printStudioSettingsModal"
-          class="hidden fixed inset-0 z-[80] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 select-none">
-          <div
-            class="w-full max-w-4xl max-h-[88vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden">
-            <!-- Modal Header (Clean without Sync button) -->
-            <div
-              class="px-5 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
-              <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-[22px] text-primary">tune</span>
-                <div>
-                  <h3 class="text-[14.5px] font-extrabold text-on-surface">Print Studio Settings</h3>
-                  <p class="text-[11px] text-secondary">Manage Print Presets (Create / Copy / Rename / Delete / Drag
-                    Order) &amp; Document List</p>
-                </div>
-              </div>
-              <button id="printBtnCloseSettingsTop" type="button"
-                class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
 
-            <!-- Tabs Bar -->
-            <div
-              class="px-5 pt-2 border-b border-outline-variant/30 flex items-center gap-2 bg-surface-container-low/50 shrink-0">
-              <button id="printSetTabBtnPresets" type="button"
-                class="print-set-tab active px-4 py-2 text-[12px] font-bold border-b-2 border-primary text-primary flex items-center gap-1.5 cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">playlist_add_check</span>
-                <span>Print Presets</span>
-              </button>
-              <button id="printSetTabBtnPool" type="button"
-                class="print-set-tab px-4 py-2 text-[12px] font-semibold border-b-2 border-transparent text-secondary hover:text-on-surface flex items-center gap-1.5 cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">description</span>
-                <span>Document List</span>
-              </button>
-            </div>
-
-            <!-- Body -->
-            <div id="printSettingsScrollHost" class="flex-1 min-h-0 overflow-y-auto p-5">
-              <!-- TAB 1: Print Presets Manager (Drag-and-Drop Auto-Scroll + Clean Toolbar) -->
-              <div id="printSetPanelPresets" class="space-y-4">
-                <div
-                  class="p-3 bg-surface-container-low rounded-xl border border-outline-variant/40 flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-                    <span class="text-[11px] font-bold text-secondary shrink-0">Edit Preset:</span>
-                    <div class="relative flex-1 max-w-xs">
-                      <select id="printSettingsPresetSelect"
-                        class="w-full appearance-none px-2.5 py-1.5 pr-8 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold text-on-surface cursor-pointer"></select>
-                      <span
-                        class="material-symbols-outlined text-[16px] text-secondary absolute right-2 top-1.5 pointer-events-none">expand_more</span>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <button id="printBtnNewPreset" type="button"
-                      class="px-2.5 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold hover:opacity-90 flex items-center gap-1 cursor-pointer">
-                      <span class="material-symbols-outlined text-[15px]">add</span>
-                      <span>New Preset</span>
-                    </button>
-                    <button id="printBtnCopyPreset" type="button"
-                      class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold hover:bg-blue-100 flex items-center gap-1 cursor-pointer">
-                      <span class="material-symbols-outlined text-[15px]">content_copy</span>
-                      <span>Copy</span>
-                    </button>
-                    <button id="printBtnRenamePreset" type="button"
-                      class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold hover:bg-amber-100 flex items-center gap-1 cursor-pointer">
-                      <span class="material-symbols-outlined text-[15px]">edit</span>
-                      <span>Rename</span>
-                    </button>
-                    <button id="printBtnDeletePreset" type="button"
-                      class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold hover:bg-rose-100 flex items-center gap-1 cursor-pointer">
-                      <span class="material-symbols-outlined text-[15px]">delete</span>
-                      <span>Delete</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Ordered Preset Checklist Table -->
-                <div class="border border-outline-variant/40 rounded-xl overflow-hidden bg-surface">
-                  <table class="w-full text-left text-[12px]">
-                    <thead class="bg-surface-container text-secondary font-bold text-[11px] uppercase">
-                      <tr>
-                        <th class="py-2 px-3 w-16 text-center">#</th>
-                        <th class="py-2 px-3">Document Name</th>
-                        <th class="py-2 px-3 w-28 text-center">Order</th>
-                        <th class="py-2 px-3 w-20 text-center">Remove</th>
-                      </tr>
-                    </thead>
-                    <tbody id="printSettingsPresetDocsBody" class="divide-y divide-outline-variant/25"></tbody>
-                  </table>
-                </div>
-              </div>
-
-              <!-- TAB 2: Clean Document List & Keywords (No Shortcut/Code column) -->
-              <div id="printSetPanelPool" class="hidden space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="text-[11.5px] font-semibold text-secondary">Documents &amp; filename match keywords used by
-                    Auto Add Files</p>
-                  <button id="printBtnOpenAddDocModal" type="button"
-                    class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-[11.5px] font-bold flex items-center gap-1.5 shadow-xs cursor-pointer">
-                    <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                    <span>Add New Document</span>
-                  </button>
-                </div>
-
-                <div class="border border-outline-variant/40 rounded-xl overflow-hidden bg-surface">
-                  <table class="w-full text-left text-[12px]">
-                    <thead class="bg-surface-container text-secondary font-bold text-[11px] uppercase">
-                      <tr>
-                        <th class="py-2 px-3 w-10 text-center">#</th>
-                        <th class="py-2 px-3">Document Name</th>
-                        <th class="py-2 px-3">Filename Match Keywords</th>
-                        <th class="py-2 px-3 w-24 text-center">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody id="printSettingsDocPoolBody" class="divide-y divide-outline-variant/25"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div
-              class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2 shrink-0">
-              <button id="printBtnCloseSettingsFooter" type="button"
-                class="px-5 py-1.5 rounded-xl bg-primary text-on-primary text-[12px] font-bold hover:opacity-90 cursor-pointer">Done</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Clean Minimal Add / Edit Document Modal (No Code/Shortcut field) -->
-        <div id="printDocEditorModal"
-          class="hidden fixed inset-0 z-[95] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 select-none">
-          <div
-            class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden">
-            <div
-              class="px-5 py-3.5 border-b border-outline-variant/30 bg-surface-container-low flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-primary">note_add</span>
-                <h3 id="printDocEditorTitle" class="text-[13.5px] font-extrabold text-on-surface">Add New Document</h3>
-              </div>
-              <button id="printDocEditorCloseBtn" type="button"
-                class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary flex items-center justify-center cursor-pointer">
-                <span class="material-symbols-outlined text-[17px]">close</span>
-              </button>
-            </div>
-            <div class="p-5 space-y-3">
-              <label class="block space-y-1">
-                <span class="text-[11px] font-bold text-secondary">Document Name *</span>
-                <input id="printPoolDocNameInput" type="text" placeholder="e.g. BONAFIDE CERTIFICATE"
-                  class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12.5px] font-bold uppercase text-on-surface">
-              </label>
-              <label class="block space-y-1">
-                <span class="text-[11px] font-bold text-secondary">Filename Match Keywords (comma-separated,
-                  optional)</span>
-                <input id="printPoolDocKeywordsInput" type="text" placeholder="e.g. bonafide, college bonafide"
-                  class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary outline-none text-[12px] text-on-surface">
-              </label>
-            </div>
-            <div
-              class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex items-center justify-end gap-2">
-              <button id="printDocEditorCancelBtn" type="button"
-                class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer">Cancel</button>
-              <button id="printDocEditorSaveBtn" type="button"
-                class="px-4 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container text-[12px] font-bold cursor-pointer">Save</button>
-            </div>
-          </div>
-        </div>
 
         <!-- In-App 1:1 Multi-Page Print Preview Modal (Same Clean UX as Document Register) -->
         <div id="printStudioPreviewModal"
@@ -3345,18 +2599,13 @@
                   class="w-16 px-1 py-0.5 text-[12px] font-mono-code font-bold text-center bg-transparent border-0 border-b border-outline-variant/50 focus:border-primary outline-none">
               </div>
 
-              <!-- Document Preset Dropdown Bento Button + Save Preset / Default Template -->
+              <!-- Document Preset Unified DocMitraDropdown + Save Preset -->
               <div class="relative shrink-0 flex items-center gap-1.5">
-                <button id="docregBtnPresetDropdown" type="button"
-                  class="flex items-center gap-1.5 px-3 py-1 bg-surface-container rounded-xl border border-outline-variant/40 hover:bg-surface-container-high hover:border-outline-variant/60 transition-all shadow-2xs cursor-pointer text-[11px] font-bold text-on-surface">
-                  <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-                  <span class="text-secondary text-[10px] font-bold tracking-wide">DOCUMENT PRESET:</span>
-                  <span id="docregCurrentPresetLabel" class="text-primary font-bold truncate max-w-[165px]">ADMISSION
-                    STANDARD</span>
-                  <span id="docregCurrentPresetDefaultStar" class="hidden text-amber-500 text-[11px]"
-                    title="Active Default Template for new students">★</span>
-                  <span class="material-symbols-outlined text-[15px] text-secondary">arrow_drop_down</span>
-                </button>
+                <div class="flex items-center gap-1.5 px-2.5 py-0.5 bg-surface-container rounded-xl border border-outline-variant/40 shadow-2xs">
+                  <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                  <span class="text-secondary text-[10px] font-bold tracking-wide shrink-0">DOCUMENT PRESET:</span>
+                  <select id="docregPresetSelect" class="min-w-[160px] text-[11px] font-bold text-primary"></select>
+                </div>
 
                 <button id="docregBtnOpenSavePresetModal" type="button"
                   class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl border border-emerald-400/40 shadow-2xs text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0"
@@ -3364,28 +2613,6 @@
                   <span class="material-symbols-outlined text-[14px]">bookmark_add</span>
                   <span class="hidden md:inline">Save Preset</span>
                 </button>
-
-                <!-- Floating Document Presets Menu -->
-                <div id="docregPresetFloatingMenu"
-                  class="hidden absolute left-0 top-full mt-1 w-72 bg-surface-container-lowest dark:bg-slate-900 border border-outline-variant/50 rounded-xl shadow-2xl py-1.5 z-50 overflow-hidden">
-                  <div
-                    class="px-3 py-1.5 text-[10.5px] font-bold text-secondary uppercase tracking-wider border-b border-outline-variant/30 flex items-center justify-between gap-2">
-                    <span>Document Presets (★ = Default)</span>
-                    <button id="docregBtnImportRenameToolPresets" type="button"
-                      class="text-[10px] text-primary hover:underline font-bold cursor-pointer"
-                      title="Import checklists from Rename Tool">Sync Rename</button>
-                  </div>
-                  <div id="docregPresetMenuItems" class="max-h-64 overflow-y-auto py-1">
-                    <!-- Dynamic Preset Items -->
-                  </div>
-                  <div
-                    class="px-2.5 pt-1.5 mt-1 border-t border-outline-variant/30 flex items-center justify-between gap-1.5">
-                    <button id="docregBtnMenuSaveAsPreset" type="button"
-                      class="flex-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10.5px] font-bold cursor-pointer hover:bg-emerald-100">
-                      + Save Current Table as Preset
-                    </button>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -3410,7 +2637,7 @@
                   title="Zoom Out">
                   <span class="material-symbols-outlined text-[14px]">remove</span>
                 </button>
-                <span id="docregZoomLabel" class="text-[11px] font-mono-code text-secondary px-1.5">Fit</span>
+                <span id="docregZoomLabel" class="text-[11px] font-mono-code text-secondary px-1.5">72%</span>
                 <button id="docregBtnZoomIn" type="button"
                   class="w-6 h-6 rounded hover:bg-surface-container text-secondary flex items-center justify-center cursor-pointer"
                   title="Zoom In">
@@ -3592,9 +2819,9 @@
                     ACADEMIC</span>
                   <button id="docregBtnOpenMasterSettings" type="button"
                     class="px-3 py-1 bg-primary hover:bg-primary-container text-white rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98"
-                    title="Open Master Settings, Recycle Bin, Badge Source & Visual Layout Studio">
-                    <span class="material-symbols-outlined text-[15px]">settings</span>
-                    <span>Settings</span>
+                    title="Open Visual A4 Layout Studio">
+                    <span class="material-symbols-outlined text-[15px]">design_services</span>
+                    <span>Layout Studio</span>
                   </button>
                 </div>
               </div>
@@ -3771,396 +2998,6 @@
 
           <!-- =================================================================== -->
           <!-- 4. MASTER SETTINGS MODAL WINDOW (4 Clean Organized Tabs)           -->
-          <!-- =================================================================== -->
-          <div id="docregMasterSettingsModal"
-            class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print select-none">
-            <div
-              class="w-[96vw] max-w-7xl h-[92vh] max-h-[880px] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/40 flex flex-col overflow-hidden animate-scale-up">
-
-              <!-- Modal Header -->
-              <div
-                class="px-6 py-3.5 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-low shrink-0">
-                <div class="flex items-center gap-2.5">
-                  <span class="material-symbols-outlined text-[20px] text-primary">design_services</span>
-                  <div>
-                    <h2 class="text-[14px] font-bold text-on-surface">Visual A4 Layout Studio — Document Register</h2>
-                    <p class="text-[11px] text-secondary">Customize Receipt A4 Theme, Fonts, Badges &amp; Signatures
-                      (Students &amp; Docs managed in Master Data Hub)</p>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button id="docregBtnJumpMasterHub" type="button"
-                    onclick="document.getElementById('docregBtnCloseMasterSettingsModalTop')?.click(); window.masterHubUI?.open('students');"
-                    class="px-3 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 text-[11px] font-bold flex items-center gap-1 cursor-pointer">
-                    <span class="material-symbols-outlined text-[15px]">hub</span>
-                    <span>Manage Students &amp; Docs in Master Hub</span>
-                  </button>
-                  <button id="docregBtnCloseMasterSettingsModalTop" type="button"
-                    class="w-7 h-7 rounded-lg hover:bg-surface-container text-secondary hover:text-on-surface flex items-center justify-center cursor-pointer"
-                    title="Close Settings">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Single Visual Studio Navigation Tab (Duplicate Student/Doc Tabs Consolidated into Master Data Hub) -->
-              <div
-                class="px-4 bg-surface-container-low border-b border-outline-variant/30 flex items-center gap-1 shrink-0 overflow-x-auto">
-                <button id="docregTabBtnStudents" type="button"
-                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-bold items-center gap-1.5 border-b-2 border-transparent text-secondary cursor-pointer transition-colors">
-                  <span class="material-symbols-outlined text-[16px]">groups</span>
-                  <span>Student List</span>
-                  <span id="docregMasterRosterCountBadge"
-                    class="ml-1 px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 text-[10px] font-mono-code font-bold">10</span>
-                </button>
-
-                <button id="docregTabBtnPresets" type="button"
-                  class="hidden master-tab-btn px-3.5 py-2 text-[12px] font-semibold text-secondary hover:text-on-surface items-center gap-1.5 border-b-2 border-transparent cursor-pointer transition-colors">
-                  <span class="material-symbols-outlined text-[16px]">checklist</span>
-                  <span>Document Master List</span>
-                </button>
-
-                <button id="docregTabBtnDesigner" type="button"
-                  class="master-tab-btn active px-3.5 py-2 text-[12px] font-bold text-primary flex items-center gap-1.5 border-b-2 border-primary cursor-pointer transition-colors">
-                  <span class="material-symbols-outlined text-[16px]">design_services</span>
-                  <span>Visual Layout Studio (All-in-One)</span>
-                </button>
-              </div>
-
-              <!-- Scrollable Tab Panels Body -->
-              <div class="flex-1 overflow-y-auto p-5">
-
-                <!-- ============================================== -->
-                <!-- TAB PANEL 1: STUDENT LIST (Clean Single-Screen Fit Grid) -->
-                <!-- ============================================== -->
-                <div id="docregPanelStudents" class="space-y-3">
-                  <!-- Clean Balanced Single Toolbar -->
-                  <div
-                    class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-surface-container rounded-xl border border-outline-variant/30">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <button id="docregBtnRosterViewHome" type="button"
-                        class="px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                        title="View Student Directory Table">
-                        <span class="material-symbols-outlined text-[16px]">home</span>
-                        <span>Home</span>
-                      </button>
-
-                      <button id="docregBtnToggleQuickPaste" type="button"
-                        class="px-3 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer"
-                        title="Switch to Bulk Quick Paste View">
-                        <span class="material-symbols-outlined text-[16px]">playlist_add</span>
-                        <span>Quick Paste</span>
-                      </button>
-
-                      <button id="docregBtnToggleRecycleBin" type="button"
-                        class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
-                        title="Switch to Mini Recycle Bin View">
-                        <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
-                        <span>Recycle Bin</span>
-                        <span id="docregRecycleBinCountBadge"
-                          class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-mono-code text-[9.5px] font-extrabold">0</span>
-                      </button>
-
-                      <button id="docregBtnAddStudentRow" type="button"
-                        class="px-3.5 py-1.5 bg-primary text-white text-[12px] font-bold rounded-lg hover:bg-primary-container cursor-pointer flex items-center gap-1.5 shadow-xs">
-                        <span class="material-symbols-outlined text-[16px]">person_add</span>
-                        <span>+ Add Student</span>
-                      </button>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <button id="docregBtnDownloadDefaultTemplate" type="button"
-                        class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
-                        title="Download blank copy-paste Excel (.xlsx) template matching active settings & Custom Columns">
-                        <span class="material-symbols-outlined text-[15px]">table_view</span>
-                        <span>Default Template (.xlsx)</span>
-                      </button>
-
-                      <button id="docregBtnExportYearWiseExcel" type="button"
-                        class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs"
-                        title="Export all students out to Year-wise Excel (.xlsx) sheets including all Custom Columns">
-                        <span class="material-symbols-outlined text-[15px]">upload</span>
-                        <span>Export Excel (.xlsx)</span>
-                      </button>
-
-                      <button id="docregBtnTriggerRosterCsvImport" type="button"
-                        class="px-3 py-1.5 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant/50 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                        title="Import student rows into Register from Excel (.xlsx) or CSV (.csv)">
-                        <span class="material-symbols-outlined text-[15px]">download</span>
-                        <span>Import Excel / CSV</span>
-                      </button>
-                      <input id="docregFileInputRosterCsv" type="file" accept=".xlsx, .csv, .txt" class="hidden">
-                    </div>
-                  </div>
-
-                  <!-- Exclusive Sub-View 2: Quick Paste Container -->
-                  <div id="docregQuickPasteDrawer"
-                    class="hidden p-4 bg-blue-50/60 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800 space-y-3">
-                    <div class="flex items-center justify-between">
-                      <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[18px] text-blue-600">playlist_add</span>
-                        <span class="text-[12.5px] font-extrabold text-blue-900 dark:text-blue-200">Quick Paste — Bulk
-                          Add
-                          Student Names (one per line)</span>
-                      </div>
-                      <button id="docregBtnCloseQuickPasteDrawer" type="button"
-                        class="px-2.5 py-1 bg-surface border border-outline-variant/40 text-secondary text-[11px] font-bold rounded-lg cursor-pointer hover:bg-surface-container">←
-                        Back to Home</button>
-                    </div>
-                    <textarea id="docregQuickPasteDrawerTextarea" rows="8"
-                      placeholder="Paste student names here (one name per line)...&#10;1. RAHUL RAMESH PATIL&#10;2. SNEHA SURESH DESHMUKH"
-                      class="w-full p-3 text-[12px] font-mono-code rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none"></textarea>
-                    <div class="flex items-center justify-end gap-2">
-                      <button id="docregBtnProcessDrawerPaste" type="button"
-                        class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white text-[12px] font-bold rounded-lg cursor-pointer shadow-xs">
-                        <span>Add Pasted Students</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Exclusive Sub-View 3: Mini Recycle Bin Container -->
-                  <div id="docregRecycleBinDrawer"
-                    class="hidden p-4 bg-rose-50/70 dark:bg-rose-950/30 rounded-xl border border-rose-300 dark:border-rose-800 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-[18px] text-rose-600">delete_sweep</span>
-                        <div>
-                          <span class="text-[12.5px] font-extrabold text-rose-900 dark:text-rose-200 block">Mini Recycle
-                            Bin —
-                            Deleted Receipts & Records</span>
-                          <span class="text-[10.5px] text-rose-800/80 dark:text-rose-300">Restore deleted records back
-                            cleanly,
-                            or click Delete Forever to permanently erase.</span>
-                        </div>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <button id="docregBtnEmptyRecycleBin" type="button"
-                          class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-bold rounded-lg cursor-pointer">Empty
-                          Recycle Bin</button>
-                        <button id="docregBtnCloseRecycleBinDrawer" type="button"
-                          class="px-2.5 py-1 bg-surface border border-outline-variant/40 text-secondary text-[10.5px] font-bold rounded-lg cursor-pointer hover:bg-surface-container">←
-                          Back to Home</button>
-                      </div>
-                    </div>
-                    <div id="docregRecycleBinItemsList" class="max-h-96 overflow-y-auto space-y-1.5 pr-1">
-                      <!-- Rendered dynamically by JS -->
-                    </div>
-                  </div>
-
-                  <!-- Exclusive Sub-View 1 (Default): Home (Custom Columns + Student List Table) -->
-                  <div id="docregRosterHomeView" class="space-y-2.5">
-                    <!-- Dynamic Custom Columns Bar (1-click Add Column into Student Data & Receipt) -->
-                    <div
-                      class="px-3 py-2.5 bg-surface-container-low rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="material-symbols-outlined text-[16px] text-primary">view_column</span>
-                        <span class="text-[12px] font-bold text-on-surface">Custom Student Columns:</span>
-                        <div id="docregCustomColsPills" class="flex flex-wrap items-center gap-1.5">
-                          <!-- Custom column badges rendered by JS -->
-                        </div>
-                      </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <input id="docregCustomColInput" type="text" placeholder="Add new column (e.g. Blood Group)..."
-                          class="w-56 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-surface border border-outline-variant/50 focus:border-primary outline-none">
-                        <button id="docregBtnAddCustomCol" type="button"
-                          class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1">
-                          <span>+ Add Column</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Hidden Built-in Column Restore Bar (if any built-in column deleted from header) -->
-                    <div id="docregRosterDeletedColsBar"
-                      class="hidden px-3 py-2 bg-amber-50/70 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800 flex flex-wrap items-center gap-2 text-[11px]">
-                    </div>
-
-                    <!-- Clean Modern Single-Screen Student Directory Table (Per-Column Rename ✎ & Delete ✕ Icons) -->
-                    <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs bg-surface">
-                      <div id="docregSpreadsheetScrollContainer"
-                        class="docreg-spreadsheet-scrollbox overflow-x-auto overflow-y-auto max-h-[470px]">
-                        <table class="docreg-roster-table text-left">
-                          <thead id="docregSpreadsheetTableHead"
-                            class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-label-sm uppercase text-[10px] border-b border-outline-variant/40 z-10">
-                            <!-- Rendered dynamically by JS -->
-                          </thead>
-                          <tbody id="docregSpreadsheetTableBody" class="divide-y divide-outline-variant/25 bg-surface">
-                            <!-- Rendered dynamically by JS -->
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ============================================== -->
-                <!-- TAB PANEL 2: DOCUMENT MASTER REGISTRY & PRESETS -->
-                <!-- ============================================== -->
-                <div id="docregPanelPresets" class="hidden space-y-3">
-                  <!-- Exclusive Sub-View Toolbar: Master Registry (Home) vs Presets + Clean Popup "+ Add Document" -->
-                  <div
-                    class="p-3 bg-surface-container rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                      <button id="docregBtnTab2Home" type="button"
-                        class="px-3.5 py-1.5 bg-slate-900 text-white border border-slate-800 rounded-lg text-[12px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
-                        <span class="material-symbols-outlined text-[16px]">checklist</span>
-                        <span>Document List</span>
-                        <span id="docregTab2MasterTotalBadge"
-                          class="px-1.5 py-0.2 rounded-full bg-blue-600 text-white font-mono-code text-[9.5px] font-extrabold">0</span>
-                      </button>
-                      <button id="docregBtnTab2Presets" type="button"
-                        class="px-3.5 py-1.5 bg-surface text-on-surface hover:bg-surface-container-high border border-outline-variant/40 rounded-lg text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer">
-                        <span class="material-symbols-outlined text-[16px]">bookmarks</span>
-                        <span>Presets</span>
-                      </button>
-                    </div>
-                    <button id="docregBtnOpenAddDocModal" type="button"
-                      class="px-4 py-1.5 bg-primary hover:bg-primary-container text-white text-[12px] font-extrabold rounded-xl cursor-pointer flex items-center gap-1.5 shadow-sm">
-                      <span class="material-symbols-outlined text-[17px]">add_circle</span>
-                      <span>+ Add Document</span>
-                    </button>
-                  </div>
-
-                  <!-- SUB-VIEW 1 (DEFAULT): MASTER DOCUMENT REGISTRY (Unified Pool + Badges + Modal Edit/Delete) -->
-                  <div id="docregTab2MasterHomeView" class="space-y-3">
-                    <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
-                      <div class="overflow-y-auto max-h-[480px]">
-                        <table class="w-full text-left text-[12px] border-collapse">
-                          <thead
-                            class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[10.5px] border-b border-outline-variant/40 z-10">
-                            <tr>
-                              <th class="py-2 px-3 text-center w-12">Sr.</th>
-                              <th class="py-2 px-3">Master Document Title</th>
-                              <th class="py-2 px-3 w-44">Priority Badge</th>
-                              <th class="py-2 px-3">Used In Presets</th>
-                              <th class="py-2 px-3 text-center w-28">Edit / Delete</th>
-                            </tr>
-                          </thead>
-                          <tbody id="docregTab2GlobalRegistryBody"
-                            class="divide-y divide-outline-variant/20 bg-surface">
-                            <!-- Rendered dynamically by JS -->
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- SUB-VIEW 2: PRESETS MANAGER (Drag Order, Edit ✏️, Add From Master, Remove) -->
-                  <div id="docregTab2PresetsView" class="hidden space-y-3">
-                    <div class="p-3 bg-surface-container rounded-xl border border-outline-variant/30 space-y-2.5">
-                      <!-- Preset Selector & Manager Bar -->
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-[11px] font-bold text-secondary uppercase">Editing Preset:</span>
-                        <select id="docregMasterPresetSelect"
-                          class="px-2.5 py-1 text-[12px] font-bold rounded-lg bg-surface border border-outline-variant/50 text-on-surface outline-none min-w-[200px] cursor-pointer">
-                          <!-- Dynamic Presets -->
-                        </select>
-                        <button id="docregBtnMasterSetDefaultPreset" type="button"
-                          class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer flex items-center gap-1 transition-all"
-                          title="Set selected preset as Default Template for new / un-generated students">
-                          <span>★ Set Default</span>
-                        </button>
-                        <button id="docregBtnMasterNewPreset" type="button"
-                          class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1">
-                          <span>+ New Preset</span>
-                        </button>
-                        <button id="docregBtnMasterSaveCurrentTable" type="button"
-                          class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1"
-                          title="Save active student's current checklist rows into this preset">
-                          <span>Save Active Table Here</span>
-                        </button>
-                        <button id="docregBtnMasterDeletePreset" type="button"
-                          class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
-                          <span>Delete Preset</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Preset Document Reorderable Table (Drag / ▲▼ / Edit ✏️ / Remove) -->
-                    <div class="border border-outline-variant/40 rounded-xl overflow-hidden shadow-xs">
-                      <div id="docregMasterDocListScrollbox" class="overflow-y-auto max-h-[430px]">
-                        <table class="w-full text-left text-[12px] border-collapse">
-                          <thead
-                            class="sticky top-0 bg-surface-container-low text-on-surface-variant font-label-sm uppercase text-[11px] border-b border-outline-variant/40 z-10">
-                            <tr>
-                              <th class="py-2 px-2 text-center w-12" title="Drag smoothly (auto-scrolls at top/bottom)">
-                                Drag
-                              </th>
-                              <th class="py-2 px-3 text-center w-12">Sr.</th>
-                              <th class="py-2 px-3">Document Title &amp; Master Badge</th>
-                              <th class="py-2 px-3 text-center w-24">Reorder</th>
-                              <th class="py-2 px-3 text-center w-28">Edit / Remove</th>
-                            </tr>
-                          </thead>
-                          <tbody id="docregMasterDocListTableBody"
-                            class="divide-y divide-outline-variant/20 bg-surface">
-                            <!-- Rendered dynamically by JS -->
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ============================================== -->
-                <!-- TAB PANEL 3: UNIFIED ALL-IN-ONE VISUAL STUDIO  -->
-                <!-- ============================================== -->
-                <div id="docregPanelDesigner" class="hidden space-y-4">
-                  <div
-                    class="p-6 bg-gradient-to-br from-indigo-50 via-blue-50 to-slate-50 dark:from-indigo-950/40 dark:to-slate-900 rounded-2xl border border-indigo-300 dark:border-indigo-700 space-y-4 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <span
-                          class="text-[16px] font-extrabold text-indigo-950 dark:text-indigo-100 flex items-center gap-2">
-                          <span class="material-symbols-outlined text-[24px] text-indigo-600">design_services</span>
-                          <span>Visual A4 Layout Studio (All-in-One Template Designer)</span>
-                        </span>
-                        <p class="text-[12px] text-indigo-900/80 dark:text-indigo-300 mt-1 max-w-2xl">
-                          Edit Header Lines, College Logo, Top-Right &amp; Copy Badges, Student Fields (1/2 Cols &amp;
-                          Underlines), Clerk/Candidate/Principal Footer, 14 White-Paper Themes, Font Sizes, and Row
-                          Height (9mm)
-                          in <strong>one single place</strong> — syncs 100% live to Main Screen &amp; Print.
-                        </p>
-                      </div>
-                      <span id="docregModalActiveTemplateBadge"
-                        class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-indigo-300 text-indigo-800 dark:text-indigo-200 font-mono-code text-[11px] font-bold">Active:
-                        Imperial Gold Diploma</span>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
-                      <button id="docregBtnModalUnlockDesigner" type="button"
-                        class="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-[13px] font-extrabold rounded-xl cursor-pointer flex items-center gap-2 shadow-lg">
-                        <span class="material-symbols-outlined text-[19px]">open_in_new</span>
-                        <span>Open Visual Layout Studio</span>
-                      </button>
-
-                      <button id="docregBtnModalFit1Page" type="button"
-                        class="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-blue-50 text-blue-700 dark:text-blue-300 border border-blue-300 text-[12px] font-bold rounded-xl cursor-pointer flex items-center gap-1.5 shadow-2xs">
-                        <span class="material-symbols-outlined text-[17px]">fit_screen</span>
-                        <span>Fit Checklist to 1 A4 Page</span>
-                      </button>
-
-                      <button id="docregBtnModalResetCanvas" type="button"
-                        class="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 border border-outline-variant/50 text-[12px] font-bold rounded-xl cursor-pointer">
-                        ↺ Reset to Default Layout
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- Modal Footer -->
-              <div
-                class="px-6 py-3 border-t border-outline-variant/30 bg-surface-container-low flex justify-between items-center shrink-0">
-                <span class="text-[11px] text-secondary font-mono-code">Changes apply live & save persistently</span>
-                <button id="docregBtnCloseMasterSettingsModalFooter" type="button"
-                  class="px-5 py-1.5 bg-primary hover:bg-primary-container text-white text-[12px] font-bold rounded-lg cursor-pointer shadow-xs">
-                  <span>Done / Apply Settings</span>
-                </button>
-              </div>
-
-            </div>
-          </div>
 
           <!-- =================================================================== -->
           <!-- 5. SUB-MODAL: EDIT STUDENT DETAILS (Opened via ✏️ Edit Button)       -->
@@ -4477,59 +3314,6 @@
 
           <!-- =================================================================== -->
           <!-- 8B. PDF EXPORT COMPLETION SUMMARY MODAL (Matches Compress PDF UX)    -->
-          <!-- =================================================================== -->
-          <div id="docregPdfCompletionModal"
-            class="hidden fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print select-none">
-            <div
-              class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-emerald-500/30 overflow-hidden animate-scale-up text-center">
-              <div class="p-6 space-y-4">
-                <div
-                  class="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 flex items-center justify-center mx-auto">
-                  <span class="material-symbols-outlined text-[32px]">check_circle</span>
-                </div>
-                <div class="space-y-1">
-                  <h3 id="docregPdfCompletionTitle" class="text-[16px] font-extrabold text-on-surface">A4 Receipt PDF
-                    Saved
-                    Successfully!</h3>
-                  <p id="docregPdfCompletionSubtitle" class="text-[12px] text-secondary font-medium">Saved directly to
-                    Downloads
-                    folder.</p>
-                </div>
-
-                <div id="docregPdfCompletionFilesList"
-                  class="max-h-28 overflow-y-auto px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/40 text-left text-[11px] font-mono-code space-y-1">
-                  <!-- Saved file badge(s) populated dynamically -->
-                </div>
-
-                <div
-                  class="px-3 py-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-left">
-                  <span
-                    class="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block mb-0.5">Saved
-                    Output Folder</span>
-                  <span id="docregPdfCompletionFolderPath"
-                    class="text-[11px] font-mono-code font-bold text-on-surface break-all">Downloads\DocMitra
-                    Receipts</span>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button id="docregBtnCompletionOpenFolder" type="button"
-                    class="h-10 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 text-on-surface font-bold text-[12px] flex items-center justify-center gap-1.5 cursor-pointer transition-all">
-                    <span class="material-symbols-outlined text-[17px] text-blue-600">folder_open</span>
-                    <span>Open Folder</span>
-                  </button>
-                  <button id="docregBtnCompletionOpenFile" type="button"
-                    class="h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all">
-                    <span class="material-symbols-outlined text-[17px]">open_in_new</span>
-                    <span>Open PDF</span>
-                  </button>
-                </div>
-                <button id="docregBtnCompletionDone" type="button"
-                  class="w-full py-2 rounded-xl text-[11.5px] font-bold text-secondary hover:text-on-surface hover:bg-surface-container cursor-pointer transition-colors">
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
 
           <!-- =================================================================== -->
           <!-- 9. DEDICATED 3-COLUMN FULL-SCREEN VISUAL A4 LAYOUT STUDIO MODAL     -->
@@ -5575,13 +4359,11 @@
           </div>
           <div class="flex flex-col">
             <div class="flex items-center gap-space-sm">
-              <h2 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">System Rules &amp;
-                Configuration</h2>
-              <span
-                class="px-space-xs py-0.5 bg-primary-fixed text-on-primary-fixed rounded font-mono-code text-[11px] font-semibold">SYS_CFG_STRICT</span>
+              <h2 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">System Settings &amp;
+                Updates</h2>
             </div>
-            <p class="font-body-sm text-body-sm text-on-surface-variant">Configure canonical admission naming, shortcut
-              keyword regex, portal checklists, and offline backup.</p>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Manage Master Data Hub access, offline backup
+              &amp; restore, and software updates.</p>
           </div>
         </div>
         <!-- ESC Close Trigger -->
@@ -5613,21 +4395,6 @@
               <span class="font-label-md text-label-md">Open Master Data Hub</span>
             </button>
             <button type="button"
-              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
-              data-target-section="settings-section-canonical">
-              <div class="flex items-center gap-space-xs"><span class="text-[15px]">🏷️</span><span
-                  class="font-label-md text-label-md">Canonical Rename</span></div>
-            </button><button type="button"
-              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
-              data-target-section="settings-section-keywords">
-              <div class="flex items-center gap-space-xs"><span class="text-[15px]">⌨️</span><span
-                  class="font-label-md text-label-md">Keyword &amp; Matcher</span></div>
-            </button><button type="button"
-              class="hidden settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg text-on-surface-variant text-left"
-              data-target-section="settings-section-checklists">
-              <div class="flex items-center gap-space-xs"><span class="text-[15px]">📋</span><span
-                  class="font-label-md text-label-md">Maharashtra Checklists</span></div>
-            </button><button type="button"
               class="settings-subnav-btn w-full flex items-center px-space-sm py-2.5 rounded-lg bg-surface-container-lowest text-primary font-semibold shadow-xs border-l-[3px] border-primary text-left transition-all"
               data-target-section="settings-section-backup">
               <div class="flex items-center gap-space-xs"><span class="text-[15px]">💾</span><span
@@ -5647,322 +4414,7 @@
         <!-- Main Content Scrollable Area (Submenu Content) -->
         <div
           class="flex-1 overflow-y-auto px-space-xl py-space-lg flex flex-col gap-space-lg bg-surface-container-lowest">
-          <div id="settings-section-canonical" class="settings-section hidden flex flex-col gap-space-lg">
-            <!-- Info / Formula Banner -->
-
-
-            <!-- Section: Rules Table Header & Add Trigger -->
-            <div class="flex flex-col gap-space-sm">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-space-xs">
-                  <span class="material-symbols-outlined text-primary text-[20px]">rule_folder</span>
-                  <span class="font-headline-sm text-headline-sm font-bold text-on-surface">Registered Canonical Naming
-                    Matchers</span>
-                  <span
-                    class="ml-space-xs px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full font-mono-code text-label-sm font-semibold">6
-                    Active</span>
-                </div>
-                <!-- Add New Rule Button -->
-                <button
-                  class="flex items-center gap-space-xs px-space-md py-1.5 bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md font-bold rounded-lg transition-all cursor-pointer shadow-xs"
-                  id="addNewRuleBtn" type="button">
-                  <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                  <span>+ Add New Custom Rule</span>
-                </button>
-              </div>
-
-              <!-- Rules Table Container -->
-              <div class="rounded-xl overflow-hidden bg-surface-container-low shadow-xs">
-                <div
-                  class="grid grid-cols-12 bg-surface-container px-space-md py-2.5 font-label-sm text-label-sm text-outline uppercase tracking-wider font-semibold">
-                  <div class="col-span-1">SR. NO.</div>
-                  <div class="col-span-4">Canonical Document Label</div>
-                  <div class="col-span-2">Quick Shortcut</div>
-                  <div class="col-span-4">Regex &amp; Dual-Script Keywords</div>
-                  <div class="col-span-1 text-right">ACTIONS</div>
-                </div>
-                <!-- Table Rows List -->
-                <div class="flex flex-col divide-y-0" id="canonicalRuleRows">
-                  <!-- Item 1 -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#01</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <span
-                        class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">10TH
-                        MARKSHEET</span>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_SSC_STATEMENT_MARKS</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">10M</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">10th
-                          mark</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">ssc
-                          mark</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">marksheet</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">10th</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                  <!-- Item 2 -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-low/40 hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#02</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <span
-                        class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">12TH
-                        LEAVING CERTIFICATE (LC)</span>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_HSC_COLLEGE_LEAVING</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">12LC</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">12lc</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">hsc
-                          lc</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">tc</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">leaving
-                          certificate</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                  <!-- Item 3: Marathi Script Included -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#03</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <div class="flex items-center gap-space-xs">
-                        <span
-                          class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">CASTE
-                          VALIDITY CERTIFICATE</span>
-                        <span
-                          class="px-1.5 py-0.2 rounded bg-secondary-container text-on-secondary-container text-[9px] font-bold">DDU</span>
-                      </div>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_SOCIAL_JUSTICE_VLD</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">VLD</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">validity</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">caste
-                          validity</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">vld</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-semibold text-[11px]">validity_cert</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                  <!-- Item 4: Aadhaar Card UID -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-low/40 hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#04</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <span
-                        class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">AADHAAR
-                        CARD</span>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_UIDAI_NATIONAL_ID</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">UID</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">uid</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">adhar</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">aadhar</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-semibold text-[11px]">aadhaar_card</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                  <!-- Item 5: Income Certificate -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-lowest hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#05</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <span
-                        class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">INCOME
-                        CERTIFICATE (TAHSILDAR)</span>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_REVENUE_TAHSIL_INC</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">INC</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">income</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">inc</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">tahsildar</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-semibold text-[11px]">income_cert</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                  <!-- Item 6: Domicile Certificate -->
-                  <div
-                    class="grid grid-cols-12 items-center px-space-md py-space-sm bg-surface-container-low/40 hover:bg-surface-container-low transition-colors group">
-                    <div class="col-span-1">
-                      <span
-                        class="px-2 py-0.5 rounded bg-surface-container-high text-primary font-mono-code text-[11px] font-bold">#06</span>
-                    </div>
-                    <div class="col-span-4 flex flex-col pr-space-sm">
-                      <span
-                        class="font-label-lg text-label-lg font-bold text-on-surface group-hover:text-primary transition-colors">DOMICILE
-                        CERTIFICATE</span>
-                      <span class="font-mono-code text-[10px] text-on-surface-variant">TOKEN_AGE_NATIONALITY_DOM</span>
-                    </div>
-                    <div class="col-span-2">
-                      <span
-                        class="px-2 py-1 bg-surface-container-high rounded text-on-surface font-mono-code text-[12px] font-bold shadow-2xs">DOM</span>
-                    </div>
-                    <div class="col-span-4 pr-space-sm">
-                      <div class="flex flex-wrap gap-1">
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">dom</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">domicile</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[11px]">nationality</span>
-                        <span
-                          class="px-1.5 py-0.5 rounded bg-surface-container text-primary font-semibold text-[11px]">domicile_cert</span>
-                      </div>
-                    </div>
-                    <div class="col-span-1 flex items-center justify-end gap-1"><button aria-label="Edit Rule"
-                        title="Edit Rule"
-                        class="p-1 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">edit</span></button><button
-                        aria-label="Delete Rule" title="Delete Rule"
-                        class="p-1 text-on-surface-variant hover:text-error hover:bg-error-container hover:text-on-error-container rounded transition-colors"
-                        type="button"><span class="material-symbols-outlined text-[16px]">delete</span></button></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 2: Shortcuts & Keywords Matrix -->
-          <div id="settings-section-keywords" class="settings-section hidden flex flex-col gap-space-lg">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-primary text-[20px]">bolt</span>
-                <span class="font-headline-sm text-headline-sm font-bold text-on-surface">21-Shortcut Fast Keyword
-                  Engine</span>
-              </div>
-              <span
-                class="px-2 py-0.5 bg-tertiary-fixed text-on-tertiary-fixed rounded-full font-mono-code text-label-sm font-semibold">21
-                Active Shortcuts</span>
-            </div>
-            <div class="rounded-xl overflow-hidden bg-surface-container-low shadow-xs">
-              <div
-                class="grid grid-cols-12 bg-surface-container px-space-md py-2.5 font-label-sm text-label-sm text-outline uppercase tracking-wider font-semibold">
-                <div class="col-span-2">SHORTCUT</div>
-                <div class="col-span-4">DOCUMENT TYPE</div>
-                <div class="col-span-4">MATCHING LOGIC</div>
-                <div class="col-span-2 text-right">WORD BOUNDARY</div>
-              </div>
-              <div class="flex flex-col divide-y divide-outline-variant/20" id="shortcutMatrixRows"></div>
-            </div>
-          </div>
-
-          <!-- Section 3: Checklists & Document Linking -->
-          <div id="settings-section-checklists" class="settings-section hidden flex flex-col gap-space-lg">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-primary text-[20px]">checklist</span>
-                <span class="font-headline-sm text-headline-sm font-bold text-on-surface">Maharashtra Admission Portal
-                  Checklists</span>
-              </div>
-              <span
-                class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">MahaDBT
-                Verified</span>
-            </div>
-            <div class="rounded-xl overflow-hidden bg-surface-container-low shadow-xs p-4 flex flex-col gap-3"
-              id="checklistContainer">
-              <div class="flex items-center gap-2" id="checklistFormTabs"></div>
-              <div class="flex flex-col gap-2" id="checklistRulesList"></div>
-            </div>
-          </div>
-
-          <!-- Section 4: Backup, Export & Import -->
+          <!-- Section: Backup, Export & Import -->
           <div id="settings-section-backup" class="settings-section flex flex-col gap-space-lg">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-xs">
@@ -6034,7 +4486,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop
-                CP-108 (v1.8.1)</span>
+                CP-113 (v2.0.2)</span>
             </div>
 
             <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -6047,7 +4499,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-108 (v1.8.1)</span>
+                    CP-113 (v2.0.2)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -6080,8 +4532,7 @@
                   class="w-10 h-10 object-contain rounded-lg shadow-sm">
                 <div class="flex flex-col">
                   <span class="font-headline-sm font-bold text-on-surface text-[18px]">DocMitra Suite</span>
-                  <span class="text-label-sm text-secondary font-medium">Administrative Bento Workstation (100%
-                    Offline Localhost)</span>
+                  <span class="text-label-sm text-secondary font-medium">100% Offline Desktop Workstation</span>
                 </div>
               </div>
               <p class="text-body-sm text-on-surface-variant leading-relaxed">
@@ -6093,18 +4544,14 @@
               <div class="border-t border-outline-variant/20 pt-4">
                 <span class="font-headline-sm text-[13px] font-bold text-on-surface block mb-2">Global Keyboard
                   Shortcuts</span>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono-code text-[11px]">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-2 font-mono-code text-[11px]">
                   <div
                     class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
-                    <kbd class="font-bold text-primary">F2</kbd><span>Select Folder</span>
+                    <kbd class="font-bold text-primary">F2</kbd><span>Select Folder / Add</span>
                   </div>
                   <div
                     class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
-                    <kbd class="font-bold text-primary">F8</kbd><span>Rename All</span>
-                  </div>
-                  <div
-                    class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
-                    <kbd class="font-bold text-primary">F9</kbd><span>Export Audit</span>
+                    <kbd class="font-bold text-primary">F8</kbd><span>Execute Primary Action</span>
                   </div>
                   <div
                     class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
@@ -6113,10 +4560,6 @@
                   <div
                     class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
                     <kbd class="font-bold text-primary">Ctrl+Z</kbd><span>Undo Rename</span>
-                  </div>
-                  <div
-                    class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
-                    <kbd class="font-bold text-primary">Ctrl+S</kbd><span>Save Batch</span>
                   </div>
                   <div
                     class="p-2 rounded bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-between">
@@ -6131,35 +4574,6 @@
             </div>
           </div>
 
-        </div>
-      </div>
-      <!-- Modal Bottom Action Bar (Persistent Sticky Footer) -->
-      <div
-        class="px-space-xl py-space-md bg-surface-container flex items-center justify-between border-t-0 select-none">
-        <!-- Left: Reset Button -->
-        <button
-          class="flex items-center gap-space-xs px-space-md py-2 rounded-lg bg-surface-container-lowest hover:bg-error-container hover:text-on-error-container text-on-surface-variant font-label-md text-label-md font-semibold transition-all cursor-pointer shadow-2xs"
-          id="resetRulesBtn" type="button">
-          <span class="material-symbols-outlined text-[18px]">restart_alt</span>
-          <span>Reset to Factory Defaults</span>
-        </button>
-        <!-- Right Action Cluster -->
-        <div class="flex items-center gap-space-md">
-          <button
-            class="flex items-center gap-space-xs px-space-md py-2 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold transition-all cursor-pointer shadow-2xs"
-            id="discardBtn" type="button">
-            <span class="font-mono-code text-[10px] text-outline font-normal">Esc</span>
-            <span>Discard Changes</span>
-          </button>
-          <button
-            class="flex items-center gap-space-sm px-space-lg py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-headline-sm text-headline-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
-            id="saveRulesBtn" type="button">
-            <span class="material-symbols-outlined text-[20px]"
-              style="font-variation-settings: &quot;FILL&quot; 1;">save</span>
-            <span>Save Rules &amp; Apply</span>
-            <span
-              class="px-1.5 py-0.5 rounded bg-on-primary/20 text-on-primary font-mono-code text-[11px] font-medium">Ctrl+S</span>
-          </button>
         </div>
       </div>
     </div>
@@ -7193,9 +5607,9 @@
         }
       }
 
-      const isAll = modulesCode === 'ALL';
-      const hasP = isAll || modulesCode.includes('P');
-      const hasI = isAll || modulesCode.includes('I');
+      const isAll = modulesCode === 'ALL' || (Array.isArray(modulesCode) && modulesCode.includes('ALL'));
+      const hasP = isAll || (Array.isArray(modulesCode) ? modulesCode.includes('PDF Studio') || modulesCode.includes('P') : String(modulesCode || '').includes('P'));
+      const hasI = isAll || (Array.isArray(modulesCode) ? modulesCode.includes('Image Studio') || modulesCode.includes('I') : String(modulesCode || '').includes('I'));
 
       lockModuleTab('tabModPdf', hasP, 'PDF Studio');
       lockModuleTab('tabModImage', hasI, 'Image Studio');
@@ -7224,7 +5638,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       if (new URLSearchParams(window.location.search).get('test_mode') === '1') {
         document.getElementById('activationGateOverlay')?.classList.add('hidden');
-        applyModuleLocks(['Bulk Renamer', 'Missing & Follow-up Desk', 'PDF Studio', 'Image Studio', 'Print Studio'], 'LIFETIME');
+        applyModuleLocks('ALL', 'LIFETIME');
         return;
       }
       try {

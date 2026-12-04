@@ -58,6 +58,7 @@ class UpdaterService {
     this.currentVerEl = document.getElementById('updateCurrentVersionText');
     this.headerVersionPill = document.getElementById('appHeaderVersionPill');
     this.aboutVersionPill = document.getElementById('aboutInstalledVersionBadge');
+    this.splashVersionPill = document.getElementById('splashVersionBadge');
 
     this._syncInstalledLabels();
 
@@ -97,6 +98,9 @@ class UpdaterService {
     }
     if (this.aboutVersionPill) {
       this.aboutVersionPill.textContent = `Desktop ${label}`;
+    }
+    if (this.splashVersionPill) {
+      this.splashVersionPill.textContent = `v${CURRENT_VERSION}`;
     }
   }
 

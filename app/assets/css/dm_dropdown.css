@@ -175,6 +175,14 @@ html.dark .dm-dd-chevron {
   color: #94a3b8;
 }
 
+/* Keep dropdowns inside white A4 paper sheets crisp light even when app Dark Mode is active */
+html.dark .sheet .dm-dd-trigger,
+html.dark .docreg-a4-page .dm-dd-trigger {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
 /* ==========================================================================
    Floating Portal Menu Layer (Mounted directly in document.body)
    ========================================================================== */

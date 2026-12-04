@@ -30,77 +30,7 @@ export function wirePlaceholderActions() {
     });
   });
 
-  // Wire interactive sidebar tool items in PDF and Image studios
-  document.querySelectorAll('.tool-ribbon-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const toolName = btn.querySelector('.font-label-md')?.textContent?.trim() || 'Tool Selected';
-      toast.show(toolName, 'Ready to connect', 'info');
-    });
-  });
-
-  // Wire Print Studio Page and Zoom Controls
-  const zoomDisplay = document.getElementById('zoomDisplay');
-  const pageDisplay = document.getElementById('pageDisplay');
-  let zoomLevel = 100;
-  let currentPage = 1;
-  const totalPages = 11;
-
-  const btnZoomIn = document.getElementById('btnZoomIn');
-  if (btnZoomIn) {
-    btnZoomIn.addEventListener('click', () => {
-      if (zoomLevel < 200) {
-        zoomLevel += 10;
-        if (zoomDisplay) zoomDisplay.textContent = `${zoomLevel}%`;
-        const previewStage = document.getElementById('printPreviewStage');
-        if (previewStage) previewStage.style.transform = `scale(${zoomLevel / 100})`;
-      }
-    });
-  }
-
-  const btnZoomOut = document.getElementById('btnZoomOut');
-  if (btnZoomOut) {
-    btnZoomOut.addEventListener('click', () => {
-      if (zoomLevel > 50) {
-        zoomLevel -= 10;
-        if (zoomDisplay) zoomDisplay.textContent = `${zoomLevel}%`;
-        const previewStage = document.getElementById('printPreviewStage');
-        if (previewStage) previewStage.style.transform = `scale(${zoomLevel / 100})`;
-      }
-    });
-  }
-
-  const btnZoomReset = document.getElementById('btnZoomReset');
-  if (btnZoomReset) {
-    btnZoomReset.addEventListener('click', () => {
-      zoomLevel = 100;
-      if (zoomDisplay) zoomDisplay.textContent = '100%';
-      const previewStage = document.getElementById('printPreviewStage');
-      if (previewStage) previewStage.style.transform = 'scale(1)';
-    });
-  }
-
-  const btnPrevPage = document.getElementById('btnPrevPage');
-  if (btnPrevPage) {
-    btnPrevPage.addEventListener('click', () => {
-      if (currentPage > 1) {
-        currentPage--;
-        if (pageDisplay) pageDisplay.textContent = `Page ${currentPage} of ${totalPages}`;
-      }
-    });
-  }
-
-  const btnNextPage = document.getElementById('btnNextPage');
-  if (btnNextPage) {
-    btnNextPage.addEventListener('click', () => {
-      if (currentPage < totalPages) {
-        currentPage++;
-        if (pageDisplay) pageDisplay.textContent = `Page ${currentPage} of ${totalPages}`;
-      }
-    });
-  }
-
-  // Follow-up Ledger Select All Checkbox
+  // Wire Follow-up Ledger Select All Checkbox
   const selectAll = document.getElementById('selectAllCheckbox');
   if (selectAll) {
     selectAll.addEventListener('change', () => {

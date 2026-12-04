@@ -7,7 +7,6 @@
  * STRICT RULE: Pure business logic, zero direct DOM manipulation.
  */
 
-import { DEFAULT_CHECKLISTS_DATA } from '../rename_tool/rename_tool_logic.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import writeXlsxFile from 'write-excel-file/universal';
 import readXlsxFile from 'read-excel-file/universal';
@@ -464,7 +463,7 @@ export const PREMIUM_LAYOUT_TEMPLATES = [
 // Default Settings & Template Configuration (V5.8 Imperial Gold Studio & Unified Fields)
 export const DEFAULT_SETTINGS = {
   collegeName: "SUNRISE INSTITUTE OF NURSING, PUNE",
-  docTitle: "LIST OF DOCUMENT (ORIGNAL)",
+  docTitle: "LIST OF DOCUMENTS (ORIGINAL)",
   batchTitle: "BATCH YEAR",
   academicYear: "2026-27",
   showBatchLine: true,
@@ -594,7 +593,7 @@ export const DEFAULT_SETTINGS = {
   layoutMode: "single", // 'single' (Full A4) | 'dual' (Split 2-in-1 A4)
   headerLines: [
     { id: "1", text: "SUNRISE INSTITUTE OF NURSING, PUNE", size: 20, bold: true, color: "#78350f", enabled: true },
-    { id: "2", text: "LIST OF DOCUMENT (ORIGNAL)", size: 20, bold: true, color: "#ff0000", enabled: true },
+    { id: "2", text: "LIST OF DOCUMENTS (ORIGINAL)", size: 20, bold: true, color: "#ff0000", enabled: true },
     { id: "3", text: "BATCH YEAR 2026-27", size: 20, bold: true, color: "#0011ff", enabled: true }
   ],
   enabledFields: [
@@ -2120,21 +2119,13 @@ export class DocumentRegisterEngine {
   }
 
   /**
-   * Syncs / Imports presets directly from rename_tool's DEFAULT_CHECKLISTS_DATA
+   * Syncs presets directly from Unified Master Registry (zero cross-tool import)
    */
-  importRenameToolPresets() {
-    let count = 0;
-    if (typeof DEFAULT_CHECKLISTS_DATA === 'object' && DEFAULT_CHECKLISTS_DATA !== null) {
-      for (const [key, items] of Object.entries(DEFAULT_CHECKLISTS_DATA)) {
-        if (!this.presets[key]) {
-          const docNames = items.map(item => Array.isArray(item) ? item[0] : item).filter(Boolean);
-          this.presets[key] = docNames;
-          count++;
-        }
-      }
-      this.savePresets();
-    }
-    return count;
+  syncFromMasterRegistryPresets() {
+    masterRegistry.init();
+    this.presets = masterRegistry.getPresetsMap();
+    this.savePresets();
+    return Object.keys(this.presets || {}).length;
   }
 
   normalizeYear(val) {

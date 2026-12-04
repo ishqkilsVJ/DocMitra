@@ -285,31 +285,36 @@ export function autoFitA4Canvas(img, targetDpi = 150) {
 
 /**
  * Feature 7: Lossless Bloat & Metadata Stripper (Pass 1)
- * Strips `/Metadata`, `/PieceInfo`, `/Thumb`, and duplicate XMP blocks losslessly.
+ * Uses PDFLib so `/Metadata`, `/PieceInfo`, and `/Thumb` entries are stripped
+ * cleanly with a valid rebuilt `xref` table (never corrupts byte offsets).
  * @param {Uint8Array} pdfBytes
- * @returns {Uint8Array}
+ * @returns {Promise<Uint8Array>}
  */
-export function stripPdfBloatLossless(pdfBytes) {
+export async function stripPdfBloatLossless(pdfBytes) {
   try {
-    let str = '';
-    const chunk = 65536;
-    for (let i = 0; i < pdfBytes.length; i += chunk) {
-      str += String.fromCharCode.apply(null, pdfBytes.subarray(i, i + chunk));
+    const pdfLib = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
+    if (!pdfLib || !pdfLib.PDFDocument || !pdfLib.PDFName) {
+      return pdfBytes;
     }
 
-    // Strip `/Metadata \d+ \d+ R` references and `/Thumb` entries
-    let modified = str.replace(/\/Metadata\s+\d+\s+\d+\s+R/g, '');
-    modified = modified.replace(/\/PieceInfo\s*<<[\s\S]*?>>/g, '');
-    modified = modified.replace(/\/Thumb\s+\d+\s+\d+\s+R/g, '');
+    const pdfDoc = await pdfLib.PDFDocument.load(pdfBytes.slice(), { ignoreEncryption: true });
+    const { PDFName } = pdfLib;
 
-    if (modified.length < str.length) {
-      const outBuf = new Uint8Array(modified.length);
-      for (let i = 0; i < modified.length; i++) {
-        outBuf[i] = modified.charCodeAt(i) & 0xFF;
-      }
-      return outBuf;
+    try {
+      pdfDoc.catalog.delete(PDFName.of('Metadata'));
+      pdfDoc.catalog.delete(PDFName.of('PieceInfo'));
+    } catch (_) { }
+
+    for (const page of pdfDoc.getPages()) {
+      try {
+        page.node.delete(PDFName.of('Metadata'));
+        page.node.delete(PDFName.of('PieceInfo'));
+        page.node.delete(PDFName.of('Thumb'));
+      } catch (_) { }
     }
-    return pdfBytes;
+
+    const stripped = await pdfDoc.save({ useObjectStreams: true });
+    return stripped.length < pdfBytes.length ? stripped : pdfBytes;
   } catch (e) {
     return pdfBytes;
   }
@@ -540,7 +545,7 @@ export async function compressSingleDocumentPro(file, targetKb = 300) {
   let processedBytes = file.bytes.slice();
   if (!isImage) {
     processedBytes = autoRepairPdfBytes(processedBytes);
-    processedBytes = stripPdfBloatLossless(processedBytes);
+    processedBytes = await stripPdfBloatLossless(processedBytes);
 
     // If bloat stripping alone met target, return pristine vector PDF
     if (processedBytes.length <= targetBytes) {
@@ -564,7 +569,7 @@ export async function compressSingleDocumentPro(file, targetKb = 300) {
   let hasQrDetected = false;
 
   if (isImage) {
-    // Feature 8: Auto-A4 Page Fit
+    // Feature 8: Auto-A4 Page Fit (respecting single-source file.rotation if not already rotated on disk)
     const blob = new Blob([processedBytes], { type: file.name.match(/\.png$/i) ? 'image/png' : 'image/jpeg' });
     const imgBitmap = await loadImageToBitmap(blob);
     const a4Cv = autoFitA4Canvas(imgBitmap, 150);
@@ -575,13 +580,14 @@ export async function compressSingleDocumentPro(file, targetKb = 300) {
     applyMicroSharpenAndContrast(ctx, a4Cv.width, a4Cv.height);
     canvases.push(a4Cv);
   } else if (window.pdfjsLib) {
-    // Render PDF pages onto canvas
+    // Render PDF pages onto canvas (single rotation pass: page.rotate + any unsaved in-memory delta)
     const pdf = await window.pdfjsLib.getDocument({ data: processedBytes.slice() }).promise;
     const numPages = pdf.numPages;
 
     for (let p = 1; p <= numPages; p++) {
       const page = await pdf.getPage(p);
-      const viewport = page.getViewport({ scale: 150 / 72, rotation: file.rotation || 0 });
+      const effectiveRot = ((page.rotate || 0) + (file.rotation || 0)) % 360;
+      const viewport = page.getViewport({ scale: 150 / 72, rotation: effectiveRot });
 
       const cv = document.createElement('canvas');
       cv.width = Math.floor(viewport.width);
@@ -599,12 +605,12 @@ export async function compressSingleDocumentPro(file, targetKb = 300) {
     }
   }
 
-  // Feature 1, 5, 10: Run Adaptive Binary Search Optimizer
+  // Feature 1, 5, 10: Run Adaptive Binary Search Optimizer (pixels are already upright -> rotation: 0)
   const result = await optimizeCanvasesToTarget({
     canvases,
     targetKb,
     hasQr: hasQrDetected,
-    rotation: file.rotation || 0
+    rotation: isImage ? (file.rotation || 0) : 0
   });
 
   const basePdfName = file.name.replace(/\.[^/.]+$/, "") + '.pdf';

@@ -15,6 +15,7 @@ import { toast } from '../../shared/toast.js';
 import {
   selectNativeFolder,
   selectNativeFiles,
+  listNativeDirectory,
   readBinaryFile,
   writeBinaryFile,
   openFolderInExplorer
@@ -32,7 +33,7 @@ import {
   parsePageRanges,
   renderPdfPagesToJpegs
 } from './pdf_studio_logic.js';
-import { rotateFilePhysicallyOnDisk } from './rotation_engine.js';
+import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
 import {
   compressBatchParallel,
   compressSingleDocumentPro,
@@ -935,6 +936,9 @@ export class PdfStudioUIManager {
         e.preventDefault();
         this.setTool('rotate_pdf');
       } else if (e.key === 'Escape') {
+        if (this.files.length > 0 && !window.confirm(`Clear all ${this.files.length} queued file(s)?`)) {
+          return;
+        }
         this.handleClearQueue();
       }
     });
@@ -2065,7 +2069,8 @@ export class PdfStudioUIManager {
 
       file.bytes = res.newBytes;
       file.size = res.newBytes.length;
-      file.rotation = ((file.rotation || 0) + 90) % 360;
+      // Bytes on disk are already physically rotated; reset delta to 0 so Compress/Merge never double-rotate
+      file.rotation = 0;
       file.thumbUrl = null; // Clear cached thumbnail to regenerate fresh rotated image
 
       // Update live preview in DOM
@@ -2090,7 +2095,8 @@ export class PdfStudioUIManager {
           } else if (window.pdfjsLib) {
             const pdf = await window.pdfjsLib.getDocument({ data: file.bytes.slice() }).promise;
             const page = await pdf.getPage(1);
-            const viewport = page.getViewport({ scale: 0.5, rotation: 0 });
+            // Omit rotation override so PDF.js automatically applies the rotated /Rotate entry from disk
+            const viewport = page.getViewport({ scale: 0.5 });
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             const ctx = canvas.getContext('2d');
@@ -2249,7 +2255,10 @@ export class PdfStudioUIManager {
     const sizeStr = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : `${(file.size / 1024).toFixed(0)} KB`;
     if (metaEl) metaEl.textContent = `Size: ${sizeStr} • Direct Output Ready`;
 
-    if (window.pdfjsLib && !file.name.match(/\.(jpe?g|png|webp)$/i)) {
+    this.modalIsImage = /\.(jpe?g|png|webp)$/i.test(file.name);
+    this.modalPdfDoc = null;
+
+    if (window.pdfjsLib && !this.modalIsImage) {
       try {
         this.modalPdfDoc = await window.pdfjsLib.getDocument({ data: file.bytes.slice() }).promise;
         this.modalTotalPages = this.modalPdfDoc.numPages;
@@ -2258,7 +2267,7 @@ export class PdfStudioUIManager {
         console.warn('PDF.js modal load failed:', err);
       }
     } else {
-      // Direct image display
+      // Direct image display with Zoom + Rotate support
       this.modalTotalPages = 1;
       this.renderModalImage(file.bytes);
     }
@@ -2271,52 +2280,90 @@ export class PdfStudioUIManager {
       try { this.renderTask.cancel(); } catch (e) { }
     }
     this.modalPdfDoc = null;
+    this.modalIsImage = false;
     this.modalFileIdx = -1;
+  }
+
+  _refreshModalView() {
+    const file = this.files[this.modalFileIdx];
+    if (this.modalIsImage) {
+      this.renderModalImage(file?.bytes);
+    } else {
+      this.renderModalPage();
+    }
   }
 
   modalPrevPage() {
     if (this.modalPage > 1) {
       this.modalPage--;
-      this.renderModalPage();
+      this._refreshModalView();
     }
   }
 
   modalNextPage() {
     if (this.modalPage < this.modalTotalPages) {
       this.modalPage++;
-      this.renderModalPage();
+      this._refreshModalView();
     }
   }
 
   modalZoomIn() {
     const cur = typeof this.modalZoom === 'number' ? this.modalZoom : 1.0;
     this.modalZoom = Math.min(3.0, cur + 0.25);
-    this.renderModalPage();
+    this._refreshModalView();
   }
 
   modalZoomOut() {
     const cur = typeof this.modalZoom === 'number' ? this.modalZoom : 1.0;
     this.modalZoom = Math.max(0.4, cur - 0.25);
-    this.renderModalPage();
+    this._refreshModalView();
   }
 
   modalZoomFit() {
     this.modalZoom = 'fit';
-    this.renderModalPage();
+    this._refreshModalView();
   }
 
   modalZoomReset() {
     this.modalZoom = 1.0;
-    this.renderModalPage();
+    this._refreshModalView();
   }
 
-  modalRotate(deg) {
-    this.modalRotation = (this.modalRotation + deg + 360) % 360;
-    if (this.modalFileIdx >= 0 && this.files[this.modalFileIdx]) {
-      this.files[this.modalFileIdx].rotation = this.modalRotation;
+  async modalRotate(deg) {
+    const file = (this.modalFileIdx >= 0 && this.files[this.modalFileIdx]) ? this.files[this.modalFileIdx] : null;
+    if (!file || !file.bytes) return;
+
+    const ext = file.name.split('.').pop();
+    const res = await rotateFilePhysicallyOnDisk({
+      filePath: file.path,
+      ext,
+      bytes: file.bytes.slice(),
+      degrees: deg
+    });
+
+    if (res.success && res.newBytes) {
+      file.bytes = res.newBytes;
+      file.size = res.newBytes.length;
+      file.rotation = 0;
+      file.thumbUrl = null;
+      this.modalRotation = 0;
+
+      if (!this.modalIsImage && window.pdfjsLib) {
+        try {
+          this.modalPdfDoc = await window.pdfjsLib.getDocument({ data: file.bytes.slice() }).promise;
+          this.modalTotalPages = this.modalPdfDoc.numPages;
+        } catch (err) {
+          console.warn('PDF.js modal reload after rotate failed:', err);
+        }
+      }
+      this._refreshModalView();
+      this.renderQueue();
+    } else {
+      this.modalRotation = (this.modalRotation + deg + 360) % 360;
+      file.rotation = this.modalRotation;
+      this._refreshModalView();
+      this.renderQueue();
     }
-    this.renderModalPage();
-    this.renderQueue();
   }
 
   async renderModalPage() {
@@ -2347,7 +2394,8 @@ export class PdfStudioUIManager {
       }
 
       const page = await this.modalPdfDoc.getPage(this.modalPage);
-      const unscaledViewport = page.getViewport({ scale: 1.0, rotation: this.modalRotation });
+      const effRot = ((page.rotate || 0) + (this.modalRotation || 0)) % 360;
+      const unscaledViewport = page.getViewport({ scale: 1.0, rotation: effRot });
 
       let scale = 1.0;
       if (this.modalZoom === 'fit') {
@@ -2358,7 +2406,7 @@ export class PdfStudioUIManager {
         scale = this.modalZoom;
       }
 
-      const viewport = page.getViewport({ scale, rotation: this.modalRotation });
+      const viewport = page.getViewport({ scale, rotation: effRot });
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
 
@@ -2373,17 +2421,54 @@ export class PdfStudioUIManager {
   }
 
   renderModalImage(imgBytes) {
+    const file = (this.modalFileIdx >= 0 && this.files[this.modalFileIdx]) ? this.files[this.modalFileIdx] : null;
+    const bytes = imgBytes || file?.bytes;
+    if (!bytes) return;
+
+    const pageIndicator = document.getElementById('pdfModalPageIndicatorText');
+    if (pageIndicator) pageIndicator.textContent = 'Page 1 of 1';
+
+    const btnPrev = document.getElementById('btnPdfModalPrev');
+    const btnNext = document.getElementById('btnPdfModalNext');
+    if (btnPrev) btnPrev.disabled = true;
+    if (btnNext) btnNext.disabled = true;
+
+    const zoomBadge = document.getElementById('pdfModalZoomReadout');
+    if (zoomBadge) {
+      zoomBadge.textContent = this.modalZoom === 'fit' ? 'Fit' : `${Math.round(this.modalZoom * 100)}%`;
+    }
+
     const canvas = document.getElementById('pdfModalCanvas');
+    const viewportBox = document.getElementById('pdfModalViewport');
     if (!canvas) return;
 
+    const mime = file?.name?.match(/\.png$/i) ? 'image/png' : 'image/jpeg';
     const img = new Image();
-    const blob = new Blob([imgBytes], { type: 'image/jpeg' });
+    const blob = new Blob([bytes.slice()], { type: mime });
     img.src = URL.createObjectURL(blob);
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
+      const rot = ((this.modalRotation || 0) % 360 + 360) % 360;
+      const isRightAngle = rot === 90 || rot === 270;
+      const natW = isRightAngle ? img.height : img.width;
+      const natH = isRightAngle ? img.width : img.height;
+
+      let scale = 1.0;
+      if (this.modalZoom === 'fit' && viewportBox) {
+        const availW = Math.max(120, viewportBox.clientWidth - 48);
+        const availH = Math.max(120, viewportBox.clientHeight - 48);
+        scale = Math.min(availW / natW, availH / natH, 2.0);
+      } else if (typeof this.modalZoom === 'number') {
+        scale = this.modalZoom;
+      }
+
+      canvas.width = Math.max(1, Math.floor(natW * scale));
+      canvas.height = Math.max(1, Math.floor(natH * scale));
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -(img.width * scale) / 2, -(img.height * scale) / 2, img.width * scale, img.height * scale);
+      ctx.restore();
       URL.revokeObjectURL(img.src);
     };
   }
@@ -2409,24 +2494,33 @@ export class PdfStudioUIManager {
       : `Output/${subfolderName}`;
 
     // Clean filename
-    let finalName = fileName.replace(/[<>:"/\\|?*]/g, '_');
-    const dotIdx = finalName.lastIndexOf('.');
-    const stem = dotIdx !== -1 ? finalName.slice(0, dotIdx) : finalName;
-    const ext = dotIdx !== -1 ? finalName.slice(dotIdx) : '';
+    const cleanBase = fileName.replace(/[<>:"/\\|?*]/g, '_');
+    const dotIdx = cleanBase.lastIndexOf('.');
+    const stem = dotIdx !== -1 ? cleanBase.slice(0, dotIdx) : cleanBase;
+    const ext = dotIdx !== -1 ? cleanBase.slice(dotIdx) : '';
 
-    let destPath = `${targetDir}/${finalName}`;
+    // Zero-Overwrite collision avoidance: check existing files in targetDir
+    let existingLower = new Set();
+    try {
+      const dirListing = await listNativeDirectory(targetDir);
+      if (dirListing && dirListing.success && Array.isArray(dirListing.files)) {
+        existingLower = new Set(dirListing.files.map(f => String(f.name || '').toLowerCase()));
+      }
+    } catch (_) { }
 
-    // Zero-Overwrite collision avoidance
+    let finalName = cleanBase;
+    let counter = 1;
+    while (existingLower.has(finalName.toLowerCase())) {
+      finalName = `${stem} (${counter})${ext}`;
+      counter++;
+    }
+
+    const destPath = `${targetDir}/${finalName}`;
+
+    // Rust write_binary_file strips Windows file locks internally
     const res = await writeBinaryFile(destPath, bytes);
     if (!res.success) {
       throw new Error(res.error || `Failed to write file ${destPath}`);
-    }
-
-    // Auto-unlock Windows file locks (:Zone.Identifier and Read-Only)
-    if (typeof window !== 'undefined' && window.__TAURI__?.invoke) {
-      try {
-        await window.__TAURI__.invoke('strip_windows_file_locks', { paths: [destPath] });
-      } catch (e) { }
     }
 
     this.lastOutputFolder = targetDir;
@@ -2453,7 +2547,7 @@ export class PdfStudioUIManager {
     if (btnStart) {
       btnStart.disabled = true;
       btnStart.classList.add('opacity-50', 'cursor-not-allowed');
-      const labelSpan = btnStart.querySelector('span:last-child');
+      const labelSpan = document.getElementById('startCompressBtnText') || btnStart.querySelector('span:not(:last-child)');
       if (labelSpan) labelSpan.textContent = opName === 'merge_pdf' ? 'Merging...' : 'Compressing...';
     }
 

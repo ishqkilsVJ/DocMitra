@@ -7,6 +7,7 @@
 
 import { readBinaryFile, writeBinaryFile, openFolderInExplorer } from '../../shared/native-bridge.js';
 import { toast } from '../../shared/toast.js';
+import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
 /**
  * Universal Natural Alphanumeric Sorter (1-0, A-Z)
@@ -24,7 +25,7 @@ export function naturalAlphanumericSort(strA, strB) {
 export function generateDocumentReportText({
   studentName = 'Student',
   folderPath = '',
-  activePreset = 'MAHA DBT',
+  activePreset = 'ADMISSION',
   presentCount = 0,
   totalCount = 0,
   percent = 100,
@@ -381,17 +382,17 @@ export class MissingDocumentsModal {
     const {
       studentName = 'Student',
       folderPath = '',
-      activePreset = 'MAHA DBT',
+      activePreset = 'ADMISSION',
       missingRules = [],
       presentDocs = [],
       followupMap = {},
       totalRequiredCount = 0
     } = this.currentProps;
 
-    const presentCount = presentDocs.length;
     const missingCount = missingRules.length;
-    const totalCount = totalRequiredCount || (presentCount + missingCount);
-    const percent = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 100;
+    const totalCount = totalRequiredCount || (presentDocs.length + missingCount);
+    const presentCount = totalRequiredCount ? Math.max(0, totalCount - missingCount) : presentDocs.length;
+    const percent = totalCount > 0 ? Math.min(100, Math.round((presentCount / totalCount) * 100)) : 100;
 
     const reportText = generateDocumentReportText({
       studentName,
@@ -625,8 +626,8 @@ export class MissingDocumentsModal {
     const {
       studentName = 'Student',
       folderPath = '',
-      activePreset = 'MAHA DBT',
-      presetsList = ['MAHA DBT', 'CET CELL', 'SWAYAM DEENDAYAL YOJANA', 'EDUCATIONAL DOCUMENTS'],
+      activePreset = 'ADMISSION',
+      presetsList = ['ADMISSION', 'EXTRA'],
       missingRules = [],
       presentDocs = [],
       followupMap = {},
@@ -647,9 +648,10 @@ export class MissingDocumentsModal {
     });
 
     const missingCount = missingRules.length;
+    const totalCount = totalRequiredCount || (presentDocs.length + missingCount);
+    const matchedPresetCount = totalRequiredCount ? Math.max(0, totalCount - missingCount) : presentDocs.length;
     const presentCount = presentDocs.length;
-    const totalCount = totalRequiredCount || (presentCount + missingCount);
-    const percent = totalCount > 0 ? Math.round((presentCount / totalCount) * 100) : 100;
+    const percent = totalCount > 0 ? Math.min(100, Math.round((matchedPresetCount / totalCount) * 100)) : 100;
 
     // SVG dasharray (circumference = 163.3 for r=26)
     const circumference = 163.3;
@@ -672,30 +674,12 @@ export class MissingDocumentsModal {
           </div>
         </div>
 
-        <!-- Bento PRESET Selector Pill with Elevated Floating Menu -->
-        <div class="flex items-center">
-          <div id="modalPresetCard" class="relative group flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition shadow-xs cursor-pointer select-none" title="Click to switch active document preset">
-            <span class="w-2 h-2 rounded-full bg-blue-600 shadow-[0_0_6px_rgba(37,99,235,0.4)]"></span>
-            <span>PRESET: <strong id="modalPresetActiveName" class="text-slate-900">${escapeHtml(activePreset)}</strong></span>
-            <svg id="modalPresetChevron" class="w-3.5 h-3.5 text-slate-500 ml-1 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-            </svg>
-
-            <!-- Elevated Floating Menu (z-[9999]) with Active Checkmarks -->
-            <div id="modalPresetMenu" class="hidden absolute top-[calc(100%+6px)] right-0 w-[240px] bg-white border border-slate-200 rounded-xl shadow-2xl z-[9999] py-1.5 overflow-hidden transition-all duration-150">
-              ${presetsList.map(p => {
-                const isActive = p === activePreset;
-                return `
-                  <div class="modal-preset-item flex items-center justify-between px-3.5 py-2 text-[12px] font-mono font-semibold cursor-pointer transition-colors rounded-lg mx-1 ${
-                    isActive ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700 hover:bg-slate-100 hover:text-blue-600'
-                  }" data-preset="${escapeHtml(p)}">
-                    <span class="truncate mr-2">${escapeHtml(p)}</span>
-                    ${isActive ? '<span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0">check</span>' : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
+        <!-- Unified DocMitraDropdown PRESET Selector (Rule 8) -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">PRESET:</span>
+          <select id="modalPresetSelect" class="min-w-[200px] text-xs font-bold">
+            ${presetsList.map(p => `<option value="${escapeHtml(p)}" ${p === activePreset ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+          </select>
         </div>
       </header>
       <!-- END: ModalHeader -->
@@ -931,44 +915,16 @@ export class MissingDocumentsModal {
       btnDone.onclick = () => this.close();
     }
 
-    // 2. Bento PRESET Dropdown Wiring
-    const modalPresetCard = this.contentEl.querySelector('#modalPresetCard');
-    const modalPresetMenu = this.contentEl.querySelector('#modalPresetMenu');
-    const modalPresetChevron = this.contentEl.querySelector('#modalPresetChevron');
-
-    if (modalPresetCard && modalPresetMenu) {
-      modalPresetCard.onclick = (e) => {
-        e.stopPropagation();
-        const isHidden = modalPresetMenu.classList.contains('hidden');
-        if (isHidden) {
-          modalPresetMenu.classList.remove('hidden');
-          if (modalPresetChevron) modalPresetChevron.classList.add('rotate-180');
-        } else {
-          modalPresetMenu.classList.add('hidden');
-          if (modalPresetChevron) modalPresetChevron.classList.remove('rotate-180');
+    // 2. Unified DocMitraDropdown PRESET Wiring
+    const modalPresetSelect = this.contentEl.querySelector('#modalPresetSelect');
+    if (modalPresetSelect) {
+      DocMitraDropdown.enhance(modalPresetSelect);
+      modalPresetSelect.onchange = (e) => {
+        const targetPreset = e.target.value;
+        if (targetPreset && targetPreset !== activePreset) {
+          this.onPresetChange(targetPreset);
         }
       };
-
-      const presetItems = modalPresetMenu.querySelectorAll('.modal-preset-item');
-      presetItems.forEach(item => {
-        item.onclick = (e) => {
-          e.stopPropagation();
-          const targetPreset = item.getAttribute('data-preset');
-          modalPresetMenu.classList.add('hidden');
-          if (modalPresetChevron) modalPresetChevron.classList.remove('rotate-180');
-          if (targetPreset && targetPreset !== activePreset) {
-            this.onPresetChange(targetPreset);
-          }
-        };
-      });
-
-      const handleOutsideModalClick = (e) => {
-        if (!modalPresetCard.contains(e.target)) {
-          modalPresetMenu.classList.add('hidden');
-          if (modalPresetChevron) modalPresetChevron.classList.remove('rotate-180');
-        }
-      };
-      document.addEventListener('click', handleOutsideModalClick, { once: true });
     }
 
     // 3. Inline Student / Folder Name Edit Listeners

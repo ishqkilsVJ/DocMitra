@@ -101,3 +101,128 @@
   --shadow-overlay: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
   --shadow-inspection: 0 10px 15px -3px rgba(15, 23, 42, 0.12), 0 4px 6px -4px rgba(15, 23, 42, 0.08);
 }
+
+/* ==========================================================================
+   Dark Mode Theme Overrides (html.dark) — Crisp Contrast on All Non-A4 Panels
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --color-surface: #0b1220;
+  --color-surface-bright: #0f172a;
+  --color-background: #0b1220;
+  --color-surface-container-lowest: #0f172a;
+  --color-surface-container-low: #172033;
+  --color-surface-container: #1e293b;
+  --color-surface-container-high: #263348;
+  --color-surface-container-highest: #334155;
+
+  --color-on-surface: #f1f5f9;
+  --color-on-surface-variant: #cbd5e1;
+  --color-on-background: #f1f5f9;
+  --color-secondary: #94a3b8;
+  --color-on-secondary-container: #cbd5e1;
+  --color-secondary-container: #1e293b;
+
+  --color-primary: #60a5fa;
+  --color-primary-fixed: #1e3a8a;
+  --color-on-primary-fixed: #dbeafe;
+  --color-outline: #94a3b8;
+  --color-outline-variant: #334155;
+  --color-border-card: #334155;
+  --color-border-subtle: #475569;
+}
+
+html.dark body,
+html.dark #app-shell,
+html.dark #view-container,
+html.dark .bg-surface,
+html.dark .bg-background {
+  background-color: #0b1220 !important;
+  color: #f1f5f9;
+}
+
+html.dark #app-header,
+html.dark .bg-surface-container-lowest:not(.sheet):not(.sheet *):not(.docreg-a4-page):not(.docreg-a4-page *),
+html.dark .bg-white:not(.sheet):not(.sheet *):not(.docreg-a4-page):not(.docreg-a4-page *):not(#docregPrintPreviewSheetsHost):not(#docregPrintPreviewSheetsHost *) {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-surface-container-low:not(.sheet):not(.sheet *):not(.docreg-a4-page):not(.docreg-a4-page *),
+html.dark .bg-slate-50:not(.sheet):not(.sheet *),
+html.dark .bg-slate-50\/70:not(.sheet):not(.sheet *),
+html.dark .bg-slate-100:not(.sheet):not(.sheet *) {
+  background-color: #172033 !important;
+}
+
+html.dark .bg-surface-container:not(.sheet):not(.sheet *):not(.docreg-a4-page):not(.docreg-a4-page *) {
+  background-color: #1e293b !important;
+}
+
+html.dark .bg-surface-container-high:not(.sheet):not(.sheet *):not(.docreg-a4-page):not(.docreg-a4-page *) {
+  background-color: #263348 !important;
+}
+
+html.dark .inspection-stage {
+  background-color: #070c16 !important;
+}
+
+html.dark .text-on-surface:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-slate-900:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-slate-800:not(.sheet *):not(.docreg-a4-page *) {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-on-surface-variant:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-secondary:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-slate-700:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-slate-600:not(.sheet *):not(.docreg-a4-page *),
+html.dark .text-slate-500:not(.sheet *):not(.docreg-a4-page *) {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-primary:not(.sheet *):not(.docreg-a4-page *) {
+  color: #60a5fa !important;
+}
+
+html.dark [class*="border-outline-variant"]:not(.sheet):not(.sheet *),
+html.dark .border-slate-200:not(.sheet):not(.sheet *),
+html.dark .border-slate-300:not(.sheet):not(.sheet *) {
+  border-color: #334155 !important;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.sheet *):not(.docreg-a4-page *),
+html.dark textarea:not(.sheet *):not(.docreg-a4-page *) {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #475569 !important;
+}
+
+html.dark .bg-emerald-50:not(.sheet *),
+html.dark .bg-emerald-50\/90:not(.sheet *) {
+  background-color: rgba(6, 78, 59, 0.45) !important;
+}
+
+html.dark .text-emerald-800:not(.sheet *),
+html.dark .text-emerald-700:not(.sheet *) {
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-rose-50:not(.sheet *) {
+  background-color: rgba(136, 19, 55, 0.4) !important;
+}
+
+html.dark .text-rose-700:not(.sheet *) {
+  color: #fda4af !important;
+}
+
+html.dark .bg-blue-50:not(.sheet *),
+html.dark .bg-indigo-50:not(.sheet *) {
+  background-color: rgba(30, 58, 138, 0.45) !important;
+}
+
+html.dark .text-blue-700:not(.sheet *),
+html.dark .text-blue-800:not(.sheet *),
+html.dark .text-blue-900:not(.sheet *),
+html.dark .text-indigo-700:not(.sheet *) {
+  color: #93c5fd !important;
+}

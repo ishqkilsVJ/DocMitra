@@ -64,6 +64,7 @@ After EVERY code change, UI tweak, feature addition, or bug fix across ANY DocMi
    - Automatically test all modified user flows, clicks, inputs, modals, and edge cases using **Playwright MCP**.
 2. **Run Chrome DevTools MCP (Console, Network & Layout Inspection):**
    - Automatically inspect the live app using **Chrome DevTools MCP** to guarantee **0 console errors**, **0 uncaught runtime exceptions**, **0 broken network/IPC calls**, and clean DOM/layout rendering.
+   - Verify 6 QA Layers: (1) Dynamic DOM discovery, (2) Real click/typing/focus + shortcuts, (3) Edge cases/rapid clicks/Escape dismiss, (4) 0 console errors & valid IPC, (5) 0 pixel overlap & proper modal z-index layering, (6) Persistence across reload (or CDP `127.0.0.1:9222` on installed `app.exe` when testing desktop binary).
 3. **Strict Pass-Only Approval Gate:**
    - NEVER present a task as "Done", NEVER deploy `app.exe`, and NEVER re-lock a tool until **BOTH Playwright MCP and Chrome DevTools MCP pass 100%**.
    - Always include a short **Dual-MCP Verification Report** (Playwright: PASS/FAIL + Chrome DevTools: 0 Console Errors) in the final Marathi summary.

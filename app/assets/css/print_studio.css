@@ -3,7 +3,7 @@
    ========================================================================== */
 
 /* Eliminate native OS select dropdown chevron duplication */
-#view-print-studio select,
+.print-studio-scope select,
 #printStudioSettingsModal select {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
@@ -11,30 +11,30 @@
   background-image: none !important;
 }
 
-#view-print-studio select::-ms-expand,
+.print-studio-scope select::-ms-expand,
 #printStudioSettingsModal select::-ms-expand {
   display: none;
 }
 
-#view-print-studio .print-queue-row,
+.print-studio-scope .print-queue-row,
 #printStudioSettingsModal .print-preset-doc-row {
   user-select: none;
   transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-#view-print-studio .print-queue-row.row-dragging,
+.print-studio-scope .print-queue-row.row-dragging,
 #printStudioSettingsModal .print-preset-doc-row.row-dragging {
   opacity: 0.45;
   transform: scale(0.985);
 }
 
-#view-print-studio .print-queue-row.row-drag-over-top,
+.print-studio-scope .print-queue-row.row-drag-over-top,
 #printStudioSettingsModal .print-preset-doc-row.row-drag-over-top {
   border-top: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 2px 0 rgba(0, 55, 176, 0.25);
 }
 
-#view-print-studio .print-queue-row.row-drag-over-bottom,
+.print-studio-scope .print-queue-row.row-drag-over-bottom,
 #printStudioSettingsModal .print-preset-doc-row.row-drag-over-bottom {
   border-bottom: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 -2px 0 rgba(0, 55, 176, 0.25);
@@ -51,16 +51,16 @@
   }
 }
 
-#view-print-studio .print-missing-alert-card {
+.print-studio-scope .print-missing-alert-card {
   animation: printMissingSoftBlink 1.8s ease-in-out infinite;
 }
 
-#view-print-studio .print-queue-missing-dummy {
+.print-studio-scope .print-queue-missing-dummy {
   opacity: 0.88;
 }
 
 /* 1:1 A4 Preview Sheet Card inside In-App Print Preview Modal */
-.print-preview-a4-sheet {
+.print-studio-scope .print-preview-a4-sheet {
   width: 210mm;
   height: 297mm;
   background: #ffffff;
@@ -75,8 +75,8 @@
   position: relative;
 }
 
-.print-preview-a4-sheet canvas,
-.print-preview-a4-sheet img {
+.print-studio-scope .print-preview-a4-sheet canvas,
+.print-studio-scope .print-preview-a4-sheet img {
   max-width: 100%;
   max-height: 100%;
   width: auto;
@@ -86,7 +86,7 @@
 }
 
 /* White Bottom-Corner Single-Dot Separator Sheet (In-App Preview & Native Print) */
-.print-preview-separator-sheet {
+.print-studio-scope .print-preview-separator-sheet {
   width: 210mm;
   height: 297mm;
   background: #ffffff;
@@ -97,7 +97,7 @@
   border: 1px dashed #cbd5e1;
 }
 
-.print-separator-corner-tag {
+.print-studio-scope .print-separator-corner-tag {
   position: absolute;
   bottom: 6mm;
   right: 8mm;
@@ -109,29 +109,29 @@
   background: transparent;
 }
 
-#view-print-studio .print-thumb-card {
+.print-studio-scope .print-thumb-card {
   position: relative;
   user-select: none;
   transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
 }
 
-#view-print-studio .print-thumb-card.card-dragging,
-#view-print-studio .print-thumb-card.row-dragging {
+.print-studio-scope .print-thumb-card.card-dragging,
+.print-studio-scope .print-thumb-card.row-dragging {
   opacity: 0.4;
   transform: scale(0.94);
 }
 
-#view-print-studio .print-thumb-card.row-drag-over-top {
+.print-studio-scope .print-thumb-card.row-drag-over-top {
   border-top: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 2px 0 rgba(0, 55, 176, 0.25);
 }
 
-#view-print-studio .print-thumb-card.row-drag-over-bottom {
+.print-studio-scope .print-thumb-card.row-drag-over-bottom {
   border-bottom: 2.5px solid #0037b0 !important;
   box-shadow: inset 0 -2px 0 rgba(0, 55, 176, 0.25);
 }
 
-#view-print-studio .print-thumb-card.card-drag-over-left::before {
+.print-studio-scope .print-thumb-card.card-drag-over-left::before {
   content: "";
   position: absolute;
   left: -5px;
@@ -144,7 +144,7 @@
   z-index: 20;
 }
 
-#view-print-studio .print-thumb-card.card-drag-over-right::after {
+.print-studio-scope .print-thumb-card.card-drag-over-right::after {
   content: "";
   position: absolute;
   right: -5px;
