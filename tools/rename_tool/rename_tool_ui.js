@@ -2374,13 +2374,10 @@ export class RenamerUIManager {
     const activeRules = this.getActivePresetDocuments();
     const presentDocs = this._collectPresentDocsSet();
 
-    const missingRules = activeRules.filter((rule) => {
-      const cleanRule = (rule.name || rule).toUpperCase();
-      return !this.isChecklistRuleSatisfied(cleanRule, presentDocs);
-    });
-
-    const presentCount = Math.max(0, activeRules.length - missingRules.length);
-    const missingCount = missingRules.length;
+    const checklistStatus = this.resolveActiveChecklistStatus(activeRules, presentDocs);
+    const missingRules = checklistStatus.missingRules;
+    const presentCount = checklistStatus.completedCount;
+    const missingCount = checklistStatus.missingCount;
 
     // TOP STATUS CONTAINER (Sample 1: Bento Master)
     const topStatusSection = document.createElement('div');
@@ -2525,13 +2522,13 @@ export class RenamerUIManager {
     if (!q) {
       // Prioritize top missing documents from active preset, then default shortcuts
       const activeRules = this.getActivePresetDocuments();
-      const presentDocs = new Set(
-        this.state.files.map(f => (f.docType || '').toUpperCase()).filter(Boolean)
-      );
-      const missingRules = activeRules.filter(r => !presentDocs.has(r.name.toUpperCase()));
+      const presentDocs = this._collectPresentDocsSet();
+      const missingRules = this.resolveActiveChecklistStatus(activeRules, presentDocs).missingRules;
       const topMissingItems = [];
       for (const m of missingRules) {
-        const found = pool.find(s => s.canonical === m.name.toUpperCase() || s.code === m.code);
+        const mName = (typeof m === 'string' ? m : (m.name || '')).toUpperCase();
+        const mCode = (typeof m === 'object' && m?.code ? m.code : '').toUpperCase();
+        const found = pool.find(s => s.canonical === mName || getCanonicalDocumentUpper(s.canonical) === mName || (mCode && s.code === mCode));
         if (found && !topMissingItems.some(x => x.code === found.code)) {
           topMissingItems.push(found);
           if (topMissingItems.length >= 5) break;
@@ -4170,6 +4167,47 @@ export class RenamerUIManager {
       }
     }
     return false;
+  }
+
+  /**
+   * Evaluates active preset rules against present docs, expanding partial/unfulfilled
+   * combined rules into their individual missing single parts while keeping counts accurate.
+   */
+  resolveActiveChecklistStatus(activeRules = [], presentDocsSet = null) {
+    const safeRules = Array.isArray(activeRules) ? activeRules : [];
+    const presentSet = presentDocsSet || this._collectPresentDocsSet();
+    const canonPresent = Array.from(presentSet).map(d => getCanonicalDocumentUpper(d)).filter(Boolean);
+    const evaluated = masterRegistry.evaluatePresetChecklist(safeRules, canonPresent, this.getLinkedRules());
+
+    const masterDocs = masterRegistry.getDocuments();
+    const masterByName = new Map(masterDocs.map(d => [d.officialName, d]));
+    const ruleByName = new Map();
+    safeRules.forEach(r => {
+      const rName = (typeof r === 'string' ? r : (r?.name || '')).toUpperCase();
+      if (rName) ruleByName.set(masterRegistry.resolveCanonicalDocName(rName), r);
+    });
+
+    const missingRules = evaluated.missingDocs.map(miss => {
+      if (!miss.fromCombinedRule && safeRules[miss.presetIndex]) {
+        return safeRules[miss.presetIndex];
+      }
+      const existingRule = ruleByName.get(miss.canonicalName);
+      if (existingRule) return existingRule;
+      const meta = masterByName.get(miss.canonicalName);
+      return {
+        name: miss.ruleName,
+        code: meta?.shortCode || '',
+        keywords: meta?.keywords || [miss.ruleName.toLowerCase()],
+        fromCombinedRule: miss.fromCombinedRule || ''
+      };
+    });
+
+    return {
+      missingRules,
+      completedCount: evaluated.completedCount,
+      missingCount: missingRules.length,
+      totalRequiredCount: evaluated.totalRequiredCount
+    };
   }
 
   syncPresetsToShortcuts() {
@@ -5821,10 +5859,8 @@ export class RenamerUIManager {
     const activeRules = this.getActivePresetDocuments();
     const presentDocsSet = this._collectPresentDocsSet();
 
-    const missingRules = activeRules.filter((rule) => {
-      const cleanRule = (rule.name || rule).toUpperCase();
-      return !this.isChecklistRuleSatisfied(cleanRule, presentDocsSet);
-    });
+    const checklistStatus = this.resolveActiveChecklistStatus(activeRules, presentDocsSet);
+    const missingRules = checklistStatus.missingRules;
 
     const effStudent = this.getEffectiveStudentName ? this.getEffectiveStudentName() : (this.state.studentName || this.state.folder?.name || '');
     const extractDocLabel = (f) => {
@@ -5946,7 +5982,7 @@ export class RenamerUIManager {
       missingRules,
       presentDocs,
       followupMap,
-      totalRequiredCount: activeRules.length
+      totalRequiredCount: checklistStatus.totalRequiredCount
     });
   }
 }

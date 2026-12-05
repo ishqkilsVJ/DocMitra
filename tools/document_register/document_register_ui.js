@@ -3882,24 +3882,17 @@ export class DocumentRegisterUI {
     const submittedNames = submittedRows.map(d => d.name).filter(Boolean);
 
     const masterDocMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
-    const missingRules = [];
-    const linkedSatisfied = [];
-
-    presetRules.forEach((ruleName) => {
-      const sat = masterRegistry.resolveSatisfiedDocInfo(ruleName, submittedNames);
-      if (!sat.satisfied) {
-        const meta = masterDocMap.get(masterRegistry.resolveCanonicalDocName(ruleName));
-        missingRules.push({
-          ruleName,
-          shortCode: meta?.shortCode || '',
-          badge: this.engine.getDocumentBadge(ruleName) || meta?.badge || ''
-        });
-      } else if (sat.viaLinked) {
-        linkedSatisfied.push({
-          ruleName,
-          reason: sat.reason || `Via ${sat.viaDoc}`
-        });
-      }
+    const checklist = masterRegistry.evaluatePresetChecklist(presetRules, submittedNames);
+    const linkedSatisfied = checklist.linkedSatisfied;
+    const missingRules = checklist.missingDocs.map((m) => {
+      const displayName = m.fromCombinedRule ? m.ruleName : (presetRules[m.presetIndex] || m.ruleName);
+      const canon = masterRegistry.resolveCanonicalDocName(displayName);
+      const meta = masterDocMap.get(canon);
+      return {
+        ruleName: displayName,
+        shortCode: meta?.shortCode || '',
+        badge: this.engine.getDocumentBadge(displayName) || meta?.badge || ''
+      };
     });
 
     const loadedCount = submittedRows.length;

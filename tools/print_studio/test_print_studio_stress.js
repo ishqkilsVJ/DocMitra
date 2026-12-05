@@ -132,7 +132,37 @@ function runStressTests() {
     'ADMISSION'
   );
   assert.ok(linkedAnalysis.linkedCount >= 1, 'Combined doc must satisfy linked preset docs as LINKED OK');
-  console.log('  ✓ Linked Document fulfillment & canonical matching verified.');
+
+  // 6. Test Partial & Unfulfilled Combined Preset Rule in Print Studio
+  engine.createPreset('TEST_COMBINED_12TH', ['AADHAAR CARD', '12TH MARKSHEET CUM CERTIFICATE']);
+  const partialQueueAnalysis = engine.analyzeQueueAgainstPreset(
+    [
+      { id: 'd1', docType: 'AADHAAR CARD', name: 'aadhaar.pdf', copies: 1 },
+      { id: 'd2', docType: '12TH MARKSHEET CERTIFICATE', name: '12th_marksheet.pdf', copies: 1 }
+    ],
+    'TEST_COMBINED_12TH'
+  );
+  assert.strictEqual(partialQueueAnalysis.extraCount, 0, '12TH MARKSHEET CERTIFICATE must NOT be marked red EXTRA when preset asks for 12TH MARKSHEET CUM CERTIFICATE');
+  assert.strictEqual(partialQueueAnalysis.loadedStates[1].inPreset, true, '12TH MARKSHEET CERTIFICATE must be marked inPreset=true');
+  assert.deepStrictEqual(
+    partialQueueAnalysis.missingRules.map(m => m.ruleName),
+    ['12TH PASSING CERTIFICATE'],
+    'Print Studio missingRules must show 12TH PASSING CERTIFICATE instead of 12TH MARKSHEET CUM CERTIFICATE'
+  );
+  const dummyMissingSlots = partialQueueAnalysis.displaySlots.filter(s => s.isMissingDummy).map(s => s.docType);
+  assert.deepStrictEqual(dummyMissingSlots, ['12TH PASSING CERTIFICATE'], 'Print Queue dummy slot must show 12TH PASSING CERTIFICATE');
+
+  const emptyPartsAnalysis = engine.analyzeQueueAgainstPreset(
+    [{ id: 'd1', docType: 'AADHAAR CARD', name: 'aadhaar.pdf', copies: 1 }],
+    'TEST_COMBINED_12TH'
+  );
+  assert.deepStrictEqual(
+    emptyPartsAnalysis.missingRules.map(m => m.ruleName),
+    ['12TH MARKSHEET CERTIFICATE', '12TH PASSING CERTIFICATE'],
+    'When neither 12th part is loaded, Print Studio must list both single parts as missing'
+  );
+  engine.deletePreset('TEST_COMBINED_12TH');
+  console.log('  ✓ Linked Document fulfillment, partial combined green-marking & missing part resolution verified.');
 
   console.log('\n🎉 ALL PRINT STUDIO 100-PRESET & 10-SET STRESS TESTS PASSED!');
 }

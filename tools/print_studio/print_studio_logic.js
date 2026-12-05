@@ -810,8 +810,14 @@ export class PrintStudioEngine {
 
     const loadedTitles = safeDocs.map(doc => doc?.docType || doc?.name || '').filter(Boolean);
     const linkedRuleMap = new Map();
+    const missingRuleMap = new Map();
     const contributingLinkedDocs = new Set();
     const missingRules = [];
+    const seenMissingCanon = new Set();
+    const loadedCanonSet = new Set(
+      loadedTitles.map(t => masterRegistry.resolveCanonicalDocName(t)).filter(Boolean)
+    );
+
     presetRules.forEach((ruleName, idx) => {
       if (!matchedRuleSet.has(idx)) {
         const linkInfo = masterRegistry.resolveSatisfiedDocInfo(ruleName, loadedTitles);
@@ -823,6 +829,9 @@ export class PrintStudioEngine {
             reason: linkInfo.reason
           });
           // Mark any loaded combined/part doc contributing to this link as fulfilling preset (not red EXTRA)
+          (linkInfo.contributingDocs || []).forEach(cDoc => {
+            if (cDoc) contributingLinkedDocs.add(cDoc);
+          });
           safeDocs.forEach(d => {
             const cDoc = masterRegistry.resolveCanonicalDocName(d?.docType || d?.name || '');
             if (cDoc && (linkInfo.viaDoc === cDoc || linkInfo.viaDoc.split(' + ').includes(cDoc))) {
@@ -830,7 +839,36 @@ export class PrintStudioEngine {
             }
           });
         } else {
-          missingRules.push({ ruleName, presetIndex: idx });
+          // Mark any loaded single part contributing toward an unfulfilled combined rule as valid (not red EXTRA)
+          (linkInfo.contributingDocs || []).forEach(cDoc => {
+            if (cDoc) contributingLinkedDocs.add(cDoc);
+          });
+
+          const isCombinedExpanded = linkInfo.matchType === 'partial-combined' || linkInfo.matchType === 'unfulfilled-combined';
+          const candidates = (Array.isArray(linkInfo.missingDocs) && linkInfo.missingDocs.length > 0)
+            ? linkInfo.missingDocs
+            : [ruleName];
+
+          const slotMissing = [];
+          candidates.forEach(missDoc => {
+            const missCanon = masterRegistry.resolveCanonicalDocName(missDoc) || missDoc;
+            if (!missCanon || seenMissingCanon.has(missCanon)) return;
+            if (loadedCanonSet.has(missCanon) || masterRegistry.resolveSatisfiedDocInfo(missCanon, loadedTitles).satisfied) {
+              return;
+            }
+            seenMissingCanon.add(missCanon);
+            const entry = {
+              ruleName: isCombinedExpanded ? missCanon : ruleName,
+              presetIndex: idx,
+              fromCombinedRule: isCombinedExpanded ? ruleName : ''
+            };
+            missingRules.push(entry);
+            slotMissing.push(entry);
+          });
+
+          if (slotMissing.length > 0) {
+            missingRuleMap.set(idx, slotMissing);
+          }
         }
       }
     });
@@ -860,12 +898,15 @@ export class PrintStudioEngine {
           viaDoc: lInfo.viaDoc,
           reason: lInfo.reason
         });
-      } else {
-        displaySlots.push({
-          isMissingDummy: true,
-          isLinkedOk: false,
-          docType: presetRules[m],
-          presetIndex: m
+      } else if (missingRuleMap.has(m)) {
+        missingRuleMap.get(m).forEach((mEntry) => {
+          displaySlots.push({
+            isMissingDummy: true,
+            isLinkedOk: false,
+            docType: mEntry.ruleName,
+            presetIndex: m,
+            fromCombinedRule: mEntry.fromCombinedRule || ''
+          });
         });
       }
     };

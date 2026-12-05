@@ -7639,78 +7639,157 @@ var G = new class {
 			binId: i
 		}), !0;
 	}
-	resolveSatisfiedDocInfo(e, t = []) {
+	resolveSatisfiedDocInfo(e, t = [], n = null) {
 		this.init();
-		let n = this._resolveDocFromList(e);
-		if (!n) return {
+		let r = this._resolveDocFromList(e);
+		if (!r) return {
 			satisfied: !1,
 			viaLinked: !1,
 			matchType: "none",
 			viaDoc: "",
-			reason: ""
+			reason: "",
+			partial: !1,
+			contributingDocs: [],
+			missingDocs: []
 		};
-		let r = Array.isArray(t) ? t : t instanceof Set ? Array.from(t) : [], i = /* @__PURE__ */ new Set();
-		r.forEach((e) => {
+		let i = Array.isArray(t) ? t : t instanceof Set ? Array.from(t) : [], a = /* @__PURE__ */ new Set();
+		i.forEach((e) => {
 			let t = typeof e == "string" ? e : e?.docType || e?.name || e?.officialName || "", n = this._resolveDocFromList(t);
-			n && i.add(n);
+			n && a.add(n);
 			let r = W(t);
-			r && i.add(r);
+			r && a.add(r);
 		});
-		let a = (e) => {
+		let o = (e) => {
 			let t = this._resolveDocFromList(e);
-			if (t && i.has(t)) return !0;
+			if (t && a.has(t)) return !0;
 			let n = W(e);
-			if (n && i.has(n)) return !0;
+			if (n && a.has(n)) return !0;
 			let r = this.docs.find((e) => e.officialName === t);
-			return !!(r && r.aliases.some((e) => i.has(e)));
+			return !!(r && r.aliases.some((e) => a.has(e)));
 		};
-		if (a(n)) return {
+		if (o(r)) return {
 			satisfied: !0,
 			viaLinked: !1,
 			matchType: "exact",
-			viaDoc: n,
-			reason: ""
+			viaDoc: r,
+			reason: "",
+			partial: !1,
+			contributingDocs: [r],
+			missingDocs: []
 		};
-		for (let e of this.linkedRules || []) {
-			let t = this._resolveDocFromList(e.part1), r = this._resolveDocFromList(e.part2), i = this._resolveDocFromList(e.combined);
-			if (e.type === "combined") {
-				if ((n === t || n === r) && i && a(i)) return {
+		let s = Array.isArray(n) && n.length > 0 ? n : this.linkedRules || [], c = null;
+		for (let e of s) {
+			let t = this._resolveDocFromList(e.part1), n = this._resolveDocFromList(e.part2), i = this._resolveDocFromList(e.combined), a = e.type === "alias" ? "alias" : "combined";
+			if (a === "combined") {
+				if ((r === t || r === n) && i && o(i)) return {
 					satisfied: !0,
 					viaLinked: !0,
 					matchType: "combined-covers-part",
 					viaDoc: i,
-					reason: `Via ${i}`
+					reason: `Via ${i}`,
+					partial: !1,
+					contributingDocs: [i],
+					missingDocs: []
 				};
-				if (n === i && t && r && a(t) && a(r)) return {
-					satisfied: !0,
-					viaLinked: !0,
-					matchType: "parts-cover-combined",
-					viaDoc: `${t} + ${r}`,
-					reason: `Via ${t} + ${r}`
-				};
-			} else if (e.type === "alias") {
-				if (n === t && r && a(r)) return {
+				if (r === i && t && n) {
+					let e = o(t), r = o(n);
+					if (e && r) return {
+						satisfied: !0,
+						viaLinked: !0,
+						matchType: "parts-cover-combined",
+						viaDoc: `${t} + ${n}`,
+						reason: `Via ${t} + ${n}`,
+						partial: !1,
+						contributingDocs: [t, n],
+						missingDocs: []
+					};
+					if (!c) {
+						let i = [], a = [];
+						e ? i.push(t) : a.push(t), r ? i.push(n) : a.push(n), c = {
+							satisfied: !1,
+							viaLinked: !1,
+							matchType: i.length > 0 ? "partial-combined" : "unfulfilled-combined",
+							viaDoc: i[0] || "",
+							reason: "",
+							partial: i.length > 0,
+							contributingDocs: i,
+							missingDocs: a
+						};
+					}
+				}
+			} else if (a === "alias") {
+				if (r === t && n && o(n)) return {
 					satisfied: !0,
 					viaLinked: !0,
 					matchType: "alias",
-					viaDoc: r,
-					reason: `Via ${r}`
+					viaDoc: n,
+					reason: `Via ${n}`,
+					partial: !1,
+					contributingDocs: [n],
+					missingDocs: []
 				};
-				if (n === r && t && a(t)) return {
+				if (r === n && t && o(t)) return {
 					satisfied: !0,
 					viaLinked: !0,
 					matchType: "alias",
 					viaDoc: t,
-					reason: `Via ${t}`
+					reason: `Via ${t}`,
+					partial: !1,
+					contributingDocs: [t],
+					missingDocs: []
 				};
 			}
 		}
-		return {
+		return c || {
 			satisfied: !1,
 			viaLinked: !1,
 			matchType: "none",
 			viaDoc: "",
-			reason: ""
+			reason: "",
+			partial: !1,
+			contributingDocs: [],
+			missingDocs: [r]
+		};
+	}
+	evaluatePresetChecklist(e = [], t = [], n = null) {
+		this.init();
+		let r = Array.isArray(e) ? e : [], i = Array.isArray(t) ? t : t instanceof Set ? Array.from(t) : [], a = [], o = /* @__PURE__ */ new Set(), s = [], c = /* @__PURE__ */ new Set(), l = /* @__PURE__ */ new Set(), u = /* @__PURE__ */ new Set(), d = 0;
+		r.forEach((e, t) => {
+			let r = W(typeof e == "string" ? e : e?.name || e?.officialName || "");
+			if (!r) return;
+			let f = this._resolveDocFromList(r), p = this.resolveSatisfiedDocInfo(r, i, n);
+			if (p.satisfied) {
+				d += 1, f && l.add(f), (p.contributingDocs || []).forEach((e) => c.add(e)), p.viaLinked && s.push({
+					ruleName: r,
+					presetIndex: t,
+					viaDoc: p.viaDoc,
+					reason: p.reason || `Via ${p.viaDoc}`
+				});
+				return;
+			}
+			(p.contributingDocs || []).forEach((e) => {
+				c.add(e), !l.has(e) && !u.has(e) && (u.add(e), d += 1);
+			});
+			let m = p.matchType === "partial-combined" || p.matchType === "unfulfilled-combined";
+			(p.missingDocs || []).forEach((e) => {
+				let s = this._resolveDocFromList(e) || W(e);
+				s && !o.has(s) && (this.resolveSatisfiedDocInfo(s, i, n).satisfied || (o.add(s), a.push({
+					ruleName: s,
+					canonicalName: s,
+					presetIndex: t,
+					fromCombinedRule: m ? f || r : "",
+					isPartial: !!p.partial
+				})));
+			});
+		});
+		let f = a.length, p = d + f;
+		return {
+			missingDocs: a,
+			linkedSatisfied: s,
+			contributingDocs: c,
+			completedCount: d,
+			missingCount: f,
+			totalRequiredCount: p
 		};
 	}
 	findLinkedPresetRuleIndex(e, t = []) {
@@ -7841,9 +7920,9 @@ var G = new class {
 		};
 	}
 }(), ul = {
-	version: "2.0.13",
-	checkpoint: "CP-124",
-	checkpointNumber: 124,
+	version: "2.0.14",
+	checkpoint: "CP-125",
+	checkpointNumber: 125,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, dl = "cm_user_productivity_stats_v1", fl = 60, pl = 240, ml = 120, hl = 180;
@@ -15224,10 +15303,9 @@ var hd = {
 			a.className = "p-2.5 rounded-xl border border-dashed border-outline-variant/40 bg-surface-container-lowest/60 text-[11px] text-secondary/70 italic text-center select-none", a.textContent = "Select an intake folder (F2) to verify missing documents.", e.appendChild(a);
 			return;
 		}
-		let t = this.getActivePresetDocuments(), n = this._collectPresentDocsSet(), r = t.filter((e) => {
-			let t = (e.name || e).toUpperCase();
-			return !this.isChecklistRuleSatisfied(t, n);
-		}), i = Math.max(0, t.length - r.length), a = r.length, o = document.createElement("div");
+		let t = this.getActivePresetDocuments(), n = this._collectPresentDocsSet(), r = this.resolveActiveChecklistStatus(t, n);
+		r.missingRules;
+		let i = r.completedCount, a = r.missingCount, o = document.createElement("div");
 		o.className = "flex flex-col gap-2 shrink-0 select-none";
 		let s = this.buildPresetDropdown();
 		o.appendChild(s);
@@ -15313,10 +15391,10 @@ var hd = {
 			for (let e of s) l.has(e.code) || (l.add(e.code), u.push(e));
 			c = u.length > 0 ? u.slice(0, 5) : o.slice(0, 5);
 		} else {
-			let e = this.getActivePresetDocuments(), t = new Set(this.state.files.map((e) => (e.docType || "").toUpperCase()).filter(Boolean)), n = e.filter((e) => !t.has(e.name.toUpperCase())), r = [];
+			let e = this.getActivePresetDocuments(), t = this._collectPresentDocsSet(), n = this.resolveActiveChecklistStatus(e, t).missingRules, r = [];
 			for (let e of n) {
-				let t = o.find((t) => t.canonical === e.name.toUpperCase() || t.code === e.code);
-				if (t && !r.some((e) => e.code === t.code) && (r.push(t), r.length >= 5)) break;
+				let t = (typeof e == "string" ? e : e.name || "").toUpperCase(), n = (typeof e == "object" && e?.code ? e.code : "").toUpperCase(), i = o.find((e) => e.canonical === t || q(e.canonical) === t || n && e.code === n);
+				if (i && !r.some((e) => e.code === i.code) && (r.push(i), r.length >= 5)) break;
 			}
 			for (let e of o) {
 				if (r.length >= 5) break;
@@ -16084,6 +16162,31 @@ var hd = {
 			}
 		}
 		return !1;
+	}
+	resolveActiveChecklistStatus(e = [], t = null) {
+		let n = Array.isArray(e) ? e : [], r = t || this._collectPresentDocsSet(), i = Array.from(r).map((e) => q(e)).filter(Boolean), a = G.evaluatePresetChecklist(n, i, this.getLinkedRules()), o = G.getDocuments(), s = new Map(o.map((e) => [e.officialName, e])), c = /* @__PURE__ */ new Map();
+		n.forEach((e) => {
+			let t = (typeof e == "string" ? e : e?.name || "").toUpperCase();
+			t && c.set(G.resolveCanonicalDocName(t), e);
+		});
+		let l = a.missingDocs.map((e) => {
+			if (!e.fromCombinedRule && n[e.presetIndex]) return n[e.presetIndex];
+			let t = c.get(e.canonicalName);
+			if (t) return t;
+			let r = s.get(e.canonicalName);
+			return {
+				name: e.ruleName,
+				code: r?.shortCode || "",
+				keywords: r?.keywords || [e.ruleName.toLowerCase()],
+				fromCombinedRule: e.fromCombinedRule || ""
+			};
+		});
+		return {
+			missingRules: l,
+			completedCount: a.completedCount,
+			missingCount: l.length,
+			totalRequiredCount: a.totalRequiredCount
+		};
 	}
 	syncPresetsToShortcuts() {
 		if (!this.state.documentPresets) return;
@@ -16897,24 +17000,21 @@ var hd = {
 	}
 	updateMissingModal() {
 		if (!this.missingModal || !this.state.isMissingModalOpen) return;
-		let e = this.state.studentName || this.state.folder?.name || "Student", t = this.state.folder?.path || "", n = this.state.activePreset || "ADMISSION", r = this.state.documentPresets && Object.keys(this.state.documentPresets).length > 0 ? Object.keys(this.state.documentPresets) : G.getPresetNames(), i = this.getActivePresetDocuments(), a = this._collectPresentDocsSet(), o = i.filter((e) => {
-			let t = (e.name || e).toUpperCase();
-			return !this.isChecklistRuleSatisfied(t, a);
-		}), s = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "", c = (e) => {
+		let e = this.state.studentName || this.state.folder?.name || "Student", t = this.state.folder?.path || "", n = this.state.activePreset || "ADMISSION", r = this.state.documentPresets && Object.keys(this.state.documentPresets).length > 0 ? Object.keys(this.state.documentPresets) : G.getPresetNames(), i = this.getActivePresetDocuments(), a = this._collectPresentDocsSet(), o = this.resolveActiveChecklistStatus(i, a), s = o.missingRules, c = this.getEffectiveStudentName ? this.getEffectiveStudentName() : this.state.studentName || this.state.folder?.name || "", l = (e) => {
 			if (e.docType) return q(e.docType);
 			if (e.smartDocType) return q(e.smartDocType);
 			let t = e.targetName || e.suggestedName;
 			if (t && (e.isMatched || e.isRenamed || e.matchConfidence > 0 || J(e.name) !== J(t))) {
 				let e = J(t);
-				if (s && e) {
-					let t = s.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
+				if (c && e) {
+					let t = c.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&");
 					e = e.replace(RegExp(`(^|\\s)${t}(\\s|$)`, "gi"), " ").replace(/\s+/g, " ").trim();
 				}
 				if (e) return q(e);
 			}
 			return e.name;
-		}, l = this.state.files.filter((e) => !!(e.docType || e.smartDocType || e.isMatched || e.isRenamed || e.status === "ready" || e.status === "renamed" || e.status === "matched" || e.targetName && (e.matchConfidence > 0 || J(e.name) !== J(e.targetName)))).map((e) => {
-			let n = c(e), r = !1, i = this.getLinkedRules();
+		}, u = this.state.files.filter((e) => !!(e.docType || e.smartDocType || e.isMatched || e.isRenamed || e.status === "ready" || e.status === "renamed" || e.status === "matched" || e.targetName && (e.matchConfidence > 0 || J(e.name) !== J(e.targetName)))).map((e) => {
+			let n = l(e), r = !1, i = this.getLinkedRules();
 			for (let e of i) {
 				let t = q(e.combined), i = q(n);
 				if (t && i === t) {
@@ -16922,7 +17022,7 @@ var hd = {
 					break;
 				}
 			}
-			let a = e.ext || _u(e.name) || "pdf", o = e.dateModified || e.lastModified || e.modified || Date.now(), s = e.dateCreated || e.ctime || e.birthtime || o, l = e.path || e.filePath || e.nativePath || (t ? `${t.replace(/[\\/]+$/, "")}\\${e.name}` : e.name);
+			let a = e.ext || _u(e.name) || "pdf", o = e.dateModified || e.lastModified || e.modified || Date.now(), s = e.dateCreated || e.ctime || e.birthtime || o, c = e.path || e.filePath || e.nativePath || (t ? `${t.replace(/[\\/]+$/, "")}\\${e.name}` : e.name);
 			return {
 				name: e.name,
 				docType: n,
@@ -16931,8 +17031,8 @@ var hd = {
 				dateModified: o,
 				dateCreated: s,
 				isCombined: r,
-				path: l,
-				nativePath: l,
+				path: c,
+				nativePath: c,
 				rotation: e.rotation || 0,
 				_blobUrl: e._blobUrl || null,
 				_pdfBytes: e._pdfBytes || null,
@@ -16951,7 +17051,7 @@ var hd = {
 				}) || this.state.files[0];
 				if (i) {
 					let e = i.ext || _u(i.name) || "pdf", n = i.path || i.filePath || i.nativePath || "";
-					l.push({
+					u.push({
 						name: `${i.name} (${t})`,
 						docType: t,
 						size: i.size || 0,
@@ -16969,19 +17069,19 @@ var hd = {
 				}
 			}
 		}
-		let u = {};
-		o.forEach((t) => {
+		let d = {};
+		s.forEach((t) => {
 			let n = typeof t == "string" ? t : t.name || "", r = Qu(e, n);
-			r && r.promisedDate && (u[n] = r.promisedDate);
-		}), o.sort((e, t) => id(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), l.sort((e, t) => id(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
+			r && r.promisedDate && (d[n] = r.promisedDate);
+		}), s.sort((e, t) => id(typeof e == "string" ? e : e.name || "", typeof t == "string" ? t : t.name || "")), u.sort((e, t) => id(e.docType || e.name || "", t.docType || t.name || "")), this.missingModal.open({
 			studentName: e,
 			folderPath: t,
 			activePreset: n,
 			presetsList: r,
-			missingRules: o,
-			presentDocs: l,
-			followupMap: u,
-			totalRequiredCount: i.length
+			missingRules: s,
+			presentDocs: u,
+			followupMap: d,
+			totalRequiredCount: o.totalRequiredCount
 		});
 	}
 };
@@ -20309,33 +20409,49 @@ var Df = class {
 				inPreset: o !== -1,
 				presetRuleIndex: o
 			};
-		}), s = r.map((e) => e?.docType || e?.name || "").filter(Boolean), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Set(), u = [];
+		}), s = r.map((e) => e?.docType || e?.name || "").filter(Boolean), c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), u = /* @__PURE__ */ new Set(), d = [], f = /* @__PURE__ */ new Set(), p = new Set(s.map((e) => G.resolveCanonicalDocName(e)).filter(Boolean));
 		n.forEach((e, t) => {
 			if (!i.has(t)) {
 				let n = G.resolveSatisfiedDocInfo(e, s);
-				n.satisfied ? (c.set(t, {
+				if (n.satisfied) c.set(t, {
 					ruleName: e,
 					presetIndex: t,
 					viaDoc: n.viaDoc,
 					reason: n.reason
+				}), (n.contributingDocs || []).forEach((e) => {
+					e && u.add(e);
 				}), r.forEach((e) => {
 					let t = G.resolveCanonicalDocName(e?.docType || e?.name || "");
-					t && (n.viaDoc === t || n.viaDoc.split(" + ").includes(t)) && l.add(t);
-				})) : u.push({
-					ruleName: e,
-					presetIndex: t
+					t && (n.viaDoc === t || n.viaDoc.split(" + ").includes(t)) && u.add(t);
 				});
+				else {
+					(n.contributingDocs || []).forEach((e) => {
+						e && u.add(e);
+					});
+					let r = n.matchType === "partial-combined" || n.matchType === "unfulfilled-combined", i = Array.isArray(n.missingDocs) && n.missingDocs.length > 0 ? n.missingDocs : [e], a = [];
+					i.forEach((n) => {
+						let i = G.resolveCanonicalDocName(n) || n;
+						if (!i || f.has(i) || p.has(i) || G.resolveSatisfiedDocInfo(i, s).satisfied) return;
+						f.add(i);
+						let o = {
+							ruleName: r ? i : e,
+							presetIndex: t,
+							fromCombinedRule: r ? e : ""
+						};
+						d.push(o), a.push(o);
+					}), a.length > 0 && l.set(t, a);
+				}
 			}
 		}), o.forEach((e, t) => {
 			if (!e.inPreset) {
 				let n = G.resolveCanonicalDocName(r[t]?.docType || r[t]?.name || "");
-				n && l.has(n) && (e.inPreset = !0, e.viaLinkedContributor = !0);
+				n && u.has(n) && (e.inPreset = !0, e.viaLinkedContributor = !0);
 			}
 		});
-		let d = /* @__PURE__ */ new Set(), f = [], p = 0, m = (e) => {
+		let m = /* @__PURE__ */ new Set(), h = [], g = 0, _ = (e) => {
 			if (c.has(e)) {
 				let t = c.get(e);
-				f.push({
+				h.push({
 					isMissingDummy: !1,
 					isLinkedOk: !0,
 					docType: n[e],
@@ -20343,20 +20459,23 @@ var Df = class {
 					viaDoc: t.viaDoc,
 					reason: t.reason
 				});
-			} else f.push({
-				isMissingDummy: !0,
-				isLinkedOk: !1,
-				docType: n[e],
-				presetIndex: e
+			} else l.has(e) && l.get(e).forEach((t) => {
+				h.push({
+					isMissingDummy: !0,
+					isLinkedOk: !1,
+					docType: t.ruleName,
+					presetIndex: e,
+					fromCombinedRule: t.fromCombinedRule || ""
+				});
 			});
 		};
 		r.forEach((e, t) => {
 			let n = a[t];
-			if (n !== -1 && n >= p) {
-				for (let e = p; e < n; e++) !i.has(e) && !d.has(e) && (d.add(e), m(e));
-				p = n + 1;
+			if (n !== -1 && n >= g) {
+				for (let e = g; e < n; e++) !i.has(e) && !m.has(e) && (m.add(e), _(e));
+				g = n + 1;
 			}
-			f.push({
+			h.push({
 				isMissingDummy: !1,
 				isLinkedOk: !1,
 				docIdx: t,
@@ -20365,7 +20484,7 @@ var Df = class {
 				presetRuleIndex: n
 			});
 		});
-		for (let e = 0; e < n.length; e++) !i.has(e) && !d.has(e) && (d.add(e), m(e));
+		for (let e = 0; e < n.length; e++) !i.has(e) && !m.has(e) && (m.add(e), _(e));
 		return {
 			presetName: t,
 			presetRules: n,
@@ -20373,9 +20492,9 @@ var Df = class {
 			matchedCount: i.size,
 			linkedCount: c.size,
 			extraCount: o.filter((e) => !e.inPreset).length,
-			missingRules: u,
+			missingRules: d,
 			linkedSatisfiedRules: Array.from(c.values()),
-			displaySlots: f
+			displaySlots: h
 		};
 	}
 	resolveSetPrintSequence(e = [], t = null) {
@@ -26595,25 +26714,16 @@ var Uf = class {
 			}
 			return;
 		}
-		let c = (this.engine.getOrCreateStudentReceipt(a.id, o).documents || []).filter((e) => e.submitted), l = c.map((e) => e.name).filter(Boolean), u = new Map(G.getDocuments().map((e) => [e.officialName, e])), d = [], f = [];
-		s.forEach((e) => {
-			let t = G.resolveSatisfiedDocInfo(e, l);
-			if (t.satisfied) t.viaLinked && f.push({
-				ruleName: e,
-				reason: t.reason || `Via ${t.viaDoc}`
-			});
-			else {
-				let t = u.get(G.resolveCanonicalDocName(e));
-				d.push({
-					ruleName: e,
-					shortCode: t?.shortCode || "",
-					badge: this.engine.getDocumentBadge(e) || t?.badge || ""
-				});
-			}
-		});
-		let p = c.length, m = d.length;
-		if (e && (e.textContent = `${p} Docs`), t && (t.textContent = `${m} Docs`), n && n.classList.toggle("hidden", m === 0), i) {
-			if (i.textContent = "", m === 0) {
+		let c = (this.engine.getOrCreateStudentReceipt(a.id, o).documents || []).filter((e) => e.submitted), l = c.map((e) => e.name).filter(Boolean), u = new Map(G.getDocuments().map((e) => [e.officialName, e])), d = G.evaluatePresetChecklist(s, l), f = d.linkedSatisfied, p = d.missingDocs.map((e) => {
+			let t = e.fromCombinedRule ? e.ruleName : s[e.presetIndex] || e.ruleName, n = G.resolveCanonicalDocName(t), r = u.get(n);
+			return {
+				ruleName: t,
+				shortCode: r?.shortCode || "",
+				badge: this.engine.getDocumentBadge(t) || r?.badge || ""
+			};
+		}), m = c.length, h = p.length;
+		if (e && (e.textContent = `${m} Docs`), t && (t.textContent = `${h} Docs`), n && n.classList.toggle("hidden", h === 0), i) {
+			if (i.textContent = "", h === 0) {
 				let e = document.createElement("div");
 				e.className = "p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center gap-2";
 				let t = document.createElement("span");
@@ -26638,7 +26748,7 @@ var Uf = class {
 				o.className = "text-[10.5px] font-extrabold text-emerald-950 truncate", o.textContent = e.ruleName;
 				let s = document.createElement("div");
 				s.className = "text-[9px] font-mono-code font-bold text-emerald-700 truncate", s.textContent = `LINKED OK • ${e.reason}`, a.appendChild(o), a.appendChild(s), n.appendChild(a), t.appendChild(n), i.appendChild(t);
-			}), d.forEach((e) => {
+			}), p.forEach((e) => {
 				let t = document.createElement("div");
 				t.className = "flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-rose-300 bg-rose-50/75 shadow-2xs";
 				let n = document.createElement("div");

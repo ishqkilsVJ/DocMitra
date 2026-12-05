@@ -2244,12 +2244,22 @@ export class DocMitraMasterRegistry {
 
   /**
    * Checks whether `targetDocName` is satisfied either directly OR bi-directionally via Linking Rules.
+   * Also resolves partial contributions and expanded missing parts when `targetDocName` is a combined rule.
    */
-  resolveSatisfiedDocInfo(targetDocName, presentDocsInput = []) {
+  resolveSatisfiedDocInfo(targetDocName, presentDocsInput = [], customLinkedRules = null) {
     this.init();
     const canonTarget = this._resolveDocFromList(targetDocName);
     if (!canonTarget) {
-      return { satisfied: false, viaLinked: false, matchType: 'none', viaDoc: '', reason: '' };
+      return {
+        satisfied: false,
+        viaLinked: false,
+        matchType: 'none',
+        viaDoc: '',
+        reason: '',
+        partial: false,
+        contributingDocs: [],
+        missingDocs: []
+      };
     }
 
     const presentArr = Array.isArray(presentDocsInput)
@@ -2276,15 +2286,31 @@ export class DocMitraMasterRegistry {
     };
 
     if (hasDoc(canonTarget)) {
-      return { satisfied: true, viaLinked: false, matchType: 'exact', viaDoc: canonTarget, reason: '' };
+      return {
+        satisfied: true,
+        viaLinked: false,
+        matchType: 'exact',
+        viaDoc: canonTarget,
+        reason: '',
+        partial: false,
+        contributingDocs: [canonTarget],
+        missingDocs: []
+      };
     }
 
-    for (const rule of (this.linkedRules || [])) {
+    const activeLinks = (Array.isArray(customLinkedRules) && customLinkedRules.length > 0)
+      ? customLinkedRules
+      : (this.linkedRules || []);
+
+    let unfulfilledCombined = null;
+
+    for (const rule of activeLinks) {
       const p1 = this._resolveDocFromList(rule.part1);
       const p2 = this._resolveDocFromList(rule.part2);
       const comb = this._resolveDocFromList(rule.combined);
+      const ruleType = rule.type === 'alias' ? 'alias' : 'combined';
 
-      if (rule.type === 'combined') {
+      if (ruleType === 'combined') {
         // Case A: Preset/Checklist asks for Part 1 or Part 2, and Combined file is present
         if ((canonTarget === p1 || canonTarget === p2) && comb && hasDoc(comb)) {
           return {
@@ -2292,30 +2318,165 @@ export class DocMitraMasterRegistry {
             viaLinked: true,
             matchType: 'combined-covers-part',
             viaDoc: comb,
-            reason: `Via ${comb}`
+            reason: `Via ${comb}`,
+            partial: false,
+            contributingDocs: [comb],
+            missingDocs: []
           };
         }
-        // Case B: Preset/Checklist asks for Combined, and BOTH Part 1 & Part 2 are present
-        if (canonTarget === comb && p1 && p2 && hasDoc(p1) && hasDoc(p2)) {
+        // Case B: Preset/Checklist asks for Combined
+        if (canonTarget === comb && p1 && p2) {
+          const hasP1 = hasDoc(p1);
+          const hasP2 = hasDoc(p2);
+          if (hasP1 && hasP2) {
+            return {
+              satisfied: true,
+              viaLinked: true,
+              matchType: 'parts-cover-combined',
+              viaDoc: `${p1} + ${p2}`,
+              reason: `Via ${p1} + ${p2}`,
+              partial: false,
+              contributingDocs: [p1, p2],
+              missingDocs: []
+            };
+          }
+          if (!unfulfilledCombined) {
+            const contributingDocs = [];
+            const missingDocs = [];
+            if (hasP1) contributingDocs.push(p1); else missingDocs.push(p1);
+            if (hasP2) contributingDocs.push(p2); else missingDocs.push(p2);
+            unfulfilledCombined = {
+              satisfied: false,
+              viaLinked: false,
+              matchType: contributingDocs.length > 0 ? 'partial-combined' : 'unfulfilled-combined',
+              viaDoc: contributingDocs[0] || '',
+              reason: '',
+              partial: contributingDocs.length > 0,
+              contributingDocs,
+              missingDocs
+            };
+          }
+        }
+      } else if (ruleType === 'alias') {
+        if (canonTarget === p1 && p2 && hasDoc(p2)) {
           return {
             satisfied: true,
             viaLinked: true,
-            matchType: 'parts-cover-combined',
-            viaDoc: `${p1} + ${p2}`,
-            reason: `Via ${p1} + ${p2}`
+            matchType: 'alias',
+            viaDoc: p2,
+            reason: `Via ${p2}`,
+            partial: false,
+            contributingDocs: [p2],
+            missingDocs: []
           };
         }
-      } else if (rule.type === 'alias') {
-        if (canonTarget === p1 && p2 && hasDoc(p2)) {
-          return { satisfied: true, viaLinked: true, matchType: 'alias', viaDoc: p2, reason: `Via ${p2}` };
-        }
         if (canonTarget === p2 && p1 && hasDoc(p1)) {
-          return { satisfied: true, viaLinked: true, matchType: 'alias', viaDoc: p1, reason: `Via ${p1}` };
+          return {
+            satisfied: true,
+            viaLinked: true,
+            matchType: 'alias',
+            viaDoc: p1,
+            reason: `Via ${p1}`,
+            partial: false,
+            contributingDocs: [p1],
+            missingDocs: []
+          };
         }
       }
     }
 
-    return { satisfied: false, viaLinked: false, matchType: 'none', viaDoc: '', reason: '' };
+    if (unfulfilledCombined) {
+      return unfulfilledCombined;
+    }
+
+    return {
+      satisfied: false,
+      viaLinked: false,
+      matchType: 'none',
+      viaDoc: '',
+      reason: '',
+      partial: false,
+      contributingDocs: [],
+      missingDocs: [canonTarget]
+    };
+  }
+
+  /**
+   * Evaluates an entire preset checklist against present documents, expanding unfulfilled
+   * combined rules into their remaining single missing parts (deduplicated).
+   */
+  evaluatePresetChecklist(presetRules = [], presentDocsInput = [], customLinkedRules = null) {
+    this.init();
+    const safeRules = Array.isArray(presetRules) ? presetRules : [];
+    const presentArr = Array.isArray(presentDocsInput)
+      ? presentDocsInput
+      : (presentDocsInput instanceof Set ? Array.from(presentDocsInput) : []);
+
+    const missingDocs = [];
+    const seenMissing = new Set();
+    const linkedSatisfied = [];
+    const contributingDocs = new Set();
+    const satisfiedRuleCanons = new Set();
+    const countedPartialDocs = new Set();
+    let completedCount = 0;
+
+    safeRules.forEach((rawRule, idx) => {
+      const ruleName = cleanDocUpper(typeof rawRule === 'string' ? rawRule : (rawRule?.name || rawRule?.officialName || ''));
+      if (!ruleName) return;
+      const canonRule = this._resolveDocFromList(ruleName);
+      const sat = this.resolveSatisfiedDocInfo(ruleName, presentArr, customLinkedRules);
+
+      if (sat.satisfied) {
+        completedCount += 1;
+        if (canonRule) satisfiedRuleCanons.add(canonRule);
+        (sat.contributingDocs || []).forEach(c => contributingDocs.add(c));
+        if (sat.viaLinked) {
+          linkedSatisfied.push({
+            ruleName,
+            presetIndex: idx,
+            viaDoc: sat.viaDoc,
+            reason: sat.reason || `Via ${sat.viaDoc}`
+          });
+        }
+        return;
+      }
+
+      (sat.contributingDocs || []).forEach(c => {
+        contributingDocs.add(c);
+        if (!satisfiedRuleCanons.has(c) && !countedPartialDocs.has(c)) {
+          countedPartialDocs.add(c);
+          completedCount += 1;
+        }
+      });
+
+      const isCombinedExpanded = sat.matchType === 'partial-combined' || sat.matchType === 'unfulfilled-combined';
+      (sat.missingDocs || []).forEach(missCanon => {
+        const cleanMiss = this._resolveDocFromList(missCanon) || cleanDocUpper(missCanon);
+        if (!cleanMiss || seenMissing.has(cleanMiss)) return;
+        const missSat = this.resolveSatisfiedDocInfo(cleanMiss, presentArr, customLinkedRules);
+        if (missSat.satisfied) return;
+        seenMissing.add(cleanMiss);
+        missingDocs.push({
+          ruleName: cleanMiss,
+          canonicalName: cleanMiss,
+          presetIndex: idx,
+          fromCombinedRule: isCombinedExpanded ? (canonRule || ruleName) : '',
+          isPartial: Boolean(sat.partial)
+        });
+      });
+    });
+
+    const missingCount = missingDocs.length;
+    const totalRequiredCount = completedCount + missingCount;
+
+    return {
+      missingDocs,
+      linkedSatisfied,
+      contributingDocs,
+      completedCount,
+      missingCount,
+      totalRequiredCount
+    };
   }
 
   /**
