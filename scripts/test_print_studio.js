@@ -298,7 +298,27 @@ function runTests() {
   assert.ok(merged.indexOf('DOMICILE CERTIFICATE') < merged.indexOf('AADHAAR CARD'), 'Reordered queue docs must preserve new relative order');
   console.log('  ✓ Save Existing Preset merge guard verified.');
 
-  console.log('\n🎉 ALL 12 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
+  // Test 13: Preset OFF Manual Quick Print — Order Preservation & Safe New Preset Creation
+  console.log('\nTest 13: Preset OFF Manual Quick Print (Order Fidelity & ADMISSION Guard)');
+  const admissionBefore = [...engine.getPresetDocs('ADMISSION')];
+  const manualDocs = [
+    { id: 'm1', docType: 'SCAN_03', name: 'scan_03.pdf', copies: 1 },
+    { id: 'm2', docType: 'RANDOM_FORM', name: 'random_form.jpg', copies: 2 },
+    { id: 'm3', docType: 'AADHAAR CARD', name: 'aadhaar.pdf', copies: 1 }
+  ];
+  const manualSeq = engine.resolveSetPrintSequence(manualDocs, { setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+  assert.deepStrictEqual(
+    manualSeq.items.map(item => item.doc.name),
+    ['scan_03.pdf', 'random_form.jpg', 'random_form.jpg', 'aadhaar.pdf'],
+    'Manual queue order & copy counts must stay intact regardless of ADMISSION rules'
+  );
+  const manualCreated = engine.createPreset('QUICK WALKIN SET', manualDocs.map(d => d.docType));
+  assert.strictEqual(manualCreated, 'QUICK WALKIN SET');
+  assert.strictEqual(engine.getPresetDocs('QUICK WALKIN SET').length, 3, 'New manual preset must contain only the 3 manual docs');
+  assert.deepStrictEqual(engine.getPresetDocs('ADMISSION'), admissionBefore, 'ADMISSION preset must remain untouched');
+  console.log('  ✓ Manual Quick Print sequence preservation & safe New Preset creation verified.');
+
+  console.log('\n🎉 ALL 13 PRINT STUDIO UNIT TEST SUITES PASSED 100%!\n');
 }
 
 runTests();

@@ -9,12 +9,13 @@
             <div
               class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 p-2.5 shadow-2xs flex flex-col gap-2 shrink-0">
               <div class="flex items-center gap-2">
-                <label for="sequencePresetSelect"
-                  class="text-[10.5px] uppercase tracking-wider text-secondary font-bold flex items-center gap-1 shrink-0">
-                  <span class="material-symbols-outlined text-[15px] text-primary">tune</span>
-                  <span>Preset</span>
-                </label>
-                <div class="relative flex-1 min-w-0">
+                <button id="printPresetModeToggleBtn" type="button" aria-pressed="true"
+                  title="Toggle Preset matching ON or OFF (Quick Manual Print)"
+                  class="px-2 py-1 rounded-lg text-[10.5px] uppercase tracking-wider font-extrabold flex items-center gap-1 shrink-0 border transition-all cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100">
+                  <span id="printPresetModeIcon" class="material-symbols-outlined text-[14px]">toggle_on</span>
+                  <span id="printPresetModeLabel">Preset: ON</span>
+                </button>
+                <div id="printPresetDropdownWrap" class="relative flex-1 min-w-0 transition-all">
                   <select id="sequencePresetSelect"
                     class="w-full appearance-none bg-surface-container-low hover:bg-surface-container border border-outline-variant/60 rounded-lg px-2.5 py-1.5 pr-8 text-[11.5px] text-on-surface font-bold focus:outline-none focus:border-primary cursor-pointer transition-colors truncate">
                     <option selected value="ADMISSION">ADMISSION (13 Docs)</option>
@@ -203,8 +204,8 @@
                 </div>
               </div>
 
-              <div
-                class="bg-surface-container-lowest border border-rose-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0">
+              <div id="printRightMissingCard"
+                class="bg-surface-container-lowest border border-rose-300 rounded-xl p-2 shadow-2xs flex items-center gap-2 min-w-0 transition-all">
                 <div
                   class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 relative">
                   <span class="material-symbols-outlined text-[16px]">pending_actions</span>
@@ -225,8 +226,8 @@
             </div>
 
             <!-- Missing Documents Blink List Pod -->
-            <div
-              class="flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden">
+            <div id="printRightMissingWatchPod"
+              class="flex-1 min-h-0 bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-2xs flex flex-col overflow-hidden transition-all">
               <div
                 class="px-2.5 py-1.5 bg-surface-container-low border-b border-outline-variant/30 flex items-center justify-between gap-2 shrink-0">
                 <span class="text-[11px] font-extrabold text-on-surface uppercase tracking-wide">Missing Docs</span>

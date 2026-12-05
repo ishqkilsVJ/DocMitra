@@ -49,6 +49,7 @@ export class PrintStudioUIManager {
     this.activeSetConfig = null;
     this.draftSetConfig = null;
     this._mediaLoadSeq = 0;
+    this.presetModeEnabled = true;
   }
 
   init() {
@@ -63,6 +64,7 @@ export class PrintStudioUIManager {
     this._bindPrintPreviewModal();
     this._bindKeyboardShortcuts();
     this.renderPresetSelector();
+    this._syncPresetModeUi();
     this._updateMultiSetButtonBadge();
     this.renderDocumentList();
     this.renderActivePreview();
@@ -116,9 +118,14 @@ export class PrintStudioUIManager {
       });
     }
 
-    document.getElementById('addAutoSeqBtn')?.addEventListener('click', () => this.handleSmartPresetLoad());
+    document.getElementById('printPresetModeToggleBtn')?.addEventListener('click', () => this.togglePresetMode());
+    document.getElementById('addAutoSeqBtn')?.addEventListener('click', () => {
+      if (this.presetModeEnabled) this.handleSmartPresetLoad();
+    });
     document.getElementById('addAsIsBtn')?.addEventListener('click', () => this.handleManualAddFiles());
-    document.getElementById('printMissingRescanBtn')?.addEventListener('click', () => this.handleSmartPresetLoad());
+    document.getElementById('printMissingRescanBtn')?.addEventListener('click', () => {
+      if (this.presetModeEnabled) this.handleSmartPresetLoad();
+    });
     document.getElementById('printMissingAddBtn')?.addEventListener('click', () => this.handleManualAddFiles());
     document.getElementById('btnSavePreset')?.addEventListener('click', () => this.handleSaveExistingPreset());
     document.getElementById('btnSaveNewPreset')?.addEventListener('click', () => this.handleSaveCurrentQueueAsPreset());
@@ -368,18 +375,18 @@ export class PrintStudioUIManager {
         const resolvedDocType = match.matchedDocType || '';
         const canonType = resolvedDocType ? canonicalizeDocKey(resolvedDocType) : '';
 
-        if ((fileSig && seenFileSig.has(fileSig)) || (canonType && seenCanonDoc.has(canonType))) {
+        if ((fileSig && seenFileSig.has(fileSig)) || (this.presetModeEnabled && canonType && seenCanonDoc.has(canonType))) {
           skippedDuplicates++;
           return;
         }
 
         if (fileSig) seenFileSig.add(fileSig);
-        if (canonType) seenCanonDoc.add(canonType);
+        if (this.presetModeEnabled && canonType) seenCanonDoc.add(canonType);
 
         appended.push(this._buildDocEntry(file, startLen + appended.length + i, {
-          docType: resolvedDocType || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
+          docType: (this.presetModeEnabled && resolvedDocType) || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
           studentName: match.studentName || '',
-          matchedType: Boolean(resolvedDocType)
+          matchedType: this.presetModeEnabled ? Boolean(resolvedDocType) : false
         }));
       });
 
@@ -446,16 +453,76 @@ export class PrintStudioUIManager {
     toast.show('Queue Cleared', 'Files cleared. Ready for next student.', 'info');
   }
 
+  togglePresetMode() {
+    this.presetModeEnabled = !this.presetModeEnabled;
+    this._syncPresetModeUi();
+
+    if (this.presetModeEnabled) {
+      if (this.documents.length > 0) {
+        this.documents.forEach((doc) => {
+          const match = this.engine.resolveDocumentMatch(doc.name || doc.docType);
+          if (match?.matchedDocType) {
+            doc.docType = match.matchedDocType;
+            doc.matchedType = true;
+          }
+        });
+        this.resequenceCurrentQueueByPreset();
+      } else {
+        this.renderDocumentList();
+      }
+      toast.show('Preset Mode ON', `Matching & auto-sequencing enabled for "${this.engine.activePreset}".`, 'success');
+    } else {
+      this.renderDocumentList();
+      toast.show('Preset Mode OFF', 'Manual Quick Print active — existing queue kept in current order.', 'info');
+    }
+  }
+
+  _syncPresetModeUi() {
+    const isOn = Boolean(this.presetModeEnabled);
+    const toggleBtn = document.getElementById('printPresetModeToggleBtn');
+    const iconEl = document.getElementById('printPresetModeIcon');
+    const labelEl = document.getElementById('printPresetModeLabel');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      toggleBtn.className = isOn
+        ? 'px-2 py-1 rounded-lg text-[10.5px] uppercase tracking-wider font-extrabold flex items-center gap-1 shrink-0 border transition-all cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+        : 'px-2 py-1 rounded-lg text-[10.5px] uppercase tracking-wider font-extrabold flex items-center gap-1 shrink-0 border transition-all cursor-pointer bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200';
+    }
+    if (iconEl) iconEl.textContent = isOn ? 'toggle_on' : 'toggle_off';
+    if (labelEl) labelEl.textContent = isOn ? 'Preset: ON' : 'Preset: OFF';
+
+    const mutedClasses = ['opacity-45', 'blur-[0.4px]', 'pointer-events-none', 'select-none'];
+    const setMutedDisabled = (el, disabled, controlEl = null) => {
+      if (el) {
+        mutedClasses.forEach(cls => el.classList.toggle(cls, disabled));
+        if ('disabled' in el) el.disabled = disabled;
+      }
+      if (controlEl && 'disabled' in controlEl) {
+        controlEl.disabled = disabled;
+      }
+    };
+
+    setMutedDisabled(document.getElementById('printPresetDropdownWrap'), !isOn, document.getElementById('sequencePresetSelect'));
+    setMutedDisabled(document.getElementById('addAutoSeqBtn'), !isOn);
+    setMutedDisabled(document.getElementById('printRightMissingCard'), !isOn);
+    setMutedDisabled(document.getElementById('printRightMissingWatchPod'), !isOn);
+    setMutedDisabled(null, !isOn, document.getElementById('printMissingRescanBtn'));
+    setMutedDisabled(null, !isOn, document.getElementById('printMissingAddBtn'));
+
+    this._updateSavePresetLockState();
+  }
+
   _updateSavePresetLockState() {
     const btnExisting = document.getElementById('btnSavePreset');
     const btnNew = document.getElementById('btnSaveNewPreset');
     const hasMultiCopy = this.documents.some(d => (d.copies || 1) > 1);
-    const applyState = (btn, activeCls, activeTitle) => {
+    const presetOff = !this.presetModeEnabled;
+    const applyState = (btn, disabled, disabledTitle, activeCls, activeTitle) => {
       if (!btn) return;
-      btn.disabled = hasMultiCopy;
-      if (hasMultiCopy) {
+      btn.disabled = disabled;
+      if (disabled) {
         btn.className = 'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-[10.5px] font-bold border-2 border-slate-200 opacity-45 blur-[0.4px] cursor-not-allowed pointer-events-none select-none whitespace-nowrap';
-        btn.title = 'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset';
+        btn.title = disabledTitle;
       } else {
         btn.className = activeCls;
         btn.title = activeTitle;
@@ -463,17 +530,29 @@ export class PrintStudioUIManager {
     };
     applyState(
       btnExisting,
+      hasMultiCopy || presetOff,
+      presetOff
+        ? 'Disabled while Preset Mode is OFF — use "Save New Preset" to save this manual queue as a new Preset'
+        : 'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset',
       'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10.5px] font-bold border-2 border-emerald-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap',
       'Save updated sequence and queued docs into the currently selected Preset'
     );
     applyState(
       btnNew,
+      hasMultiCopy,
+      'Disabled while any document copy count is 2+ — reset all rows to 1x to Save Preset',
       'flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10.5px] font-bold border-2 border-indigo-300 shadow-2xs transition-colors cursor-pointer whitespace-nowrap',
-      'Save a full copy as a brand-new Preset'
+      presetOff
+        ? 'Save this manual quick queue as a brand-new Preset'
+        : 'Save a full copy as a brand-new Preset'
     );
   }
 
   handleSaveExistingPreset() {
+    if (!this.presetModeEnabled) {
+      toast.show('Preset Mode OFF', 'Use "Save New Preset" to save this manual queue without modifying an existing Preset.', 'info');
+      return;
+    }
     if (this.documents.length === 0) {
       toast.show('Queue Empty', 'Load or reorder documents first before saving the active Preset.', 'warning');
       return;
@@ -515,15 +594,20 @@ export class PrintStudioUIManager {
       return;
     }
 
+    const isPresetOn = Boolean(this.presetModeEnabled);
     const activeName = String(this.engine.activePreset || 'ADMISSION').trim();
-    const mergedDocs = this.engine.mergeQueueIntoPresetDocs(activeName, queueDocs);
-    const suggested = activeName === 'ADMISSION' || activeName === 'EXTRA'
+    const docsToSave = isPresetOn
+      ? this.engine.mergeQueueIntoPresetDocs(activeName, queueDocs)
+      : queueDocs;
+    const suggested = !isPresetOn || activeName === 'ADMISSION' || activeName === 'EXTRA'
       ? `CUSTOM SET ${Object.keys(this.engine.presets || {}).length + 1}`
       : `${activeName} COPY`;
 
     const rawName = await this._openInAppPrompt({
       title: 'Save New Preset',
-      label: `Copy all ${mergedDocs.length} preset docs + sequence into a new Preset`,
+      label: isPresetOn
+        ? `Copy all ${docsToSave.length} preset docs + sequence into a new Preset`
+        : `Create a brand-new Preset from these ${docsToSave.length} manual queued document(s)`,
       placeholder: 'e.g. NURSING ADMISSION SET',
       defaultValue: suggested,
       confirmText: 'Save New Preset'
@@ -538,14 +622,17 @@ export class PrintStudioUIManager {
       return;
     }
 
-    const created = this.engine.createPreset(cleanName, mergedDocs);
+    const created = this.engine.createPreset(cleanName, docsToSave);
     if (!created) {
       toast.show('Save Failed', 'Could not create new Set Preset.', 'error');
       return;
     }
+    this.presetModeEnabled = true;
+    this.settingsEditPresetName = cleanName;
+    this._syncPresetModeUi();
     this.renderPresetSelector();
     this.renderDocumentList();
-    toast.show('New Preset Saved', `Created "${cleanName}" with all ${mergedDocs.length} document(s).`, 'success');
+    toast.show('New Preset Saved', `Created "${cleanName}" with ${docsToSave.length} document(s).`, 'success');
   }
 
   _openInAppPrompt({ title = 'Input Required', label = 'Value', placeholder = '', defaultValue = '', confirmText = 'Confirm' } = {}) {
@@ -910,7 +997,9 @@ export class PrintStudioUIManager {
     const counter = document.getElementById('queueCounterBadge');
 
     if (counter) counter.textContent = String(this.documents.length);
-    const analysis = this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset);
+    const analysis = this.presetModeEnabled
+      ? this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset)
+      : null;
     this.renderMissingDocsPanel(analysis);
 
     if (!list) return;
@@ -920,8 +1009,30 @@ export class PrintStudioUIManager {
       const emptyBox = createEl('div', 'py-8 px-3 text-center text-secondary text-[11.5px] flex flex-col items-center gap-1.5');
       emptyBox.appendChild(createEl('span', 'material-symbols-outlined text-[28px] text-outline-variant', 'folder_open'));
       emptyBox.appendChild(createEl('span', 'font-semibold text-on-surface', 'Queue Empty'));
-      emptyBox.appendChild(createEl('span', 'text-[10.5px] text-secondary leading-snug', 'Click "Auto Add Files" to match & sort by Preset, or "Manual Add Files".'));
+      emptyBox.appendChild(createEl(
+        'span',
+        'text-[10.5px] text-secondary leading-snug',
+        this.presetModeEnabled
+          ? 'Click "Auto Add Files" to match & sort by Preset, or "Manual Add Files".'
+          : 'Preset Mode is OFF — click "Manual Add Files" for Quick Manual Print, or switch Preset ON.'
+      ));
       list.appendChild(emptyBox);
+      this._updateSavePresetLockState();
+      return;
+    }
+
+    if (!this.presetModeEnabled) {
+      this.documents.forEach((doc, idx) => {
+        const isSelected = idx === this.activeDocIndex;
+        const borderStyleCls = isSelected
+          ? 'border-2 border-primary bg-primary/5 ring-2 ring-primary/30 shadow-xs'
+          : 'border border-outline-variant/60 bg-surface-container-lowest hover:border-primary/50 hover:bg-surface-container-low/50';
+        this._buildQueueRowCard(list, idx, doc, {
+          borderStyleCls,
+          cardTitle: `${doc.docType} — Manual Quick Print Queue`,
+          showExtraBadge: false
+        });
+      });
       this._updateSavePresetLockState();
       return;
     }
@@ -986,168 +1097,191 @@ export class PrintStudioUIManager {
         ? (isSelected ? 'border-2 border-emerald-500 bg-emerald-50/55 ring-2 ring-primary/35 shadow-xs' : 'border-2 border-emerald-400 bg-emerald-50/15 hover:bg-emerald-50/35')
         : (isSelected ? 'border-2 border-rose-500 bg-rose-50/65 ring-2 ring-primary/35 shadow-xs' : 'border-2 border-rose-400 bg-rose-50/30 hover:bg-rose-50/50');
 
-      const card = createEl(
-        'div',
-        `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg cursor-grab active:cursor-grabbing ${borderStyleCls}`
-      );
-      card.dataset.idx = String(idx);
-      card.title = inPreset ? `${doc.docType} (In Active Preset)` : `${doc.docType} (Not in Active Preset — Click Save Preset to include)`;
-
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
-        this.activeDocIndex = idx;
-        this.activePdfInnerPage = 1;
-        this.renderDocumentList();
-        this.renderActivePreview();
-        this.renderThumbnails();
-      });
-
-      const left = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
-      left.appendChild(createEl('span', 'material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0', 'drag_indicator'));
-
-      const numBadge = createEl(
-        'span',
-        isSelected
-          ? 'w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0'
-          : 'w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0',
-        `#${idx + 1}`
-      );
-      left.appendChild(numBadge);
-
-      const extLabel = doc.ext.replace('.', '').toUpperCase() || 'FILE';
-      const extCls = doc.isPdf
-        ? 'bg-rose-600 text-white'
-        : (extLabel === 'PNG' ? 'bg-indigo-600 text-white' : 'bg-amber-600 text-white');
-      left.appendChild(createEl('span', `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
-
-      const col = createEl('div', 'flex flex-col min-w-0 flex-1');
-      const titleRow = createEl('div', 'flex items-center gap-1 min-w-0');
-      titleRow.appendChild(createEl('span', 'text-[11px] font-bold text-on-surface truncate leading-tight', doc.docType));
-      if (!inPreset) {
-        titleRow.appendChild(createEl('span', 'px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0', 'EXTRA'));
-      }
-      if ((doc.totalPages || 1) > 1) {
-        titleRow.appendChild(createEl('span', 'px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0', `${doc.totalPages}p`));
-      }
-      col.appendChild(titleRow);
-      col.appendChild(createEl('span', 'text-[9.5px] font-mono-code text-secondary truncate leading-tight', doc.name));
-      left.appendChild(col);
-      card.appendChild(left);
-
-      const actions = createEl('div', 'flex items-center gap-0.5 shrink-0');
-
-      const copiesVal = Math.max(1, Math.min(5, parseInt(doc.copies, 10) || 1));
-      const stepper = createEl(
-        'div',
-        `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${
-          copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
-        }`
-      );
-      stepper.title = 'Copies for this document (1 to 5)';
-
-      const decBtn = createEl(
-        'button',
-        `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${
-          copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
-        }`,
-        '−'
-      );
-      decBtn.type = 'button';
-      decBtn.title = 'Decrease copies';
-      decBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if ((doc.copies || 1) > 1) {
-          doc.copies = (doc.copies || 1) - 1;
-          this.renderDocumentList();
-        }
-      });
-
-      const countLbl = createEl(
-        'span',
-        `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${copiesVal > 1 ? 'text-amber-800' : 'text-on-surface'}`,
-        String(copiesVal)
-      );
-
-      const incBtn = createEl(
-        'button',
-        `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${
-          copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
-        }`,
-        '+'
-      );
-      incBtn.type = 'button';
-      incBtn.title = 'Increase copies (disables Save Preset)';
-      incBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if ((doc.copies || 1) < 5) {
-          doc.copies = (doc.copies || 1) + 1;
-          this.renderDocumentList();
-        }
-      });
-
-      stepper.appendChild(decBtn);
-      stepper.appendChild(countLbl);
-      stepper.appendChild(incBtn);
-      actions.appendChild(stepper);
-
-      const mkBtn = (icon, title, cls, onClick) => {
-        const b = createEl('button', `p-0.5 rounded transition-colors cursor-pointer ${cls}`);
-        b.type = 'button';
-        b.title = title;
-        b.appendChild(createEl('span', 'material-symbols-outlined text-[14px]', icon));
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          onClick();
-        });
-        return b;
-      };
-
-      actions.appendChild(mkBtn('arrow_upward', 'Move Up', idx === 0 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx - 1)));
-      actions.appendChild(mkBtn('arrow_downward', 'Move Down', idx === this.documents.length - 1 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx + 1)));
-      actions.appendChild(mkBtn('rotate_right', 'Rotate 90°', 'text-secondary hover:text-primary hover:bg-surface-container', async () => {
-        doc.rotation = (doc.rotation + 90) % 360;
-        doc.thumbUrl = '';
-        this._invalidateDocRenderCache(doc);
-        await this._hydrateDocMedia(doc);
-        this.renderThumbnails();
-        await this.renderActivePreview();
-      }));
-      actions.appendChild(mkBtn('close', 'Remove from Queue', 'text-secondary hover:text-error hover:bg-error-container/40', () => {
-        this._invalidateDocRenderCache(doc);
-        this.documents.splice(idx, 1);
-        if (this.activeDocIndex >= this.documents.length) {
-          this.activeDocIndex = Math.max(0, this.documents.length - 1);
-        }
-        this.activePdfInnerPage = 1;
-        this.renderDocumentList();
-        this.renderThumbnails();
-        this.renderActivePreview();
-      }));
-
-      card.appendChild(actions);
-      list.appendChild(card);
-
-      this._attachPointerDrag({
-        element: card,
-        idx,
-        container: list,
-        selector: '.print-queue-row',
-        orientation: 'vertical',
-        ghostLabel: `#${idx + 1} ${doc.docType}`
+      this._buildQueueRowCard(list, idx, doc, {
+        borderStyleCls,
+        cardTitle: inPreset ? `${doc.docType} (In Active Preset)` : `${doc.docType} (Not in Active Preset — Click Save Preset to include)`,
+        showExtraBadge: !inPreset
       });
     });
 
     this._updateSavePresetLockState();
   }
 
+  _buildQueueRowCard(list, idx, doc, { borderStyleCls, cardTitle, showExtraBadge = false }) {
+    const isSelected = idx === this.activeDocIndex;
+    const card = createEl(
+      'div',
+      `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg cursor-grab active:cursor-grabbing ${borderStyleCls}`
+    );
+    card.dataset.idx = String(idx);
+    card.title = cardTitle || doc.docType;
+
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      this.activeDocIndex = idx;
+      this.activePdfInnerPage = 1;
+      this.renderDocumentList();
+      this.renderActivePreview();
+      this.renderThumbnails();
+    });
+
+    const left = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
+    left.appendChild(createEl('span', 'material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0', 'drag_indicator'));
+
+    const numBadge = createEl(
+      'span',
+      isSelected
+        ? 'w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0'
+        : 'w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0',
+      `#${idx + 1}`
+    );
+    left.appendChild(numBadge);
+
+    const extLabel = doc.ext.replace('.', '').toUpperCase() || 'FILE';
+    const extCls = doc.isPdf
+      ? 'bg-rose-600 text-white'
+      : (extLabel === 'PNG' ? 'bg-indigo-600 text-white' : 'bg-amber-600 text-white');
+    left.appendChild(createEl('span', `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
+
+    const col = createEl('div', 'flex flex-col min-w-0 flex-1');
+    const titleRow = createEl('div', 'flex items-center gap-1 min-w-0');
+    titleRow.appendChild(createEl('span', 'text-[11px] font-bold text-on-surface truncate leading-tight', doc.docType));
+    if (showExtraBadge) {
+      titleRow.appendChild(createEl('span', 'px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0', 'EXTRA'));
+    }
+    if ((doc.totalPages || 1) > 1) {
+      titleRow.appendChild(createEl('span', 'px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0', `${doc.totalPages}p`));
+    }
+    col.appendChild(titleRow);
+    col.appendChild(createEl('span', 'text-[9.5px] font-mono-code text-secondary truncate leading-tight', doc.name));
+    left.appendChild(col);
+    card.appendChild(left);
+
+    const actions = createEl('div', 'flex items-center gap-0.5 shrink-0');
+
+    const copiesVal = Math.max(1, Math.min(5, parseInt(doc.copies, 10) || 1));
+    const stepper = createEl(
+      'div',
+      `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${
+        copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
+      }`
+    );
+    stepper.title = 'Copies for this document (1 to 5)';
+
+    const decBtn = createEl(
+      'button',
+      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${
+        copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      }`,
+      '−'
+    );
+    decBtn.type = 'button';
+    decBtn.title = 'Decrease copies';
+    decBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if ((doc.copies || 1) > 1) {
+        doc.copies = (doc.copies || 1) - 1;
+        this.renderDocumentList();
+      }
+    });
+
+    const countLbl = createEl(
+      'span',
+      `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${copiesVal > 1 ? 'text-amber-800' : 'text-on-surface'}`,
+      String(copiesVal)
+    );
+
+    const incBtn = createEl(
+      'button',
+      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${
+        copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      }`,
+      '+'
+    );
+    incBtn.type = 'button';
+    incBtn.title = 'Increase copies (disables Save Preset)';
+    incBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if ((doc.copies || 1) < 5) {
+        doc.copies = (doc.copies || 1) + 1;
+        this.renderDocumentList();
+      }
+    });
+
+    stepper.appendChild(decBtn);
+    stepper.appendChild(countLbl);
+    stepper.appendChild(incBtn);
+    actions.appendChild(stepper);
+
+    const mkBtn = (icon, title, cls, onClick) => {
+      const b = createEl('button', `p-0.5 rounded transition-colors cursor-pointer ${cls}`);
+      b.type = 'button';
+      b.title = title;
+      b.appendChild(createEl('span', 'material-symbols-outlined text-[14px]', icon));
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onClick();
+      });
+      return b;
+    };
+
+    actions.appendChild(mkBtn('arrow_upward', 'Move Up', idx === 0 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx - 1)));
+    actions.appendChild(mkBtn('arrow_downward', 'Move Down', idx === this.documents.length - 1 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx + 1)));
+    actions.appendChild(mkBtn('rotate_right', 'Rotate 90°', 'text-secondary hover:text-primary hover:bg-surface-container', async () => {
+      doc.rotation = (doc.rotation + 90) % 360;
+      doc.thumbUrl = '';
+      this._invalidateDocRenderCache(doc);
+      await this._hydrateDocMedia(doc);
+      this.renderThumbnails();
+      await this.renderActivePreview();
+    }));
+    actions.appendChild(mkBtn('close', 'Remove from Queue', 'text-secondary hover:text-error hover:bg-error-container/40', () => {
+      this._invalidateDocRenderCache(doc);
+      this.documents.splice(idx, 1);
+      if (this.activeDocIndex >= this.documents.length) {
+        this.activeDocIndex = Math.max(0, this.documents.length - 1);
+      }
+      this.activePdfInnerPage = 1;
+      this.renderDocumentList();
+      this.renderThumbnails();
+      this.renderActivePreview();
+    }));
+
+    card.appendChild(actions);
+    list.appendChild(card);
+
+    this._attachPointerDrag({
+      element: card,
+      idx,
+      container: list,
+      selector: '.print-queue-row',
+      orientation: 'vertical',
+      ghostLabel: `#${idx + 1} ${doc.docType}`
+    });
+  }
+
   renderMissingDocsPanel(analysis = null) {
-    const info = analysis || this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset);
     const loadedEl = document.getElementById('printLoadedCountText');
     const missingEl = document.getElementById('printMissingCountText');
     const pulseDot = document.getElementById('printMissingPulseDot');
     const host = document.getElementById('printMissingDocsList');
 
     const loadedCount = this.documents.length;
+    if (!this.presetModeEnabled) {
+      if (loadedEl) loadedEl.textContent = `${loadedCount} Docs`;
+      if (missingEl) missingEl.textContent = 'OFF';
+      if (pulseDot) pulseDot.classList.add('hidden');
+      if (!host) return;
+      while (host.firstChild) host.removeChild(host.firstChild);
+      const standby = createEl('div', 'py-8 px-3 text-center text-secondary flex flex-col items-center gap-1.5');
+      standby.appendChild(createEl('span', 'material-symbols-outlined text-[26px] text-slate-400', 'toggle_off'));
+      standby.appendChild(createEl('span', 'text-[11.5px] font-bold text-on-surface', 'Preset Mode OFF'));
+      standby.appendChild(createEl('span', 'text-[10.5px] leading-snug', 'Manual Quick Print active — preset matching & missing checks paused.'));
+      host.appendChild(standby);
+      return;
+    }
+
+    const info = analysis || this.engine.analyzeQueueAgainstPreset(this.documents, this.engine.activePreset);
     const missingCount = info.missingRules.length;
 
     if (loadedEl) loadedEl.textContent = `${loadedCount} Docs`;
