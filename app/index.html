@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.9</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.10</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v2.0.9</span>
+                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v2.0.10</span>
               <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
             </div>
             <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">100% Offline
@@ -4017,7 +4017,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop
-                CP-120 (v2.0.9)</span>
+                CP-121 (v2.0.10)</span>
             </div>
 
             <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -4030,7 +4030,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-120 (v2.0.9)</span>
+                    CP-121 (v2.0.10)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -4553,6 +4553,8 @@
         <!-- ================================================================ -->
         <!-- TAB 4: PRINT SETS (Connected to Print Studio ONLY)               -->
         <!-- ================================================================ -->
+        <!-- TAB 4: PRINT SETS (Dedicated Separate Tab — Connected to Print Studio Only) -->
+        <!-- ================================================================ -->
         <div id="masterHubPane_printsets" class="hidden space-y-3">
           <div
             class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200">
@@ -4562,41 +4564,82 @@
                   class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10.5px] font-extrabold">Print Studio
                   Only</span></span>
             </div>
-            <span class="text-[11px] text-indigo-800 font-medium">Set splits apply solely inside Print Studio without
+            <span class="text-[11px] text-indigo-800 font-medium">Saved Print Sets apply solely inside Print Studio without
               altering Master Presets.</span>
           </div>
 
           <div
             class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[11px] font-bold text-secondary">Preset for Sets:</span>
-              <select id="masterPrintSetPresetSelect"
-                class="px-3 py-1.5 rounded-xl bg-surface border border-outline-variant/50 text-[12px] font-bold min-w-[220px]"></select>
-              <span id="masterPresetSetRuleSummary" class="text-[11px] font-mono-code text-indigo-700 font-semibold">1
-                Set (Standard All Docs)</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btnMasterResetPrintSets" type="button"
-                class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11.5px] font-bold cursor-pointer flex items-center gap-1"
-                title="Delete all custom Print Sets for this preset and reset to 1 standard set">
-                <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
-                <span>Reset to 1 Set</span>
+              <span class="text-[11px] font-bold text-secondary">Saved Print Set:</span>
+              <select id="masterPrintSetSelect"
+                class="px-3 py-1.5 rounded-xl bg-surface border border-outline-variant/50 text-[12px] font-bold min-w-[230px]"></select>
+              <button id="btnMasterEditPrintSet" type="button"
+                class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold flex items-center gap-1 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[15px]">edit_note</span>
+                <span>Edit</span>
               </button>
-              <button id="btnMasterOpenPrintSetMatrix" type="button"
-                class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px]">tune</span>
-                <span>Configure Print Sets (1–10 Sets)</span>
+              <button id="btnMasterRenamePrintSet" type="button"
+                class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11.5px] font-bold flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">edit</span>
+                <span>Rename</span>
+              </button>
+              <button id="btnMasterDeletePrintSet" type="button"
+                class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11.5px] font-bold flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">delete</span>
+                <span>Delete</span>
               </button>
             </div>
+            <button id="btnMasterNewPrintSet" type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-[11.5px] font-bold cursor-pointer flex items-center gap-1.5 shadow-xs">
+              <span class="material-symbols-outlined text-[16px]">add_circle</span>
+              <span>+ New Print Set</span>
+            </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <!-- Inline Rename Print Set Row -->
+          <div id="masterRenamePrintSetRow"
+            class="hidden flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200">
+            <span class="text-[11px] font-bold text-indigo-900 whitespace-nowrap">Rename Print Set To:</span>
+            <input id="masterRenamePrintSetInput" type="text" placeholder="Enter new Print Set name..."
+              class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-xl bg-white border border-indigo-300 text-[12px] font-bold uppercase outline-none focus:border-primary">
+            <button id="btnMasterConfirmRenamePrintSet" type="button"
+              class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11.5px] font-bold cursor-pointer">Save Name</button>
+            <button id="btnMasterCancelRenamePrintSet" type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-secondary border border-outline-variant text-[11.5px] font-semibold cursor-pointer">Cancel</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <input id="masterPrintSetSearch" type="search"
-              placeholder="Search document or set label inside Print Sets..."
+              placeholder="Search document name or short code inside Print Set matrix..."
               class="flex-1 min-w-[240px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-primary">
+            <span id="masterPresetSetRuleSummary" class="text-[11px] font-mono-code text-indigo-700 font-bold px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200">
+              No Print Set Selected
+            </span>
           </div>
 
-          <div id="masterPresetSetsPreview" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <!-- Empty State when 0 Named Print Sets saved -->
+          <div id="masterPrintSetEmptyCard"
+            class="hidden py-10 px-4 rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/30 text-center space-y-2.5">
+            <span class="material-symbols-outlined text-[36px] text-indigo-400 block mx-auto">layers</span>
+            <div class="text-[13px] font-extrabold text-on-surface">No Saved Print Sets Yet</div>
+            <p class="text-[11.5px] text-secondary max-w-md mx-auto">Create a Print Set (1–10 Sets) for any Preset — Set 1 prints all documents and Set 2..10 print only your ticked documents.</p>
+            <button id="btnMasterEmptyCreatePrintSet" type="button"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+              <span class="material-symbols-outlined text-[16px]">add_circle</span>
+              <span>+ Create Print Set</span>
+            </button>
+          </div>
+
+          <!-- Matrix Preview Table (Exact Print Studio Matrix Readout) -->
+          <div id="masterPrintSetMatrixTableWrap"
+            class="hidden rounded-xl border border-outline-variant/40 overflow-x-auto bg-surface-container-lowest">
+            <table class="w-full text-left text-[12px] border-collapse">
+              <thead id="masterPrintSetMatrixHead"
+                class="bg-surface-container text-secondary text-[11px] font-bold uppercase sticky top-0 z-10"></thead>
+              <tbody id="masterPrintSetMatrixBody" class="divide-y divide-outline-variant/25"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- ================================================================ -->

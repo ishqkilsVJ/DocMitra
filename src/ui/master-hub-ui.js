@@ -39,6 +39,7 @@ export class MasterHubUIManager {
     this.presetDirty = false;
     this.draggedPresetDocIdx = -1;
     this.selectedPrintSetPreset = '';
+    this.selectedNamedSetId = '';
     this.editingPrintSetIdx = -1;
     this.selectedStudentIds = new Set();
   }
@@ -65,6 +66,11 @@ export class MasterHubUIManager {
       } else if (Array.isArray(this.presetDraftDocs)) {
         const validSet = new Set(masterRegistry.getDocuments().map(d => d.officialName));
         this.presetDraftDocs = this.presetDraftDocs.filter(d => validSet.has(cleanDocUpper(d)));
+      }
+      if (det.namedSetId) {
+        this.selectedNamedSetId = det.namedSetId;
+      } else if (det.deletedId && this.selectedNamedSetId === det.deletedId) {
+        this.selectedNamedSetId = '';
       }
       if (det.printSetsUpdated && det.presetName && presetsMap[det.presetName]) {
         this.selectedPrintSetPreset = det.presetName;
@@ -143,6 +149,14 @@ export class MasterHubUIManager {
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const promptModal = document.getElementById('printCustomPromptModal');
+        if (promptModal && !promptModal.classList.contains('hidden')) {
+          return;
+        }
+        const multiSetModal = document.getElementById('printMultiSetModal');
+        if (multiSetModal && !multiSetModal.classList.contains('hidden')) {
+          return;
+        }
         const studentModal = document.getElementById('masterStudentFormModal');
         if (studentModal && !studentModal.classList.contains('hidden')) {
           return;
@@ -201,9 +215,7 @@ export class MasterHubUIManager {
     if (lCount) lCount.textContent = String(masterRegistry.getLinkedRules().length);
 
     if (psCount) {
-      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
-      const sets = masterRegistry.getPresetResolvedSets(targetPreset);
-      psCount.textContent = String(sets.length || 1);
+      psCount.textContent = String(masterRegistry.getNamedPrintSets().length);
     }
 
     const recCount = document.getElementById('masterStudentRecycleCount');
@@ -1392,181 +1404,243 @@ export class MasterHubUIManager {
   }
 
   // =========================================================================
-  // TAB 4: PRINT SETS (Dedicated Separate Tab — Connected to Print Studio Only)
+  // TAB 4: PRINT SETS (Dedicated Separate Tab — Matrix Table + Edit/Rename/Delete)
   // =========================================================================
 
   _bindPrintSetsTab() {
-    document.getElementById('masterPrintSetPresetSelect')?.addEventListener('change', (e) => {
-      this.selectedPrintSetPreset = e.target.value;
-      this.editingPrintSetIdx = -1;
+    document.getElementById('masterPrintSetSelect')?.addEventListener('change', (e) => {
+      this.selectedNamedSetId = e.target.value;
+      document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
       this._renderPrintSetsTab();
-      this._updateHeaderCounts();
     });
     document.getElementById('masterPrintSetSearch')?.addEventListener('input', () => this._renderPrintSetsTab());
-    document.getElementById('btnMasterResetPrintSets')?.addEventListener('click', () => {
-      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
-      if (!targetPreset) return;
-      masterRegistry.resetPresetPrintSets(targetPreset);
-      this.editingPrintSetIdx = -1;
+
+    document.getElementById('btnMasterEditPrintSet')?.addEventListener('click', () => {
+      const target = masterRegistry.getNamedPrintSetById(this.selectedNamedSetId) || masterRegistry.getNamedPrintSets()[0];
+      if (!target) {
+        toast.show('No Print Set Selected', 'Click + New Print Set first.', 'warning');
+        return;
+      }
+      window.printStudioUI?.openMultiSetModal({
+        mode: 'masterhub-edit',
+        namedSetId: target.id,
+        basePreset: target.basePreset,
+        onSaved: (saved) => {
+          if (saved?.id) this.selectedNamedSetId = saved.id;
+          this._renderPrintSetsTab();
+          this._updateHeaderCounts();
+        }
+      });
+    });
+
+    const openNewPrintSetModal = () => {
+      const basePreset = this.selectedPreset || masterRegistry.getActivePresetName() || 'ADMISSION';
+      window.printStudioUI?.openMultiSetModal({
+        mode: 'masterhub-new',
+        basePreset,
+        onSaved: (saved) => {
+          if (saved?.id) this.selectedNamedSetId = saved.id;
+          this._renderPrintSetsTab();
+          this._updateHeaderCounts();
+        }
+      });
+    };
+    document.getElementById('btnMasterNewPrintSet')?.addEventListener('click', openNewPrintSetModal);
+    document.getElementById('btnMasterEmptyCreatePrintSet')?.addEventListener('click', openNewPrintSetModal);
+
+    document.getElementById('btnMasterRenamePrintSet')?.addEventListener('click', () => {
+      const target = masterRegistry.getNamedPrintSetById(this.selectedNamedSetId);
+      const row = document.getElementById('masterRenamePrintSetRow');
+      const inp = document.getElementById('masterRenamePrintSetInput');
+      if (!target || !row) return;
+      row.classList.toggle('hidden');
+      if (!row.classList.contains('hidden') && inp) {
+        inp.value = target.name;
+        inp.focus();
+        inp.select();
+      }
+    });
+
+    const confirmRenamePrintSet = () => {
+      const target = masterRegistry.getNamedPrintSetById(this.selectedNamedSetId);
+      const inp = document.getElementById('masterRenamePrintSetInput');
+      const newName = cleanDocUpper(inp?.value);
+      if (!target || !newName) {
+        toast.show('Enter Print Set Name', 'Type a new Print Set name.', 'warning');
+        inp?.focus();
+        return;
+      }
+      if (newName === target.name) {
+        document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
+        return;
+      }
+      const ok = masterRegistry.renameNamedPrintSet(target.id, newName);
+      if (!ok) {
+        toast.show('Name Already Exists', `"${newName}" is already used by another Print Set.`, 'warning');
+        inp?.focus();
+        return;
+      }
+      document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
       this._renderPrintSetsTab();
       this._updateHeaderCounts();
-      toast.show('Print Sets Reset', `Cleared custom Print Sets for "${targetPreset}" (Reset to 1 Standard Set).`, 'info');
+      toast.show('Print Set Renamed', `Renamed "${target.name}" → "${newName}".`, 'success');
+    };
+
+    document.getElementById('btnMasterConfirmRenamePrintSet')?.addEventListener('click', confirmRenamePrintSet);
+    document.getElementById('masterRenamePrintSetInput')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmRenamePrintSet();
+      } else if (e.key === 'Escape') {
+        document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
+      }
     });
-    document.getElementById('btnMasterOpenPrintSetMatrix')?.addEventListener('click', () => {
-      const targetPreset = this.selectedPrintSetPreset || this.selectedPreset || masterRegistry.getActivePresetName();
-      this.close();
-      document.getElementById('tabModPrint')?.click();
-      setTimeout(() => {
-        if (window.printStudioUI) {
-          window.printStudioUI.engine.setActivePreset(targetPreset);
-          window.printStudioUI.renderPresetSelector();
-          window.printStudioUI.openMultiSetModal();
-        }
-      }, 80);
+    document.getElementById('btnMasterCancelRenamePrintSet')?.addEventListener('click', () => {
+      document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
+    });
+
+    document.getElementById('btnMasterDeletePrintSet')?.addEventListener('click', () => {
+      const target = masterRegistry.getNamedPrintSetById(this.selectedNamedSetId);
+      if (!target) return;
+      masterRegistry.deleteNamedPrintSet(target.id);
+      this.selectedNamedSetId = masterRegistry.getNamedPrintSets()[0]?.id || '';
+      document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
+      this._renderPrintSetsTab();
+      this._updateHeaderCounts();
+      toast.show('Print Set Deleted', `Deleted Print Set "${target.name}".`, 'info');
     });
   }
 
   _renderPrintSetsTab() {
-    const presetsMap = masterRegistry.getPresetsMap();
-    const names = Object.keys(presetsMap);
-    if (!this.selectedPrintSetPreset || !presetsMap[this.selectedPrintSetPreset]) {
-      this.selectedPrintSetPreset = this.selectedPreset || masterRegistry.getActivePresetName() || names[0] || '';
+    const allNamedSets = masterRegistry.getNamedPrintSets();
+    if (!this.selectedNamedSetId || !allNamedSets.some(ns => ns.id === this.selectedNamedSetId)) {
+      this.selectedNamedSetId = allNamedSets[0]?.id || '';
     }
 
-    const selectEl = document.getElementById('masterPrintSetPresetSelect');
+    const selectEl = document.getElementById('masterPrintSetSelect');
+    const editBtn = document.getElementById('btnMasterEditPrintSet');
+    const renameBtn = document.getElementById('btnMasterRenamePrintSet');
+    const deleteBtn = document.getElementById('btnMasterDeletePrintSet');
+    const summaryEl = document.getElementById('masterPresetSetRuleSummary');
+    const emptyCard = document.getElementById('masterPrintSetEmptyCard');
+    const tableWrap = document.getElementById('masterPrintSetMatrixTableWrap');
+    const thead = document.getElementById('masterPrintSetMatrixHead');
+    const tbody = document.getElementById('masterPrintSetMatrixBody');
+
     if (selectEl) {
       const frag = document.createDocumentFragment();
-      names.forEach(n => {
-        const setsCount = masterRegistry.getPresetResolvedSets(n).length;
-        const opt = el('option', '', `${n} (${setsCount} Set${setsCount > 1 ? 's' : ''})`);
-        opt.value = n;
-        if (n === this.selectedPrintSetPreset) opt.selected = true;
+      if (allNamedSets.length === 0) {
+        const opt = el('option', '', 'No Saved Print Sets Yet');
+        opt.value = '';
+        opt.disabled = true;
+        opt.selected = true;
         frag.appendChild(opt);
-      });
+      } else {
+        allNamedSets.forEach(ns => {
+          const opt = el('option', '', `${ns.name} (${ns.setCount} Sets • ${ns.basePreset})`);
+          opt.value = ns.id;
+          if (ns.id === this.selectedNamedSetId) opt.selected = true;
+          frag.appendChild(opt);
+        });
+      }
       selectEl.textContent = '';
       selectEl.appendChild(frag);
     }
 
-    const setSummaryEl = document.getElementById('masterPresetSetRuleSummary');
-    const resolvedSets = masterRegistry.getPresetResolvedSets(this.selectedPrintSetPreset);
-    if (setSummaryEl) {
-      setSummaryEl.textContent = resolvedSets.length > 1
-        ? `${resolvedSets.length} Sets Active (Print Studio Only)`
-        : '1 Set (Standard All Docs)';
+    const activeResolved = this.selectedNamedSetId
+      ? masterRegistry.getResolvedSetsForNamedPrintSet(this.selectedNamedSetId)
+      : null;
+
+    [editBtn, renameBtn, deleteBtn].forEach(b => {
+      if (b) b.disabled = !activeResolved;
+    });
+
+    if (!activeResolved) {
+      if (summaryEl) summaryEl.textContent = '0 Saved Print Sets';
+      emptyCard?.classList.remove('hidden');
+      tableWrap?.classList.add('hidden');
+      return;
     }
 
-    const setsHost = document.getElementById('masterPresetSetsPreview');
-    if (!setsHost) return;
-    setsHost.textContent = '';
+    emptyCard?.classList.add('hidden');
+    tableWrap?.classList.remove('hidden');
+
+    if (summaryEl) {
+      summaryEl.textContent = `Base Preset: ${activeResolved.basePreset} • ${activeResolved.setCount} Sets • ${activeResolved.insertSeparator ? 'Separator ON' : 'Separator OFF'}`;
+    }
 
     const docMap = new Map(masterRegistry.getDocuments().map(d => [d.officialName, d]));
     const search = cleanDocUpper(document.getElementById('masterPrintSetSearch')?.value);
 
-    const indexedSets = resolvedSets
-      .map((setInfo, sIdx) => ({ setInfo, sIdx }))
-      .filter(({ setInfo, sIdx }) => {
-        if (!search) return true;
-        const lbl = cleanDocUpper(`Set ${sIdx + 1}: ${setInfo.label}`);
-        return lbl.includes(search) ||
-          setInfo.docs.some(d => d.includes(search) || (docMap.get(d)?.shortCode || '').includes(search)) ||
-          setInfo.excludedDocs.some(d => d.includes(search));
-      });
+    if (thead) {
+      thead.textContent = '';
+      const tr = el('tr');
+      tr.appendChild(el('th', 'py-2 px-3 w-10 text-center border-r border-outline-variant/30 sticky left-0 bg-surface-container z-20', '#'));
+      tr.appendChild(el('th', 'py-2 px-3 min-w-[210px] border-r border-outline-variant/30 sticky left-10 bg-surface-container z-20', 'Document (Short Name)'));
 
-    if (indexedSets.length === 0) {
-      setsHost.appendChild(el('div', 'col-span-full py-6 text-center text-secondary text-[12px]', 'No Print Sets match your search.'));
-      return;
+      activeResolved.resolvedSets.forEach((sInfo, idx) => {
+        const th = el('th', 'py-2 px-2.5 text-center min-w-[84px] border-r border-outline-variant/25');
+        th.appendChild(el('div', 'font-extrabold text-[11px] text-indigo-900 normal-case', `Set ${idx + 1}`));
+        th.appendChild(el('div', 'text-[9.5px] font-mono-code font-bold text-emerald-700', `${sInfo.docs.length} Docs`));
+        tr.appendChild(th);
+      });
+      thead.appendChild(tr);
     }
 
-    indexedSets.forEach(({ setInfo, sIdx }) => {
-      const card = el('div', 'p-3.5 rounded-xl bg-surface-container-low border border-indigo-200/80 space-y-2.5');
-      const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
-
-      if (this.editingPrintSetIdx === sIdx) {
-        const editWrap = el('div', 'flex items-center gap-1.5 flex-1 min-w-0');
-        const inp = el('input', 'flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-white border border-indigo-400 text-[12px] font-bold outline-none');
-        inp.type = 'text';
-        inp.value = setInfo.label;
-        const saveEdit = () => {
-          const nextLbl = inp.value.trim();
-          if (!nextLbl) return;
-          masterRegistry.renamePrintSetInPreset(this.selectedPrintSetPreset, sIdx, nextLbl);
-          this.editingPrintSetIdx = -1;
-          this._renderPrintSetsTab();
-          toast.show('Print Set Renamed', `Set #${sIdx + 1} renamed to "${nextLbl}".`, 'success');
-        };
-        inp.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
-          else if (e.key === 'Escape') { this.editingPrintSetIdx = -1; this._renderPrintSetsTab(); }
+    if (tbody) {
+      tbody.textContent = '';
+      const filteredDocs = activeResolved.baseDocs
+        .map((title, origIdx) => {
+          const meta = docMap.get(title);
+          return { title, origIdx, shortCode: meta?.shortCode || '' };
+        })
+        .filter(item => {
+          if (!search) return true;
+          return item.title.includes(search) || item.shortCode.includes(search);
         });
-        const btnSaveLbl = el('button', 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer', 'Save');
-        btnSaveLbl.type = 'button';
-        btnSaveLbl.addEventListener('click', saveEdit);
-        const btnCancelLbl = el('button', 'px-2 py-1 rounded-lg bg-white border border-outline-variant text-[11px] font-semibold cursor-pointer', 'Cancel');
-        btnCancelLbl.type = 'button';
-        btnCancelLbl.addEventListener('click', () => { this.editingPrintSetIdx = -1; this._renderPrintSetsTab(); });
-        editWrap.appendChild(inp);
-        editWrap.appendChild(btnSaveLbl);
-        editWrap.appendChild(btnCancelLbl);
-        head.appendChild(editWrap);
-        setTimeout(() => { inp.focus(); inp.select(); }, 20);
-      } else {
-        const titleGroup = el('div', 'flex items-center gap-2 min-w-0');
-        titleGroup.appendChild(el('span', 'px-2 py-0.5 rounded bg-indigo-600 text-white font-mono-code text-[10px] font-extrabold shrink-0', `SET ${sIdx + 1}`));
-        titleGroup.appendChild(el('span', 'text-[12.5px] font-extrabold text-indigo-950 truncate', setInfo.label));
-        head.appendChild(titleGroup);
 
-        const actionsGroup = el('div', 'flex items-center gap-1.5 shrink-0');
-        actionsGroup.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-code text-[10px] font-bold', `${setInfo.docs.length} Included`));
-        if (setInfo.excludedDocs.length > 0) {
-          actionsGroup.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-mono-code text-[10px] font-bold', `${setInfo.excludedDocs.length} Excluded`));
+      if (filteredDocs.length === 0) {
+        const emptyTr = el('tr');
+        const emptyTd = el('td', 'py-6 text-center text-secondary text-[12px]', 'No documents match your search inside this Print Set.');
+        emptyTd.colSpan = 2 + activeResolved.setCount;
+        emptyTr.appendChild(emptyTd);
+        tbody.appendChild(emptyTr);
+        return;
+      }
+
+      const excludedPerSet = activeResolved.resolvedSets.map(s => new Set(s.excludedDocs.map(cleanDocUpper)));
+      const frag = document.createDocumentFragment();
+      filteredDocs.forEach(item => {
+        const tr = el('tr', 'hover:bg-surface-container-low/70');
+        tr.appendChild(el('td', 'py-1.5 px-3 text-center font-mono-code text-[11px] text-secondary border-r border-outline-variant/25 sticky left-0 bg-surface z-10', String(item.origIdx + 1)));
+
+        const nameTd = el('td', 'py-1.5 px-3 border-r border-outline-variant/25 sticky left-10 bg-surface z-10');
+        const nameRow = el('div', 'flex items-center gap-1.5 min-w-0');
+        if (item.shortCode) {
+          nameRow.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[10px] font-extrabold shrink-0', item.shortCode));
         }
+        nameRow.appendChild(el('span', 'font-bold text-[11.5px] text-on-surface truncate max-w-[230px]', item.title));
+        nameTd.appendChild(nameRow);
+        tr.appendChild(nameTd);
 
-        const btnRenameSet = el('button', 'px-2 py-0.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold cursor-pointer', 'Rename');
-        btnRenameSet.type = 'button';
-        btnRenameSet.addEventListener('click', () => {
-          this.editingPrintSetIdx = sIdx;
-          this._renderPrintSetsTab();
-        });
-
-        const btnDeleteSet = el('button', 'px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-bold cursor-pointer', resolvedSets.length > 1 ? 'Delete' : 'Reset');
-        btnDeleteSet.type = 'button';
-        btnDeleteSet.title = resolvedSets.length > 1 ? `Delete Set #${sIdx + 1}` : 'Reset Set exclusions to Standard All Docs';
-        btnDeleteSet.addEventListener('click', () => {
-          masterRegistry.deletePrintSetFromPreset(this.selectedPrintSetPreset, sIdx);
-          this.editingPrintSetIdx = -1;
-          this._renderPrintSetsTab();
-          this._updateHeaderCounts();
-          toast.show(resolvedSets.length > 1 ? 'Print Set Deleted' : 'Print Set Reset', `Updated Print Sets for "${this.selectedPrintSetPreset}".`, 'info');
-        });
-
-        actionsGroup.appendChild(btnRenameSet);
-        actionsGroup.appendChild(btnDeleteSet);
-        head.appendChild(actionsGroup);
-      }
-      card.appendChild(head);
-
-      const ol = el('div', 'flex flex-wrap gap-1.5');
-      setInfo.docs.forEach((dTitle, dIdx) => {
-        const meta = docMap.get(dTitle);
-        const chipText = meta?.shortCode ? `${dIdx + 1}. ${dTitle} [${meta.shortCode}]` : `${dIdx + 1}. ${dTitle}`;
-        ol.appendChild(el('span', 'px-2 py-0.5 rounded bg-white border border-emerald-300/70 text-[10px] font-semibold text-slate-800', chipText));
+        for (let s = 0; s < activeResolved.setCount; s++) {
+          const isIncluded = !excludedPerSet[s]?.has(cleanDocUpper(item.title));
+          const td = el('td', 'py-1.5 px-2 text-center border-r border-outline-variant/20');
+          td.appendChild(
+            el(
+              'span',
+              isIncluded
+                ? 'inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-100 text-emerald-700 font-extrabold text-[12px]'
+                : 'inline-flex items-center justify-center w-6 h-6 rounded-md text-slate-300 font-bold text-[12px]',
+              isIncluded ? '✓' : '—'
+            )
+          );
+          tr.appendChild(td);
+        }
+        frag.appendChild(tr);
       });
-      if (setInfo.docs.length === 0) {
-        ol.appendChild(el('span', 'text-[11px] text-secondary italic', 'No documents included in this Set.'));
-      }
-      card.appendChild(ol);
-
-      if (setInfo.excludedDocs.length > 0) {
-        const exWrap = el('div', 'pt-1 border-t border-rose-200/70 flex flex-wrap items-center gap-1');
-        exWrap.appendChild(el('span', 'text-[10px] font-bold text-rose-700 mr-1', 'Excluded:'));
-        setInfo.excludedDocs.forEach(exTitle => {
-          exWrap.appendChild(el('span', 'px-1.5 py-0.2 rounded bg-rose-50 border border-rose-200 text-[9.5px] font-semibold text-rose-700 line-through', exTitle));
-        });
-        card.appendChild(exWrap);
-      }
-
-      setsHost.appendChild(card);
-    });
+      tbody.appendChild(frag);
+    }
   }
 
   // =========================================================================

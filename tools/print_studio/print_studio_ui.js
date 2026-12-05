@@ -43,6 +43,9 @@ export class PrintStudioUIManager {
     this.isPrinting = false;
     this.settingsEditPresetName = '';
     this.editingPoolDocId = null;
+    this.setsEnabled = false;
+    this.activeNamedSetId = '';
+    this.matrixEditContext = null;
     this.activeSetConfig = null;
     this.draftSetConfig = null;
     this._mediaLoadSeq = 0;
@@ -51,7 +54,9 @@ export class PrintStudioUIManager {
   init() {
     this.engine.init();
     this.settingsEditPresetName = this.engine.activePreset;
-    this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
+    this.setsEnabled = false;
+    this.activeNamedSetId = '';
+    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
     this.previewZoomScale = 0.72;
     this._bindControls();
     this._bindMultiSetModal();
@@ -67,7 +72,16 @@ export class PrintStudioUIManager {
       this.engine.loadDocPool();
       this.engine.loadPresets();
       this.engine.loadSetConfigs();
-      this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
+      if (this.activeNamedSetId) {
+        const latestNamed = masterRegistry.getNamedPrintSetById(this.activeNamedSetId);
+        if (latestNamed) {
+          this.activeSetConfig = this.engine.normalizeSetConfig(latestNamed);
+        } else {
+          this.activeNamedSetId = '';
+          this.setsEnabled = false;
+          this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+        }
+      }
       this.renderPresetSelector();
       this._updateMultiSetButtonBadge();
       this.renderDocumentList();
@@ -86,7 +100,9 @@ export class PrintStudioUIManager {
         const chosen = e.target.value;
         this.engine.setActivePreset(chosen);
         this.settingsEditPresetName = chosen;
-        this.activeSetConfig = this.engine.getPresetSetConfig(chosen);
+        this.setsEnabled = false;
+        this.activeNamedSetId = '';
+        this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
         this._updateMultiSetButtonBadge();
 
         if (this.lastLoadedRawFiles.length > 0) {
@@ -169,6 +185,13 @@ export class PrintStudioUIManager {
 
     document.getElementById('primaryPrintBtn')?.addEventListener('click', () => this.handlePrint());
     document.getElementById('printMultiSetBtn')?.addEventListener('click', () => this.openMultiSetModal());
+    document.getElementById('printMultiSetToggleOffBtn')?.addEventListener('click', () => {
+      this.setsEnabled = false;
+      this.activeNamedSetId = '';
+      this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+      this._updateMultiSetButtonBadge();
+      toast.show('Sets OFF', 'Multi-Set printing turned OFF (standard 1x queue).', 'info');
+    });
   }
 
   renderStudentSelector() {
@@ -177,9 +200,10 @@ export class PrintStudioUIManager {
 
   _bindKeyboardShortcuts() {
     window.addEventListener('keydown', (e) => {
-      const printView = document.getElementById('view-print-studio');
-      if (!printView || printView.classList.contains('hidden')) return;
-
+      const promptModal = document.getElementById('printCustomPromptModal');
+      if (promptModal && !promptModal.classList.contains('hidden')) {
+        return;
+      }
       const multiSetModal = document.getElementById('printMultiSetModal');
       if (multiSetModal && !multiSetModal.classList.contains('hidden')) {
         if (e.key === 'Escape') {
@@ -188,6 +212,9 @@ export class PrintStudioUIManager {
         }
         return;
       }
+
+      const printView = document.getElementById('view-print-studio');
+      if (!printView || printView.classList.contains('hidden')) return;
 
       const previewModal = document.getElementById('printStudioPreviewModal');
       if (previewModal && !previewModal.classList.contains('hidden')) {
@@ -408,7 +435,9 @@ export class PrintStudioUIManager {
     this.lastLoadedRawFiles = [];
     this.activeDocIndex = 0;
     this.activePdfInnerPage = 1;
-    this.activeSetConfig = this.engine.getPresetSetConfig(this.engine.activePreset);
+    this.setsEnabled = false;
+    this.activeNamedSetId = '';
+    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
     this.draftSetConfig = null;
     this._updateMultiSetButtonBadge();
     this.renderDocumentList();
@@ -532,6 +561,11 @@ export class PrintStudioUIManager {
       if (!modal || !inputEl || !confirmBtn) {
         resolve(null);
         return;
+      }
+
+      if (modal.parentElement !== document.body) {
+        modal.classList.add('print-studio-scope');
+        document.body.appendChild(modal);
       }
 
       if (titleEl) titleEl.textContent = title;
@@ -1355,21 +1389,46 @@ export class PrintStudioUIManager {
      ======================================================================== */
 
   _updateMultiSetButtonBadge() {
+    const wrap = document.getElementById('printSetsControlWrap');
+    const offBtn = document.getElementById('printMultiSetToggleOffBtn');
     const btn = document.getElementById('printMultiSetBtn');
     const lbl = document.getElementById('printMultiSetBtnLabel');
-    const cfg = this.activeSetConfig || this.engine.getPresetSetConfig();
-    const hasCustomSkip = (cfg.sets || []).some(s => (s.excludedDocs || []).length > 0);
-    const isMulti = (cfg.setCount || 1) > 1 || hasCustomSkip;
+    const icon = btn?.querySelector('.material-symbols-outlined');
+    const cfg = this.activeSetConfig || this.engine.normalizeSetConfig({ setCount: 1 });
+    const named = this.activeNamedSetId ? masterRegistry.getNamedPrintSetById(this.activeNamedSetId) : null;
 
+    if (!this.setsEnabled) {
+      offBtn?.classList.add('hidden');
+      if (lbl) lbl.textContent = 'Sets: OFF';
+      if (wrap) {
+        wrap.className = 'inline-flex items-center rounded-lg border border-slate-600 bg-slate-800 overflow-hidden shrink-0';
+      }
+      if (btn) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[12px] font-bold transition-all cursor-pointer shrink-0';
+        btn.title = 'Sets are OFF (Standard 1x Print). Click to turn Sets ON & configure Set 1 / Set 2';
+      }
+      if (icon) {
+        icon.className = 'material-symbols-outlined text-[16px] text-slate-400';
+      }
+      return;
+    }
+
+    offBtn?.classList.remove('hidden');
     if (lbl) {
-      lbl.textContent = isMulti
-        ? `Sets: ${cfg.setCount}${cfg.insertSeparator && cfg.setCount > 1 ? ' • Sep' : ''}`
-        : 'Sets: 1';
+      const sepTag = cfg.insertSeparator && cfg.setCount > 1 ? ' • Sep' : '';
+      lbl.textContent = named
+        ? `Sets: ON • ${named.name} (${cfg.setCount})`
+        : `Sets: ON • ${cfg.setCount}${sepTag}`;
+    }
+    if (wrap) {
+      wrap.className = 'inline-flex items-center rounded-lg border border-amber-400/70 bg-amber-500/20 overflow-hidden shrink-0';
     }
     if (btn) {
-      btn.className = isMulti
-        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/60 text-[12px] font-bold transition-all cursor-pointer shrink-0'
-        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0';
+      btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-transparent hover:bg-amber-500/25 text-amber-200 text-[12px] font-bold transition-all cursor-pointer shrink-0';
+      btn.title = 'Multi-Set Printing is ON. Click to edit Sets or click OFF to disable';
+    }
+    if (icon) {
+      icon.className = 'material-symbols-outlined text-[16px] text-amber-300';
     }
   }
 
@@ -1377,25 +1436,42 @@ export class PrintStudioUIManager {
     document.getElementById('printBtnMultiSetCloseTop')?.addEventListener('click', () => this.closeMultiSetModal());
     document.getElementById('printBtnMultiSetCancel')?.addEventListener('click', () => this.closeMultiSetModal());
 
-    document.getElementById('printBtnResetMultiSet')?.addEventListener('click', () => {
-      this.activeSetConfig = this.engine.resetPresetSetConfig(this.engine.activePreset);
-      this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig);
-      this._updateMultiSetButtonBadge();
-      this._renderMultiSetModal();
-      toast.show('Print Sets Reset', `Cleared custom Print Sets for "${this.engine.activePreset}".`, 'info');
-    });
-
-    document.getElementById('printBtnQuick2Set')?.addEventListener('click', () => {
-      if (!this.draftSetConfig) return;
-      const curSet1 = this.draftSetConfig.sets?.[0] || { label: 'Set 1 (Original)', excludedDocs: [] };
+    document.getElementById('printMatrixBasePresetSelect')?.addEventListener('change', (e) => {
+      if (!this.matrixEditContext) return;
+      const nextBase = e.target.value;
+      this.matrixEditContext.basePreset = nextBase;
+      const docTitles = this._getMultiSetTargetDocTitles();
       this.draftSetConfig = this.engine.normalizeSetConfig({
         setCount: 2,
         insertSeparator: true,
         sets: [
-          { label: curSet1.label === 'Set 1' ? 'Set 1 (Original)' : curSet1.label, excludedDocs: [...(curSet1.excludedDocs || [])] },
-          { label: 'Set 2 (Full)', excludedDocs: [] }
+          { label: 'Set 1', excludedDocs: [] },
+          { label: 'Set 2', excludedDocs: [...docTitles] }
         ]
       });
+      this._renderMultiSetModal();
+    });
+
+    document.getElementById('printMatrixSavedSetSelect')?.addEventListener('change', (e) => {
+      const chosenId = e.target.value;
+      if (!chosenId) {
+        const docTitles = this._getMultiSetTargetDocTitles();
+        this.draftNamedSetId = '';
+        this.draftSetConfig = this.engine.normalizeSetConfig({
+          setCount: 2,
+          insertSeparator: true,
+          sets: [
+            { label: 'Set 1', excludedDocs: [] },
+            { label: 'Set 2', excludedDocs: [...docTitles] }
+          ]
+        });
+        this._renderMultiSetModal();
+        return;
+      }
+      const ns = masterRegistry.getNamedPrintSetById(chosenId);
+      if (!ns) return;
+      this.draftNamedSetId = ns.id;
+      this.draftSetConfig = this.engine.normalizeSetConfig(ns);
       this._renderMultiSetModal();
     });
 
@@ -1406,40 +1482,170 @@ export class PrintStudioUIManager {
     });
 
     document.getElementById('printBtnApplyMultiSetTemp')?.addEventListener('click', () => {
+      this.setsEnabled = true;
+      this.activeNamedSetId = this.draftNamedSetId || '';
       this.activeSetConfig = this.engine.normalizeSetConfig(this.draftSetConfig);
       this._updateMultiSetButtonBadge();
       this.closeMultiSetModal();
-      toast.show('Sets Applied', `${this.activeSetConfig.setCount} set(s) ready for this print session only.`, 'info');
+      toast.show('Sets ON (This Print)', `${this.activeSetConfig.setCount} Set(s) active for current files until Clear/OFF.`, 'info');
     });
 
-    document.getElementById('printBtnSaveMultiSetPreset')?.addEventListener('click', () => {
-      this.activeSetConfig = this.engine.savePresetSetConfig(
-        this.engine.activePreset,
-        this.draftSetConfig
-      );
-      this._updateMultiSetButtonBadge();
-      this.renderDocumentList();
-      this.closeMultiSetModal();
-      toast.show(
-        'Saved Print Sets',
-        `Saved ${this.activeSetConfig.setCount} Set(s) as sub-rule under "${this.engine.activePreset}" (Master Preset untouched).`,
-        'success'
-      );
+    document.getElementById('printBtnSaveMultiSetPreset')?.addEventListener('click', async () => {
+      if (!this.draftSetConfig) return;
+      const ctx = this.matrixEditContext;
+      const basePreset = ctx?.basePreset || this.engine.activePreset || 'ADMISSION';
+      const normalized = this.engine.normalizeSetConfig(this.draftSetConfig);
+
+      // Direct update when editing an existing Named Print Set from Master Hub Tab 4
+      if (ctx?.mode === 'masterhub-edit' && ctx.namedSetId) {
+        const existing = masterRegistry.getNamedPrintSetById(ctx.namedSetId);
+        if (existing) {
+          const updated = masterRegistry.upsertNamedPrintSet({
+            id: existing.id,
+            name: existing.name,
+            basePreset: existing.basePreset,
+            setCount: normalized.setCount,
+            insertSeparator: normalized.insertSeparator,
+            sets: normalized.sets
+          });
+          if (this.activeNamedSetId === existing.id) {
+            this.activeSetConfig = this.engine.normalizeSetConfig(updated);
+            this._updateMultiSetButtonBadge();
+          }
+          const cb = ctx.onSaved;
+          this.closeMultiSetModal();
+          if (typeof cb === 'function') cb(updated);
+          toast.show('Print Set Updated', `Saved changes to "${existing.name}" (${normalized.setCount} Sets).`, 'success');
+          return;
+        }
+      }
+
+      const defaultName = `${basePreset} ${normalized.setCount} SETS`;
+      const rawName = await this._openInAppPrompt({
+        title: 'Save Print Set',
+        label: `Enter Print Set Name (Linked to "${basePreset}" • Master Preset stays unchanged)`,
+        placeholder: `e.g. ${defaultName}`,
+        defaultValue: defaultName,
+        confirmText: 'Save Print Set'
+      });
+      if (!rawName) return;
+
+      const cleanName = String(rawName).toUpperCase().trim();
+      if (!cleanName) return;
+
+      const saved = masterRegistry.upsertNamedPrintSet({
+        name: cleanName,
+        basePreset,
+        setCount: normalized.setCount,
+        insertSeparator: normalized.insertSeparator,
+        sets: normalized.sets
+      });
+
+      if (!saved) {
+        toast.show('Save Failed', 'Could not save Print Set.', 'error');
+        return;
+      }
+
+      if (ctx) {
+        const cb = ctx.onSaved;
+        this.closeMultiSetModal();
+        if (typeof cb === 'function') cb(saved);
+      } else {
+        this.setsEnabled = true;
+        this.activeNamedSetId = saved.id;
+        this.activeSetConfig = this.engine.normalizeSetConfig(saved);
+        this.engine.savePresetSetConfig(basePreset, normalized);
+        this._updateMultiSetButtonBadge();
+        this.renderDocumentList();
+        this.closeMultiSetModal();
+      }
+      toast.show('Print Set Saved', `Saved "${saved.name}" (${saved.setCount} Sets).`, 'success');
     });
   }
 
-  openMultiSetModal() {
-    this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig || this.engine.getPresetSetConfig());
-    document.getElementById('printMultiSetModal')?.classList.remove('hidden');
+  openMultiSetModal(options = null) {
+    const modal = document.getElementById('printMultiSetModal');
+    if (modal && modal.parentElement !== document.body) {
+      modal.classList.add('print-studio-scope');
+      document.body.appendChild(modal);
+    }
+
+    this.matrixEditContext = options && typeof options === 'object' ? { ...options } : null;
+    const isMasterCtx = Boolean(this.matrixEditContext);
+    const applyBtn = document.getElementById('printBtnApplyMultiSetTemp');
+    const baseWrap = document.getElementById('printMatrixBasePresetWrap');
+    const savedWrap = document.getElementById('printMatrixSavedSetWrap');
+    const titleEl = document.getElementById('printMultiSetModalTitle');
+    const subEl = document.getElementById('printMultiSetModalSubtitle');
+
+    if (applyBtn) applyBtn.classList.toggle('hidden', isMasterCtx);
+
+    if (this.matrixEditContext?.mode === 'masterhub-edit' && this.matrixEditContext.namedSetId) {
+      const existing = masterRegistry.getNamedPrintSetById(this.matrixEditContext.namedSetId);
+      if (existing) {
+        this.matrixEditContext.basePreset = existing.basePreset;
+        this.draftNamedSetId = existing.id;
+        this.draftSetConfig = this.engine.normalizeSetConfig(existing);
+        baseWrap?.classList.add('hidden');
+        savedWrap?.classList.add('hidden');
+        if (titleEl) titleEl.textContent = `Edit Print Set — ${existing.name}`;
+        if (subEl) subEl.textContent = `Base Preset: ${existing.basePreset} • Tick or untick documents per Set and click Save Print Set.`;
+      }
+    } else if (this.matrixEditContext?.mode === 'masterhub-new') {
+      const basePreset = this.matrixEditContext.basePreset || this.engine.activePreset || 'ADMISSION';
+      this.matrixEditContext.basePreset = basePreset;
+      this.draftNamedSetId = '';
+      const docTitles = this._getMultiSetTargetDocTitles();
+      this.draftSetConfig = this.engine.normalizeSetConfig({
+        setCount: 2,
+        insertSeparator: true,
+        sets: [
+          { label: 'Set 1', excludedDocs: [] },
+          { label: 'Set 2', excludedDocs: [...docTitles] }
+        ]
+      });
+      baseWrap?.classList.remove('hidden');
+      savedWrap?.classList.add('hidden');
+      if (titleEl) titleEl.textContent = 'Create New Print Set (1–10 Sets)';
+      if (subEl) subEl.textContent = 'Set 1 includes all Preset docs by default. Tick documents for Set 2..10 and Save with a name.';
+    } else {
+      baseWrap?.classList.add('hidden');
+      savedWrap?.classList.remove('hidden');
+      if (titleEl) titleEl.textContent = 'Multi-Set Print Matrix (1–10 Sets)';
+      if (subEl) subEl.textContent = 'Set 1 defaults to all Queue docs checked. Tick documents for Set 2..10, then Apply or Save Print Set.';
+
+      const docTitles = this._getMultiSetTargetDocTitles();
+      if (!this.setsEnabled || !this.activeSetConfig || (this.activeSetConfig.setCount || 1) <= 1) {
+        this.draftNamedSetId = '';
+        this.draftSetConfig = this.engine.normalizeSetConfig({
+          setCount: 2,
+          insertSeparator: true,
+          sets: [
+            { label: 'Set 1', excludedDocs: [] },
+            { label: 'Set 2', excludedDocs: [...docTitles] }
+          ]
+        });
+      } else {
+        this.draftNamedSetId = this.activeNamedSetId || '';
+        this.draftSetConfig = this.engine.normalizeSetConfig(this.activeSetConfig);
+      }
+    }
+
+    modal?.classList.remove('hidden');
     this._renderMultiSetModal();
   }
 
   closeMultiSetModal() {
     this.draftSetConfig = null;
+    this.draftNamedSetId = '';
+    this.matrixEditContext = null;
     document.getElementById('printMultiSetModal')?.classList.add('hidden');
   }
 
   _getMultiSetTargetDocTitles() {
+    if (this.matrixEditContext?.basePreset) {
+      return this.engine.getPresetDocs(this.matrixEditContext.basePreset);
+    }
     if (this.documents.length > 0) {
       return Array.from(new Set(this.documents.map(d => String(d.docType || d.name || '').toUpperCase().trim()).filter(Boolean)));
     }
@@ -1449,6 +1655,41 @@ export class PrintStudioUIManager {
   _renderMultiSetModal() {
     const cfg = this.draftSetConfig;
     if (!cfg) return;
+    const docTitles = this._getMultiSetTargetDocTitles();
+
+    // Populate Base Preset picker (Master Hub New Print Set mode)
+    const baseSel = document.getElementById('printMatrixBasePresetSelect');
+    if (baseSel && this.matrixEditContext?.mode === 'masterhub-new') {
+      const frag = document.createDocumentFragment();
+      this.engine.getPresetNames().forEach(pName => {
+        const opt = createEl('option', '', `${pName} (${(this.engine.presets[pName] || []).length} Docs)`);
+        opt.value = pName;
+        if (pName === this.matrixEditContext.basePreset) opt.selected = true;
+        frag.appendChild(opt);
+      });
+      baseSel.textContent = '';
+      baseSel.appendChild(frag);
+    }
+
+    // Populate Saved Print Set picker (Print Studio mode)
+    const savedSel = document.getElementById('printMatrixSavedSetSelect');
+    if (savedSel && !this.matrixEditContext) {
+      const allSaved = masterRegistry.getNamedPrintSets();
+      const frag = document.createDocumentFragment();
+      const customOpt = createEl('option', '', '-- Custom / New (Set 1 + Set 2) --');
+      customOpt.value = '';
+      if (!this.draftNamedSetId) customOpt.selected = true;
+      frag.appendChild(customOpt);
+
+      allSaved.forEach(ns => {
+        const opt = createEl('option', '', `${ns.name} (${ns.setCount} Sets • ${ns.basePreset})`);
+        opt.value = ns.id;
+        if (ns.id === this.draftNamedSetId) opt.selected = true;
+        frag.appendChild(opt);
+      });
+      savedSel.textContent = '';
+      savedSel.appendChild(frag);
+    }
 
     const pillsHost = document.getElementById('printMultiSetPillsHost');
     if (pillsHost) {
@@ -1467,7 +1708,17 @@ export class PrintStudioUIManager {
         pill.type = 'button';
         pill.dataset.setCount = String(n);
         pill.addEventListener('click', () => {
-          this.draftSetConfig = this.engine.normalizeSetConfig({ ...cfg, setCount: n });
+          const prevCount = cfg.sets.length;
+          const nextSets = [];
+          for (let i = 0; i < n; i++) {
+            if (i < prevCount) {
+              nextSets.push({ label: `Set ${i + 1}`, excludedDocs: [...(cfg.sets[i].excludedDocs || [])] });
+            } else {
+              // Newly added higher sets start unchecked so user ticks only needed docs
+              nextSets.push({ label: `Set ${i + 1}`, excludedDocs: [...docTitles] });
+            }
+          }
+          this.draftSetConfig = this.engine.normalizeSetConfig({ ...cfg, setCount: n, sets: nextSets });
           this._renderMultiSetModal();
         });
         pillsHost.appendChild(pill);
@@ -1479,7 +1730,6 @@ export class PrintStudioUIManager {
 
     const thead = document.getElementById('printMultiSetMatrixHead');
     const tbody = document.getElementById('printMultiSetMatrixBody');
-    const docTitles = this._getMultiSetTargetDocTitles();
 
     if (thead) {
       while (thead.firstChild) thead.removeChild(thead.firstChild);
@@ -1489,35 +1739,25 @@ export class PrintStudioUIManager {
 
       for (let s = 0; s < cfg.setCount; s++) {
         const setObj = cfg.sets[s];
-        const th = createEl('th', 'py-2 px-2 text-center min-w-[118px] border-r border-outline-variant/25');
+        const isSet2Focus = s === 1 && cfg.setCount >= 2;
+        const th = createEl(
+          'th',
+          `py-2 px-2 text-center min-w-[106px] border-r border-outline-variant/25 ${isSet2Focus ? 'bg-indigo-50/70 dark:bg-indigo-950/30' : ''}`
+        );
         const colWrap = createEl('div', 'flex flex-col items-center gap-1');
 
-        const titleRow = createEl('div', 'flex items-center gap-1');
-        const lblInput = createEl('input', 'w-20 px-1.5 py-0.5 rounded bg-surface border border-outline-variant/50 text-center font-bold text-[10.5px] text-on-surface normal-case');
-        lblInput.type = 'text';
-        lblInput.value = setObj.label;
-        lblInput.addEventListener('input', (e) => {
-          setObj.label = e.target.value;
-          this._renderMultiSetSummary();
-        });
-        titleRow.appendChild(lblInput);
-
-        if (cfg.setCount > 1) {
-          const delSetBtn = createEl('button', 'w-5 h-5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold flex items-center justify-center cursor-pointer shrink-0', '✕');
-          delSetBtn.type = 'button';
-          delSetBtn.title = `Delete ${setObj.label || `Set ${s + 1}`}`;
-          delSetBtn.addEventListener('click', () => {
-            const nextSets = cfg.sets.filter((_, idx) => idx !== s);
-            this.draftSetConfig = this.engine.normalizeSetConfig({
-              ...cfg,
-              setCount: Math.max(1, nextSets.length),
-              sets: nextSets
-            });
-            this._renderMultiSetModal();
-          });
-          titleRow.appendChild(delSetBtn);
-        }
-        colWrap.appendChild(titleRow);
+        const setBadge = createEl(
+          'span',
+          `px-2.5 py-0.5 rounded-md font-extrabold text-[11px] normal-case ${
+            s === 0
+              ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+              : (isSet2Focus
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'bg-slate-200 text-slate-800')
+          }`,
+          `Set ${s + 1}`
+        );
+        colWrap.appendChild(setBadge);
 
         const quickRow = createEl('div', 'flex items-center gap-1 text-[9.5px] font-bold');
         const btnAll = createEl('button', 'px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer', 'All ✓');
@@ -1558,8 +1798,9 @@ export class PrintStudioUIManager {
 
           for (let s = 0; s < cfg.setCount; s++) {
             const setObj = cfg.sets[s];
+            const isSet2Focus = s === 1 && cfg.setCount >= 2;
             const isExcluded = (setObj.excludedDocs || []).some(ex => canonicalizeDocKey(ex) === canonicalizeDocKey(docTitle));
-            const td = createEl('td', 'py-2 px-2 text-center border-r border-outline-variant/20');
+            const td = createEl('td', `py-2 px-2 text-center border-r border-outline-variant/20 ${isSet2Focus ? 'bg-indigo-50/30 dark:bg-indigo-950/15' : ''}`);
             const chk = createEl('input', 'w-4 h-4 rounded accent-primary cursor-pointer');
             chk.type = 'checkbox';
             chk.checked = !isExcluded;
@@ -1588,7 +1829,7 @@ export class PrintStudioUIManager {
   _renderMultiSetSummary() {
     const summaryEl = document.getElementById('printMultiSetSummaryText');
     if (!summaryEl || !this.draftSetConfig) return;
-    const sampleDocs = this.documents.length > 0
+    const sampleDocs = (!this.matrixEditContext && this.documents.length > 0)
       ? this.documents
       : this._getMultiSetTargetDocTitles().map(t => ({ docType: t, name: t, copies: 1 }));
     const res = this.engine.resolveSetPrintSequence(sampleDocs, this.draftSetConfig);
@@ -1731,7 +1972,10 @@ export class PrintStudioUIManager {
       return this._executeNativePrint();
     }
 
-    const plan = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+    const effectiveSetCfg = this.setsEnabled
+      ? this.activeSetConfig
+      : { setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] };
+    const plan = this.engine.resolveSetPrintSequence(this.documents, effectiveSetCfg);
     if (plan.items.length === 0) {
       toast.show('All Docs Excluded', 'Every loaded document is unchecked in the current Multi-Set Matrix.', 'warning');
       return;
@@ -1790,7 +2034,10 @@ export class PrintStudioUIManager {
     }
     if (this.isPrinting) return;
 
-    const plan = this.engine.resolveSetPrintSequence(this.documents, this.activeSetConfig);
+    const effectiveSetCfg = this.setsEnabled
+      ? this.activeSetConfig
+      : { setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] };
+    const plan = this.engine.resolveSetPrintSequence(this.documents, effectiveSetCfg);
     if (plan.items.length === 0) {
       toast.show('All Docs Excluded', 'Every loaded document is unchecked in the current Multi-Set Matrix.', 'warning');
       return;

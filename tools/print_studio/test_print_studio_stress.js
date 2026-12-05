@@ -101,6 +101,29 @@ function runStressTests() {
   assert.strictEqual(rawSetCfg[pName], undefined, 'Deleted preset must clean up orphaned Print Set config');
   console.log('  ✓ 10-Set Matrix, per-set exclusions, Rename Set, Delete Set #2, Separator count & Preset delete cleanup verified.');
 
+  // 4B. Test Named Print Sets CRUD (Create with name, Fixed Set 1..N labels, Rename, Delete, Preset cascade)
+  const namedSaved = masterRegistry.upsertNamedPrintSet({
+    name: 'ADMISSION 3 SETS',
+    basePreset: 'ADMISSION',
+    setCount: 3,
+    insertSeparator: true,
+    sets: [
+      { label: 'Custom Ignored', excludedDocs: [] },
+      { label: 'Ignored 2', excludedDocs: ['10TH MARKSHEET CERTIFICATE'] },
+      { label: 'Ignored 3', excludedDocs: ['INCOME CERTIFICATE'] }
+    ]
+  });
+  assert.ok(namedSaved && namedSaved.name === 'ADMISSION 3 SETS');
+  assert.deepStrictEqual(namedSaved.sets.map(s => s.label), ['Set 1', 'Set 2', 'Set 3'], 'Set labels must always be fixed Set 1..N');
+  assert.strictEqual(masterRegistry.renameNamedPrintSet(namedSaved.id, 'GNM 3 SETS'), true);
+  const resolvedNamed = masterRegistry.getResolvedSetsForNamedPrintSet(namedSaved.id);
+  assert.strictEqual(resolvedNamed.name, 'GNM 3 SETS');
+  assert.strictEqual(resolvedNamed.resolvedSets[0].docs.length, 13);
+  assert.strictEqual(resolvedNamed.resolvedSets[1].docs.length, 12);
+  assert.strictEqual(masterRegistry.deleteNamedPrintSet(namedSaved.id), true);
+  assert.strictEqual(masterRegistry.getNamedPrintSetById(namedSaved.id), null);
+  console.log('  ✓ Named Print Sets Create, Fixed Set 1..N Labels, Rename & Delete verified.');
+
   // 5. Test Linked Document fulfillment & Manual Add canonicalization
   const fallbackMatch = engine.resolveDocumentMatch('10th_marksheet_sayali.pdf');
   assert.strictEqual(fallbackMatch.matchedDocType, '10TH MARKSHEET CERTIFICATE');

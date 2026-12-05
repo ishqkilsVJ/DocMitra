@@ -264,12 +264,20 @@
 
           <div class="flex items-center gap-2 flex-1 min-w-0 justify-end">
             <div class="bottom-toast-slot flex-1 min-w-0 h-7 flex items-center justify-end pr-1" aria-live="polite"></div>
-            <button id="printMultiSetBtn" type="button"
-              title="Configure 1 to 10 Print Sets with per-set document skip checkboxes & Separator Page"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[12px] font-bold transition-all cursor-pointer shrink-0">
-              <span class="material-symbols-outlined text-[16px] text-amber-400">layers</span>
-              <span id="printMultiSetBtnLabel">Sets: 1</span>
-            </button>
+            <div id="printSetsControlWrap"
+              class="inline-flex items-center rounded-lg border border-slate-600 bg-slate-800 overflow-hidden shrink-0">
+              <button id="printMultiSetToggleOffBtn" type="button"
+                title="Turn Sets OFF (Standard 1x Print)"
+                class="hidden px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white border-r border-slate-700 text-[11px] font-extrabold transition-colors cursor-pointer shrink-0">
+                OFF
+              </button>
+              <button id="printMultiSetBtn" type="button"
+                title="Turn Sets ON &amp; Configure 1 to 10 Print Sets"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 text-[12px] font-bold transition-all cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[16px] text-slate-400">layers</span>
+                <span id="printMultiSetBtnLabel">Sets: OFF</span>
+              </button>
+            </div>
             <button id="primaryPrintBtn" type="button"
               class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-[12.5px] font-bold shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0">
               <span class="material-symbols-outlined text-[17px]">print</span>
@@ -342,7 +350,7 @@
 
         <!-- In-App Prompt Modal for Print Studio Preset Actions -->
         <div id="printCustomPromptModal"
-          class="hidden fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+          class="hidden fixed inset-0 z-[10060] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 select-none">
           <div
             class="w-full max-w-md bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden">
             <div
@@ -375,7 +383,7 @@
 
         <!-- Multi-Set Print Matrix Modal (1..10 Sets + Per-Set Doc Skip Checkboxes + White Corner-Labeled Separator) -->
         <div id="printMultiSetModal"
-          class="hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+          class="hidden fixed inset-0 z-[10050] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 select-none">
           <div
             class="w-full max-w-5xl max-h-[90vh] bg-surface-container-lowest dark:bg-slate-900 rounded-2xl shadow-2xl border border-outline-variant/50 flex flex-col overflow-hidden">
             <!-- Header -->
@@ -384,24 +392,11 @@
               <div class="flex items-center gap-2.5">
                 <span class="material-symbols-outlined text-[22px] text-primary">layers</span>
                 <div>
-                  <h3 class="text-[14.5px] font-extrabold text-on-surface">Multi-Set Print Matrix (1–10 Sets)</h3>
-                  <p class="text-[11px] text-secondary">Apply Sets once for this print, or click Save This Preset to
-                    create an auto-numbered Preset (2, 3...) keeping Sets</p>
+                  <h3 id="printMultiSetModalTitle" class="text-[14.5px] font-extrabold text-on-surface">Multi-Set Print Matrix (1–10 Sets)</h3>
+                  <p id="printMultiSetModalSubtitle" class="text-[11px] text-secondary">Set 1 defaults to all Queue docs checked. Tick documents for Set 2..10, then Apply or Save Print Set.</p>
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <button id="printBtnResetMultiSet" type="button"
-                  class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  title="Delete all custom Print Sets for this preset and reset to 1 Standard Set">
-                  <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
-                  <span>Reset Sets</span>
-                </button>
-                <button id="printBtnQuick2Set" type="button"
-                  class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  title="Quickly configure 2 Sets (Set 1 + Set 2 Full)">
-                  <span class="material-symbols-outlined text-[15px]">filter_2</span>
-                  <span>Quick 2 Sets</span>
-                </button>
                 <button id="printBtnMultiSetCloseTop" type="button"
                   class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]">close</span>
@@ -409,13 +404,25 @@
               </div>
             </div>
 
-            <!-- Set Count Selector & Separator Toggle -->
+            <!-- Set Count Selector, Saved Print Set Picker & Separator Toggle -->
             <div
               class="px-5 py-3 border-b border-outline-variant/30 bg-surface-container/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[11.5px] font-bold text-on-surface">Total Sets:</span>
-                <div id="printMultiSetPillsHost" class="flex items-center gap-1">
-                  <!-- Populated dynamically: 1..10 pills -->
+              <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11.5px] font-bold text-on-surface">Total Sets:</span>
+                  <div id="printMultiSetPillsHost" class="flex items-center gap-1">
+                    <!-- Populated dynamically: 1..10 pills -->
+                  </div>
+                </div>
+                <div id="printMatrixBasePresetWrap" class="hidden flex items-center gap-1.5">
+                  <span class="text-[11px] font-bold text-secondary">Base Preset:</span>
+                  <select id="printMatrixBasePresetSelect"
+                    class="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold min-w-[150px]"></select>
+                </div>
+                <div id="printMatrixSavedSetWrap" class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-bold text-secondary">Saved Print Set:</span>
+                  <select id="printMatrixSavedSetSelect"
+                    class="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold min-w-[175px]"></select>
                 </div>
               </div>
 
@@ -457,9 +464,9 @@
                   class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold cursor-pointer">Apply
                   Sets (This Print)</button>
                 <button id="printBtnSaveMultiSetPreset" type="button"
-                  title="Saves these Set rules directly under the current Preset without cloning or modifying Master Preset documents"
+                  title="Save this Print Set configuration under a custom name without modifying Master Presets"
                   class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer">Save
-                  Sets to Preset</button>
+                  Print Set</button>
               </div>
             </div>
           </div>

@@ -735,11 +735,10 @@ export class PrintStudioEngine {
     const sets = [];
     for (let i = 0; i < safeCount; i++) {
       const existing = rawSets[i] || {};
-      const label = String(existing.label || `Set ${i + 1}`).trim() || `Set ${i + 1}`;
       const excludedDocs = Array.isArray(existing.excludedDocs)
         ? Array.from(new Set(existing.excludedDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)))
         : [];
-      sets.push({ label, excludedDocs });
+      sets.push({ label: `Set ${i + 1}`, excludedDocs });
     }
     return { setCount: safeCount, insertSeparator, sets };
   }

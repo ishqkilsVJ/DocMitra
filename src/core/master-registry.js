@@ -14,6 +14,7 @@ export const MASTER_STORAGE_KEYS = {
   ACTIVE_STUDENT_ID: 'docmitra_master_active_student_id',
   CUSTOM_COLUMNS: 'docmitra_master_custom_columns',
   LINKED_RULES: 'docmitra_master_linked_rules',
+  NAMED_PRINT_SETS: 'docmitra_named_print_sets',
   RECYCLE_BIN: 'docmitra_docreg_recycle_bin',
   MIGRATED_VERSION: 'docmitra_master_version'
 };
@@ -329,6 +330,34 @@ export class DocMitraMasterRegistry {
       this._persistLinkedRulesAndMirror();
     }
 
+    // 6. Named Print Sets (Print Studio Only — isolated from Master Presets)
+    const storedNamedSets = readStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, null);
+    if (Array.isArray(storedNamedSets)) {
+      this.namedPrintSets = storedNamedSets.map(s => this._normalizeNamedPrintSet(s)).filter(Boolean);
+    } else {
+      const legacySetCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
+      const migrated = [];
+      Object.entries(legacySetCfg).forEach(([pKey, cfg]) => {
+        if (!cfg || typeof cfg !== 'object') return;
+        const count = parseInt(cfg.setCount, 10) || 1;
+        const hasEx = (cfg.sets || []).some(s => Array.isArray(s?.excludedDocs) && s.excludedDocs.length > 0);
+        if (count > 1 || hasEx) {
+          const norm = this._normalizeNamedPrintSet({
+            name: `${cleanDocUpper(pKey)} ${count} SETS`,
+            basePreset: cleanDocUpper(pKey),
+            setCount: count,
+            insertSeparator: cfg.insertSeparator !== false,
+            sets: cfg.sets
+          });
+          if (norm) migrated.push(norm);
+        }
+      });
+      this.namedPrintSets = migrated;
+      if (migrated.length > 0) {
+        writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+      }
+    }
+
     writeStorageStr(MASTER_STORAGE_KEYS.MIGRATED_VERSION, MASTER_SCHEMA_VERSION);
     this._persistPresetsAndMirror();
   }
@@ -635,6 +664,23 @@ export class DocMitraMasterRegistry {
       if (setChanged) writeStorageJson('docmitra_print_set_configs', setCfg);
     }
 
+    // 2B. Cascade delete from Named Print Sets
+    if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
+      let nsChanged = false;
+      this.namedPrintSets.forEach(ns => {
+        (ns.sets || []).forEach(s => {
+          if (Array.isArray(s.excludedDocs)) {
+            const nextEx = s.excludedDocs.filter(ex => !matchNames.has(cleanDocUpper(ex)));
+            if (nextEx.length !== s.excludedDocs.length) {
+              s.excludedDocs = nextEx;
+              nsChanged = true;
+            }
+          }
+        });
+      });
+      if (nsChanged) writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+    }
+
     // 3. Cascade unlink any broken Document Linking rules
     const unlinkedRules = [];
     const nextLinks = [];
@@ -693,6 +739,23 @@ export class DocMitraMasterRegistry {
         });
       });
       if (changed) writeStorageJson('docmitra_print_set_configs', setCfg);
+    }
+
+    // Cascade doc rename cleanly into Named Print Sets
+    if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
+      let nsChanged = false;
+      this.namedPrintSets.forEach(ns => {
+        (ns.sets || []).forEach(s => {
+          if (Array.isArray(s.excludedDocs)) {
+            const nextEx = s.excludedDocs.map(ex => (cleanDocUpper(ex) === oldUp ? newUp : ex));
+            if (JSON.stringify(nextEx) !== JSON.stringify(s.excludedDocs)) {
+              s.excludedDocs = Array.from(new Set(nextEx));
+              nsChanged = true;
+            }
+          }
+        });
+      });
+      if (nsChanged) writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
     }
 
     // Cascade doc rename cleanly into Unified Document Linking rules
@@ -811,6 +874,18 @@ export class DocMitraMasterRegistry {
       writeStorageJson('docmitra_print_set_configs', setCfg);
     }
 
+    // Migrate Named Print Sets referencing renamed preset
+    if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
+      let nsChanged = false;
+      this.namedPrintSets.forEach(ns => {
+        if (ns.basePreset === oldUp) {
+          ns.basePreset = newUp;
+          nsChanged = true;
+        }
+      });
+      if (nsChanged) writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+    }
+
     this._persistPresetsAndMirror();
     this._emitChange('presets', { oldName: oldUp, newName: newUp });
     return true;
@@ -830,6 +905,15 @@ export class DocMitraMasterRegistry {
     if (setCfg && setCfg[clean]) {
       delete setCfg[clean];
       writeStorageJson('docmitra_print_set_configs', setCfg);
+    }
+
+    // Remove Named Print Sets bound to deleted preset (or re-anchor if fallback exists)
+    if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
+      const before = this.namedPrintSets.length;
+      this.namedPrintSets = this.namedPrintSets.filter(ns => ns.basePreset !== clean);
+      if (this.namedPrintSets.length !== before) {
+        writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+      }
     }
 
     this._persistPresetsAndMirror();
@@ -871,6 +955,143 @@ export class DocMitraMasterRegistry {
       this._emitChange('presets', { batchCount: Object.keys(presetsMap).length });
     }
     return changed;
+  }
+
+  _normalizeNamedPrintSet(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const cleanName = cleanDocUpper(raw.name);
+    if (!cleanName) return null;
+    const basePreset = cleanDocUpper(raw.basePreset || this.activePreset || DEFAULT_MASTER_PRESET_NAME) || DEFAULT_MASTER_PRESET_NAME;
+    const safeCount = Math.max(1, Math.min(10, parseInt(raw.setCount, 10) || 1));
+    const insertSeparator = raw.insertSeparator !== false;
+    const rawSets = Array.isArray(raw.sets) ? raw.sets : [];
+    const sets = [];
+    for (let i = 0; i < safeCount; i++) {
+      const ex = rawSets[i] || {};
+      const excludedDocs = Array.isArray(ex.excludedDocs)
+        ? Array.from(new Set(ex.excludedDocs.map(cleanDocUpper).filter(Boolean)))
+        : [];
+      sets.push({ label: `Set ${i + 1}`, excludedDocs });
+    }
+    const id = String(raw.id || `pset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    return {
+      id,
+      name: cleanName,
+      basePreset,
+      setCount: safeCount,
+      insertSeparator,
+      sets,
+      updatedAt: raw.updatedAt || new Date().toISOString()
+    };
+  }
+
+  _persistNamedPrintSets() {
+    writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets || []);
+  }
+
+  getNamedPrintSets() {
+    this.init();
+    return (this.namedPrintSets || []).map(ns => ({
+      ...ns,
+      sets: (ns.sets || []).map((s, idx) => ({
+        label: `Set ${idx + 1}`,
+        excludedDocs: [...(s.excludedDocs || [])]
+      }))
+    }));
+  }
+
+  getNamedPrintSetById(idOrName) {
+    this.init();
+    const target = String(idOrName || '').trim();
+    const upper = cleanDocUpper(target);
+    const found = (this.namedPrintSets || []).find(ns => ns.id === target || ns.name === upper);
+    if (!found) return null;
+    return {
+      ...found,
+      sets: (found.sets || []).map((s, idx) => ({
+        label: `Set ${idx + 1}`,
+        excludedDocs: [...(s.excludedDocs || [])]
+      }))
+    };
+  }
+
+  getNamedPrintSetsForPreset(presetName) {
+    const pKey = cleanDocUpper(presetName || this.activePreset);
+    return this.getNamedPrintSets().filter(ns => ns.basePreset === pKey);
+  }
+
+  upsertNamedPrintSet({ id = '', name, basePreset, setCount = 2, insertSeparator = true, sets = [] } = {}, emit = true) {
+    this.init();
+    const cleanName = cleanDocUpper(name);
+    if (!cleanName) return null;
+    const norm = this._normalizeNamedPrintSet({
+      id: id || undefined,
+      name: cleanName,
+      basePreset: basePreset || this.activePreset || DEFAULT_MASTER_PRESET_NAME,
+      setCount,
+      insertSeparator,
+      sets,
+      updatedAt: new Date().toISOString()
+    });
+    if (!norm) return null;
+
+    if (!Array.isArray(this.namedPrintSets)) this.namedPrintSets = [];
+    const existingIdx = this.namedPrintSets.findIndex(ns => (id && ns.id === id) || ns.name === cleanName);
+    if (existingIdx !== -1) {
+      norm.id = this.namedPrintSets[existingIdx].id;
+      this.namedPrintSets[existingIdx] = norm;
+    } else {
+      this.namedPrintSets.push(norm);
+    }
+    this._persistNamedPrintSets();
+    if (emit) this._emitChange('printsets', { namedSetId: norm.id, name: norm.name, basePreset: norm.basePreset });
+    return this.getNamedPrintSetById(norm.id);
+  }
+
+  renameNamedPrintSet(idOrName, newName, emit = true) {
+    this.init();
+    const cleanNew = cleanDocUpper(newName);
+    if (!cleanNew) return false;
+    const target = String(idOrName || '').trim();
+    const upper = cleanDocUpper(target);
+    const idx = (this.namedPrintSets || []).findIndex(ns => ns.id === target || ns.name === upper);
+    if (idx === -1) return false;
+    const conflict = this.namedPrintSets.some((ns, i) => i !== idx && ns.name === cleanNew);
+    if (conflict) return false;
+    this.namedPrintSets[idx].name = cleanNew;
+    this.namedPrintSets[idx].updatedAt = new Date().toISOString();
+    this._persistNamedPrintSets();
+    if (emit) this._emitChange('printsets', { namedSetId: this.namedPrintSets[idx].id, name: cleanNew, renamed: true });
+    return true;
+  }
+
+  deleteNamedPrintSet(idOrName, emit = true) {
+    this.init();
+    const target = String(idOrName || '').trim();
+    const upper = cleanDocUpper(target);
+    const before = (this.namedPrintSets || []).length;
+    this.namedPrintSets = (this.namedPrintSets || []).filter(ns => ns.id !== target && ns.name !== upper);
+    if (this.namedPrintSets.length === before) return false;
+    this._persistNamedPrintSets();
+    if (emit) this._emitChange('printsets', { deletedId: target });
+    return true;
+  }
+
+  getResolvedSetsForNamedPrintSet(idOrName) {
+    this.init();
+    const ns = this.getNamedPrintSetById(idOrName);
+    if (!ns) return null;
+    const baseDocs = [...(this.presets[ns.basePreset] || [])];
+    const resolvedSets = ns.sets.slice(0, ns.setCount).map((s, idx) => {
+      const excludedSet = new Set((s.excludedDocs || []).map(cleanDocUpper));
+      const docs = baseDocs.filter(doc => !excludedSet.has(cleanDocUpper(doc)));
+      return {
+        label: `Set ${idx + 1}`,
+        excludedDocs: Array.from(excludedSet),
+        docs
+      };
+    });
+    return { ...ns, baseDocs, resolvedSets };
   }
 
   getPresetPrintSetConfig(presetName) {
