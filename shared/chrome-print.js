@@ -147,18 +147,55 @@ export function prewarmChromePrintCss(scopeClass = '') {
 }
 
 /**
- * Blurred Full-Screen Live Progress Overlay (0% -> 100%) for Chrome Print dispatch.
+ * Blurred Full-Screen Live Progress Overlay (0% -> 100%) for Chrome Print dispatch,
+ * with smooth +1% monotonic stepper, live item counters, and Cancel Process abort guard.
  */
 export function createPrintProgressController({
   title = 'Preparing Google Chrome Print',
-  subtitle = 'Optimizing & staging pages...'
+  subtitle = 'Optimizing & staging pages...',
+  onCancel = null
 } = {}) {
+  const abortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let cancelled = false;
+  let closed = false;
+  let displayPct = 0;
+  let targetPct = 0;
+  let crawlCap = 0;
+  let lastStageText = '';
+  let lastCountText = '';
+
+  const cancel = () => {
+    if (cancelled || closed) return;
+    cancelled = true;
+    try { abortController?.abort(); } catch (_) {}
+    if (typeof onCancel === 'function') {
+      try { onCancel(); } catch (_) {}
+    }
+  };
+
   if (typeof document === 'undefined' || !document.body) {
     return {
-      setProgress() {},
-      async pulseTo() {},
-      async completeAndClose() {},
-      close() {}
+      signal: abortController?.signal || null,
+      isCancelled: () => cancelled,
+      getDisplayPct: () => displayPct,
+      cancel,
+      setProgress(pct, stageText = '', countText = '') {
+        if (cancelled || closed) return;
+        const cleanPct = Math.max(targetPct, Math.min(100, Math.round(Number(pct) || 0)));
+        targetPct = cleanPct;
+        displayPct = cleanPct;
+        if (stageText) lastStageText = stageText;
+        if (countText) lastCountText = countText;
+      },
+      setCrawlLimit(capPct) {
+        crawlCap = Math.max(targetPct, Math.min(99, Math.round(Number(capPct) || 0)));
+      },
+      async pulseTo(pct, stageText = '', delayMs = 0, countText = '') {
+        this.setProgress(pct, stageText, countText);
+        if (delayMs > 0) await new Promise(r => setTimeout(r, delayMs));
+      },
+      async completeAndClose() { cancelled = false; closed = true; displayPct = 100; },
+      close() { closed = true; }
     };
   }
 
@@ -166,7 +203,7 @@ export function createPrintProgressController({
 
   const overlay = document.createElement('div');
   overlay.id = 'docmitraPrintProgressOverlay';
-  overlay.className = 'fixed inset-0 z-[10095] bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-4 select-none';
+  overlay.className = 'fixed inset-0 z-[10095] bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4 select-none';
   overlay.setAttribute('role', 'status');
   overlay.setAttribute('aria-live', 'polite');
 
@@ -202,7 +239,7 @@ export function createPrintProgressController({
 
   const pctEl = document.createElement('div');
   pctEl.id = 'docmitraPrintProgressPct';
-  pctEl.className = 'text-[22px] font-extrabold font-mono text-indigo-600 dark:text-indigo-400 shrink-0 tabular-nums';
+  pctEl.className = 'text-[24px] font-extrabold font-mono text-indigo-600 dark:text-indigo-400 shrink-0 tabular-nums';
   pctEl.textContent = '0%';
 
   topRow.appendChild(leftInfo);
@@ -210,53 +247,141 @@ export function createPrintProgressController({
   card.appendChild(topRow);
 
   const track = document.createElement('div');
-  track.className = 'w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden p-0.5';
+  track.className = 'w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden p-0.5';
   const fill = document.createElement('div');
   fill.id = 'docmitraPrintProgressBar';
-  fill.className = 'h-full rounded-full bg-gradient-to-r from-indigo-600 via-blue-500 to-emerald-500 transition-all duration-150';
-  fill.style.width = '4%';
+  fill.className = 'h-full rounded-full bg-gradient-to-r from-indigo-600 via-blue-500 to-emerald-500 transition-all duration-100';
+  fill.style.width = '2%';
   track.appendChild(fill);
   card.appendChild(track);
 
   const stageEl = document.createElement('div');
   stageEl.id = 'docmitraPrintProgressStage';
-  stageEl.className = 'text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2';
+  stageEl.className = 'text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between gap-2';
   const stageLeft = document.createElement('span');
-  stageLeft.textContent = 'Initializing...';
+  stageLeft.className = 'truncate';
+  stageLeft.textContent = 'Starting print pipeline...';
   const stageRight = document.createElement('span');
-  stageRight.className = 'font-mono text-[10.5px] text-slate-400';
-  stageRight.textContent = 'Please wait';
+  stageRight.id = 'docmitraPrintProgressCount';
+  stageRight.className = 'font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0';
+  stageRight.textContent = 'Preparing...';
   stageEl.appendChild(stageLeft);
   stageEl.appendChild(stageRight);
   card.appendChild(stageEl);
 
+  const footerRow = document.createElement('div');
+  footerRow.className = 'pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-2';
+  const hintSpan = document.createElement('span');
+  hintSpan.className = 'text-[10.5px] text-slate-400';
+  hintSpan.textContent = 'Press Cancel Process to abort safely';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.id = 'docmitraPrintProgressCancelBtn';
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 font-bold text-[11.5px] flex items-center gap-1 cursor-pointer transition-colors shrink-0';
+  const cIcon = document.createElement('span');
+  cIcon.className = 'material-symbols-outlined text-[15px]';
+  cIcon.textContent = 'close';
+  const cLabel = document.createElement('span');
+  cLabel.textContent = 'Cancel Process';
+  cancelBtn.appendChild(cIcon);
+  cancelBtn.appendChild(cLabel);
+  footerRow.appendChild(hintSpan);
+  footerRow.appendChild(cancelBtn);
+  card.appendChild(footerRow);
+
   overlay.appendChild(card);
   document.body.appendChild(overlay);
 
-  let currentPct = 0;
-  let closed = false;
-
-  const setProgress = (pct, stageText = '') => {
-    if (closed) return;
-    const bounded = Math.max(currentPct, Math.min(100, Math.round(Number(pct) || 0)));
-    currentPct = bounded;
-    pctEl.textContent = `${bounded}%`;
-    fill.style.width = `${Math.max(4, bounded)}%`;
-    if (stageText) stageLeft.textContent = stageText;
-    if (bounded >= 100) {
-      pctEl.className = 'text-[22px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums';
-      stageRight.textContent = 'Done';
+  const renderPct = (val) => {
+    displayPct = val;
+    pctEl.textContent = `${val}%`;
+    fill.style.width = `${Math.max(2, val)}%`;
+    if (val >= 100) {
+      pctEl.className = 'text-[24px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums';
     }
   };
 
-  const pulseTo = async (targetPct, stageText = '', delayMs = 70) => {
-    setProgress(targetPct, stageText);
-    await new Promise(r => setTimeout(r, delayMs));
+  let lastCrawlTick = Date.now();
+  const ticker = setInterval(() => {
+    if (closed || cancelled) return;
+    if (displayPct < targetPct) {
+      // Smooth +1% step counting (1, 2, 3, 4...) — steps faster only if backlog is huge so 100% stays snappy
+      const diff = targetPct - displayPct;
+      const step = diff > 25 ? 2 : 1;
+      renderPct(Math.min(targetPct, displayPct + step));
+      lastCrawlTick = Date.now();
+    } else if (crawlCap > displayPct && Date.now() - lastCrawlTick >= 280) {
+      targetPct = displayPct + 1;
+      renderPct(targetPct);
+      lastCrawlTick = Date.now();
+    }
+  }, 18);
+
+  const onEscapeKey = (e) => {
+    if (e.key === 'Escape' && !closed && !cancelled) {
+      e.preventDefault();
+      e.stopPropagation();
+      triggerUiCancel();
+    }
+  };
+  document.addEventListener('keydown', onEscapeKey, true);
+
+  const triggerUiCancel = () => {
+    if (cancelled || closed) return;
+    cancelBtn.disabled = true;
+    cLabel.textContent = 'Cancelling...';
+    stageLeft.textContent = 'Stopping active print job...';
+    stageRight.textContent = 'Aborted';
+    cancel();
+  };
+  cancelBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    triggerUiCancel();
+  });
+
+  const setProgress = (pct, stageText = '', countText = '') => {
+    if (closed || cancelled) return;
+    const bounded = Math.max(targetPct, Math.min(100, Math.round(Number(pct) || 0)));
+    targetPct = bounded;
+    if (stageText && stageText !== lastStageText) {
+      lastStageText = stageText;
+      stageLeft.textContent = stageText;
+    }
+    if (countText && countText !== lastCountText) {
+      lastCountText = countText;
+      stageRight.textContent = countText;
+    }
+    if (displayPct === 0 && bounded > 0) {
+      renderPct(1);
+    }
   };
 
-  const completeAndClose = async (doneText = 'Opening Google Chrome Print...', delayMs = 260) => {
-    if (closed) return;
-    setProgress(100, doneText);
+  const setCrawlLimit = (capPct) => {
+    if (closed || cancelled) return;
+    crawlCap = Math.max(targetPct, Math.min(99, Math.round(Number(capPct) || 0)));
+  };
+
+  const pulseTo = async (pct, stageText = '', delayMs = 35, countText = '') => {
+    setProgress(pct, stageText, countText);
+    if (!cancelled && delayMs > 0) {
+      await new Promise(r => setTimeout(r, delayMs));
+    }
+  };
+
+  const completeAndClose = async (doneText = 'Opening Google Chrome Print...', delayMs = 200) => {
+    if (closed || cancelled) return;
+    cancelBtn.disabled = true;
+    crawlCap = 0;
+    targetPct = 100;
+    stageLeft.textContent = doneText;
+    stageRight.textContent = 'Done';
+    // Glide smoothly to 100% max ~240ms before closing
+    const startWait = Date.now();
+    while (!closed && !cancelled && displayPct < 100 && Date.now() - startWait < 320) {
+      await new Promise(r => setTimeout(r, 20));
+    }
+    if (!closed && !cancelled) renderPct(100);
     await new Promise(r => setTimeout(r, delayMs));
     close();
   };
@@ -264,10 +389,22 @@ export function createPrintProgressController({
   const close = () => {
     if (closed) return;
     closed = true;
+    clearInterval(ticker);
+    document.removeEventListener('keydown', onEscapeKey, true);
     overlay.remove();
   };
 
-  return { setProgress, pulseTo, completeAndClose, close };
+  return {
+    signal: abortController?.signal || null,
+    isCancelled: () => cancelled,
+    getDisplayPct: () => displayPct,
+    cancel: triggerUiCancel,
+    setProgress,
+    setCrawlLimit,
+    pulseTo,
+    completeAndClose,
+    close
+  };
 }
 
 /**
@@ -404,18 +541,32 @@ export function buildStandalonePrintHtml({
   });
 }
 
-async function runWithConcurrency(tasks, concurrency = 4) {
+async function runWithConcurrency(tasks, concurrency = 4, onTaskDone = null, signal = null) {
   let idx = 0;
+  let completed = 0;
+  const total = tasks.length;
   const worker = async () => {
-    while (idx < tasks.length) {
+    while (idx < total) {
+      if (signal?.aborted) return;
       const cur = idx++;
       await tasks[cur]();
+      completed++;
+      if (typeof onTaskDone === 'function') {
+        try { onTaskDone(completed, total); } catch (_) {}
+      }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(concurrency, total) }, worker));
 }
 
-async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke, assetBytesMap = null }) {
+async function stageContainerAssetsToWorkspace({
+  containerEl,
+  assetsDir,
+  invoke,
+  assetBytesMap = null,
+  onProgress = null,
+  signal = null
+}) {
   const clone = containerEl.cloneNode(true);
   const stagedPathByKey = new Map();
   const pendingTasks = [];
@@ -435,8 +586,9 @@ async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke,
 
     const fileName = `sheet_${++assetCounter}.jpg`;
     pendingTasks.push(async () => {
+      if (signal?.aborted) return;
       const bytes = await canvasToJpegBytes(origCanvas, 0.90);
-      if (bytes) {
+      if (bytes && !signal?.aborted) {
         const relPath = await invoke('stage_print_asset_bytes', {
           assetsDir,
           fileName,
@@ -470,6 +622,7 @@ async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke,
     if (stagedPathByKey.has(dedupeKey)) {
       const cachedPromise = stagedPathByKey.get(dedupeKey);
       pendingTasks.push(async () => {
+        if (signal?.aborted) return;
         const relPath = await cachedPromise;
         if (relPath) clonedImg.setAttribute('data-print-src', relPath);
       });
@@ -481,6 +634,7 @@ async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke,
     const fileName = `sheet_${++assetCounter}${ext}`;
 
     const stagePromise = (async () => {
+      if (signal?.aborted) return null;
       // A: Original unrotated file on disk -> instant Rust file copy (0 ms Canvas CPU!)
       if (diskSrc) {
         try {
@@ -495,13 +649,14 @@ async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke,
         }
       }
 
+      if (signal?.aborted) return null;
       // B: Pre-rendered JPEG Uint8Array from Print Studio shared cache
       let bytes = assetKey && assetBytesMap ? assetBytesMap.get(assetKey) : null;
       // C: Last fallback -> convert blob: image to JPEG 0.90
       if (!bytes && src.startsWith('blob:')) {
         bytes = await blobImageToJpegBytes(origImg, 0.90);
       }
-      if (bytes) {
+      if (bytes && !signal?.aborted) {
         const outName = fileName.replace(/\.[a-z0-9]+$/i, '.jpg');
         const written = await invoke('stage_print_asset_bytes', {
           assetsDir,
@@ -515,13 +670,24 @@ async function stageContainerAssetsToWorkspace({ containerEl, assetsDir, invoke,
 
     stagedPathByKey.set(dedupeKey, stagePromise);
     pendingTasks.push(async () => {
+      if (signal?.aborted) return;
       const relPath = await stagePromise;
       if (relPath) clonedImg.setAttribute('data-print-src', relPath);
     });
   }
 
   if (pendingTasks.length > 0) {
-    await runWithConcurrency(pendingTasks, 4);
+    await runWithConcurrency(
+      pendingTasks,
+      4,
+      (completed, total) => {
+        if (typeof onProgress === 'function' && !signal?.aborted) {
+          const pct = 66 + Math.round((completed / Math.max(1, total)) * 26); // 66% -> 92%
+          onProgress(pct, 'Staging print assets to workspace...', `${completed} / ${total} Assets`);
+        }
+      },
+      signal
+    );
   }
   return clone;
 }
@@ -555,16 +721,20 @@ export async function tryLaunchChromePrint({
   bodyClass = '',
   extraCss = '',
   assetBytesMap = null,
-  onProgress = null
+  onProgress = null,
+  signal = null
 }) {
+  if (signal?.aborted) {
+    return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+  }
   const invoke = getTauriInvoke();
   if (!invoke || !containerEl) {
     return { launched: false, reason: 'Tauri runtime unavailable' };
   }
 
-  const report = (pct, msg) => {
-    if (typeof onProgress === 'function') {
-      try { onProgress(pct, msg); } catch (_) {}
+  const report = (pct, msg, countText = '') => {
+    if (typeof onProgress === 'function' && !signal?.aborted) {
+      try { onProgress(pct, msg, countText); } catch (_) {}
     }
   };
 
@@ -579,24 +749,31 @@ export async function tryLaunchChromePrint({
     );
 
     if (hasHeavyRaster) {
-      report(68, 'Preparing isolated print workspace...');
+      report(66, 'Preparing isolated print workspace...', 'Workspace');
       const ws = await invoke('prepare_chrome_print_workspace', {
         jobTitle: String(title || 'DocMitra Print Job')
       }).catch(() => null);
 
+      if (signal?.aborted) {
+        return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+      }
       if (ws && ws.available === false) {
         return { launched: false, reason: ws.reason || 'Google Chrome not installed' };
       }
 
       if (ws && ws.available && ws.jobDir && ws.assetsDir) {
-        report(78, 'Staging sheet assets for Chrome Print...');
         const stagedNode = await stageContainerAssetsToWorkspace({
           containerEl,
           assetsDir: ws.assetsDir,
           invoke,
-          assetBytesMap
+          assetBytesMap,
+          onProgress: report,
+          signal
         });
-        report(92, 'Assembling high-speed print layout...');
+        if (signal?.aborted) {
+          return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+        }
+        report(93, 'Building Chrome print shell...', 'Finalizing');
         if (scopeClass && stagedNode.classList && !stagedNode.classList.contains(scopeClass)) {
           stagedNode.classList.add(scopeClass);
         }
@@ -608,7 +785,10 @@ export async function tryLaunchChromePrint({
           bodyClass,
           extraCss
         });
-        report(96, 'Opening Google Chrome Print...');
+        if (signal?.aborted) {
+          return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+        }
+        report(95, 'Opening Google Chrome Print...', 'Launching Chrome');
         const res = await invoke('launch_staged_chrome_print', {
           jobDir: ws.jobDir,
           htmlContent
@@ -622,7 +802,10 @@ export async function tryLaunchChromePrint({
       }
     }
 
-    report(82, 'Building receipt layout for Chrome Print...');
+    if (signal?.aborted) {
+      return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+    }
+    report(80, 'Building receipt layout for Chrome Print...', 'Serializing');
     const htmlContent = buildStandalonePrintHtml({
       title,
       containerEl,
@@ -630,7 +813,10 @@ export async function tryLaunchChromePrint({
       bodyClass,
       extraCss
     });
-    report(95, 'Opening Google Chrome Print...');
+    if (signal?.aborted) {
+      return { launched: false, cancelled: true, reason: 'Cancelled by operator' };
+    }
+    report(94, 'Opening Google Chrome Print...', 'Launching Chrome');
     const res = await invoke('launch_chrome_print_job', {
       htmlContent,
       jobTitle: String(title || 'DocMitra Print Job')

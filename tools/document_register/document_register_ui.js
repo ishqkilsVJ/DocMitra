@@ -550,7 +550,7 @@ export class DocumentRegisterUI {
 
     this.elChkSelectAllVisible?.addEventListener('change', (e) => {
       const filtered = this._getFilteredSidebarStudents();
-    this._updateNavPositionControls(filtered);
+      this._updateNavPositionControls(filtered);
       if (e.target.checked) {
         filtered.forEach(s => this.selectedStudentIds.add(s.id));
       } else {
@@ -561,7 +561,7 @@ export class DocumentRegisterUI {
 
     this.elBtnSelectGenerated?.addEventListener('click', () => {
       const filtered = this._getFilteredSidebarStudents();
-    this._updateNavPositionControls(filtered);
+      this._updateNavPositionControls(filtered);
       filtered.forEach(s => this.selectedStudentIds.delete(s.id));
       let matched = 0;
       filtered.forEach(s => {
@@ -1305,7 +1305,7 @@ export class DocumentRegisterUI {
     if (typeof window !== 'undefined' && window.__TAURI__?.event?.listen) {
       window.__TAURI__.event.listen('docreg-close-print-preview', () => {
         this._closePrintPreviewModal();
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     window.addEventListener('keydown', (e) => {
@@ -2238,8 +2238,8 @@ export class DocumentRegisterUI {
             </div>
             <div class="grid ${colsCount === 2 ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5">
               ${otherOrderedEnabled.map((k, idx) => {
-                const def = fieldMap.get(k);
-                return `
+          const def = fieldMap.get(k);
+          return `
                   <div class="arr-drag-cell flex items-center justify-between gap-1 px-2 py-1 rounded-md bg-white dark:bg-slate-800 border border-primary/40 shadow-2xs text-[10.5px] font-bold text-on-surface cursor-grab active:cursor-grabbing" draggable="true" data-key="${k}" data-idx="${idx}">
                     <div class="flex items-center gap-1 min-w-0">
                       <span class="material-symbols-outlined text-[13px] text-slate-400">drag_indicator</span>
@@ -2251,7 +2251,7 @@ export class DocumentRegisterUI {
                     </div>
                   </div>
                 `;
-              }).join('')}
+        }).join('')}
             </div>
           </div>
         ` : '';
@@ -4054,11 +4054,11 @@ export class DocumentRegisterUI {
       });
 
       if (options.openSavedFile) {
-        invoke('open_file_external', { path: finalPath }).catch(() => {});
+        invoke('open_file_external', { path: finalPath }).catch(() => { });
       } else {
         const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
         if (parentFolder) {
-          invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+          invoke('open_in_explorer', { path: parentFolder }).catch(() => { });
         }
       }
       return { success: true, cancelled: false, path: finalPath };
@@ -4198,11 +4198,11 @@ export class DocumentRegisterUI {
       ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
       : null;
     if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: true }).catch(() => {});
+      invoke('set_print_preview_active', { active: true }).catch(() => { });
     }
 
     const imgs = Array.from(this.elPrintPreviewSheetsHost.querySelectorAll('img'));
-    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => { }) : Promise.resolve())));
     requestAnimationFrame(() => this.elBtnPreviewTriggerPrint?.focus());
     return true;
   }
@@ -4220,7 +4220,7 @@ export class DocumentRegisterUI {
       ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
       : null;
     if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: false }).catch(() => {});
+      invoke('set_print_preview_active', { active: false }).catch(() => { });
     }
   }
 
@@ -4262,20 +4262,62 @@ export class DocumentRegisterUI {
       subtitle: `${students.length} Student Receipt(s) — Direct Chrome Print`
     });
 
+    const abortDocRegPrint = () => {
+      container.innerHTML = '';
+      if (origParent && origParent !== document.body) {
+        origParent.appendChild(container);
+      }
+      document.body.classList.remove('docreg-printing');
+      this._pendingPrintCommit = null;
+      progress.close();
+      this._isBatchPrinting = false;
+      restorePrintButtons();
+      toast.info('Print cancelled cleanly.');
+    };
+
     try {
-      await progress.pulseTo(15, 'Pre-warming receipt styles & layout...', 30);
+      progress.setProgress(2, 'Pre-warming receipt styles & layout...', `0 / ${students.length} Receipts`);
       prewarmChromePrintCss('document-register-scope');
+      await new Promise(r => setTimeout(r, 0));
+      if (progress.isCancelled()) {
+        abortDocRegPrint();
+        return false;
+      }
 
       const settings = this.engine.settings;
       const { sheetElements, copies } = this._buildPrintableSheetsInto(container, students, false);
-      await progress.pulseTo(42, `Prepared ${sheetElements.length} A4 sheet(s)...`, 30);
+      progress.setProgress(36, `Prepared ${sheetElements.length} A4 sheet(s)...`, `${students.length} / ${students.length} Receipts`);
+      await new Promise(r => setTimeout(r, 0));
+      if (progress.isCancelled()) {
+        abortDocRegPrint();
+        return false;
+      }
 
       const imgs = Array.from(container.querySelectorAll('img'));
-      await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
-      if (document.fonts?.ready) {
-        await document.fonts.ready.catch(() => {});
+      if (imgs.length > 0) {
+        let decodedCount = 0;
+        await Promise.all(imgs.map(async (img) => {
+          if (typeof img.decode === 'function') {
+            await img.decode().catch(() => { });
+          }
+          if (progress.isCancelled()) return;
+          decodedCount += 1;
+          const imgPct = 36 + Math.round((decodedCount / imgs.length) * 26);
+          progress.setProgress(imgPct, 'Decoding photos & stamps...', `${decodedCount} / ${imgs.length} Images`);
+        }));
       }
-      await progress.pulseTo(62, 'Decoded photos & typography...', 25);
+      if (progress.isCancelled()) {
+        abortDocRegPrint();
+        return false;
+      }
+      if (document.fonts?.ready) {
+        await document.fonts.ready.catch(() => { });
+      }
+      if (progress.isCancelled()) {
+        abortDocRegPrint();
+        return false;
+      }
+      progress.setProgress(65, 'Decoded photos & typography...', `${sheetElements.length} A4 Sheet(s)`);
 
       const namingPlan = this.engine.buildSmartPdfFileNames(students, 'combined', this.sidebarYearFilter);
       const jobTitle = String(namingPlan.fileName || 'Document_Receipt').replace(/\.pdf$/i, '');
@@ -4307,7 +4349,7 @@ export class DocumentRegisterUI {
         restorePrintButtons();
         const previewOpen = this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden');
         if (typeof invoke === 'function' && !previewOpen) {
-          invoke('set_print_preview_active', { active: false }).catch(() => {});
+          invoke('set_print_preview_active', { active: false }).catch(() => { });
         }
         window.removeEventListener('afterprint', cleanupPrint);
       };
@@ -4317,8 +4359,17 @@ export class DocumentRegisterUI {
         containerEl: container,
         scopeClass: 'document-register-scope',
         bodyClass: 'docreg-printing',
-        onProgress: (pct, msg) => progress.setProgress(pct, msg)
+        signal: progress.signal,
+        onProgress: (pct, msg, countText) => {
+          progress.setProgress(pct, msg, countText);
+          if (pct >= 94) progress.setCrawlLimit(99);
+        }
       });
+
+      if (chromeRes?.cancelled || progress.isCancelled()) {
+        abortDocRegPrint();
+        return false;
+      }
 
       if (chromeRes.launched) {
         container.innerHTML = '';
@@ -4337,7 +4388,7 @@ export class DocumentRegisterUI {
       document.title = jobTitle;
 
       if (typeof invoke === 'function') {
-        invoke('set_print_preview_active', { active: true }).catch(() => {});
+        invoke('set_print_preview_active', { active: true }).catch(() => { });
       }
 
       window.addEventListener('afterprint', cleanupPrint, { once: true });

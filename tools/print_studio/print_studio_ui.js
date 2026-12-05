@@ -811,7 +811,7 @@ export class PrintStudioUIManager {
     if (doc._printCache?.pages) {
       for (const pg of doc._printCache.pages) {
         if (pg?.kind === 'jpeg-blob' && pg.url && pg.url.startsWith('blob:')) {
-          try { URL.revokeObjectURL(pg.url); } catch (_) {}
+          try { URL.revokeObjectURL(pg.url); } catch (_) { }
         }
       }
     }
@@ -837,7 +837,7 @@ export class PrintStudioUIManager {
         const d = docsSnapshot[idx++];
         if (d) batch.push(this._renderDocRenderedImages(d));
       }
-      await Promise.all(batch).catch(() => {});
+      await Promise.all(batch).catch(() => { });
       if (seq === this._mediaLoadSeq && idx < docsSnapshot.length) {
         scheduleNext(step);
       }
@@ -1164,16 +1164,14 @@ export class PrintStudioUIManager {
     const copiesVal = Math.max(1, Math.min(5, parseInt(doc.copies, 10) || 1));
     const stepper = createEl(
       'div',
-      `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${
-        copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
+      `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
       }`
     );
     stepper.title = 'Copies for this document (1 to 5)';
 
     const decBtn = createEl(
       'button',
-      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${
-        copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
       }`,
       '−'
     );
@@ -1195,8 +1193,7 @@ export class PrintStudioUIManager {
 
     const incBtn = createEl(
       'button',
-      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${
-        copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
       }`,
       '+'
     );
@@ -1475,7 +1472,7 @@ export class PrintStudioUIManager {
     this._applyZoomTransform();
   }
 
-  renderThumbnails() {}
+  renderThumbnails() { }
 
   openSettingsModal() {
     window.masterHubUI?.open('presets');
@@ -1510,7 +1507,7 @@ export class PrintStudioUIManager {
         if (modal && !modal.classList.contains('hidden')) {
           this.closePrintPreviewModal();
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }
 
@@ -1834,10 +1831,9 @@ export class PrintStudioUIManager {
         const isAct = cfg.setCount === n;
         const pill = createEl(
           'button',
-          `w-7 h-7 rounded-lg font-mono-code text-[11.5px] font-bold border transition-all cursor-pointer ${
-            isAct
-              ? 'bg-primary text-on-primary border-primary shadow-xs'
-              : 'bg-surface hover:bg-surface-container text-on-surface border-outline-variant/50'
+          `w-7 h-7 rounded-lg font-mono-code text-[11.5px] font-bold border transition-all cursor-pointer ${isAct
+            ? 'bg-primary text-on-primary border-primary shadow-xs'
+            : 'bg-surface hover:bg-surface-container text-on-surface border-outline-variant/50'
           }`,
           String(n)
         );
@@ -1884,12 +1880,11 @@ export class PrintStudioUIManager {
 
         const setBadge = createEl(
           'span',
-          `px-2.5 py-0.5 rounded-md font-extrabold text-[11px] normal-case ${
-            s === 0
-              ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-              : (isSet2Focus
-                ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'bg-slate-200 text-slate-800')
+          `px-2.5 py-0.5 rounded-md font-extrabold text-[11px] normal-case ${s === 0
+            ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+            : (isSet2Focus
+              ? 'bg-indigo-600 text-white shadow-2xs'
+              : 'bg-slate-200 text-slate-800')
           }`,
           `Set ${s + 1}`
         );
@@ -2149,7 +2144,7 @@ export class PrintStudioUIManager {
 
       const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
       if (typeof invoke === 'function') {
-        invoke('set_print_preview_active', { active: true }).catch(() => {});
+        invoke('set_print_preview_active', { active: true }).catch(() => { });
       }
     } finally {
       this._isBuildingPreview = false;
@@ -2165,7 +2160,7 @@ export class PrintStudioUIManager {
     }
     const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
     if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: false }).catch(() => {});
+      invoke('set_print_preview_active', { active: false }).catch(() => { });
     }
   }
 
@@ -2199,44 +2194,107 @@ export class PrintStudioUIManager {
 
     while (container.firstChild) container.removeChild(container.firstChild);
 
+    const uniqueDocs = [];
+    const seenDocIds = new Set();
+    for (const item of plan.items || []) {
+      if (!item.isSeparator && item.doc && !seenDocIds.has(item.doc.id)) {
+        seenDocIds.add(item.doc.id);
+        uniqueDocs.push(item.doc);
+      }
+    }
+    const totalDocs = uniqueDocs.length;
+    const totalItems = plan.items.length;
+
     const progress = createPrintProgressController({
       title: 'Preparing Google Chrome Print',
-      subtitle: `${this.engine.activePreset || 'Print Studio'} — ${plan.items.length} Queue Item(s)`
+      subtitle: `${this.engine.activePreset || 'Print Studio'} — ${totalItems} Queue Item(s)`
     });
 
+    const abortPrintJob = () => {
+      while (container.firstChild) container.removeChild(container.firstChild);
+      if (origParent && origParent !== document.body) origParent.appendChild(container);
+      document.body.classList.remove('print-studio-is-printing');
+      progress.close();
+      this.isPrinting = false;
+      if (printBtn) printBtn.disabled = false;
+      toast.show('Print Cancelled', 'Print preparation was cancelled cleanly.', 'info');
+    };
+
     try {
-      await progress.pulseTo(12, 'Reading background cache & print CSS...', 35);
+      progress.setProgress(2, 'Warming print stylesheets & fonts...', `0 / ${Math.max(1, totalDocs)} Docs`);
       prewarmChromePrintCss('print-studio-scope');
-      await this._prewarmPlanDocs(plan, 4);
+      await new Promise(r => setTimeout(r, 0));
+      if (progress.isCancelled()) {
+        abortPrintJob();
+        return;
+      }
+
+      if (totalDocs > 0) {
+        let docIdx = 0;
+        let doneDocs = 0;
+        const workerCount = Math.min(3, totalDocs);
+        const renderWorker = async () => {
+          while (docIdx < totalDocs) {
+            if (progress.isCancelled()) return;
+            const d = uniqueDocs[docIdx++];
+            const wasCached = Boolean(d?._printCache);
+            await this._renderDocRenderedImages(d);
+            if (progress.isCancelled()) return;
+            doneDocs += 1;
+            const docPct = 2 + Math.round((doneDocs / totalDocs) * 56);
+            progress.setProgress(
+              docPct,
+              wasCached
+                ? `Loaded cached ${d.docType || d.name}`
+                : `Rendering ${d.docType || d.name}`,
+              `${doneDocs} / ${totalDocs} Docs`
+            );
+            if (!wasCached || doneDocs % 2 === 0) {
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: workerCount }, renderWorker));
+      }
+
+      if (progress.isCancelled()) {
+        abortPrintJob();
+        return;
+      }
 
       const assetBytesMap = new Map();
-      const totalItems = plan.items.length;
-
       for (let i = 0; i < totalItems; i++) {
+        if (progress.isCancelled()) {
+          abortPrintJob();
+          return;
+        }
         const item = plan.items[i];
-        const loopPct = 18 + Math.round(((i + 1) / Math.max(1, totalItems)) * 46);
+        const loopPct = 58 + Math.round(((i + 1) / Math.max(1, totalItems)) * 8);
         if (item.isSeparator) {
-          progress.setProgress(loopPct, `Adding Set Separator (${i + 1}/${totalItems})...`);
+          progress.setProgress(loopPct, `Adding Set Separator...`, `${i + 1} / ${totalItems} Sheets`);
           container.appendChild(this._createSeparatorSheetNode(item.cornerText, false));
           continue;
         }
-        const wasCached = Boolean(item.doc?._printCache);
-        progress.setProgress(
-          loopPct,
-          wasCached
-            ? `Loaded cached ${item.doc.docType || item.doc.name} (${i + 1}/${totalItems})`
-            : `Rendering ${item.doc.docType || item.doc.name} (${i + 1}/${totalItems})...`
-        );
         const renderedPages = await this._renderDocRenderedImages(item.doc);
+        if (progress.isCancelled()) {
+          abortPrintJob();
+          return;
+        }
         renderedPages.forEach(rp => {
           if (rp.assetKey && rp.bytes) {
             assetBytesMap.set(rp.assetKey, rp.bytes);
           }
           container.appendChild(this._createRenderedSheetNode(rp, false));
         });
-        if (!wasCached || i % 4 === 3) {
+        progress.setProgress(loopPct, `Assembling print sheets...`, `${i + 1} / ${totalItems} Sheets`);
+        if (i % 10 === 9) {
           await new Promise(r => setTimeout(r, 0));
         }
+      }
+
+      if (progress.isCancelled()) {
+        abortPrintJob();
+        return;
       }
 
       const chromeRes = await tryLaunchChromePrint({
@@ -2245,8 +2303,16 @@ export class PrintStudioUIManager {
         scopeClass: 'print-studio-scope',
         bodyClass: 'print-studio-is-printing',
         assetBytesMap,
-        onProgress: (pct, msg) => progress.setProgress(pct, msg)
+        signal: progress.signal,
+        onProgress: (pct, msg, countText) => {
+          progress.setProgress(pct, msg, countText);
+          if (pct >= 94) progress.setCrawlLimit(99);
+        }
       });
+      if (chromeRes?.cancelled || progress.isCancelled()) {
+        abortPrintJob();
+        return;
+      }
       if (chromeRes.launched) {
         while (container.firstChild) container.removeChild(container.firstChild);
         if (origParent && origParent !== document.body) origParent.appendChild(container);
@@ -2261,7 +2327,7 @@ export class PrintStudioUIManager {
       document.body.classList.add('print-studio-is-printing');
       const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
       if (typeof invoke === 'function') {
-        invoke('set_print_preview_active', { active: true }).catch(() => {});
+        invoke('set_print_preview_active', { active: true }).catch(() => { });
       }
 
       const cleanup = () => {
@@ -2271,7 +2337,7 @@ export class PrintStudioUIManager {
         const previewModal = document.getElementById('printStudioPreviewModal');
         const stillPreviewOpen = previewModal && !previewModal.classList.contains('hidden');
         if (!stillPreviewOpen && typeof invoke === 'function') {
-          invoke('set_print_preview_active', { active: false }).catch(() => {});
+          invoke('set_print_preview_active', { active: false }).catch(() => { });
         }
         this.isPrinting = false;
         if (printBtn) printBtn.disabled = false;

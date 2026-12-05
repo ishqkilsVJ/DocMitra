@@ -10,7 +10,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { classifySelectedDirectory } from '../tools/rename_tool/rename_tool_logic.js';
-import { collectDocumentCssText, prewarmChromePrintCss, createPrintProgressController } from '../shared/chrome-print.js';
+import { collectDocumentCssText, prewarmChromePrintCss, createPrintProgressController, tryLaunchChromePrint } from '../shared/chrome-print.js';
 import { selectNativeFolder, isNativeDialogOpen } from '../src/services/native-bridge-service.js';
 
 const ROOT = process.cwd();
@@ -118,4 +118,38 @@ assert(!/async _executeBatchPrintSelected[\s\S]{0,600}_openPrintPreviewModal/.te
 assert(/async _openSystemPrintForStudents[\s\S]{0,200}if \(this\._isBatchPrinting\)/.test(docRegUi), 'DocReg _openSystemPrintForStudents must guard against rapid multi-click');
 console.log('  ✓ Direct Chrome Print, blurred progress overlay & 4x duplicate locks verified.');
 
-console.log('\n🎉 ALL 4 CP-127 FIELD RELIABILITY TEST SUITES PASSED 100%!\n');
+// Test 5: Smooth +1% Stepper, 285-File Granular Progress & AbortController Cancel Process
+console.log('\nTest 5: Smooth +1% Progress Ticker & Immediate Cancel Process (CP-128)');
+const chromePrintJs = fs.readFileSync(path.join(ROOT, 'shared/chrome-print.js'), 'utf8');
+assert(chromePrintJs.includes('docmitraPrintProgressCancelBtn'), 'Progress overlay must expose Cancel Process button');
+assert(chromePrintJs.includes('docmitraPrintProgressCount'), 'Progress overlay must expose live X / Y counter');
+assert(chromePrintJs.includes('AbortController'), 'Progress controller must wire real AbortController');
+assert(printUi.includes('signal: progress.signal'), 'Print Studio must pass progress.signal to tryLaunchChromePrint');
+assert(printUi.includes('abortPrintJob'), 'Print Studio must handle Cancel Process cleanly');
+assert(docRegUi.includes('signal: progress.signal'), 'DocReg must pass progress.signal to tryLaunchChromePrint');
+assert(docRegUi.includes('abortDocRegPrint'), 'DocReg must reset _pendingPrintCommit on Cancel Process');
+
+// Simulate AbortController cancellation and pre-aborted tryLaunchChromePrint
+let onCancelFired = false;
+const cancelCtrl = createPrintProgressController({
+  title: 'Cancel Test',
+  subtitle: '285 Items',
+  onCancel: () => { onCancelFired = true; }
+});
+assert.strictEqual(cancelCtrl.isCancelled(), false);
+cancelCtrl.setProgress(12, 'Warming...', '35 / 285 Docs');
+cancelCtrl.cancel();
+assert.strictEqual(cancelCtrl.isCancelled(), true, 'cancel() must set isCancelled() === true');
+assert.strictEqual(cancelCtrl.signal.aborted, true, 'cancel() must abort AbortSignal immediately');
+assert.strictEqual(onCancelFired, true, 'cancel() must invoke onCancel callback once');
+
+const abortedLaunch = await tryLaunchChromePrint({
+  title: 'Aborted Print',
+  containerEl: null,
+  signal: cancelCtrl.signal
+});
+assert.strictEqual(abortedLaunch.launched, false);
+assert.strictEqual(abortedLaunch.cancelled, true, 'tryLaunchChromePrint must return cancelled: true when signal is aborted');
+console.log('  ✓ Cancel Process AbortSignal & 285-file granular progress contracts verified.');
+
+console.log('\n🎉 ALL 5 CP-128 FIELD RELIABILITY TEST SUITES PASSED 100%!\n');
