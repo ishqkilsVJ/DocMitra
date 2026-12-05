@@ -176,3 +176,49 @@
 .docmitra-shake {
   animation: docmitra-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
+
+/* =========================================================================
+   Sample 3 — Luminous Pastel Glass Bento Dashboard & About Us Styling
+   ========================================================================= */
+.dash-pastel-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(219, 234, 254, 0.95) 0%, transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(250, 232, 255, 0.92) 0%, transparent 38%),
+    radial-gradient(circle at 50% 92%, rgba(209, 250, 229, 0.90) 0%, transparent 42%),
+    #f8fafc;
+}
+
+.dark .dash-pastel-canvas {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(30, 58, 138, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(88, 28, 135, 0.26) 0%, transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(6, 78, 59, 0.24) 0%, transparent 45%),
+    #0b1120;
+}
+
+.dash-hero-glass {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px -12px rgba(99, 102, 241, 0.22);
+}
+
+.dark .dash-hero-glass {
+  background: rgba(15, 23, 42, 0.84);
+  box-shadow: 0 12px 32px -12px rgba(99, 102, 241, 0.35);
+}
+
+.dash-glow-card {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease, border-color 0.22s ease;
+}
+
+.dash-glow-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px -6px var(--dash-glow, rgba(99, 102, 241, 0.32)), 0 0 0 1px var(--dash-glow-ring, rgba(99, 102, 241, 0.22)) !important;
+}
+
+.about-hero-luminous {
+  background: linear-gradient(135deg, #3b0764 0%, #312e81 52%, #0f172a 100%);
+  border: 1.5px solid rgba(192, 132, 252, 0.45);
+  box-shadow: 0 14px 34px -12px rgba(79, 70, 229, 0.42);
+}

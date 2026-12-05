@@ -16,7 +16,9 @@ export function buildDashboardMetricsSnapshot(registry = masterRegistry, stats =
   const presetsCount = presetsMap && typeof presetsMap === 'object' ? Object.keys(presetsMap).length : 0;
   const printSets = typeof registry?.getNamedPrintSets === 'function' ? registry.getNamedPrintSets() : [];
   const linkedRules = typeof registry?.getLinkedRules === 'function' ? registry.getLinkedRules() : [];
-  const recycleBin = typeof registry?.getDeletedStudents === 'function' ? registry.getDeletedStudents() : [];
+  const recycleBinCount = typeof registry?.getMasterRecycleBinCounts === 'function'
+    ? registry.getMasterRecycleBinCounts().total
+    : (Array.isArray(registry?.getDeletedStudents?.()?.students) ? registry.getDeletedStudents().students.length : 0);
 
   const completedStudents = students.filter(st => {
     const status = String(st?.docStatus || '').toLowerCase();
@@ -30,7 +32,7 @@ export function buildDashboardMetricsSnapshot(registry = masterRegistry, stats =
     presetsCount,
     printSetsCount: printSets.length,
     linkedRulesCount: linkedRules.length,
-    recycleBinCount: recycleBin.length,
+    recycleBinCount,
     renamedCount: Number(s?.renamedCount || 0),
     pdfProcessedCount: Number(s?.pdfProcessedCount || 0),
     imagesProcessedCount: Number(s?.imagesProcessedCount || 0),

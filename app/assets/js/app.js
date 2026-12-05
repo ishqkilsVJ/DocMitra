@@ -7920,9 +7920,9 @@ var G = new class {
 		};
 	}
 }(), ul = {
-	version: "2.0.14",
-	checkpoint: "CP-125",
-	checkpointNumber: 125,
+	version: "2.0.15",
+	checkpoint: "CP-126",
+	checkpointNumber: 126,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, dl = "cm_user_productivity_stats_v1", fl = 60, pl = 240, ml = 120, hl = 180;
@@ -8000,7 +8000,7 @@ async function Sl() {
 }
 // src/ui/dashboard-ui.js
 function Cl(e = G, t = null) {
-	let n = t || _l(), r = typeof e?.getStudents == "function" ? e.getStudents() : [], i = typeof e?.getDocuments == "function" ? e.getDocuments() : [], a = typeof e?.getPresetsMap == "function" ? e.getPresetsMap() : {}, o = a && typeof a == "object" ? Object.keys(a).length : 0, s = typeof e?.getNamedPrintSets == "function" ? e.getNamedPrintSets() : [], c = typeof e?.getLinkedRules == "function" ? e.getLinkedRules() : [], l = typeof e?.getDeletedStudents == "function" ? e.getDeletedStudents() : [], u = r.filter((e) => {
+	let n = t || _l(), r = typeof e?.getStudents == "function" ? e.getStudents() : [], i = typeof e?.getDocuments == "function" ? e.getDocuments() : [], a = typeof e?.getPresetsMap == "function" ? e.getPresetsMap() : {}, o = a && typeof a == "object" ? Object.keys(a).length : 0, s = typeof e?.getNamedPrintSets == "function" ? e.getNamedPrintSets() : [], c = typeof e?.getLinkedRules == "function" ? e.getLinkedRules() : [], l = typeof e?.getMasterRecycleBinCounts == "function" ? e.getMasterRecycleBinCounts().total : Array.isArray(e?.getDeletedStudents?.()?.students) ? e.getDeletedStudents().students.length : 0, u = r.filter((e) => {
 		let t = String(e?.docStatus || "").toLowerCase();
 		return t === "complete" || t === "completed";
 	}).length;
@@ -8011,7 +8011,7 @@ function Cl(e = G, t = null) {
 		presetsCount: o,
 		printSetsCount: s.length,
 		linkedRulesCount: c.length,
-		recycleBinCount: l.length,
+		recycleBinCount: l,
 		renamedCount: Number(n?.renamedCount || 0),
 		pdfProcessedCount: Number(n?.pdfProcessedCount || 0),
 		imagesProcessedCount: Number(n?.imagesProcessedCount || 0),

@@ -51,5 +51,9 @@ assert(headerBlock.includes('id="themeToggleBtn"'), 'Header must contain Theme t
 assert(headerBlock.includes('id="openSettingsBtn"') && headerBlock.includes('id="headerSettingsUpdateDot"'), 'Header must contain Settings button and Red Update Dot');
 assert(!headerBlock.includes('id="licenseStatusBadge"'), 'Redundant right-side License badge must be removed from Header');
 assert(html.includes('id="view-dashboard"') && html.includes('data-dash-launch="print-studio"'), 'Dashboard view and Bento launch cards required');
+const dashSection = html.slice(html.indexOf('<section id="view-dashboard"'), html.indexOf('<section id="view-bulk-renamer"'));
+assert(!/Alt\+\d|Ctrl\+,/i.test(dashSection), 'Dashboard view & footer must NOT expose shortcut hints');
+assert(dashSection.includes('class="h-14 w-full bg-slate-900'), 'Dashboard footer must match studio h-14 black bar height');
+assert(html.includes('about-hero-luminous') && html.includes('dash-pastel-canvas'), 'Sample 3 Luminous Pastel Glass Bento styles must be applied');
 
 console.log('🎉 ALL DASHBOARD & HEADER SHELL TESTS PASSED 100%!');
