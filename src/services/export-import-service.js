@@ -5,6 +5,7 @@
 
 import writeXlsxFile from 'write-excel-file/universal';
 import readXlsxFile from 'read-excel-file/universal';
+import { selectNativeSavePath } from './native-bridge-service.js';
 
 const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year'];
 
@@ -507,7 +508,7 @@ export async function saveBinaryFileWithDialog(bytesUint8, defaultFileName, exte
     : null;
 
   if (typeof invoke === 'function') {
-    const chosenPath = await invoke('pick_native_save_file', {
+    const chosenPath = await selectNativeSavePath({
       defaultName: defaultFileName,
       extension,
       filterName

@@ -12,7 +12,11 @@
  */
 
 import { toast } from '../../shared/toast.js';
-import { tryLaunchChromePrint } from '../../shared/chrome-print.js';
+import {
+  tryLaunchChromePrint,
+  prewarmChromePrintCss,
+  createPrintProgressController
+} from '../../shared/chrome-print.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import {
   selectNativeFiles,
@@ -69,6 +73,7 @@ export class PrintStudioUIManager {
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
+    setTimeout(() => prewarmChromePrintCss('print-studio-scope'), 120);
 
     window.addEventListener('docmitra:master-changed', () => {
       this.engine.loadDocPool();
@@ -269,7 +274,7 @@ export class PrintStudioUIManager {
         `Smart Preset Load — Select All Files to Filter by ${this.engine.activePreset}`
       );
       if (!res?.success) {
-        if (!res?.cancelled) toast.show('File Selection Error', res?.error || 'Failed to pick files.', 'error');
+        if (!res?.cancelled && !res?.alreadyOpen) toast.show('File Selection Error', res?.error || 'Failed to pick files.', 'error');
         return;
       }
       const files = (res.files || []).filter(f => isPrintableFile(f.name || f.path));
@@ -336,6 +341,7 @@ export class PrintStudioUIManager {
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
+    setTimeout(() => prewarmChromePrintCss('print-studio-scope'), 120);
     toast.show('Sequence Updated', `Reordered queue by "${this.engine.activePreset}".`, 'success');
   }
 
@@ -346,7 +352,7 @@ export class PrintStudioUIManager {
         'Manual Add Files — Pick PDF, JPG, or PNG'
       );
       if (!res?.success) {
-        if (!res?.cancelled) toast.show('Selection Error', res?.error || 'Could not select files.', 'error');
+        if (!res?.cancelled && !res?.alreadyOpen) toast.show('Selection Error', res?.error || 'Could not select files.', 'error');
         return;
       }
       const files = (res.files || []).filter(f => isPrintableFile(f.name || f.path));
@@ -450,6 +456,7 @@ export class PrintStudioUIManager {
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
+    setTimeout(() => prewarmChromePrintCss('print-studio-scope'), 120);
     toast.show('Queue Cleared', 'Files cleared. Ready for next student.', 'info');
   }
 
@@ -819,15 +826,10 @@ export class PrintStudioUIManager {
 
   _preRenderQueueInBackground(seq) {
     if (typeof window === 'undefined' || !this.documents.length) return;
+    prewarmChromePrintCss('print-studio-scope');
     const docsSnapshot = [...this.documents];
     let idx = 0;
-    const scheduleNext = (cb) => {
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(cb, { timeout: 300 });
-      } else {
-        setTimeout(cb, 24);
-      }
-    };
+    const scheduleNext = (cb) => setTimeout(cb, 8);
     const step = async () => {
       if (seq !== this._mediaLoadSeq || idx >= docsSnapshot.length) return;
       const batch = [];
@@ -2090,10 +2092,11 @@ export class PrintStudioUIManager {
   }
 
   async handlePrint() {
-    await this.openPrintPreviewModal();
+    await this._executeNativePrint();
   }
 
   async openPrintPreviewModal() {
+    if (this.isPrinting || this._isBuildingPreview) return;
     if (this.documents.length === 0) {
       toast.show('Queue Empty', 'Load documents first via Auto Add Files or Manual Add Files.', 'warning');
       return;
@@ -2115,36 +2118,41 @@ export class PrintStudioUIManager {
       return;
     }
 
-    await this._prewarmPlanDocs(plan, 4);
+    this._isBuildingPreview = true;
+    try {
+      await this._prewarmPlanDocs(plan, 4);
 
-    while (host.firstChild) host.removeChild(host.firstChild);
-    let sheetCount = 0;
+      while (host.firstChild) host.removeChild(host.firstChild);
+      let sheetCount = 0;
 
-    for (const item of plan.items) {
-      if (item.isSeparator) {
-        sheetCount++;
-        host.appendChild(this._createSeparatorSheetNode(item.cornerText, true));
-        continue;
+      for (const item of plan.items) {
+        if (item.isSeparator) {
+          sheetCount++;
+          host.appendChild(this._createSeparatorSheetNode(item.cornerText, true));
+          continue;
+        }
+
+        const renderedPages = await this._renderDocRenderedImages(item.doc);
+        renderedPages.forEach(rp => {
+          sheetCount++;
+          host.appendChild(this._createRenderedSheetNode(rp, true));
+        });
       }
 
-      const renderedPages = await this._renderDocRenderedImages(item.doc);
-      renderedPages.forEach(rp => {
-        sheetCount++;
-        host.appendChild(this._createRenderedSheetNode(rp, true));
-      });
-    }
+      if (badge) {
+        const setNote = plan.summary.activeSetsCount > 1 ? ` (${plan.summary.activeSetsCount} Sets)` : '';
+        badge.textContent = `Total: ${sheetCount} ${sheetCount === 1 ? 'Sheet' : 'Sheets'}${setNote}`;
+      }
 
-    if (badge) {
-      const setNote = plan.summary.activeSetsCount > 1 ? ` (${plan.summary.activeSetsCount} Sets)` : '';
-      badge.textContent = `Total: ${sheetCount} ${sheetCount === 1 ? 'Sheet' : 'Sheets'}${setNote}`;
-    }
+      this._applyPreviewZoom();
+      modal.classList.remove('hidden');
 
-    this._applyPreviewZoom();
-    modal.classList.remove('hidden');
-
-    const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
-    if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: true }).catch(() => {});
+      const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
+      if (typeof invoke === 'function') {
+        invoke('set_print_preview_active', { active: true }).catch(() => {});
+      }
+    } finally {
+      this._isBuildingPreview = false;
     }
   }
 
@@ -2181,23 +2189,44 @@ export class PrintStudioUIManager {
     if (!container) return;
 
     this.isPrinting = true;
+    const printBtn = document.getElementById('primaryPrintBtn');
+    if (printBtn) printBtn.disabled = true;
+
     const origParent = container.parentNode;
     if (origParent !== document.body) {
       document.body.appendChild(container);
     }
 
     while (container.firstChild) container.removeChild(container.firstChild);
-    toast.show('Preparing Print Window', `Staging ${plan.summary.activeSetsCount} Set(s) for Chrome Print...`, 'info');
+
+    const progress = createPrintProgressController({
+      title: 'Preparing Google Chrome Print',
+      subtitle: `${this.engine.activePreset || 'Print Studio'} — ${plan.items.length} Queue Item(s)`
+    });
 
     try {
+      await progress.pulseTo(12, 'Reading background cache & print CSS...', 35);
+      prewarmChromePrintCss('print-studio-scope');
       await this._prewarmPlanDocs(plan, 4);
-      const assetBytesMap = new Map();
 
-      for (const item of plan.items) {
+      const assetBytesMap = new Map();
+      const totalItems = plan.items.length;
+
+      for (let i = 0; i < totalItems; i++) {
+        const item = plan.items[i];
+        const loopPct = 18 + Math.round(((i + 1) / Math.max(1, totalItems)) * 46);
         if (item.isSeparator) {
+          progress.setProgress(loopPct, `Adding Set Separator (${i + 1}/${totalItems})...`);
           container.appendChild(this._createSeparatorSheetNode(item.cornerText, false));
           continue;
         }
+        const wasCached = Boolean(item.doc?._printCache);
+        progress.setProgress(
+          loopPct,
+          wasCached
+            ? `Loaded cached ${item.doc.docType || item.doc.name} (${i + 1}/${totalItems})`
+            : `Rendering ${item.doc.docType || item.doc.name} (${i + 1}/${totalItems})...`
+        );
         const renderedPages = await this._renderDocRenderedImages(item.doc);
         renderedPages.forEach(rp => {
           if (rp.assetKey && rp.bytes) {
@@ -2205,6 +2234,9 @@ export class PrintStudioUIManager {
           }
           container.appendChild(this._createRenderedSheetNode(rp, false));
         });
+        if (!wasCached || i % 4 === 3) {
+          await new Promise(r => setTimeout(r, 0));
+        }
       }
 
       const chromeRes = await tryLaunchChromePrint({
@@ -2212,16 +2244,20 @@ export class PrintStudioUIManager {
         containerEl: container,
         scopeClass: 'print-studio-scope',
         bodyClass: 'print-studio-is-printing',
-        assetBytesMap
+        assetBytesMap,
+        onProgress: (pct, msg) => progress.setProgress(pct, msg)
       });
       if (chromeRes.launched) {
         while (container.firstChild) container.removeChild(container.firstChild);
         if (origParent && origParent !== document.body) origParent.appendChild(container);
+        await progress.completeAndClose('Google Chrome Print Ready!', 220);
         this.isPrinting = false;
+        if (printBtn) printBtn.disabled = false;
         toast.show('Chrome Print Ready', 'Opened built-in Print Preview in Google Chrome.', 'success');
         return;
       }
 
+      await progress.completeAndClose('Launching System Print Preview...', 140);
       document.body.classList.add('print-studio-is-printing');
       const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
       if (typeof invoke === 'function') {
@@ -2238,6 +2274,7 @@ export class PrintStudioUIManager {
           invoke('set_print_preview_active', { active: false }).catch(() => {});
         }
         this.isPrinting = false;
+        if (printBtn) printBtn.disabled = false;
         window.removeEventListener('afterprint', cleanup);
       };
       window.addEventListener('afterprint', cleanup, { once: true });
@@ -2249,8 +2286,10 @@ export class PrintStudioUIManager {
         if (this.isPrinting) cleanup();
       }, 2500);
     } catch (err) {
+      progress.close();
       document.body.classList.remove('print-studio-is-printing');
       this.isPrinting = false;
+      if (printBtn) printBtn.disabled = false;
       toast.show('Print Error', err.message, 'error');
     }
   }

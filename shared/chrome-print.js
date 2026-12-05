@@ -101,12 +101,19 @@ function shouldIncludeCssRule(cssText, scopeClass) {
   return true;
 }
 
+const _printCssCache = new Map();
+
 /**
  * Collects accessible stylesheet rules from document.styleSheets, filtering out
- * broken relative font declarations and unrelated module scopes.
+ * broken relative font declarations and unrelated module scopes (cached by stylesheet count).
  */
 export function collectDocumentCssText(scopeClass = '') {
   if (typeof document === 'undefined' || !document.styleSheets) return '';
+  const sheetCount = document.styleSheets.length;
+  const cacheKey = `${scopeClass}|${sheetCount}`;
+  if (_printCssCache.has(cacheKey)) {
+    return _printCssCache.get(cacheKey);
+  }
   const chunks = [];
   for (const sheet of Array.from(document.styleSheets)) {
     try {
@@ -126,7 +133,141 @@ export function collectDocumentCssText(scopeClass = '') {
       // Ignore cross-origin sheets if any exist
     }
   }
-  return chunks.join('\n\n');
+  const compiled = chunks.join('\n\n');
+  _printCssCache.set(cacheKey, compiled);
+  return compiled;
+}
+
+export function prewarmChromePrintCss(scopeClass = '') {
+  try {
+    return collectDocumentCssText(scopeClass);
+  } catch (_) {
+    return '';
+  }
+}
+
+/**
+ * Blurred Full-Screen Live Progress Overlay (0% -> 100%) for Chrome Print dispatch.
+ */
+export function createPrintProgressController({
+  title = 'Preparing Google Chrome Print',
+  subtitle = 'Optimizing & staging pages...'
+} = {}) {
+  if (typeof document === 'undefined' || !document.body) {
+    return {
+      setProgress() {},
+      async pulseTo() {},
+      async completeAndClose() {},
+      close() {}
+    };
+  }
+
+  document.getElementById('docmitraPrintProgressOverlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'docmitraPrintProgressOverlay';
+  overlay.className = 'fixed inset-0 z-[10095] bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-4 select-none';
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+
+  const card = document.createElement('div');
+  card.className = 'w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-slate-700 shadow-2xl p-6 flex flex-col gap-4';
+
+  const topRow = document.createElement('div');
+  topRow.className = 'flex items-center justify-between gap-3';
+
+  const leftInfo = document.createElement('div');
+  leftInfo.className = 'flex items-center gap-3 min-w-0';
+
+  const iconBox = document.createElement('div');
+  iconBox.className = 'w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0';
+  const iconSpan = document.createElement('span');
+  iconSpan.className = 'material-symbols-outlined text-[22px] animate-pulse';
+  iconSpan.textContent = 'print';
+  iconBox.appendChild(iconSpan);
+
+  const titleWrap = document.createElement('div');
+  titleWrap.className = 'min-w-0';
+  const titleEl = document.createElement('div');
+  titleEl.className = 'text-[14.5px] font-extrabold text-slate-900 dark:text-white truncate';
+  titleEl.textContent = title;
+  const subEl = document.createElement('div');
+  subEl.className = 'text-[11.5px] text-slate-500 dark:text-slate-400 truncate';
+  subEl.textContent = subtitle;
+  titleWrap.appendChild(titleEl);
+  titleWrap.appendChild(subEl);
+
+  leftInfo.appendChild(iconBox);
+  leftInfo.appendChild(titleWrap);
+
+  const pctEl = document.createElement('div');
+  pctEl.id = 'docmitraPrintProgressPct';
+  pctEl.className = 'text-[22px] font-extrabold font-mono text-indigo-600 dark:text-indigo-400 shrink-0 tabular-nums';
+  pctEl.textContent = '0%';
+
+  topRow.appendChild(leftInfo);
+  topRow.appendChild(pctEl);
+  card.appendChild(topRow);
+
+  const track = document.createElement('div');
+  track.className = 'w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden p-0.5';
+  const fill = document.createElement('div');
+  fill.id = 'docmitraPrintProgressBar';
+  fill.className = 'h-full rounded-full bg-gradient-to-r from-indigo-600 via-blue-500 to-emerald-500 transition-all duration-150';
+  fill.style.width = '4%';
+  track.appendChild(fill);
+  card.appendChild(track);
+
+  const stageEl = document.createElement('div');
+  stageEl.id = 'docmitraPrintProgressStage';
+  stageEl.className = 'text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2';
+  const stageLeft = document.createElement('span');
+  stageLeft.textContent = 'Initializing...';
+  const stageRight = document.createElement('span');
+  stageRight.className = 'font-mono text-[10.5px] text-slate-400';
+  stageRight.textContent = 'Please wait';
+  stageEl.appendChild(stageLeft);
+  stageEl.appendChild(stageRight);
+  card.appendChild(stageEl);
+
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+
+  let currentPct = 0;
+  let closed = false;
+
+  const setProgress = (pct, stageText = '') => {
+    if (closed) return;
+    const bounded = Math.max(currentPct, Math.min(100, Math.round(Number(pct) || 0)));
+    currentPct = bounded;
+    pctEl.textContent = `${bounded}%`;
+    fill.style.width = `${Math.max(4, bounded)}%`;
+    if (stageText) stageLeft.textContent = stageText;
+    if (bounded >= 100) {
+      pctEl.className = 'text-[22px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums';
+      stageRight.textContent = 'Done';
+    }
+  };
+
+  const pulseTo = async (targetPct, stageText = '', delayMs = 70) => {
+    setProgress(targetPct, stageText);
+    await new Promise(r => setTimeout(r, delayMs));
+  };
+
+  const completeAndClose = async (doneText = 'Opening Google Chrome Print...', delayMs = 260) => {
+    if (closed) return;
+    setProgress(100, doneText);
+    await new Promise(r => setTimeout(r, delayMs));
+    close();
+  };
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    overlay.remove();
+  };
+
+  return { setProgress, pulseTo, completeAndClose, close };
 }
 
 /**
@@ -413,12 +554,19 @@ export async function tryLaunchChromePrint({
   scopeClass = '',
   bodyClass = '',
   extraCss = '',
-  assetBytesMap = null
+  assetBytesMap = null,
+  onProgress = null
 }) {
   const invoke = getTauriInvoke();
   if (!invoke || !containerEl) {
     return { launched: false, reason: 'Tauri runtime unavailable' };
   }
+
+  const report = (pct, msg) => {
+    if (typeof onProgress === 'function') {
+      try { onProgress(pct, msg); } catch (_) {}
+    }
+  };
 
   try {
     const hasHeavyRaster = Boolean(
@@ -431,6 +579,7 @@ export async function tryLaunchChromePrint({
     );
 
     if (hasHeavyRaster) {
+      report(68, 'Preparing isolated print workspace...');
       const ws = await invoke('prepare_chrome_print_workspace', {
         jobTitle: String(title || 'DocMitra Print Job')
       }).catch(() => null);
@@ -440,12 +589,14 @@ export async function tryLaunchChromePrint({
       }
 
       if (ws && ws.available && ws.jobDir && ws.assetsDir) {
+        report(78, 'Staging sheet assets for Chrome Print...');
         const stagedNode = await stageContainerAssetsToWorkspace({
           containerEl,
           assetsDir: ws.assetsDir,
           invoke,
           assetBytesMap
         });
+        report(92, 'Assembling high-speed print layout...');
         if (scopeClass && stagedNode.classList && !stagedNode.classList.contains(scopeClass)) {
           stagedNode.classList.add(scopeClass);
         }
@@ -457,6 +608,7 @@ export async function tryLaunchChromePrint({
           bodyClass,
           extraCss
         });
+        report(96, 'Opening Google Chrome Print...');
         const res = await invoke('launch_staged_chrome_print', {
           jobDir: ws.jobDir,
           htmlContent
@@ -470,6 +622,7 @@ export async function tryLaunchChromePrint({
       }
     }
 
+    report(82, 'Building receipt layout for Chrome Print...');
     const htmlContent = buildStandalonePrintHtml({
       title,
       containerEl,
@@ -477,6 +630,7 @@ export async function tryLaunchChromePrint({
       bodyClass,
       extraCss
     });
+    report(95, 'Opening Google Chrome Print...');
     const res = await invoke('launch_chrome_print_job', {
       htmlContent,
       jobTitle: String(title || 'DocMitra Print Job')

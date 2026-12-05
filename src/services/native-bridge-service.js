@@ -7,7 +7,45 @@
  * 4. Standard HTML5 input element fallback
  */
 
+import { toast } from '../../shared/toast.js';
+
 const BACKEND_BASE = 'http://localhost:3000';
+let _activeNativeDialogKind = null;
+
+async function runWithNativeDialogLock(kindLabel, fn) {
+  const invoke = getTauriInvoke();
+  if (_activeNativeDialogKind) {
+    if (invoke) {
+      invoke('focus_main_window').catch(() => {});
+    }
+    if (typeof document !== 'undefined') {
+      toast.show(
+        'Explorer Window Already Open',
+        `Please finish or cancel the active ${_activeNativeDialogKind} window first.`,
+        'warning'
+      );
+    }
+    return { success: false, cancelled: true, alreadyOpen: true, files: [] };
+  }
+  _activeNativeDialogKind = kindLabel;
+  try {
+    const res = await fn(invoke);
+    if (res && typeof res.error === 'string' && res.error.includes('DIALOG_ALREADY_OPEN')) {
+      if (invoke) invoke('focus_main_window').catch(() => {});
+      if (typeof document !== 'undefined') {
+        toast.show('Explorer Window Already Open', 'Please finish or cancel the active window first.', 'warning');
+      }
+      return { success: false, cancelled: true, alreadyOpen: true, files: [] };
+    }
+    return res;
+  } finally {
+    _activeNativeDialogKind = null;
+  }
+}
+
+export function isNativeDialogOpen() {
+  return Boolean(_activeNativeDialogKind);
+}
 
 function getTauriInvoke() {
   if (typeof window !== 'undefined') {
@@ -40,9 +78,9 @@ export async function isNativeAvailable() {
  * Priority 4: Hidden webkitdirectory input fallback
  */
 export async function selectNativeFolder() {
-  const invoke = getTauriInvoke();
+  return runWithNativeDialogLock('Folder Selection', async (invoke) => {
 
-  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, ZERO FALLBACK LEAKS)
+  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, FOREGROUND MODAL)
   if (invoke) {
     try {
       const folderPath = await invoke('pick_native_folder');
@@ -53,8 +91,12 @@ export async function selectNativeFolder() {
       const dirData = await invoke('list_native_directory', { path: folderPath });
       return dirData;
     } catch (err) {
+      const msg = err?.message || String(err);
+      if (msg.includes('DIALOG_ALREADY_OPEN')) {
+        return { success: false, cancelled: true, alreadyOpen: true, error: msg };
+      }
       console.warn('[NativeBridge] Tauri pick_native_folder failed or cancelled:', err);
-      return { success: false, cancelled: true, error: err?.message || String(err) };
+      return { success: false, cancelled: true, error: msg };
     }
   }
 
@@ -147,26 +189,31 @@ export async function selectNativeFolder() {
     };
     input.click();
   });
+  });
 }
 
 /**
  * Triggers authentic Windows Multi-File Selection:
- * Priority 1: Tauri native Rust `rfd` dialog
+ * Priority 1: Tauri native Rust `rfd` dialog (foreground modal)
  * Priority 2: Direct Chromium / WebView2 showOpenFilePicker
  * Priority 3: Python local backend
  * Priority 4: Hidden multiple file input
  */
 export async function selectNativeFiles(filter = 'All Files (*.*)|*.*', title = 'Select Files') {
-  const invoke = getTauriInvoke();
+  return runWithNativeDialogLock('File Selection', async (invoke) => {
 
-  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, ZERO FALLBACK LEAKS)
+  // 1. TAURI RUST NATIVE DIALOG (FASTEST, 0 BLACK CONSOLES, FOREGROUND MODAL)
   if (invoke) {
     try {
       const res = await invoke('pick_native_files');
       return res || { success: false, cancelled: true, files: [] };
     } catch (err) {
+      const msg = err?.message || String(err);
+      if (msg.includes('DIALOG_ALREADY_OPEN')) {
+        return { success: false, cancelled: true, alreadyOpen: true, files: [], error: msg };
+      }
       console.warn('[NativeBridge] Tauri pick_native_files failed or cancelled:', err);
-      return { success: false, cancelled: true, files: [], error: err?.message || String(err) };
+      return { success: false, cancelled: true, files: [], error: msg };
     }
   }
 
@@ -232,6 +279,24 @@ export async function selectNativeFiles(filter = 'All Files (*.*)|*.*', title = 
     };
     input.click();
   });
+  });
+}
+
+export async function selectNativeSavePath({ defaultName = 'export', extension = 'xlsx', filterName = 'Excel Workbook' } = {}) {
+  const res = await runWithNativeDialogLock('Save File', async (invoke) => {
+    if (!invoke) return null;
+    try {
+      return await invoke('pick_native_save_file', { defaultName, extension, filterName });
+    } catch (err) {
+      const msg = err?.message || String(err);
+      if (msg.includes('DIALOG_ALREADY_OPEN')) {
+        return { alreadyOpen: true };
+      }
+      throw err;
+    }
+  });
+  if (res && typeof res === 'object' && res.alreadyOpen) return '';
+  return res || '';
 }
 
 /**

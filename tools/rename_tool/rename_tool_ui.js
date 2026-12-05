@@ -63,6 +63,7 @@ import {
   DEFAULT_SHORTCUT_DICTIONARY,
   evaluateSmartOcrDocument,
   matchFilenameSmart,
+  classifySelectedDirectory,
   SMART_DOC_SIGNATURES,
   registerDocumentSignature,
   extractSignatureKeywords,
@@ -1121,57 +1122,60 @@ export class RenamerUIManager {
    * Triggers native OS folder picker with ZERO browser sandbox prompts
    */
   async handleSelectFolder() {
-    if (this._isSelectingFolder) return;
+    if (this._isSelectingFolder) {
+      toast.show('Explorer Window Already Open', 'Please finish or cancel the active folder selection window.', 'warning');
+      return;
+    }
     this._isSelectingFolder = true;
-    toast.show('Opening Folder Picker', 'Navigating Windows Explorer...', 'info');
     try {
       const res = await selectNativeFolder();
       if (!res.success) {
-        if (!res.cancelled) {
+        if (!res.cancelled && !res.alreadyOpen) {
           toast.show('Folder Select Error', res.error || 'Failed to select folder', 'error');
         }
         return;
       }
 
-      // Check for direct files and student subfolders
-      const validFiles = (res.files || []).filter(f => !isJunkFile(f.name));
+      const dirPlan = classifySelectedDirectory(res, isJunkFile);
 
-      // 1. If folder has 2 or more student subfolders, treat as Batch Parent Folder
-      if (res.subfolders && res.subfolders.length > 1) {
-        this.state.subfolders = res.subfolders;
-        this.state.currentSubfolderIndex = 0;
-        await this.loadSubfolder(0);
-        toast.show('Batch Folder Loaded', `${res.subfolders.length} student folders detected`, 'success');
-        return;
-      }
-
-      // 2. If folder has 1 subfolder and 0 direct files, navigate into it
-      if (res.subfolders && res.subfolders.length === 1 && validFiles.length === 0) {
-        this.state.subfolders = res.subfolders;
-        this.state.currentSubfolderIndex = 0;
-        await this.loadSubfolder(0);
-        return;
-      }
-
-      // 3. If folder has direct document files, treat as Single Student Folder
-      if (validFiles.length > 0) {
-        res.files = validFiles;
-        this.state.subfolders = res.subfolders || [];
-        this.loadFolderData(res);
-        toast.show('Folder Loaded', `${validFiles.length} files found`, 'success');
-        return;
-      }
-
-      // 4. Nested Subfolder Flattening (Choice 2-D):
-      // If root folder has 0 direct files, recursively traverse subfolders (e.g. extracted 11zon / zip directories)
-      toast.show('Scanning Nested Folders', 'Searching for admission document files...', 'info');
-      const nestedFiles = await this.collectFilesRecursively(res.path);
-      if (nestedFiles.length > 0) {
-        res.files = nestedFiles;
+      // 1. Direct files in the selected folder ALWAYS win (never auto-enter Extra/Compress subfolders)
+      if (dirPlan.mode === 'direct') {
+        res.files = dirPlan.validFiles;
         this.state.subfolders = [];
+        this.state.currentSubfolderIndex = 0;
         this.loadFolderData(res);
-        toast.show('Folder Loaded', `${nestedFiles.length} files found across subfolders`, 'success');
+        toast.show('Folder Loaded', `${dirPlan.validFiles.length} files found`, 'success');
         return;
+      }
+
+      // 2. If empty root has 2 or more student subfolders (ignoring Extra/Compress), treat as Batch Parent Folder
+      if (dirPlan.mode === 'batch') {
+        this.state.subfolders = dirPlan.subfolders;
+        this.state.currentSubfolderIndex = 0;
+        await this.loadSubfolder(0);
+        toast.show('Batch Folder Loaded', `${dirPlan.subfolders.length} student folders detected`, 'success');
+        return;
+      }
+
+      // 3. Single student subfolder inside empty root -> navigate into it
+      if (dirPlan.mode === 'single_subfolder') {
+        this.state.subfolders = dirPlan.subfolders;
+        this.state.currentSubfolderIndex = 0;
+        await this.loadSubfolder(0);
+        return;
+      }
+
+      // 4. Nested Subfolder Flattening (empty folder containing nested utility/extracted directories)
+      if (dirPlan.mode === 'nested_scan') {
+        toast.show('Scanning Nested Folders', 'Searching for admission document files...', 'info');
+        const nestedFiles = await this.collectFilesRecursively(res.path);
+        if (nestedFiles.length > 0) {
+          res.files = nestedFiles;
+          this.state.subfolders = [];
+          this.loadFolderData(res);
+          toast.show('Folder Loaded', `${nestedFiles.length} files found across subfolders`, 'success');
+          return;
+        }
       }
 
       // 5. Otherwise folder is empty
@@ -1234,9 +1238,11 @@ export class RenamerUIManager {
    * Adds external files in-place to the current queue
    */
   async handleAddFiles() {
-    if (this._isAddingFiles) return;
+    if (this._isAddingFiles) {
+      toast.show('Explorer Window Already Open', 'Please finish or cancel the active file selection window.', 'warning');
+      return;
+    }
     this._isAddingFiles = true;
-    toast.show('Opening File Picker', 'Select files to append in-place...', 'info');
     try {
       const res = await selectNativeFiles('All Supported Files (*.pdf;*.jpg;*.jpeg;*.png;*.docx)|*.pdf;*.jpg;*.jpeg;*.png;*.docx|All Files (*.*)|*.*', 'Select Files to Add');
       if (!res.success) return;

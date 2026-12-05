@@ -18,7 +18,12 @@
 import { DocumentRegisterEngine, DEFAULT_SETTINGS, DEFAULT_CANVAS_ELEMENTS, PREMIUM_LAYOUT_TEMPLATES, getTodayDateString, formatDisplayDate } from './document_register_logic.js';
 import { masterRegistry } from '../../src/core/master-registry.js';
 import { toast } from '../../shared/toast.js';
-import { tryLaunchChromePrint } from '../../shared/chrome-print.js';
+import {
+  tryLaunchChromePrint,
+  prewarmChromePrintCss,
+  createPrintProgressController
+} from '../../shared/chrome-print.js';
+import { selectNativeSavePath } from '../../src/services/native-bridge-service.js';
 import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
 const PX_PER_MM = 96 / 25.4;
@@ -62,6 +67,7 @@ export class DocumentRegisterUI {
     this._bindEvents();
     this._renderAll();
     requestAnimationFrame(() => this._applyAutoResponsiveZoom());
+    setTimeout(() => prewarmChromePrintCss('document-register-scope'), 120);
 
     window.addEventListener('docmitra:master-changed', () => {
       this.engine._suppressMasterEmit = true;
@@ -4029,7 +4035,7 @@ export class DocumentRegisterUI {
       : null;
 
     if (typeof invoke === 'function') {
-      const chosenPath = await invoke('pick_native_save_file', {
+      const chosenPath = await selectNativeSavePath({
         defaultName: defaultFileName,
         extension,
         filterName
@@ -4220,6 +4226,17 @@ export class DocumentRegisterUI {
 
   async _openSystemPrintForStudents(students) {
     if (!Array.isArray(students) || students.length === 0) return false;
+    if (this._isBatchPrinting) return false;
+
+    this._isBatchPrinting = true;
+    if (this.elBtnSaveAndPrint) this.elBtnSaveAndPrint.disabled = true;
+    if (this.elBtnPrintSelected) this.elBtnPrintSelected.disabled = true;
+
+    const restorePrintButtons = () => {
+      if (this.elBtnSaveAndPrint) this.elBtnSaveAndPrint.disabled = false;
+      if (this.elBtnPrintSelected) this.elBtnPrintSelected.disabled = false;
+    };
+
     if (this.engine.settings.canvasTemplate?.unlocked) {
       this.engine.setCanvasUnlocked(false);
     }
@@ -4240,91 +4257,114 @@ export class DocumentRegisterUI {
     }
     container.classList.add('document-register-scope');
 
-    const settings = this.engine.settings;
-    const { sheetElements, copies } = this._buildPrintableSheetsInto(container, students, false);
-
-    const imgs = Array.from(container.querySelectorAll('img'));
-    await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
-    if (document.fonts?.ready) {
-      await document.fonts.ready.catch(() => {});
-    }
-
-    const namingPlan = this.engine.buildSmartPdfFileNames(students, 'combined', this.sidebarYearFilter);
-    const jobTitle = String(namingPlan.fileName || 'Document_Receipt').replace(/\.pdf$/i, '');
-    const prevDocTitle = document.title;
-
-    if (typeof window !== 'undefined') {
-      window.__DOCREG_LAST_PRINT = {
-        pageCount: sheetElements.length,
-        studentCount: students.length,
-        copyLabels: copies.map(c => c.label),
-        jobTitle,
-        mountedOnBody: container.parentNode === document.body,
-        dateColVisible: settings.showDateColumn !== false
-      };
-    }
-
-    const invoke = typeof window !== 'undefined'
-      ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
-      : null;
-
-    const cleanupPrint = () => {
-      document.title = prevDocTitle;
-      document.body.classList.remove('docreg-printing');
-      container.innerHTML = '';
-      if (origParent && origParent !== document.body) {
-        origParent.appendChild(container);
-      }
-      this._isBatchPrinting = false;
-      const previewOpen = this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden');
-      if (typeof invoke === 'function' && !previewOpen) {
-        invoke('set_print_preview_active', { active: false }).catch(() => {});
-      }
-      window.removeEventListener('afterprint', cleanupPrint);
-    };
-
-    const chromeRes = await tryLaunchChromePrint({
-      title: jobTitle,
-      containerEl: container,
-      scopeClass: 'document-register-scope',
-      bodyClass: 'docreg-printing'
+    const progress = createPrintProgressController({
+      title: 'Preparing Receipt Print',
+      subtitle: `${students.length} Student Receipt(s) — Direct Chrome Print`
     });
 
-    if (chromeRes.launched) {
-      container.innerHTML = '';
-      if (origParent && origParent !== document.body) {
-        origParent.appendChild(container);
-      }
-      this._commitPendingPrintRevision(students, true);
-      return true;
-    }
-
-    this._isBatchPrinting = true;
-    document.body.classList.add('docreg-printing');
-    document.title = jobTitle;
-
-    if (typeof invoke === 'function') {
-      invoke('set_print_preview_active', { active: true }).catch(() => {});
-    }
-
-    window.addEventListener('afterprint', cleanupPrint, { once: true });
-
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
-      window.print();
+      await progress.pulseTo(15, 'Pre-warming receipt styles & layout...', 30);
+      prewarmChromePrintCss('document-register-scope');
+
+      const settings = this.engine.settings;
+      const { sheetElements, copies } = this._buildPrintableSheetsInto(container, students, false);
+      await progress.pulseTo(42, `Prepared ${sheetElements.length} A4 sheet(s)...`, 30);
+
+      const imgs = Array.from(container.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => (typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve())));
+      if (document.fonts?.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
+      await progress.pulseTo(62, 'Decoded photos & typography...', 25);
+
+      const namingPlan = this.engine.buildSmartPdfFileNames(students, 'combined', this.sidebarYearFilter);
+      const jobTitle = String(namingPlan.fileName || 'Document_Receipt').replace(/\.pdf$/i, '');
+      const prevDocTitle = document.title;
+
+      if (typeof window !== 'undefined') {
+        window.__DOCREG_LAST_PRINT = {
+          pageCount: sheetElements.length,
+          studentCount: students.length,
+          copyLabels: copies.map(c => c.label),
+          jobTitle,
+          mountedOnBody: container.parentNode === document.body,
+          dateColVisible: settings.showDateColumn !== false
+        };
+      }
+
+      const invoke = typeof window !== 'undefined'
+        ? (window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke)
+        : null;
+
+      const cleanupPrint = () => {
+        document.title = prevDocTitle;
+        document.body.classList.remove('docreg-printing');
+        container.innerHTML = '';
+        if (origParent && origParent !== document.body) {
+          origParent.appendChild(container);
+        }
+        this._isBatchPrinting = false;
+        restorePrintButtons();
+        const previewOpen = this.elPrintPreviewModal && !this.elPrintPreviewModal.classList.contains('hidden');
+        if (typeof invoke === 'function' && !previewOpen) {
+          invoke('set_print_preview_active', { active: false }).catch(() => {});
+        }
+        window.removeEventListener('afterprint', cleanupPrint);
+      };
+
+      const chromeRes = await tryLaunchChromePrint({
+        title: jobTitle,
+        containerEl: container,
+        scopeClass: 'document-register-scope',
+        bodyClass: 'docreg-printing',
+        onProgress: (pct, msg) => progress.setProgress(pct, msg)
+      });
+
+      if (chromeRes.launched) {
+        container.innerHTML = '';
+        if (origParent && origParent !== document.body) {
+          origParent.appendChild(container);
+        }
+        await progress.completeAndClose('Google Chrome Print Ready!', 220);
+        this._isBatchPrinting = false;
+        restorePrintButtons();
+        this._commitPendingPrintRevision(students, true);
+        return true;
+      }
+
+      await progress.completeAndClose('Launching System Print Preview...', 140);
+      document.body.classList.add('docreg-printing');
+      document.title = jobTitle;
+
+      if (typeof invoke === 'function') {
+        invoke('set_print_preview_active', { active: true }).catch(() => {});
+      }
+
+      window.addEventListener('afterprint', cleanupPrint, { once: true });
+
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      try {
+        window.print();
+      } catch (err) {
+        cleanupPrint();
+        toast.error(`Print dialog failed: ${err.message}`);
+        return false;
+      }
+
+      this._commitPendingPrintRevision(students, false);
+
+      // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
+      setTimeout(() => {
+        if (this._isBatchPrinting) cleanupPrint();
+      }, 1500);
+      return true;
     } catch (err) {
-      cleanupPrint();
-      toast.error(`Print dialog failed: ${err.message}`);
+      progress.close();
+      this._isBatchPrinting = false;
+      restorePrintButtons();
+      toast.error(`Print preparation failed: ${err?.message || err}`);
       return false;
     }
-
-    this._commitPendingPrintRevision(students, false);
-
-    // Fallback cleanup if OS dialog was dismissed silently without firing afterprint
-    setTimeout(() => {
-      if (this._isBatchPrinting) cleanupPrint();
-    }, 1500);
-    return true;
   }
 
   _commitPendingPrintRevision(students, viaChrome = false) {
@@ -4351,6 +4391,7 @@ export class DocumentRegisterUI {
   }
 
   async _executeSaveAndPrint() {
+    if (this._isBatchPrinting) return;
     let student = this.engine.getActiveStudent();
     if (!student) {
       toast.warning('No student selected to print');
@@ -4359,17 +4400,18 @@ export class DocumentRegisterUI {
     if (this.engine.settings.canvasTemplate?.unlocked) {
       this.engine.setCanvasUnlocked(false);
     }
-    // Stamp Today's current Date of Admission on Preview/Print unless explicitly customized inline
+    // Stamp Today's current Date of Admission on Print unless explicitly customized inline
     if (!student._manualAdmDate) {
       const todayStr = formatDisplayDate(getTodayDateString());
       this.engine.updateStudent(student.id, { admissionDate: todayStr });
       student = this.engine.getActiveStudent();
     }
     this._pendingPrintCommit = { mode: 'single', studentIds: [student.id] };
-    await this._openPrintPreviewModal([student]);
+    await this._openSystemPrintForStudents([student]);
   }
 
   async _executeBatchPrintSelected(explicitStudents = null) {
+    if (this._isBatchPrinting) return;
     let students = Array.isArray(explicitStudents) && explicitStudents.length > 0
       ? explicitStudents
       : (this.engine.students || []).filter(s => this.selectedStudentIds.has(s.id));
@@ -4388,10 +4430,7 @@ export class DocumentRegisterUI {
     });
     this._pendingPrintCommit = { mode: 'batch', studentIds: students.map(s => s.id) };
 
-    const copyCount = this.engine.getActiveReceiptCopies().length;
-    const totalPages = students.length * (this.engine.settings.layoutMode === 'dual' ? 1 : copyCount);
-    toast.info(`Previewing ${students.length} student(s) with Today's Date (${totalPages} A4 sheet(s))`);
-    await this._openPrintPreviewModal(students);
+    await this._openSystemPrintForStudents(students);
   }
 
   _escapeHtml(str) {

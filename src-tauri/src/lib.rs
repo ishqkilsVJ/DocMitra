@@ -6,6 +6,25 @@ use std::time::UNIX_EPOCH;
 use tauri::Emitter;
 
 static PRINT_PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
+static NATIVE_DIALOG_OPEN: AtomicBool = AtomicBool::new(false);
+
+struct NativeDialogGuard;
+impl NativeDialogGuard {
+    fn acquire() -> Result<Self, String> {
+        if NATIVE_DIALOG_OPEN
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return Err("DIALOG_ALREADY_OPEN".to_string());
+        }
+        Ok(Self)
+    }
+}
+impl Drop for NativeDialogGuard {
+    fn drop(&mut self) {
+        NATIVE_DIALOG_OPEN.store(false, Ordering::SeqCst);
+    }
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -101,17 +120,39 @@ fn simple_url_encode(s: &str) -> String {
 }
 
 #[tauri::command]
-fn pick_native_folder() -> Result<Option<String>, String> {
+fn focus_main_window(window: tauri::WebviewWindow) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+#[tauri::command]
+fn pick_native_folder(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
+    let _guard = NativeDialogGuard::acquire()?;
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
     let folder = rfd::FileDialog::new()
+        .set_parent(&window)
         .set_title("Select Folder - DocMitra")
         .pick_folder();
     Ok(folder.map(|p| p.to_string_lossy().replace('\\', "/")))
 }
 
 #[tauri::command]
-fn pick_native_save_file(default_name: String, extension: String, filter_name: String) -> Result<Option<String>, String> {
+fn pick_native_save_file(
+    window: tauri::WebviewWindow,
+    default_name: String,
+    extension: String,
+    filter_name: String,
+) -> Result<Option<String>, String> {
+    let _guard = NativeDialogGuard::acquire()?;
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
     let ext = extension.trim_start_matches('.').to_string();
     let mut dialog = rfd::FileDialog::new()
+        .set_parent(&window)
         .set_title("Save File - DocMitra")
         .set_file_name(&default_name);
     if !ext.is_empty() {
@@ -122,8 +163,13 @@ fn pick_native_save_file(default_name: String, extension: String, filter_name: S
 }
 
 #[tauri::command]
-fn pick_native_files() -> Result<FilesResult, String> {
+fn pick_native_files(window: tauri::WebviewWindow) -> Result<FilesResult, String> {
+    let _guard = NativeDialogGuard::acquire()?;
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
     let selected = rfd::FileDialog::new()
+        .set_parent(&window)
         .set_title("Select Documents - DocMitra")
         .add_filter(
             "Documents & Images",
@@ -1309,6 +1355,7 @@ pub fn run() {
       }
     })
     .invoke_handler(tauri::generate_handler![
+      focus_main_window,
       pick_native_folder,
       pick_native_save_file,
       pick_native_files,

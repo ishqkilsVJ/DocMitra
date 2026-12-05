@@ -3880,5 +3880,51 @@ export function detectDuplicateFiles(files) {
   return result;
 }
 
+const UTILITY_SUBFOLDER_NAMES = new Set([
+  'extra', 'extras', 'compress', 'compressed', 'compress pdf', 'compressed pdf',
+  'duplicate files', 'duplicates', 'backup', 'backups', 'output', 'printed', 'print',
+  'renamed', '__macosx', 'temp', 'tmp'
+]);
+
+export function isUtilitySubfolderName(name) {
+  return UTILITY_SUBFOLDER_NAMES.has(String(name || '').trim().toLowerCase());
+}
+
+/**
+ * Classifies a user-selected directory strictly favoring direct files first.
+ * Never enters child subfolders (like Extra/ or Compress/) automatically when
+ * direct admission files are already present inside the chosen folder.
+ */
+const DEFAULT_JUNK_FILE_CHECK = (name) => {
+  const clean = String(name || '').trim();
+  return !clean || clean.startsWith('.') || clean.startsWith('~$') || /^thumbs\.db$/i.test(clean) || /^desktop\.ini$/i.test(clean) || /\.tmp$/i.test(clean);
+};
+
+export function classifySelectedDirectory(res = {}, isJunkFn = DEFAULT_JUNK_FILE_CHECK) {
+  const checkJunk = typeof isJunkFn === 'function' ? isJunkFn : DEFAULT_JUNK_FILE_CHECK;
+  const validFiles = (res.files || []).filter(f => f && !checkJunk(f.name));
+  const allSubfolders = Array.isArray(res.subfolders) ? res.subfolders : [];
+
+  if (validFiles.length > 0) {
+    return { mode: 'direct', validFiles, subfolders: [] };
+  }
+
+  const studentSubfolders = allSubfolders.filter(s => {
+    const name = typeof s === 'string' ? s : (s?.name || '');
+    return !isUtilitySubfolderName(name);
+  });
+
+  if (studentSubfolders.length > 1) {
+    return { mode: 'batch', validFiles: [], subfolders: studentSubfolders };
+  }
+  if (studentSubfolders.length === 1) {
+    return { mode: 'single_subfolder', validFiles: [], subfolders: studentSubfolders };
+  }
+  if (allSubfolders.length > 0) {
+    return { mode: 'nested_scan', validFiles: [], subfolders: allSubfolders };
+  }
+  return { mode: 'empty', validFiles: [], subfolders: [] };
+}
+
 
 
