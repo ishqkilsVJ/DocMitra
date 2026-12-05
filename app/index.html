@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.12</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.13</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.12</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.13</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -313,7 +313,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-123 • v2.0.12</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-124 • v2.0.13</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -4240,7 +4240,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop
-                CP-123 (v2.0.12)</span>
+                CP-124 (v2.0.13)</span>
             </div>
 
             <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -4253,7 +4253,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-123 (v2.0.12)</span>
+                    CP-124 (v2.0.13)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -4404,6 +4404,12 @@
           <span id="masterHubCountLinks"
             class="px-1.5 py-0.2 rounded-full bg-black/10 text-[10px] font-mono-code">0</span>
         </button>
+        <button type="button" class="master-hub-tab-btn ml-auto" data-master-tab="recyclebin">
+          <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+          <span>Recycle Bin</span>
+          <span id="masterHubCountRecycleBin"
+            class="px-1.5 py-0.2 rounded-full bg-rose-200 text-rose-900 text-[10px] font-mono-code">0</span>
+        </button>
       </div>
 
       <!-- Tab Body -->
@@ -4533,23 +4539,6 @@
             </div>
           </div>
 
-          <!-- Recycle Bin Drawer -->
-          <div id="masterStudentRecycleCard"
-            class="hidden p-3.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[12px] font-extrabold text-rose-900">Student Recycle Bin (Restore Deleted Students &amp;
-                Receipts)</span>
-              <div class="flex items-center gap-2">
-                <button id="btnEmptyMasterRecycleBin" type="button"
-                  class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer">Empty
-                  Bin</button>
-                <button id="btnCloseMasterRecycleBin" type="button"
-                  class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">Close</button>
-              </div>
-            </div>
-            <div id="masterRecycleBinList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
-          </div>
-
           <!-- Bulk Actions Bar (Appears when checkboxes are ticked) -->
           <div id="masterStudentBulkBar"
             class="hidden flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
@@ -4576,6 +4565,11 @@
               <button id="btnMasterApplyBulkUpdate" type="button"
                 class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">Apply
                 to Selected</button>
+              <button id="btnMasterDeleteSelectedStudents" type="button"
+                class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">delete</span>
+                <span>Delete Selected</span>
+              </button>
               <button id="btnMasterClearSelection" type="button"
                 class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 text-[11px] font-bold cursor-pointer">Clear</button>
             </div>
@@ -4966,12 +4960,98 @@
           </div>
         </div>
 
+        <!-- ================================================================ -->
+        <!-- TAB 6: UNIFIED RECYCLE BIN (All 5 Master Data Types + Dual Undo) -->
+        <!-- ================================================================ -->
+        <div id="masterHubPane_recyclebin" class="hidden space-y-3">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-rose-900">
+              <span class="material-symbols-outlined text-[16px] text-rose-600">delete_sweep</span>
+              <span>Unified Recycle Bin — Safely restores <span class="font-extrabold">Students, Documents, Presets, Print Sets &amp; Linking Rules</span> (with full cascade recovery).</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnRecycleTabUndo" type="button" disabled
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[15px]">undo</span>
+                <span>Undo Last</span>
+              </button>
+              <button id="btnMasterRecycleEmpty" type="button"
+                class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:pointer-events-none text-white text-[11.5px] font-bold flex items-center gap-1 cursor-pointer shadow-xs">
+                <span class="material-symbols-outlined text-[15px]">delete_forever</span>
+                <span>Empty Recycle Bin</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category Filter Pills + Search -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="masterRecycleFilterPills" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-recycle-filter="all" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white cursor-pointer">All (<span id="recFilterCount_all">0</span>)</button>
+              <button type="button" data-recycle-filter="student" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer">Students (<span id="recFilterCount_student">0</span>)</button>
+              <button type="button" data-recycle-filter="document" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer">Documents (<span id="recFilterCount_document">0</span>)</button>
+              <button type="button" data-recycle-filter="preset" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer">Presets (<span id="recFilterCount_preset">0</span>)</button>
+              <button type="button" data-recycle-filter="printset" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer">Print Sets (<span id="recFilterCount_printset">0</span>)</button>
+              <button type="button" data-recycle-filter="link" class="master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer">Linking (<span id="recFilterCount_link">0</span>)</button>
+            </div>
+            <input id="masterRecycleSearch" type="search" placeholder="Search deleted items, codes, presets..."
+              class="w-64 min-w-[200px] px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-medium outline-none focus:border-rose-500">
+          </div>
+
+          <!-- Bulk Selection Action Bar (Auto-visible when checkboxes are ticked) -->
+          <div id="masterRecycleBulkBar"
+            class="hidden flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center gap-2">
+              <span id="masterRecycleSelectedLabel"
+                class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">0 Selected</span>
+              <span class="text-[11px] font-bold text-rose-900">Bulk Actions on Checked Items:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnMasterRecycleBulkRestore" type="button"
+                class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[14px]">restore_from_trash</span>
+                <span>Restore Selected</span>
+              </button>
+              <button id="btnMasterRecycleBulkPurge" type="button"
+                class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shadow-2xs">
+                <span class="material-symbols-outlined text-[14px]">delete_forever</span>
+                <span>Delete Selected Forever</span>
+              </button>
+              <button id="btnMasterRecycleClearSel" type="button"
+                class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">Clear</button>
+            </div>
+          </div>
+
+          <!-- Unified Recycle Bin Table -->
+          <div class="rounded-xl border border-rose-200/80 overflow-x-auto bg-surface-container-lowest">
+            <table class="w-full text-left border-collapse text-[12px]">
+              <thead class="bg-rose-50/70 text-[10.5px] uppercase tracking-wider text-rose-900 font-extrabold border-b border-rose-200/70">
+                <tr>
+                  <th class="w-9 px-3 py-2 text-center">
+                    <input id="masterRecycleSelectAll" type="checkbox" title="Select / Deselect All"
+                      class="w-3.5 h-3.5 accent-rose-600 cursor-pointer">
+                  </th>
+                  <th class="px-3 py-2">Type</th>
+                  <th class="px-3 py-2">Deleted Item &amp; Cascade Info</th>
+                  <th class="px-3 py-2 whitespace-nowrap">Deleted At</th>
+                  <th class="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="masterRecycleTableBody" class="divide-y divide-outline-variant/20"></tbody>
+            </table>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Dark Bottom Action Bar (With Global High-Contrast Toast Slot) -->
+      <!-- Dark Bottom Action Bar (With Persistent Undo + Global High-Contrast Toast Slot) -->
       <div
-        class="px-5 py-2.5 bg-slate-900 text-slate-100 border-t border-slate-700/80 flex items-center justify-between gap-3 shrink-0">
-        <span class="text-[11px] text-slate-300 font-medium shrink-0">Use Save / Done to commit &amp; close.</span>
+        class="px-5 py-2.5 bg-slate-900 text-slate-100 border-t border-slate-700/80 flex items-center justify-between gap-2.5 shrink-0">
+        <button id="btnMasterHubUndo" type="button" disabled
+          class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-not-allowed opacity-50">
+          <span class="material-symbols-outlined text-[15px]">undo</span>
+          <span id="masterHubUndoLabel">Undo</span>
+        </button>
         <div class="bottom-toast-slot flex-1 min-w-0 h-7 flex items-center justify-end pr-1" aria-live="polite"></div>
         <button id="btnDoneMasterHub" type="button"
           class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[12px] font-bold cursor-pointer shrink-0">Done</button>

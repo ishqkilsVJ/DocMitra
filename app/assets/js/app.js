@@ -5761,6 +5761,7 @@ var Qc = class {
 	LINKED_RULES: "docmitra_master_linked_rules",
 	NAMED_PRINT_SETS: "docmitra_named_print_sets",
 	RECYCLE_BIN: "docmitra_docreg_recycle_bin",
+	MASTER_RECYCLE_BIN: "docmitra_master_recycle_bin",
 	MIGRATED_VERSION: "docmitra_master_version"
 }, $c = "v2.0.0", el = "2026-27", tl = "ADMISSION", nl = "EXTRA", rl = [
 	{
@@ -6609,59 +6610,122 @@ var G = new class {
 			prevName: u
 		}), p;
 	}
-	deleteDocument(e) {
-		this.init();
-		let t = W(e), n = this.docs.findIndex((n) => n.id === e || n.officialName === t);
-		if (n === -1) return {
-			deleted: !1,
-			officialName: t,
-			removedFromPresets: [],
-			unlinkedRules: []
+	_clone(e) {
+		if (e == null) return e;
+		try {
+			return JSON.parse(JSON.stringify(e));
+		} catch {
+			return e;
+		}
+	}
+	_newBinId(e = "mbin") {
+		return typeof crypto < "u" && crypto.randomUUID ? crypto.randomUUID() : `${e}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+	}
+	_readMasterBin() {
+		let e = H(V.MASTER_RECYCLE_BIN, []);
+		return Array.isArray(e) ? e : [];
+	}
+	_writeMasterBin(e) {
+		let t = Array.isArray(e) ? e.slice(0, 250) : [];
+		return U(V.MASTER_RECYCLE_BIN, t), t;
+	}
+	_pushMasterBinEntry(e) {
+		let t = this._readMasterBin(), n = e.binId || this._newBinId("mbin"), r = {
+			...e,
+			binId: n,
+			deletedAt: e.deletedAt || (/* @__PURE__ */ new Date()).toISOString()
 		};
-		let r = this.docs[n], i = new Set([r.officialName, ...r.aliases || []].map(W));
-		this.docs.splice(n, 1);
-		let a = [];
+		return t.unshift(r), this._writeMasterBin(t), this._lastDeletedBinId = n, n;
+	}
+	deleteDocument(e, t = {}) {
+		this.init();
+		let n = W(e), r = this.docs.findIndex((t) => t.id === e || t.officialName === n);
+		if (r === -1) return {
+			deleted: !1,
+			officialName: n,
+			removedFromPresets: [],
+			unlinkedRules: [],
+			binId: ""
+		};
+		let i = this.docs[r], a = new Set([i.officialName, ...i.aliases || []].map(W));
+		this.docs.splice(r, 1);
+		let o = [], s = [];
 		Object.keys(this.presets).forEach((e) => {
 			let t = this.presets[e];
 			if (!Array.isArray(t)) return;
-			let n = t.filter((e) => !i.has(W(e)));
-			n.length !== t.length && (this.presets[e] = n, a.push(e));
-		}), a.length > 0 && this._persistPresetsAndMirror();
-		let o = H("docmitra_print_set_configs", null);
-		if (o && typeof o == "object") {
+			let n = [], r = [];
+			t.forEach((e, t) => {
+				a.has(W(e)) ? n.push({
+					index: t,
+					title: e
+				}) : r.push(e);
+			}), n.length > 0 && (this.presets[e] = r, o.push(e), s.push({
+				presetName: e,
+				entries: n
+			}));
+		}), o.length > 0 && this._persistPresetsAndMirror();
+		let c = [], l = H("docmitra_print_set_configs", null);
+		if (l && typeof l == "object") {
 			let e = !1;
-			Object.values(o).forEach((t) => {
-				(t?.sets || []).forEach((t) => {
-					if (Array.isArray(t.excludedDocs)) {
-						let n = t.excludedDocs.filter((e) => !i.has(W(e)));
-						n.length !== t.excludedDocs.length && (t.excludedDocs = n, e = !0);
+			Object.entries(l).forEach(([t, n]) => {
+				(n?.sets || []).forEach((n, r) => {
+					if (Array.isArray(n.excludedDocs)) {
+						let i = [], o = n.excludedDocs.filter((e) => !a.has(W(e)) || (i.push(e), !1));
+						i.length > 0 && (n.excludedDocs = o, e = !0, c.push({
+							presetName: t,
+							setIdx: r,
+							titles: i
+						}));
 					}
 				});
-			}), e && U("docmitra_print_set_configs", o);
+			}), e && U("docmitra_print_set_configs", l);
 		}
+		let u = [];
 		if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
 			let e = !1;
 			this.namedPrintSets.forEach((t) => {
-				(t.sets || []).forEach((t) => {
-					if (Array.isArray(t.excludedDocs)) {
-						let n = t.excludedDocs.filter((e) => !i.has(W(e)));
-						n.length !== t.excludedDocs.length && (t.excludedDocs = n, e = !0);
+				(t.sets || []).forEach((n, r) => {
+					if (Array.isArray(n.excludedDocs)) {
+						let i = [], o = n.excludedDocs.filter((e) => !a.has(W(e)) || (i.push(e), !1));
+						i.length > 0 && (n.excludedDocs = o, e = !0, u.push({
+							setId: t.id,
+							setIdx: r,
+							titles: i
+						}));
 					}
 				});
 			}), e && U(V.NAMED_PRINT_SETS, this.namedPrintSets);
 		}
-		let s = [], c = [];
-		return (this.linkedRules || []).forEach((e) => {
-			i.has(W(e.part1)) || i.has(W(e.part2)) || i.has(W(e.combined)) ? s.push(`${e.part1} + ${e.part2} -> ${e.combined}`) : c.push(e);
-		}), s.length > 0 && (this.linkedRules = c, this._persistLinkedRulesAndMirror()), this._persistDocsAndMirror(), this._emitChange("all", {
-			deletedDoc: r.officialName,
-			removedFromPresets: a,
-			unlinkedRules: s
+		let d = [], f = [], p = [];
+		(this.linkedRules || []).forEach((e) => {
+			a.has(W(e.part1)) || a.has(W(e.part2)) || a.has(W(e.combined)) ? (d.push(`${e.part1} + ${e.part2} -> ${e.combined}`), f.push(this._clone(e))) : p.push(e);
+		}), d.length > 0 && (this.linkedRules = p, this._persistLinkedRulesAndMirror());
+		let m = "";
+		if (!t?.skipRecycleBin) {
+			let e = [];
+			o.length > 0 && e.push(`${o.length} Preset(s)`), f.length > 0 && e.push(`${f.length} Link(s)`), m = this._pushMasterBinEntry({
+				type: "document",
+				title: i.officialName,
+				subtitle: [i.shortCode || "NO CODE", i.badge ? i.badge.toUpperCase() : ""].filter(Boolean).join(" • "),
+				cascadeSummary: e.join(" • "),
+				docData: this._clone(i),
+				cascadePresets: s,
+				cascadeSetConfigs: c,
+				cascadeNamedPrintSets: u,
+				cascadeLinks: f
+			});
+		}
+		return this._persistDocsAndMirror(), this._emitChange("all", {
+			deletedDoc: i.officialName,
+			removedFromPresets: o,
+			unlinkedRules: d,
+			binId: m
 		}), {
 			deleted: !0,
-			officialName: r.officialName,
-			removedFromPresets: a,
-			unlinkedRules: s
+			officialName: i.officialName,
+			removedFromPresets: o,
+			unlinkedRules: d,
+			binId: m
 		};
 	}
 	_cascadeDocRename(e, t) {
@@ -6758,17 +6822,36 @@ var G = new class {
 			newName: r
 		}), !0;
 	}
-	deletePreset(e) {
+	deletePreset(e, t = {}) {
 		this.init();
-		let t = W(e);
-		if (!t || !this.presets[t] || Object.keys(this.presets).length <= 1) return !1;
-		delete this.presets[t], this.activePreset === t && (this.activePreset = Object.keys(this.presets)[0] || "ADMISSION");
-		let n = H("docmitra_print_set_configs", null);
-		if (n && n[t] && (delete n[t], U("docmitra_print_set_configs", n)), Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
-			let e = this.namedPrintSets.length;
-			this.namedPrintSets = this.namedPrintSets.filter((e) => e.basePreset !== t), this.namedPrintSets.length !== e && U(V.NAMED_PRINT_SETS, this.namedPrintSets);
+		let n = W(e);
+		if (!n || !this.presets[n] || Object.keys(this.presets).length <= 1) return !1;
+		let r = [...this.presets[n]], i = this.activePreset === n;
+		delete this.presets[n], i && (this.activePreset = Object.keys(this.presets)[0] || "ADMISSION");
+		let a = H("docmitra_print_set_configs", null), o = a && a[n] ? this._clone(a[n]) : null;
+		a && a[n] && (delete a[n], U("docmitra_print_set_configs", a));
+		let s = [];
+		if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
+			let e = [];
+			this.namedPrintSets.forEach((t) => {
+				t.basePreset === n ? s.push(this._clone(t)) : e.push(t);
+			}), s.length > 0 && (this.namedPrintSets = e, U(V.NAMED_PRINT_SETS, this.namedPrintSets));
 		}
-		return this._persistPresetsAndMirror(), this._emitChange("presets", { deleted: t }), !0;
+		let c = "";
+		return t?.skipRecycleBin || (c = this._pushMasterBinEntry({
+			type: "preset",
+			title: n,
+			subtitle: `${r.length} Docs`,
+			cascadeSummary: s.length > 0 ? `${s.length} Print Set(s)` : "",
+			presetName: n,
+			presetDocs: r,
+			setConfigSnapshot: o,
+			linkedNamedPrintSets: s,
+			wasActive: i
+		})), this._persistPresetsAndMirror(), this._emitChange("presets", {
+			deleted: n,
+			binId: c
+		}), !0;
 	}
 	batchUpsertPresets(e = {}, t = null) {
 		if (this.init(), !e || typeof e != "object") return !1;
@@ -6868,10 +6951,23 @@ var G = new class {
 			renamed: !0
 		}), !0);
 	}
-	deleteNamedPrintSet(e, t = !0) {
+	deleteNamedPrintSet(e, t = !0, n = {}) {
 		this.init();
-		let n = String(e || "").trim(), r = W(n), i = (this.namedPrintSets || []).length;
-		return this.namedPrintSets = (this.namedPrintSets || []).filter((e) => e.id !== n && e.name !== r), this.namedPrintSets.length !== i && (this._persistNamedPrintSets(), t && this._emitChange("printsets", { deletedId: n }), !0);
+		let r = String(e || "").trim(), i = W(r), a = (this.namedPrintSets || []).findIndex((e) => e.id === r || e.name === i);
+		if (a === -1) return !1;
+		let o = this.namedPrintSets[a];
+		this.namedPrintSets.splice(a, 1);
+		let s = "";
+		return n?.skipRecycleBin || (s = this._pushMasterBinEntry({
+			type: "printset",
+			title: o.name,
+			subtitle: `Base: ${o.basePreset || "ADMISSION"} • ${o.setCount || 1} Set(s)`,
+			cascadeSummary: "",
+			namedSetData: this._clone(o)
+		})), this._persistNamedPrintSets(), t && this._emitChange("printsets", {
+			deletedId: r,
+			binId: s
+		}), !0;
 	}
 	getResolvedSetsForNamedPrintSet(e) {
 		this.init();
@@ -7105,9 +7201,18 @@ var G = new class {
 			deletedAt: (/* @__PURE__ */ new Date()).toISOString(),
 			studentData: r,
 			relatedRecords: a
-		}), U(V.RECYCLE_BIN, c);
+		}), U(V.RECYCLE_BIN, c), this._lastDeletedBinId = l;
 		let u = n.filter((t) => t.id !== e);
 		return this.activeStudentId === e && this.setActiveStudentId(u[0]?.id || "", !1), this.setStudents(u, t), !0;
+	}
+	moveStudentsToRecycleBin(e = [], t = !0) {
+		let n = Array.from(new Set((e || []).filter(Boolean))), r = [];
+		return n.forEach((e) => {
+			this.moveStudentToRecycleBin(e, !1) && this._lastDeletedBinId && r.push(this._lastDeletedBinId);
+		}), t && r.length > 0 && this._emitChange("students", { movedToBin: r }), {
+			movedCount: r.length,
+			binIds: r
+		};
 	}
 	restoreDeletedStudent(e, t = !0) {
 		this.init();
@@ -7139,6 +7244,226 @@ var G = new class {
 		this.init();
 		let t = H(V.RECYCLE_BIN, []), n = Array.isArray(t) ? t.filter((e) => e?.type !== "student") : [];
 		return U(V.RECYCLE_BIN, n), e && this._emitChange("students"), !0;
+	}
+	_normalizeStudentBinItem(e) {
+		return {
+			...e,
+			type: "student",
+			title: e.studentName || e.studentData?.name || "Unnamed Student",
+			subtitle: [
+				e.year || "",
+				e.admissionNo || "",
+				e.rollNo ? `Roll ${e.rollNo}` : ""
+			].filter(Boolean).join(" • "),
+			cascadeSummary: e.relatedRecords && Object.keys(e.relatedRecords).length > 0 ? `${Object.keys(e.relatedRecords).length} Receipt Record(s)` : ""
+		};
+	}
+	getMasterRecycleBinItems({ type: e = "all", query: t = "" } = {}) {
+		this.init();
+		let n = H(V.RECYCLE_BIN, []), r = (Array.isArray(n) ? n : []).filter((e) => e && e.type === "student" && e.studentData).map((e) => this._normalizeStudentBinItem(e)), i = this._readMasterBin().filter((e) => e && e.binId && e.type), a = [...r, ...i].sort((e, t) => String(t.deletedAt || "").localeCompare(String(e.deletedAt || ""))), o = String(e || "all").toLowerCase(), s = W(t);
+		return a.filter((e) => o !== "all" && e.type !== o ? !1 : !s || W(`${e.title || ""} ${e.subtitle || ""} ${e.cascadeSummary || ""}`).includes(s));
+	}
+	getMasterRecycleBinCounts() {
+		let e = this.getMasterRecycleBinItems({
+			type: "all",
+			query: ""
+		}), t = {
+			total: e.length,
+			student: 0,
+			document: 0,
+			preset: 0,
+			printset: 0,
+			link: 0
+		};
+		return e.forEach((e) => {
+			e.type in t && t[e.type]++;
+		}), t;
+	}
+	_restoreMasterEntryObject(e) {
+		if (!e || !e.type) return !1;
+		if (e.type === "document" && e.docData) {
+			let t = this._clone(e.docData);
+			this.docs.some((e) => e.id === t.id || e.officialName === W(t.officialName)) || (this.docs.push(this._normalizeDocEntry(t)), this._persistDocsAndMirror());
+			let n = !1;
+			if ((e.cascadePresets || []).forEach(({ presetName: e, entries: r }) => {
+				let i = this.presets[e];
+				Array.isArray(i) && [...r || []].sort((e, t) => (e.index || 0) - (t.index || 0)).forEach(({ index: e, title: r }) => {
+					let a = W(r || t.officialName);
+					if (a && !i.some((e) => W(e) === a)) {
+						let t = Math.max(0, Math.min(Number.isFinite(e) ? e : i.length, i.length));
+						i.splice(t, 0, a), n = !0;
+					}
+				});
+			}), n && this._persistPresetsAndMirror(), Array.isArray(e.cascadeSetConfigs) && e.cascadeSetConfigs.length > 0) {
+				let t = H("docmitra_print_set_configs", null);
+				if (t && typeof t == "object") {
+					let n = !1;
+					e.cascadeSetConfigs.forEach(({ presetName: e, setIdx: r, titles: i }) => {
+						let a = t[e]?.sets?.[r];
+						a && Array.isArray(a.excludedDocs) && (i || []).forEach((e) => {
+							a.excludedDocs.includes(e) || (a.excludedDocs.push(e), n = !0);
+						});
+					}), n && U("docmitra_print_set_configs", t);
+				}
+			}
+			if (Array.isArray(e.cascadeNamedPrintSets) && e.cascadeNamedPrintSets.length > 0) {
+				let t = !1;
+				e.cascadeNamedPrintSets.forEach(({ setId: e, setIdx: n, titles: r }) => {
+					let i = (this.namedPrintSets || []).find((t) => t.id === e)?.sets?.[n];
+					i && Array.isArray(i.excludedDocs) && (r || []).forEach((e) => {
+						i.excludedDocs.includes(e) || (i.excludedDocs.push(e), t = !0);
+					});
+				}), t && this._persistNamedPrintSets();
+			}
+			if (Array.isArray(e.cascadeLinks) && e.cascadeLinks.length > 0) {
+				let t = !1;
+				e.cascadeLinks.forEach((e) => {
+					this.linkedRules.some((t) => t.id === e.id) || (this.linkedRules.push(this._clone(e)), t = !0);
+				}), t && this._persistLinkedRulesAndMirror();
+			}
+			return !0;
+		}
+		if (e.type === "preset" && e.presetName) {
+			let t = W(e.presetName);
+			if (this.presets[t]) {
+				t = `${t} RESTORED`;
+				let n = 2;
+				for (; this.presets[t];) t = `${W(e.presetName)} RESTORED ${n++}`;
+			}
+			if (this.presets[t] = [...e.presetDocs || []], e.wasActive && (this.activePreset = t), this._persistPresetsAndMirror(), e.setConfigSnapshot) {
+				let n = H("docmitra_print_set_configs", {}) || {};
+				n[t] = this._clone(e.setConfigSnapshot), U("docmitra_print_set_configs", n);
+			}
+			if (Array.isArray(e.linkedNamedPrintSets) && e.linkedNamedPrintSets.length > 0) {
+				let n = !1;
+				e.linkedNamedPrintSets.forEach((e) => {
+					if (!this.namedPrintSets.some((t) => t.id === e.id)) {
+						let r = this._clone(e);
+						r.basePreset = t, this.namedPrintSets.push(r), n = !0;
+					}
+				}), n && this._persistNamedPrintSets();
+			}
+			return !0;
+		}
+		if (e.type === "printset" && e.namedSetData) {
+			let t = this._clone(e.namedSetData);
+			return this.namedPrintSets.some((e) => e.id === t.id) || (this.namedPrintSets.some((e) => e.name === t.name) && (t.name = `${t.name} RESTORED`), this.presets[t.basePreset] || (t.basePreset = Object.keys(this.presets)[0] || "ADMISSION"), this.namedPrintSets.push(t), this._persistNamedPrintSets()), !0;
+		}
+		if (e.type === "link" && e.linkData) {
+			let t = this._clone(e.linkData);
+			return this.linkedRules.some((e) => e.id === t.id) || (this.linkedRules.push(t), this._persistLinkedRulesAndMirror()), !0;
+		}
+		return !1;
+	}
+	restoreMasterRecycleItem(e, t = !0) {
+		this.init();
+		let n = H(V.RECYCLE_BIN, []), r = Array.isArray(n) ? n.find((t) => t && t.binId === e && t.type === "student") : null;
+		if (r) return {
+			restored: this.restoreDeletedStudent(e, t),
+			type: "student",
+			title: r.studentName || "Student",
+			binId: e
+		};
+		let i = this._readMasterBin(), a = i.findIndex((t) => t && t.binId === e);
+		if (a === -1) return {
+			restored: !1,
+			type: "",
+			title: "",
+			binId: e
+		};
+		let o = i[a], s = this._restoreMasterEntryObject(o);
+		return s && (i.splice(a, 1), this._writeMasterBin(i), t && this._emitChange("all", {
+			restoredBinId: e,
+			type: o.type
+		})), {
+			restored: s,
+			type: o.type,
+			title: o.title || "",
+			binId: e
+		};
+	}
+	bulkRestoreMasterRecycleItems(e = [], t = !0) {
+		this.init();
+		let n = Array.from(new Set((e || []).filter(Boolean))), r = 0;
+		return n.forEach((e) => {
+			this.restoreMasterRecycleItem(e, !1).restored && r++;
+		}), t && r > 0 && this._emitChange("all", { bulkRestored: r }), { restoredCount: r };
+	}
+	purgeMasterRecycleItem(e, t = !0) {
+		this.init();
+		let n = H(V.RECYCLE_BIN, []), r = Array.isArray(n) ? n : [], i = r.findIndex((t) => t && t.binId === e && t.type === "student");
+		if (i !== -1) {
+			let n = this._clone(r[i]);
+			return r.splice(i, 1), U(V.RECYCLE_BIN, r), t && this._emitChange("students", { purgedBinId: e }), {
+				purged: !0,
+				bucket: "student",
+				snapshots: [n]
+			};
+		}
+		let a = this._readMasterBin(), o = a.findIndex((t) => t && t.binId === e);
+		if (o !== -1) {
+			let n = this._clone(a[o]);
+			return a.splice(o, 1), this._writeMasterBin(a), t && this._emitChange("all", { purgedBinId: e }), {
+				purged: !0,
+				bucket: "master",
+				snapshots: [n]
+			};
+		}
+		return {
+			purged: !1,
+			bucket: "",
+			snapshots: []
+		};
+	}
+	bulkPurgeMasterRecycleItems(e = [], t = !0) {
+		this.init();
+		let n = new Set((e || []).filter(Boolean));
+		if (n.size === 0) return {
+			purgedCount: 0,
+			studentSnapshots: [],
+			masterSnapshots: []
+		};
+		let r = H(V.RECYCLE_BIN, []), i = Array.isArray(r) ? r : [], a = [], o = i.filter((e) => e && e.type === "student" && n.has(e.binId) ? (a.push(this._clone(e)), !1) : !0);
+		a.length > 0 && U(V.RECYCLE_BIN, o);
+		let s = this._readMasterBin(), c = [], l = s.filter((e) => e && n.has(e.binId) ? (c.push(this._clone(e)), !1) : !0);
+		c.length > 0 && this._writeMasterBin(l);
+		let u = a.length + c.length;
+		return t && u > 0 && this._emitChange("all", { bulkPurged: u }), {
+			purgedCount: u,
+			studentSnapshots: a,
+			masterSnapshots: c
+		};
+	}
+	emptyMasterRecycleBin(e = "all", t = !0) {
+		this.init();
+		let n = String(e || "all").toLowerCase(), r = [], i = [];
+		if (n === "all" || n === "student") {
+			let e = H(V.RECYCLE_BIN, []), t = (Array.isArray(e) ? e : []).filter((e) => e && e.type === "student" ? (r.push(this._clone(e)), !1) : !0);
+			r.length > 0 && U(V.RECYCLE_BIN, t);
+		}
+		if (n !== "student") {
+			let e = this._readMasterBin().filter((e) => e && (n === "all" || e.type === n) ? (i.push(this._clone(e)), !1) : !0);
+			i.length > 0 && this._writeMasterBin(e);
+		}
+		let a = r.length + i.length;
+		return t && a > 0 && this._emitChange("all", { recycleBinEmptied: a }), {
+			clearedCount: a,
+			studentSnapshots: r,
+			masterSnapshots: i
+		};
+	}
+	restorePurgedBinSnapshots({ studentSnapshots: e = [], masterSnapshots: t = [] } = {}, n = !0) {
+		this.init();
+		let r = 0;
+		if (Array.isArray(e) && e.length > 0) {
+			let t = H(V.RECYCLE_BIN, []), n = Array.isArray(t) ? t : [], i = new Set(n.map((e) => e?.binId).filter(Boolean)), a = e.filter((e) => e && !i.has(e.binId)).map((e) => this._clone(e));
+			a.length > 0 && (U(V.RECYCLE_BIN, [...a, ...n]), r += a.length);
+		}
+		if (Array.isArray(t) && t.length > 0) {
+			let e = this._readMasterBin(), n = new Set(e.map((e) => e?.binId).filter(Boolean)), i = t.filter((e) => e && !n.has(e.binId)).map((e) => this._clone(e));
+			i.length > 0 && (this._writeMasterBin([...i, ...e]), r += i.length);
+		}
+		return n && r > 0 && this._emitChange("all", { binSnapshotsRestored: r }), r;
 	}
 	getActiveStudentId() {
 		return this.init(), this.activeStudentId || cl("docmitra_docreg_active_student_id", "") || this.students[0]?.id || "";
@@ -7296,10 +7621,23 @@ var G = new class {
 			id: e
 		});
 	}
-	deleteLinkedRule(e) {
+	deleteLinkedRule(e, t = {}) {
 		this.init();
-		let t = this.linkedRules.length;
-		return this.linkedRules = this.linkedRules.filter((t) => t.id !== e), this.linkedRules.length !== t && (this._persistLinkedRulesAndMirror(), this._emitChange("links", { deletedId: e }), !0);
+		let n = this.linkedRules.findIndex((t) => t.id === e);
+		if (n === -1) return !1;
+		let r = this.linkedRules[n];
+		this.linkedRules.splice(n, 1);
+		let i = "";
+		return t?.skipRecycleBin || (i = this._pushMasterBinEntry({
+			type: "link",
+			title: `${r.part1} + ${r.part2}`,
+			subtitle: r.type === "alias" ? "ALIAS LINK" : `COMBINED → ${r.combined}`,
+			cascadeSummary: "",
+			linkData: this._clone(r)
+		})), this._persistLinkedRulesAndMirror(), this._emitChange("links", {
+			deletedId: e,
+			binId: i
+		}), !0;
 	}
 	resolveSatisfiedDocInfo(e, t = []) {
 		this.init();
@@ -7503,9 +7841,9 @@ var G = new class {
 		};
 	}
 }(), ul = {
-	version: "2.0.12",
-	checkpoint: "CP-123",
-	checkpointNumber: 123,
+	version: "2.0.13",
+	checkpoint: "CP-124",
+	checkpointNumber: 124,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, dl = "cm_user_productivity_stats_v1", fl = 60, pl = 240, ml = 120, hl = 180;
@@ -7688,10 +8026,10 @@ function K(e, t = "", n = null) {
 }
 var El = class {
 	constructor() {
-		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "", this.presetDraftDocs = null, this.presetDirty = !1, this.draggedPresetDocIdx = -1, this.selectedPrintSetPreset = "", this.selectedNamedSetId = "", this.editingPrintSetIdx = -1, this.selectedStudentIds = /* @__PURE__ */ new Set();
+		this.activeTab = "students", this.editingStudentId = null, this.editingDocId = null, this.editingDocOldName = "", this.editingLinkId = null, this.studentPhotoDraft = "", this.selectedPreset = "", this.presetDraftDocs = null, this.presetDirty = !1, this.draggedPresetDocIdx = -1, this.selectedPrintSetPreset = "", this.selectedNamedSetId = "", this.editingPrintSetIdx = -1, this.selectedStudentIds = /* @__PURE__ */ new Set(), this.recycleFilterType = "all", this.selectedRecycleBinIds = /* @__PURE__ */ new Set(), this.undoStack = [];
 	}
 	init() {
-		G.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindPrintSetsTab(), this._bindLinkTab(), window.addEventListener("docmitra:master-changed", (e) => {
+		G.init(), this._bindOpenClose(), this._bindTabs(), this._bindStudentTab(), this._bindDocTab(), this._bindPresetTab(), this._bindPrintSetsTab(), this._bindLinkTab(), this._bindRecycleBinTab(), window.addEventListener("docmitra:master-changed", (e) => {
 			let t = G.getPresetsMap(), n = e?.detail || {};
 			if (this.selectedPreset && !t[this.selectedPreset]) this.selectedPreset = G.getActivePresetName(), this.presetDraftDocs = null, this.presetDirty = !1;
 			else if (!this.presetDirty) this.presetDraftDocs = null;
@@ -7725,7 +8063,7 @@ var El = class {
 		document.getElementById("masterStudentFormModal")?.classList.add("hidden"), this.editingStudentId = null;
 	}
 	_bindOpenClose() {
-		document.getElementById("btnOpenMasterHub")?.addEventListener("click", () => this.open("students")), document.getElementById("btnCloseMasterHub")?.addEventListener("click", () => this.close()), document.getElementById("btnDoneMasterHub")?.addEventListener("click", () => this.close()), document.getElementById("docmitraMasterHubModal")?.addEventListener("click", (e) => {
+		document.getElementById("btnOpenMasterHub")?.addEventListener("click", () => this.open("students")), document.getElementById("btnCloseMasterHub")?.addEventListener("click", () => this.close()), document.getElementById("btnDoneMasterHub")?.addEventListener("click", () => this.close()), document.getElementById("btnMasterHubUndo")?.addEventListener("click", () => this._runLastUndo()), document.getElementById("docmitraMasterHubModal")?.addEventListener("click", (e) => {
 			e.target?.id === "docmitraMasterHubModal" && this._triggerModalShake();
 		}), document.getElementById("masterStudentFormModal")?.addEventListener("click", (e) => {
 			e.target?.id === "masterStudentFormModal" && this._triggerStudentModalShake();
@@ -7749,28 +8087,32 @@ var El = class {
 			});
 		});
 	}
-	_switchTab(e) {
-		this.activeTab = e, document.querySelectorAll(".master-hub-tab-btn").forEach((t) => {
-			t.className = t.dataset.masterTab === e ? "master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-primary text-on-primary shadow-xs cursor-pointer flex items-center gap-1.5" : "master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5";
+	_switchTab(e, t = {}) {
+		this.activeTab = e, e === "recyclebin" && t?.filterType && (this.recycleFilterType = t.filterType), document.querySelectorAll(".master-hub-tab-btn").forEach((t) => {
+			let n = t.dataset.masterTab, r = n === e;
+			t.className = n === "recyclebin" ? r ? "master-hub-tab-btn ml-auto px-3.5 py-2 rounded-xl text-[12px] font-extrabold bg-rose-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all" : "master-hub-tab-btn ml-auto px-3.5 py-2 rounded-xl text-[12px] font-bold bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100 cursor-pointer flex items-center gap-1.5 transition-all" : r ? "master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-primary text-on-primary shadow-xs cursor-pointer flex items-center gap-1.5" : "master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5";
 		}), [
 			"students",
 			"docs",
 			"presets",
 			"printsets",
-			"links"
+			"links",
+			"recyclebin"
 		].forEach((t) => {
 			let n = document.getElementById(`masterHubPane_${t}`);
 			n && n.classList.toggle("hidden", t !== e);
 		}), this.renderActiveTab();
 	}
 	renderActiveTab() {
-		this._updateHeaderCounts(), this.activeTab === "students" ? this._renderStudentsTab() : this.activeTab === "docs" ? this._renderDocsTab() : this.activeTab === "presets" ? this._renderPresetsTab() : this.activeTab === "printsets" ? this._renderPrintSetsTab() : this.activeTab === "links" && this._renderLinksTab();
+		this._updateHeaderCounts(), this.activeTab === "students" ? this._renderStudentsTab() : this.activeTab === "docs" ? this._renderDocsTab() : this.activeTab === "presets" ? this._renderPresetsTab() : this.activeTab === "printsets" ? this._renderPrintSetsTab() : this.activeTab === "links" ? this._renderLinksTab() : this.activeTab === "recyclebin" && this._renderRecycleBinTab();
 	}
 	_updateHeaderCounts() {
-		let e = document.getElementById("masterHubCountStudents"), t = document.getElementById("masterHubCountDocs"), n = document.getElementById("masterHubCountPresets"), r = document.getElementById("masterHubCountPrintSets"), i = document.getElementById("masterHubCountLinks");
+		let e = document.getElementById("masterHubCountStudents"), t = document.getElementById("masterHubCountDocs"), n = document.getElementById("masterHubCountPresets"), r = document.getElementById("masterHubCountPrintSets"), i = document.getElementById("masterHubCountLinks"), a = document.getElementById("masterHubCountRecycleBin");
 		e && (e.textContent = String(G.getStudents().length)), t && (t.textContent = String(G.getDocuments().length)), n && (n.textContent = String(Object.keys(G.getPresetsMap()).length)), i && (i.textContent = String(G.getLinkedRules().length)), r && (r.textContent = String(G.getNamedPrintSets().length));
-		let a = document.getElementById("masterStudentRecycleCount");
-		a && (a.textContent = String(G.getDeletedStudents().students.length));
+		let o = G.getMasterRecycleBinCounts();
+		a && (a.textContent = String(o.total));
+		let s = document.getElementById("masterStudentRecycleCount");
+		s && (s.textContent = String(o.student)), this._syncUndoButtonsUI();
 	}
 	_compressPhotoFile(e, t) {
 		let n = new FileReader();
@@ -7820,13 +8162,7 @@ var El = class {
 			});
 			n.addedCount > 0 && (e && (e.value = ""), document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden"), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Quick Paste Imported", `Added ${n.addedCount} student(s) and synced everywhere.`, "success"));
 		}), document.getElementById("btnMasterStudentRecycleBin")?.addEventListener("click", () => {
-			document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden");
-			let e = document.getElementById("masterStudentRecycleCard");
-			e?.classList.toggle("hidden"), e && !e.classList.contains("hidden") && this._renderRecycleBinList();
-		}), document.getElementById("btnCloseMasterRecycleBin")?.addEventListener("click", () => {
-			document.getElementById("masterStudentRecycleCard")?.classList.add("hidden");
-		}), document.getElementById("btnEmptyMasterRecycleBin")?.addEventListener("click", () => {
-			G.clearStudentRecycleBin(), this._renderRecycleBinList(), this._updateHeaderCounts(), r.show("Recycle Bin Emptied", "Cleared all deleted student entries.", "info");
+			document.getElementById("masterStudentQuickPasteCard")?.classList.add("hidden"), this._switchTab("recyclebin", { filterType: "student" });
 		});
 		let n = () => {
 			let e = document.getElementById("masterNewCustomColInput"), t = W(e?.value);
@@ -7841,6 +8177,11 @@ var El = class {
 			e.key === "Enter" && (e.preventDefault(), n());
 		}), document.getElementById("btnMasterClearSelection")?.addEventListener("click", () => {
 			this.selectedStudentIds.clear(), this._renderStudentsTab();
+		}), document.getElementById("btnMasterDeleteSelectedStudents")?.addEventListener("click", () => {
+			let e = Array.from(this.selectedStudentIds);
+			if (e.length === 0) return;
+			let t = G.moveStudentsToRecycleBin(e, !0);
+			this.selectedStudentIds.clear(), this._renderStudentsTab(), this._updateHeaderCounts(), t.movedCount > 0 && (this._pushUndo(`Delete ${t.movedCount} Student(s)`, () => (G.bulkRestoreMasterRecycleItems(t.binIds, !0), this._renderStudentsTab(), this._updateHeaderCounts(), `Restored ${t.movedCount} student(s) & receipts cleanly.`)), this._showDeleteUndoToast("Moved to Recycle Bin", `${t.movedCount} student(s) moved safely to Recycle Bin.`, "info"));
 		}), document.getElementById("btnMasterApplyBulkUpdate")?.addEventListener("click", () => {
 			if (this.selectedStudentIds.size === 0) return;
 			let e = {}, t = String(document.getElementById("masterBulkBatchYear")?.value || "").trim(), n = String(document.getElementById("masterBulkYear")?.value || "").trim(), i = String(document.getElementById("masterBulkCourse")?.value || "").trim(), a = W(document.getElementById("masterBulkCategory")?.value);
@@ -7977,23 +8318,156 @@ var El = class {
 		}
 		G.setStudents(i, !0), this._closeStudentFormModal(), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Student Saved Everywhere", `Synced "${e}" across Bulk Renamer & Document Register.`, "success");
 	}
-	_renderRecycleBinList() {
-		let e = document.getElementById("masterRecycleBinList");
-		if (!e) return;
-		e.textContent = "";
-		let { students: t } = G.getDeletedStudents();
-		t.length === 0 ? e.appendChild(K("div", "text-[11px] text-secondary py-3 text-center", "Recycle Bin is empty.")) : t.forEach((t) => {
-			let n = K("div", "flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200"), i = K("div", "min-w-0");
-			i.appendChild(K("div", "font-bold text-[11.5px] text-on-surface truncate", t.studentName || t.studentData?.name || "Unnamed")), i.appendChild(K("div", "text-[10px] text-secondary font-mono-code", `${t.year || ""} • ${t.admissionNo || ""} • Deleted ${String(t.deletedAt || "").slice(0, 10)}`)), n.appendChild(i);
-			let a = K("div", "flex items-center gap-1.5 shrink-0"), o = K("button", "px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer", "Restore");
-			o.type = "button", o.addEventListener("click", () => {
-				G.restoreDeletedStudent(t.binId), this._renderRecycleBinList(), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Student Restored", `Restored "${t.studentName}" cleanly.`, "success");
-			});
-			let s = K("button", "px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-bold cursor-pointer", "Purge");
-			s.type = "button", s.addEventListener("click", () => {
-				G.purgeDeletedStudent(t.binId), this._renderRecycleBinList(), this._updateHeaderCounts();
-			}), a.appendChild(o), a.appendChild(s), n.appendChild(a), e.appendChild(n);
+	_pushUndo(e, t) {
+		this.undoStack.push({
+			label: String(e || "Last Action"),
+			undoFn: t
+		}), this.undoStack.length > 20 && this.undoStack.shift(), this._syncUndoButtonsUI();
+	}
+	_syncUndoButtonsUI() {
+		let e = this.undoStack[this.undoStack.length - 1] || null, t = document.getElementById("btnMasterHubUndo"), n = document.getElementById("masterHubUndoLabel"), r = document.getElementById("btnRecycleTabUndo");
+		t && (t.disabled = !e, t.className = e ? "px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs" : "px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-not-allowed opacity-50", t.title = e ? `Undo: ${e.label}` : "Nothing to Undo yet"), n && (n.textContent = e ? `Undo: ${e.label}` : "Undo"), r && (r.disabled = !e, r.title = e ? `Undo: ${e.label}` : "Nothing to Undo yet");
+	}
+	_showDeleteUndoToast(e, t, n = "info") {
+		r.show(e, t, n, 8e3, {
+			label: "Undo",
+			onClick: () => this._runLastUndo()
 		});
+	}
+	_runLastUndo() {
+		let e = this.undoStack.pop();
+		if (!e || typeof e.undoFn != "function") {
+			this._syncUndoButtonsUI();
+			return;
+		}
+		let t = e.undoFn();
+		this.presetDraftDocs = null, this.presetDirty = !1, this.renderActiveTab(), this._syncUndoButtonsUI(), r.show("Undo Successful", t || `Reverted "${e.label}" cleanly.`, "success");
+	}
+	_bindRecycleBinTab() {
+		document.querySelectorAll(".master-recycle-filter-btn").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.recycleFilterType = e.dataset.recycleFilter || "all", this.selectedRecycleBinIds.clear(), this._renderRecycleBinTab();
+			});
+		}), document.getElementById("masterRecycleSearch")?.addEventListener("input", () => {
+			this._renderRecycleBinTab();
+		}), document.getElementById("masterRecycleSelectAll")?.addEventListener("change", (e) => {
+			let t = !!e.target.checked, n = document.getElementById("masterRecycleSearch")?.value || "", r = G.getMasterRecycleBinItems({
+				type: this.recycleFilterType,
+				query: n
+			});
+			t ? r.forEach((e) => this.selectedRecycleBinIds.add(e.binId)) : r.forEach((e) => this.selectedRecycleBinIds.delete(e.binId)), this._renderRecycleBinTab();
+		}), document.getElementById("btnMasterRecycleClearSel")?.addEventListener("click", () => {
+			this.selectedRecycleBinIds.clear(), this._renderRecycleBinTab();
+		}), document.getElementById("btnMasterRecycleBulkRestore")?.addEventListener("click", () => {
+			let e = Array.from(this.selectedRecycleBinIds);
+			if (e.length === 0) return;
+			let t = G.bulkRestoreMasterRecycleItems(e, !0);
+			this.selectedRecycleBinIds.clear(), this._renderRecycleBinTab(), this._updateHeaderCounts(), t.restoredCount > 0 && r.show("Items Restored", `Restored ${t.restoredCount} item(s) with full cascade recovery.`, "success");
+		}), document.getElementById("btnMasterRecycleBulkPurge")?.addEventListener("click", () => {
+			let e = Array.from(this.selectedRecycleBinIds);
+			if (e.length === 0) return;
+			let t = G.bulkPurgeMasterRecycleItems(e, !0);
+			this.selectedRecycleBinIds.clear(), this._renderRecycleBinTab(), this._updateHeaderCounts(), t.purgedCount > 0 && (this._pushUndo(`Purge ${t.purgedCount} Item(s)`, () => (G.restorePurgedBinSnapshots(t, !0), `Recovered ${t.purgedCount} permanently deleted item(s) back to Recycle Bin.`)), this._showDeleteUndoToast("Deleted Permanently", `Permanently deleted ${t.purgedCount} item(s) from Recycle Bin.`, "warning"));
+		}), document.getElementById("btnMasterRecycleEmpty")?.addEventListener("click", () => {
+			let e = G.emptyMasterRecycleBin(this.recycleFilterType, !0);
+			this.selectedRecycleBinIds.clear(), this._renderRecycleBinTab(), this._updateHeaderCounts(), e.clearedCount > 0 && (this._pushUndo(`Empty Bin (${e.clearedCount})`, () => (G.restorePurgedBinSnapshots(e, !0), `Restored ${e.clearedCount} cleared item(s) back to Recycle Bin.`)), this._showDeleteUndoToast("Recycle Bin Emptied", `Cleared ${e.clearedCount} item(s) permanently.`, "warning"));
+		}), document.getElementById("btnRecycleTabUndo")?.addEventListener("click", () => this._runLastUndo());
+	}
+	_syncRecycleBulkBar(e = null) {
+		let t = document.getElementById("masterRecycleBulkBar"), n = document.getElementById("masterRecycleSelectedLabel"), r = document.getElementById("masterRecycleSelectAll"), i = Array.isArray(e) ? e : G.getMasterRecycleBinItems({
+			type: this.recycleFilterType,
+			query: document.getElementById("masterRecycleSearch")?.value || ""
+		});
+		if (t) {
+			let e = this.selectedRecycleBinIds.size;
+			t.classList.toggle("hidden", e === 0), t.classList.toggle("flex", e > 0), n && (n.textContent = `${e} Selected`);
+		}
+		r && (r.checked = i.length > 0 && i.every((e) => this.selectedRecycleBinIds.has(e.binId)));
+	}
+	_renderRecycleBinTab() {
+		let e = document.getElementById("masterRecycleTableBody"), t = document.getElementById("btnMasterRecycleEmpty");
+		if (!e) return;
+		let n = G.getMasterRecycleBinCounts(), i = {
+			all: n.total,
+			student: n.student,
+			document: n.document,
+			preset: n.preset,
+			printset: n.printset,
+			link: n.link
+		};
+		Object.entries(i).forEach(([e, t]) => {
+			let n = document.getElementById(`recFilterCount_${e}`);
+			n && (n.textContent = String(t));
+		}), document.querySelectorAll(".master-recycle-filter-btn").forEach((e) => {
+			e.className = e.dataset.recycleFilter === this.recycleFilterType ? "master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white cursor-pointer shadow-2xs" : "master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer";
+		});
+		let a = document.getElementById("masterRecycleSearch")?.value || "", o = G.getMasterRecycleBinItems({
+			type: this.recycleFilterType,
+			query: a
+		});
+		t && (t.disabled = o.length === 0);
+		let s = new Set(G.getMasterRecycleBinItems({ type: "all" }).map((e) => e.binId));
+		if (Array.from(this.selectedRecycleBinIds).forEach((e) => {
+			s.has(e) || this.selectedRecycleBinIds.delete(e);
+		}), this._syncRecycleBulkBar(o), e.textContent = "", o.length === 0) {
+			let t = K("tr"), n = K("td", "py-10 text-center text-secondary text-[12px]");
+			n.colSpan = 5;
+			let r = K("div", "flex flex-col items-center gap-1.5");
+			r.appendChild(K("span", "material-symbols-outlined text-[30px] text-rose-300", "delete_outline")), r.appendChild(K("span", "font-bold text-on-surface", "Recycle Bin is empty")), r.appendChild(K("span", "text-[11px] text-secondary", "Deleted Students, Documents, Presets, Print Sets & Linking Rules appear here for safe recovery.")), n.appendChild(r), t.appendChild(n), e.appendChild(t), this._syncUndoButtonsUI();
+			return;
+		}
+		let c = {
+			student: {
+				label: "STUDENT",
+				cls: "bg-indigo-100 text-indigo-800 border-indigo-200"
+			},
+			document: {
+				label: "DOCUMENT",
+				cls: "bg-emerald-100 text-emerald-800 border-emerald-200"
+			},
+			preset: {
+				label: "PRESET",
+				cls: "bg-blue-100 text-blue-800 border-blue-200"
+			},
+			printset: {
+				label: "PRINT SET",
+				cls: "bg-violet-100 text-violet-800 border-violet-200"
+			},
+			link: {
+				label: "LINKING",
+				cls: "bg-amber-100 text-amber-800 border-amber-200"
+			}
+		}, l = document.createDocumentFragment();
+		o.forEach((e) => {
+			let t = K("tr", "hover:bg-rose-50/40 transition-colors"), n = K("td", "px-3 py-2 text-center"), i = document.createElement("input");
+			i.type = "checkbox", i.className = "w-3.5 h-3.5 accent-rose-600 cursor-pointer", i.checked = this.selectedRecycleBinIds.has(e.binId), i.addEventListener("change", () => {
+				i.checked ? this.selectedRecycleBinIds.add(e.binId) : this.selectedRecycleBinIds.delete(e.binId), this._syncRecycleBulkBar();
+			}), n.appendChild(i), t.appendChild(n);
+			let a = c[e.type] || {
+				label: String(e.type || "ITEM").toUpperCase(),
+				cls: "bg-slate-100 text-slate-700 border-slate-200"
+			}, o = K("td", "px-3 py-2 whitespace-nowrap");
+			o.appendChild(K("span", `px-2 py-0.5 rounded border font-mono-code text-[10px] font-extrabold ${a.cls}`, a.label)), t.appendChild(o);
+			let s = K("td", "px-3 py-2 min-w-[240px]");
+			s.appendChild(K("div", "font-bold text-[12px] text-on-surface", e.title || "Deleted Item"));
+			let u = [e.subtitle, e.cascadeSummary ? `Restores: ${e.cascadeSummary}` : ""].filter(Boolean);
+			u.length > 0 && s.appendChild(K("div", "text-[10.5px] text-secondary font-mono-code", u.join(" • "))), t.appendChild(s);
+			let d = String(e.deletedAt || "").replace("T", " ").slice(0, 16) || "—";
+			t.appendChild(K("td", "px-3 py-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", d));
+			let f = K("td", "px-3 py-2 text-right whitespace-nowrap space-x-1.5"), p = K("button", "px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer", "Restore");
+			p.type = "button", p.addEventListener("click", () => {
+				let t = G.restoreMasterRecycleItem(e.binId, !0);
+				this.selectedRecycleBinIds.delete(e.binId), this._renderRecycleBinTab(), this._updateHeaderCounts(), t.restored && r.show("Restored Successfully", `"${e.title}" & linked data restored cleanly.`, "success");
+			});
+			let m = K("button", "px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 text-[11px] font-bold cursor-pointer", "Delete Forever");
+			m.type = "button", m.addEventListener("click", () => {
+				let t = G.purgeMasterRecycleItem(e.binId, !0);
+				if (this.selectedRecycleBinIds.delete(e.binId), this._renderRecycleBinTab(), this._updateHeaderCounts(), t.purged) {
+					let n = t.bucket === "student" ? { studentSnapshots: t.snapshots } : { masterSnapshots: t.snapshots };
+					this._pushUndo(`Purge ${e.title}`, () => (G.restorePurgedBinSnapshots(n, !0), `Recovered "${e.title}" back to Recycle Bin.`)), this._showDeleteUndoToast("Deleted Forever", `Removed "${e.title}" permanently from Recycle Bin.`, "warning");
+				}
+			}), f.appendChild(p), f.appendChild(m), t.appendChild(f), l.appendChild(t);
+		}), e.appendChild(l), this._syncUndoButtonsUI();
 	}
 	_renderStudentsTab() {
 		let e = G.getStudents(), t = G.getCustomColumns(), n = document.getElementById("masterCustomColumnsChips");
@@ -8048,29 +8522,31 @@ var El = class {
 		}
 		let m = document.createDocumentFragment();
 		l.forEach((e, n) => {
-			let i = this.selectedStudentIds.has(e.id), a = K("tr", `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${i ? "bg-indigo-50/40" : ""}`), o = K("td", "py-2 px-2.5 text-center"), s = K("input", "w-3.5 h-3.5 cursor-pointer");
-			s.type = "checkbox", s.checked = i, s.addEventListener("change", (t) => {
+			let r = this.selectedStudentIds.has(e.id), i = K("tr", `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${r ? "bg-indigo-50/40" : ""}`), a = K("td", "py-2 px-2.5 text-center"), o = K("input", "w-3.5 h-3.5 cursor-pointer");
+			o.type = "checkbox", o.checked = r, o.addEventListener("change", (t) => {
 				t.target.checked ? this.selectedStudentIds.add(e.id) : this.selectedStudentIds.delete(e.id), this._renderStudentsTab();
-			}), o.appendChild(s), a.appendChild(o), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] text-secondary", String(n + 1)));
-			let c = K("td", "py-2 px-2 text-center");
+			}), a.appendChild(o), i.appendChild(a), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] text-secondary", String(n + 1)));
+			let s = K("td", "py-2 px-2 text-center");
 			if (e.photoDataUrl) {
 				let t = K("img", "w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto");
-				t.src = e.photoDataUrl, c.appendChild(t);
+				t.src = e.photoDataUrl, s.appendChild(t);
 			} else {
 				let t = (e.name || "S").split(" ").slice(0, 2).map((e) => e[0] || "").join("");
-				c.appendChild(K("div", "w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto", t));
+				s.appendChild(K("div", "w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto", t));
 			}
-			a.appendChild(c), a.appendChild(K("td", "py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate", e.name)), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap", e.batchYear || "2026-27")), a.appendChild(K("td", "py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap", e.year || "1st Year")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap", e.admissionNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap", e.rollNo || "—")), a.appendChild(K("td", "py-2 px-2 text-[11px] whitespace-nowrap", e.course || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.aadhaarNo || "—")), a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.dob || "—"));
-			let l = K("td", "py-2 px-2");
-			l.appendChild(K("span", "px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold", e.category || "OPEN")), a.appendChild(l), t.forEach((t) => {
-				a.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap", e.customFields?.[t.key] || "—"));
+			i.appendChild(s), i.appendChild(K("td", "py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate", e.name)), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap", e.batchYear || "2026-27")), i.appendChild(K("td", "py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap", e.year || "1st Year")), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap", e.admissionNo || "—")), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap", e.rollNo || "—")), i.appendChild(K("td", "py-2 px-2 text-[11px] whitespace-nowrap", e.course || "—")), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.aadhaarNo || "—")), i.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap", e.dob || "—"));
+			let c = K("td", "py-2 px-2");
+			c.appendChild(K("span", "px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold", e.category || "OPEN")), i.appendChild(c), t.forEach((t) => {
+				i.appendChild(K("td", "py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap", e.customFields?.[t.key] || "—"));
 			});
-			let u = K("td", "py-2 px-3 text-right whitespace-nowrap"), d = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
-			d.type = "button", d.addEventListener("click", () => this._openStudentForm(e));
-			let f = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-			f.type = "button", f.addEventListener("click", () => {
-				G.moveStudentToRecycleBin(e.id, !0), this.selectedStudentIds.delete(e.id), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Moved to Recycle Bin", `"${e.name}" moved safely to Recycle Bin.`, "info");
-			}), u.appendChild(d), u.appendChild(f), a.appendChild(u), m.appendChild(a);
+			let l = K("td", "py-2 px-3 text-right whitespace-nowrap"), u = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
+			u.type = "button", u.addEventListener("click", () => this._openStudentForm(e));
+			let d = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+			d.type = "button", d.addEventListener("click", () => {
+				G.moveStudentToRecycleBin(e.id, !0);
+				let t = G._lastDeletedBinId;
+				this.selectedStudentIds.delete(e.id), this._renderStudentsTab(), this._updateHeaderCounts(), this._pushUndo(`Delete ${e.name}`, () => (t && G.restoreMasterRecycleItem(t, !0), `Restored "${e.name}" back to Student List.`)), this._showDeleteUndoToast("Moved to Recycle Bin", `"${e.name}" moved safely to Recycle Bin.`, "info");
+			}), l.appendChild(u), l.appendChild(d), i.appendChild(l), m.appendChild(i);
 		}), p.appendChild(m);
 	}
 	_bindDocTab() {
@@ -8109,30 +8585,32 @@ var El = class {
 		let e = document.getElementById("masterDocsTableBody");
 		if (!e) return;
 		e.textContent = "";
-		let t = W(document.getElementById("masterDocSearch")?.value), n = document.getElementById("masterDocFilter")?.value || "all", i = document.getElementById("masterDocSort")?.value || "default", a = G.getDocuments().filter((e) => n === "coded" && !e.shortCode || n === "missing_code" && e.shortCode || n === "necessary" && e.badge !== "necessary" || n === "optional" && e.badge !== "optional" ? !1 : !t || e.officialName.includes(t) || e.shortCode.includes(t) || e.keywords.some((e) => e.toUpperCase().includes(t)) || e.aliases.some((e) => e.includes(t)));
-		if (i === "name-asc" ? a.sort((e, t) => e.officialName.localeCompare(t.officialName)) : i === "code-asc" && a.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ")), a.length === 0) {
+		let t = W(document.getElementById("masterDocSearch")?.value), n = document.getElementById("masterDocFilter")?.value || "all", r = document.getElementById("masterDocSort")?.value || "default", i = G.getDocuments().filter((e) => n === "coded" && !e.shortCode || n === "missing_code" && e.shortCode || n === "necessary" && e.badge !== "necessary" || n === "optional" && e.badge !== "optional" ? !1 : !t || e.officialName.includes(t) || e.shortCode.includes(t) || e.keywords.some((e) => e.toUpperCase().includes(t)) || e.aliases.some((e) => e.includes(t)));
+		if (r === "name-asc" ? i.sort((e, t) => e.officialName.localeCompare(t.officialName)) : r === "code-asc" && i.sort((e, t) => (e.shortCode || "ZZZ").localeCompare(t.shortCode || "ZZZ")), i.length === 0) {
 			let t = K("tr"), n = K("td", "py-6 text-center text-secondary text-[12px]", "No documents match your search/filter.");
 			n.colSpan = 6, t.appendChild(n), e.appendChild(t);
-		} else a.forEach((t, n) => {
-			let i = K("tr", "hover:bg-surface-container-low/70 border-b border-outline-variant/20");
-			i.appendChild(K("td", "py-2 px-3 font-mono-code text-[11px] text-secondary", String(n + 1)));
+		} else i.forEach((t, n) => {
+			let r = K("tr", "hover:bg-surface-container-low/70 border-b border-outline-variant/20");
+			r.appendChild(K("td", "py-2 px-3 font-mono-code text-[11px] text-secondary", String(n + 1)));
+			let i = K("td", "py-2 px-3");
+			i.appendChild(K("div", "font-bold text-[12px] text-on-surface", t.officialName)), t.aliases.length > 0 && i.appendChild(K("div", "text-[10px] text-secondary", `Aliases: ${t.aliases.join(", ")}`)), r.appendChild(i);
 			let a = K("td", "py-2 px-3");
-			a.appendChild(K("div", "font-bold text-[12px] text-on-surface", t.officialName)), t.aliases.length > 0 && a.appendChild(K("div", "text-[10px] text-secondary", `Aliases: ${t.aliases.join(", ")}`)), i.appendChild(a);
-			let o = K("td", "py-2 px-3");
-			o.appendChild(K("span", t.shortCode ? "px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold" : "px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 font-mono-code text-[10px] font-bold", t.shortCode || "MISSING")), i.appendChild(o), i.appendChild(K("td", "py-2 px-3 text-[11px] text-secondary max-w-[240px] truncate", t.keywords.join(", ")));
-			let s = K("td", "py-2 px-3"), c = t.badge === "necessary" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : t.badge === "optional" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-500 border-slate-200";
-			s.appendChild(K("span", `px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${c}`, t.badge || "None")), i.appendChild(s);
-			let l = K("td", "py-2 px-3 text-right whitespace-nowrap"), u = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
-			u.type = "button", u.addEventListener("click", () => this._openDocForm(t));
-			let d = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-			d.type = "button", d.addEventListener("click", () => {
+			a.appendChild(K("span", t.shortCode ? "px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono-code text-[11px] font-bold" : "px-2 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200 font-mono-code text-[10px] font-bold", t.shortCode || "MISSING")), r.appendChild(a), r.appendChild(K("td", "py-2 px-3 text-[11px] text-secondary max-w-[240px] truncate", t.keywords.join(", ")));
+			let o = K("td", "py-2 px-3"), s = t.badge === "necessary" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : t.badge === "optional" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-500 border-slate-200";
+			o.appendChild(K("span", `px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${s}`, t.badge || "None")), r.appendChild(o);
+			let c = K("td", "py-2 px-3 text-right whitespace-nowrap"), l = K("button", "px-2 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold mr-1 cursor-pointer", "Edit");
+			l.type = "button", l.addEventListener("click", () => this._openDocForm(t));
+			let u = K("button", "px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+			u.type = "button", u.addEventListener("click", () => {
 				let e = G.deleteDocument(t.id);
-				if (this._renderDocsTab(), this._updateHeaderCounts(), e && (e.removedFromPresets?.length > 0 || e.unlinkedRules?.length > 0)) {
-					this._triggerModalShake();
-					let n = [`Deleted "${t.officialName}"`];
-					e.removedFromPresets.length > 0 && n.push(`Removed from Presets: ${e.removedFromPresets.join(", ")}`), e.unlinkedRules.length > 0 && n.push(`Unlinked ${e.unlinkedRules.length} Link Rule(s)`), r.show("Cascade Delete Warning", n.join(" • "), "warning");
-				} else r.show("Document Deleted", `Removed "${t.officialName}" from Master Registry.`, "info");
-			}), l.appendChild(u), l.appendChild(d), i.appendChild(l), e.appendChild(i);
+				if (this._renderDocsTab(), this._updateHeaderCounts(), e?.deleted) {
+					if (this._pushUndo(`Delete ${t.officialName}`, () => (e.binId && G.restoreMasterRecycleItem(e.binId, !0), `Restored "${t.officialName}" along with Presets & Links.`)), e.removedFromPresets?.length > 0 || e.unlinkedRules?.length > 0) {
+						this._triggerModalShake();
+						let n = [`Moved "${t.officialName}" to Recycle Bin`];
+						e.removedFromPresets.length > 0 && n.push(`Presets: ${e.removedFromPresets.join(", ")}`), e.unlinkedRules.length > 0 && n.push(`Links: ${e.unlinkedRules.length}`), this._showDeleteUndoToast("Moved to Recycle Bin", n.join(" • "), "warning");
+					} else this._showDeleteUndoToast("Moved to Recycle Bin", `"${t.officialName}" moved to Recycle Bin.`, "info");
+				}
+			}), c.appendChild(l), c.appendChild(u), r.appendChild(c), e.appendChild(r);
 		});
 	}
 	_syncSavePresetButtonState() {
@@ -8178,8 +8656,8 @@ var El = class {
 				r.show("Cannot Delete", "At least 1 Master Preset must remain.", "warning");
 				return;
 			}
-			let e = this.selectedPreset;
-			G.deletePreset(e), this.selectedPreset = G.getActivePresetName(), this.selectedPrintSetPreset === e && (this.selectedPrintSetPreset = this.selectedPreset), this.presetDraftDocs = null, this.presetDirty = !1, document.getElementById("masterRenamePresetRow")?.classList.add("hidden"), this._renderPresetsTab(), this._updateHeaderCounts(), r.show("Preset Deleted", `Deleted "${e}".`, "info");
+			let e = this.selectedPreset, t = G.deletePreset(e), n = G._lastDeletedBinId;
+			this.selectedPreset = G.getActivePresetName(), this.selectedPrintSetPreset === e && (this.selectedPrintSetPreset = this.selectedPreset), this.presetDraftDocs = null, this.presetDirty = !1, document.getElementById("masterRenamePresetRow")?.classList.add("hidden"), this._renderPresetsTab(), this._updateHeaderCounts(), t && (this._pushUndo(`Delete ${e}`, () => (n && G.restoreMasterRecycleItem(n, !0), this.selectedPreset = e, `Restored Preset "${e}" & Print Sets cleanly.`)), this._showDeleteUndoToast("Preset in Recycle Bin", `Moved Preset "${e}" to Recycle Bin.`, "info"));
 		}), document.getElementById("btnMasterAddDocToPreset")?.addEventListener("click", () => {
 			let e = W(document.getElementById("masterPresetAddDocSelect")?.value);
 			if (!e || !this.selectedPreset) return;
@@ -8328,7 +8806,9 @@ var El = class {
 			document.getElementById("masterRenamePrintSetRow")?.classList.add("hidden");
 		}), document.getElementById("btnMasterDeletePrintSet")?.addEventListener("click", () => {
 			let e = G.getNamedPrintSetById(this.selectedNamedSetId);
-			e && (G.deleteNamedPrintSet(e.id), this.selectedNamedSetId = G.getNamedPrintSets()[0]?.id || "", document.getElementById("masterRenamePrintSetRow")?.classList.add("hidden"), this._renderPrintSetsTab(), this._updateHeaderCounts(), r.show("Print Set Deleted", `Deleted Print Set "${e.name}".`, "info"));
+			if (!e) return;
+			let t = G.deleteNamedPrintSet(e.id), n = G._lastDeletedBinId;
+			this.selectedNamedSetId = G.getNamedPrintSets()[0]?.id || "", document.getElementById("masterRenamePrintSetRow")?.classList.add("hidden"), this._renderPrintSetsTab(), this._updateHeaderCounts(), t && (this._pushUndo(`Delete ${e.name}`, () => (n && G.restoreMasterRecycleItem(n, !0), this.selectedNamedSetId = e.id, `Restored Print Set "${e.name}" cleanly.`)), this._showDeleteUndoToast("Print Set in Recycle Bin", `Moved Print Set "${e.name}" to Recycle Bin.`, "info"));
 		});
 	}
 	_renderPrintSetsTab() {
@@ -8441,19 +8921,20 @@ var El = class {
 		let e = document.getElementById("masterLinksTableBody");
 		if (!e) return;
 		e.textContent = "";
-		let t = W(document.getElementById("masterLinkSearch")?.value), n = document.getElementById("masterLinkFilterType")?.value || "all", i = document.getElementById("masterLinkSort")?.value || "default", a = G.getLinkedRules().filter((e) => n !== "all" && e.type !== n ? !1 : !t || W(e.combined).includes(t) || W(e.part1).includes(t) || W(e.part2).includes(t));
-		if (i === "combined-asc" ? a.sort((e, t) => (e.combined || "").localeCompare(t.combined || "")) : i === "part1-asc" && a.sort((e, t) => (e.part1 || "").localeCompare(t.part1 || "")), a.length === 0) {
+		let t = W(document.getElementById("masterLinkSearch")?.value), n = document.getElementById("masterLinkFilterType")?.value || "all", r = document.getElementById("masterLinkSort")?.value || "default", i = G.getLinkedRules().filter((e) => n !== "all" && e.type !== n ? !1 : !t || W(e.combined).includes(t) || W(e.part1).includes(t) || W(e.part2).includes(t));
+		if (r === "combined-asc" ? i.sort((e, t) => (e.combined || "").localeCompare(t.combined || "")) : r === "part1-asc" && i.sort((e, t) => (e.part1 || "").localeCompare(t.part1 || "")), i.length === 0) {
 			let t = K("tr"), n = K("td", "px-3 py-6 text-center text-secondary italic", "No linking rules match your filter.");
 			n.colSpan = 5, t.appendChild(n), e.appendChild(t);
-		} else a.forEach((t) => {
-			let n = K("tr", "hover:bg-surface-container-low/70"), i = K("td", "px-3 py-2");
-			i.appendChild(K("span", `px-2 py-0.5 rounded text-[10px] font-bold uppercase ${t.type === "alias" ? "bg-amber-100 text-amber-800" : "bg-indigo-100 text-indigo-800"}`, t.type === "alias" ? "ALIAS" : "COMBINED"));
-			let a = K("td", "px-3 py-2 font-extrabold text-primary", t.combined || t.part1), o = K("td", "px-3 py-2 font-semibold text-on-surface", t.part1), s = K("td", "px-3 py-2 font-semibold text-on-surface", t.part2), c = K("td", "px-3 py-2 text-right space-x-1 whitespace-nowrap"), l = K("button", "px-2.5 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer", "Edit");
-			l.type = "button", l.addEventListener("click", () => this._openLinkForm(t));
-			let u = K("button", "px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
-			u.type = "button", u.addEventListener("click", () => {
-				G.deleteLinkedRule(t.id), this._renderLinksTab(), this._updateHeaderCounts(), r.show("Link Removed", "Document linking rule removed everywhere.", "info");
-			}), c.appendChild(l), c.appendChild(u), n.appendChild(i), n.appendChild(a), n.appendChild(o), n.appendChild(s), n.appendChild(c), e.appendChild(n);
+		} else i.forEach((t) => {
+			let n = K("tr", "hover:bg-surface-container-low/70"), r = K("td", "px-3 py-2");
+			r.appendChild(K("span", `px-2 py-0.5 rounded text-[10px] font-bold uppercase ${t.type === "alias" ? "bg-amber-100 text-amber-800" : "bg-indigo-100 text-indigo-800"}`, t.type === "alias" ? "ALIAS" : "COMBINED"));
+			let i = K("td", "px-3 py-2 font-extrabold text-primary", t.combined || t.part1), a = K("td", "px-3 py-2 font-semibold text-on-surface", t.part1), o = K("td", "px-3 py-2 font-semibold text-on-surface", t.part2), s = K("td", "px-3 py-2 text-right space-x-1 whitespace-nowrap"), c = K("button", "px-2.5 py-1 rounded bg-surface-container hover:bg-primary/15 text-primary text-[11px] font-bold cursor-pointer", "Edit");
+			c.type = "button", c.addEventListener("click", () => this._openLinkForm(t));
+			let l = K("button", "px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer", "Delete");
+			l.type = "button", l.addEventListener("click", () => {
+				let e = G.deleteLinkedRule(t.id), n = G._lastDeletedBinId;
+				this._renderLinksTab(), this._updateHeaderCounts(), e && (this._pushUndo("Delete Link Rule", () => (n && G.restoreMasterRecycleItem(n, !0), `Restored Linking Rule "${t.part1} + ${t.part2}".`)), this._showDeleteUndoToast("Link in Recycle Bin", `"${t.part1} + ${t.part2}" moved to Recycle Bin.`, "info"));
+			}), s.appendChild(c), s.appendChild(l), n.appendChild(r), n.appendChild(i), n.appendChild(a), n.appendChild(o), n.appendChild(s), e.appendChild(n);
 		});
 	}
 };

@@ -42,6 +42,9 @@ export class MasterHubUIManager {
     this.selectedNamedSetId = '';
     this.editingPrintSetIdx = -1;
     this.selectedStudentIds = new Set();
+    this.recycleFilterType = 'all';
+    this.selectedRecycleBinIds = new Set();
+    this.undoStack = [];
   }
 
   init() {
@@ -53,6 +56,7 @@ export class MasterHubUIManager {
     this._bindPresetTab();
     this._bindPrintSetsTab();
     this._bindLinkTab();
+    this._bindRecycleBinTab();
 
     window.addEventListener('docmitra:master-changed', (ev) => {
       const presetsMap = masterRegistry.getPresetsMap();
@@ -132,6 +136,7 @@ export class MasterHubUIManager {
     document.getElementById('btnOpenMasterHub')?.addEventListener('click', () => this.open('students'));
     document.getElementById('btnCloseMasterHub')?.addEventListener('click', () => this.close());
     document.getElementById('btnDoneMasterHub')?.addEventListener('click', () => this.close());
+    document.getElementById('btnMasterHubUndo')?.addEventListener('click', () => this._runLastUndo());
 
     // Never close Master Data Hub on outside backdrop clicks — shake gently instead
     document.getElementById('docmitraMasterHubModal')?.addEventListener('click', (e) => {
@@ -177,16 +182,26 @@ export class MasterHubUIManager {
     });
   }
 
-  _switchTab(tab) {
+  _switchTab(tab, opts = {}) {
     this.activeTab = tab;
+    if (tab === 'recyclebin' && opts?.filterType) {
+      this.recycleFilterType = opts.filterType;
+    }
     document.querySelectorAll('.master-hub-tab-btn').forEach(btn => {
-      const isAct = btn.dataset.masterTab === tab;
-      btn.className = isAct
-        ? 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-primary text-on-primary shadow-xs cursor-pointer flex items-center gap-1.5'
-        : 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5';
+      const tabKey = btn.dataset.masterTab;
+      const isAct = tabKey === tab;
+      if (tabKey === 'recyclebin') {
+        btn.className = isAct
+          ? 'master-hub-tab-btn ml-auto px-3.5 py-2 rounded-xl text-[12px] font-extrabold bg-rose-600 text-white shadow-xs cursor-pointer flex items-center gap-1.5 transition-all'
+          : 'master-hub-tab-btn ml-auto px-3.5 py-2 rounded-xl text-[12px] font-bold bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100 cursor-pointer flex items-center gap-1.5 transition-all';
+      } else {
+        btn.className = isAct
+          ? 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-primary text-on-primary shadow-xs cursor-pointer flex items-center gap-1.5'
+          : 'master-hub-tab-btn px-3.5 py-2 rounded-xl text-[12px] font-bold bg-surface-container text-on-surface-variant hover:bg-surface-container-high cursor-pointer flex items-center gap-1.5';
+      }
     });
 
-    ['students', 'docs', 'presets', 'printsets', 'links'].forEach(key => {
+    ['students', 'docs', 'presets', 'printsets', 'links', 'recyclebin'].forEach(key => {
       const pane = document.getElementById(`masterHubPane_${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tab);
     });
@@ -200,6 +215,7 @@ export class MasterHubUIManager {
     else if (this.activeTab === 'presets') this._renderPresetsTab();
     else if (this.activeTab === 'printsets') this._renderPrintSetsTab();
     else if (this.activeTab === 'links') this._renderLinksTab();
+    else if (this.activeTab === 'recyclebin') this._renderRecycleBinTab();
   }
 
   _updateHeaderCounts() {
@@ -208,20 +224,22 @@ export class MasterHubUIManager {
     const pCount = document.getElementById('masterHubCountPresets');
     const psCount = document.getElementById('masterHubCountPrintSets');
     const lCount = document.getElementById('masterHubCountLinks');
+    const recTabCount = document.getElementById('masterHubCountRecycleBin');
 
     if (sCount) sCount.textContent = String(masterRegistry.getStudents().length);
     if (dCount) dCount.textContent = String(masterRegistry.getDocuments().length);
     if (pCount) pCount.textContent = String(Object.keys(masterRegistry.getPresetsMap()).length);
     if (lCount) lCount.textContent = String(masterRegistry.getLinkedRules().length);
+    if (psCount) psCount.textContent = String(masterRegistry.getNamedPrintSets().length);
 
-    if (psCount) {
-      psCount.textContent = String(masterRegistry.getNamedPrintSets().length);
-    }
+    const binCounts = masterRegistry.getMasterRecycleBinCounts();
+    if (recTabCount) recTabCount.textContent = String(binCounts.total);
 
     const recCount = document.getElementById('masterStudentRecycleCount');
     if (recCount) {
-      recCount.textContent = String(masterRegistry.getDeletedStudents().students.length);
+      recCount.textContent = String(binCounts.student);
     }
+    this._syncUndoButtonsUI();
   }
 
   // =========================================================================
@@ -320,23 +338,10 @@ export class MasterHubUIManager {
       }
     });
 
-    // Recycle Bin Drawer
+    // Redirect legacy Student Recycle Bin button smoothly to Unified Red Recycle Bin Tab
     document.getElementById('btnMasterStudentRecycleBin')?.addEventListener('click', () => {
       document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
-      const card = document.getElementById('masterStudentRecycleCard');
-      card?.classList.toggle('hidden');
-      if (card && !card.classList.contains('hidden')) {
-        this._renderRecycleBinList();
-      }
-    });
-    document.getElementById('btnCloseMasterRecycleBin')?.addEventListener('click', () => {
-      document.getElementById('masterStudentRecycleCard')?.classList.add('hidden');
-    });
-    document.getElementById('btnEmptyMasterRecycleBin')?.addEventListener('click', () => {
-      masterRegistry.clearStudentRecycleBin();
-      this._renderRecycleBinList();
-      this._updateHeaderCounts();
-      toast.show('Recycle Bin Emptied', 'Cleared all deleted student entries.', 'info');
+      this._switchTab('recyclebin', { filterType: 'student' });
     });
 
     // Custom Columns CRUD
@@ -368,6 +373,27 @@ export class MasterHubUIManager {
     document.getElementById('btnMasterClearSelection')?.addEventListener('click', () => {
       this.selectedStudentIds.clear();
       this._renderStudentsTab();
+    });
+    document.getElementById('btnMasterDeleteSelectedStudents')?.addEventListener('click', () => {
+      const ids = Array.from(this.selectedStudentIds);
+      if (ids.length === 0) return;
+      const res = masterRegistry.moveStudentsToRecycleBin(ids, true);
+      this.selectedStudentIds.clear();
+      this._renderStudentsTab();
+      this._updateHeaderCounts();
+      if (res.movedCount > 0) {
+        this._pushUndo(`Delete ${res.movedCount} Student(s)`, () => {
+          masterRegistry.bulkRestoreMasterRecycleItems(res.binIds, true);
+          this._renderStudentsTab();
+          this._updateHeaderCounts();
+          return `Restored ${res.movedCount} student(s) & receipts cleanly.`;
+        });
+        this._showDeleteUndoToast(
+          'Moved to Recycle Bin',
+          `${res.movedCount} student(s) moved safely to Recycle Bin.`,
+          'info'
+        );
+      }
     });
     document.getElementById('btnMasterApplyBulkUpdate')?.addEventListener('click', () => {
       if (this.selectedStudentIds.size === 0) return;
@@ -593,44 +619,303 @@ export class MasterHubUIManager {
     toast.show('Student Saved Everywhere', `Synced "${name}" across Bulk Renamer & Document Register.`, 'success');
   }
 
-  _renderRecycleBinList() {
-    const host = document.getElementById('masterRecycleBinList');
-    if (!host) return;
-    host.textContent = '';
-    const { students } = masterRegistry.getDeletedStudents();
-    if (students.length === 0) {
-      host.appendChild(el('div', 'text-[11px] text-secondary py-3 text-center', 'Recycle Bin is empty.'));
+  /* =========================================================================
+     UNIFIED DUAL UNDO STACK & RED RECYCLE BIN TAB (ALL 5 MASTER DATA TYPES)
+     ========================================================================= */
+
+  _pushUndo(label, undoFn) {
+    this.undoStack.push({ label: String(label || 'Last Action'), undoFn });
+    if (this.undoStack.length > 20) this.undoStack.shift();
+    this._syncUndoButtonsUI();
+  }
+
+  _syncUndoButtonsUI() {
+    const top = this.undoStack[this.undoStack.length - 1] || null;
+    const footerBtn = document.getElementById('btnMasterHubUndo');
+    const footerLbl = document.getElementById('masterHubUndoLabel');
+    const tabBtn = document.getElementById('btnRecycleTabUndo');
+
+    if (footerBtn) {
+      footerBtn.disabled = !top;
+      footerBtn.className = top
+        ? 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs'
+        : 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-not-allowed opacity-50';
+      footerBtn.title = top ? `Undo: ${top.label}` : 'Nothing to Undo yet';
+    }
+    if (footerLbl) {
+      footerLbl.textContent = top ? `Undo: ${top.label}` : 'Undo';
+    }
+    if (tabBtn) {
+      tabBtn.disabled = !top;
+      tabBtn.title = top ? `Undo: ${top.label}` : 'Nothing to Undo yet';
+    }
+  }
+
+  _showDeleteUndoToast(title, subtitle, type = 'info') {
+    toast.show(title, subtitle, type, 8000, {
+      label: 'Undo',
+      onClick: () => this._runLastUndo()
+    });
+  }
+
+  _runLastUndo() {
+    const entry = this.undoStack.pop();
+    if (!entry || typeof entry.undoFn !== 'function') {
+      this._syncUndoButtonsUI();
       return;
     }
-    students.forEach(item => {
-      const row = el('div', 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200');
-      const left = el('div', 'min-w-0');
-      left.appendChild(el('div', 'font-bold text-[11.5px] text-on-surface truncate', item.studentName || item.studentData?.name || 'Unnamed'));
-      left.appendChild(el('div', 'text-[10px] text-secondary font-mono-code', `${item.year || ''} • ${item.admissionNo || ''} • Deleted ${String(item.deletedAt || '').slice(0, 10)}`));
-      row.appendChild(left);
+    const detail = entry.undoFn();
+    this.presetDraftDocs = null;
+    this.presetDirty = false;
+    this.renderActiveTab();
+    this._syncUndoButtonsUI();
+    toast.show('Undo Successful', detail || `Reverted "${entry.label}" cleanly.`, 'success');
+  }
 
-      const act = el('div', 'flex items-center gap-1.5 shrink-0');
-      const btnRestore = el('button', 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer', 'Restore');
+  _bindRecycleBinTab() {
+    document.querySelectorAll('.master-recycle-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.recycleFilterType = btn.dataset.recycleFilter || 'all';
+        this.selectedRecycleBinIds.clear();
+        this._renderRecycleBinTab();
+      });
+    });
+
+    document.getElementById('masterRecycleSearch')?.addEventListener('input', () => {
+      this._renderRecycleBinTab();
+    });
+
+    document.getElementById('masterRecycleSelectAll')?.addEventListener('change', (e) => {
+      const checked = Boolean(e.target.checked);
+      const query = document.getElementById('masterRecycleSearch')?.value || '';
+      const visible = masterRegistry.getMasterRecycleBinItems({ type: this.recycleFilterType, query });
+      if (checked) {
+        visible.forEach(item => this.selectedRecycleBinIds.add(item.binId));
+      } else {
+        visible.forEach(item => this.selectedRecycleBinIds.delete(item.binId));
+      }
+      this._renderRecycleBinTab();
+    });
+
+    document.getElementById('btnMasterRecycleClearSel')?.addEventListener('click', () => {
+      this.selectedRecycleBinIds.clear();
+      this._renderRecycleBinTab();
+    });
+
+    document.getElementById('btnMasterRecycleBulkRestore')?.addEventListener('click', () => {
+      const ids = Array.from(this.selectedRecycleBinIds);
+      if (ids.length === 0) return;
+      const res = masterRegistry.bulkRestoreMasterRecycleItems(ids, true);
+      this.selectedRecycleBinIds.clear();
+      this._renderRecycleBinTab();
+      this._updateHeaderCounts();
+      if (res.restoredCount > 0) {
+        toast.show('Items Restored', `Restored ${res.restoredCount} item(s) with full cascade recovery.`, 'success');
+      }
+    });
+
+    document.getElementById('btnMasterRecycleBulkPurge')?.addEventListener('click', () => {
+      const ids = Array.from(this.selectedRecycleBinIds);
+      if (ids.length === 0) return;
+      const res = masterRegistry.bulkPurgeMasterRecycleItems(ids, true);
+      this.selectedRecycleBinIds.clear();
+      this._renderRecycleBinTab();
+      this._updateHeaderCounts();
+      if (res.purgedCount > 0) {
+        this._pushUndo(`Purge ${res.purgedCount} Item(s)`, () => {
+          masterRegistry.restorePurgedBinSnapshots(res, true);
+          return `Recovered ${res.purgedCount} permanently deleted item(s) back to Recycle Bin.`;
+        });
+        this._showDeleteUndoToast(
+          'Deleted Permanently',
+          `Permanently deleted ${res.purgedCount} item(s) from Recycle Bin.`,
+          'warning'
+        );
+      }
+    });
+
+    document.getElementById('btnMasterRecycleEmpty')?.addEventListener('click', () => {
+      const res = masterRegistry.emptyMasterRecycleBin(this.recycleFilterType, true);
+      this.selectedRecycleBinIds.clear();
+      this._renderRecycleBinTab();
+      this._updateHeaderCounts();
+      if (res.clearedCount > 0) {
+        this._pushUndo(`Empty Bin (${res.clearedCount})`, () => {
+          masterRegistry.restorePurgedBinSnapshots(res, true);
+          return `Restored ${res.clearedCount} cleared item(s) back to Recycle Bin.`;
+        });
+        this._showDeleteUndoToast(
+          'Recycle Bin Emptied',
+          `Cleared ${res.clearedCount} item(s) permanently.`,
+          'warning'
+        );
+      }
+    });
+
+    document.getElementById('btnRecycleTabUndo')?.addEventListener('click', () => this._runLastUndo());
+  }
+
+  _syncRecycleBulkBar(visibleItems = null) {
+    const bulkBar = document.getElementById('masterRecycleBulkBar');
+    const selLabel = document.getElementById('masterRecycleSelectedLabel');
+    const selectAll = document.getElementById('masterRecycleSelectAll');
+    const items = Array.isArray(visibleItems)
+      ? visibleItems
+      : masterRegistry.getMasterRecycleBinItems({
+          type: this.recycleFilterType,
+          query: document.getElementById('masterRecycleSearch')?.value || ''
+        });
+
+    if (bulkBar) {
+      const selCount = this.selectedRecycleBinIds.size;
+      bulkBar.classList.toggle('hidden', selCount === 0);
+      bulkBar.classList.toggle('flex', selCount > 0);
+      if (selLabel) selLabel.textContent = `${selCount} Selected`;
+    }
+    if (selectAll) {
+      selectAll.checked = items.length > 0 && items.every(i => this.selectedRecycleBinIds.has(i.binId));
+    }
+  }
+
+  _renderRecycleBinTab() {
+    const tbody = document.getElementById('masterRecycleTableBody');
+    const emptyBtn = document.getElementById('btnMasterRecycleEmpty');
+    if (!tbody) return;
+
+    const counts = masterRegistry.getMasterRecycleBinCounts();
+    const filterMap = {
+      all: counts.total,
+      student: counts.student,
+      document: counts.document,
+      preset: counts.preset,
+      printset: counts.printset,
+      link: counts.link
+    };
+    Object.entries(filterMap).forEach(([k, val]) => {
+      const span = document.getElementById(`recFilterCount_${k}`);
+      if (span) span.textContent = String(val);
+    });
+
+    document.querySelectorAll('.master-recycle-filter-btn').forEach(btn => {
+      const isAct = btn.dataset.recycleFilter === this.recycleFilterType;
+      btn.className = isAct
+        ? 'master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white cursor-pointer shadow-2xs'
+        : 'master-recycle-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-surface-container text-secondary hover:bg-surface-container-high cursor-pointer';
+    });
+
+    const query = document.getElementById('masterRecycleSearch')?.value || '';
+    const items = masterRegistry.getMasterRecycleBinItems({ type: this.recycleFilterType, query });
+    if (emptyBtn) {
+      emptyBtn.disabled = items.length === 0;
+    }
+
+    // Prune stale checked IDs not present anywhere in bin
+    const validIds = new Set(masterRegistry.getMasterRecycleBinItems({ type: 'all' }).map(i => i.binId));
+    Array.from(this.selectedRecycleBinIds).forEach(id => {
+      if (!validIds.has(id)) this.selectedRecycleBinIds.delete(id);
+    });
+
+    this._syncRecycleBulkBar(items);
+
+    tbody.textContent = '';
+    if (items.length === 0) {
+      const tr = el('tr');
+      const td = el('td', 'py-10 text-center text-secondary text-[12px]');
+      td.colSpan = 5;
+      const box = el('div', 'flex flex-col items-center gap-1.5');
+      box.appendChild(el('span', 'material-symbols-outlined text-[30px] text-rose-300', 'delete_outline'));
+      box.appendChild(el('span', 'font-bold text-on-surface', 'Recycle Bin is empty'));
+      box.appendChild(el('span', 'text-[11px] text-secondary', 'Deleted Students, Documents, Presets, Print Sets & Linking Rules appear here for safe recovery.'));
+      td.appendChild(box);
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      this._syncUndoButtonsUI();
+      return;
+    }
+
+    const TYPE_META = {
+      student: { label: 'STUDENT', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+      document: { label: 'DOCUMENT', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      preset: { label: 'PRESET', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
+      printset: { label: 'PRINT SET', cls: 'bg-violet-100 text-violet-800 border-violet-200' },
+      link: { label: 'LINKING', cls: 'bg-amber-100 text-amber-800 border-amber-200' }
+    };
+
+    const frag = document.createDocumentFragment();
+    items.forEach(item => {
+      const tr = el('tr', 'hover:bg-rose-50/40 transition-colors');
+      const cbTd = el('td', 'px-3 py-2 text-center');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'w-3.5 h-3.5 accent-rose-600 cursor-pointer';
+      cb.checked = this.selectedRecycleBinIds.has(item.binId);
+      cb.addEventListener('change', () => {
+        if (cb.checked) this.selectedRecycleBinIds.add(item.binId);
+        else this.selectedRecycleBinIds.delete(item.binId);
+        this._syncRecycleBulkBar();
+      });
+      cbTd.appendChild(cb);
+      tr.appendChild(cbTd);
+
+      const meta = TYPE_META[item.type] || { label: String(item.type || 'ITEM').toUpperCase(), cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+      const typeTd = el('td', 'px-3 py-2 whitespace-nowrap');
+      typeTd.appendChild(el('span', `px-2 py-0.5 rounded border font-mono-code text-[10px] font-extrabold ${meta.cls}`, meta.label));
+      tr.appendChild(typeTd);
+
+      const infoTd = el('td', 'px-3 py-2 min-w-[240px]');
+      infoTd.appendChild(el('div', 'font-bold text-[12px] text-on-surface', item.title || 'Deleted Item'));
+      const subParts = [item.subtitle, item.cascadeSummary ? `Restores: ${item.cascadeSummary}` : ''].filter(Boolean);
+      if (subParts.length > 0) {
+        infoTd.appendChild(el('div', 'text-[10.5px] text-secondary font-mono-code', subParts.join(' • ')));
+      }
+      tr.appendChild(infoTd);
+
+      const dtStr = String(item.deletedAt || '').replace('T', ' ').slice(0, 16) || '—';
+      tr.appendChild(el('td', 'px-3 py-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap', dtStr));
+
+      const actTd = el('td', 'px-3 py-2 text-right whitespace-nowrap space-x-1.5');
+      const btnRestore = el('button', 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer', 'Restore');
       btnRestore.type = 'button';
       btnRestore.addEventListener('click', () => {
-        masterRegistry.restoreDeletedStudent(item.binId);
-        this._renderRecycleBinList();
-        this._renderStudentsTab();
+        const res = masterRegistry.restoreMasterRecycleItem(item.binId, true);
+        this.selectedRecycleBinIds.delete(item.binId);
+        this._renderRecycleBinTab();
         this._updateHeaderCounts();
-        toast.show('Student Restored', `Restored "${item.studentName}" cleanly.`, 'success');
+        if (res.restored) {
+          toast.show('Restored Successfully', `"${item.title}" & linked data restored cleanly.`, 'success');
+        }
       });
-      const btnPurge = el('button', 'px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10.5px] font-bold cursor-pointer', 'Purge');
+
+      const btnPurge = el('button', 'px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200 text-[11px] font-bold cursor-pointer', 'Delete Forever');
       btnPurge.type = 'button';
       btnPurge.addEventListener('click', () => {
-        masterRegistry.purgeDeletedStudent(item.binId);
-        this._renderRecycleBinList();
+        const res = masterRegistry.purgeMasterRecycleItem(item.binId, true);
+        this.selectedRecycleBinIds.delete(item.binId);
+        this._renderRecycleBinTab();
         this._updateHeaderCounts();
+        if (res.purged) {
+          const payload = res.bucket === 'student'
+            ? { studentSnapshots: res.snapshots }
+            : { masterSnapshots: res.snapshots };
+          this._pushUndo(`Purge ${item.title}`, () => {
+            masterRegistry.restorePurgedBinSnapshots(payload, true);
+            return `Recovered "${item.title}" back to Recycle Bin.`;
+          });
+          this._showDeleteUndoToast(
+            'Deleted Forever',
+            `Removed "${item.title}" permanently from Recycle Bin.`,
+            'warning'
+          );
+        }
       });
-      act.appendChild(btnRestore);
-      act.appendChild(btnPurge);
-      row.appendChild(act);
-      host.appendChild(row);
+
+      actTd.appendChild(btnRestore);
+      actTd.appendChild(btnPurge);
+      tr.appendChild(actTd);
+      frag.appendChild(tr);
     });
+    tbody.appendChild(frag);
+    this._syncUndoButtonsUI();
   }
 
   _renderStudentsTab() {
@@ -807,10 +1092,15 @@ export class MasterHubUIManager {
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
         masterRegistry.moveStudentToRecycleBin(s.id, true);
+        const binId = masterRegistry._lastDeletedBinId;
         this.selectedStudentIds.delete(s.id);
         this._renderStudentsTab();
         this._updateHeaderCounts();
-        toast.show('Moved to Recycle Bin', `"${s.name}" moved safely to Recycle Bin.`, 'info');
+        this._pushUndo(`Delete ${s.name}`, () => {
+          if (binId) masterRegistry.restoreMasterRecycleItem(binId, true);
+          return `Restored "${s.name}" back to Student List.`;
+        });
+        this._showDeleteUndoToast('Moved to Recycle Bin', `"${s.name}" moved safely to Recycle Bin.`, 'info');
       });
       actTd.appendChild(btnEdit);
       actTd.appendChild(btnDel);
@@ -964,14 +1254,20 @@ export class MasterHubUIManager {
         const res = masterRegistry.deleteDocument(doc.id);
         this._renderDocsTab();
         this._updateHeaderCounts();
-        if (res && (res.removedFromPresets?.length > 0 || res.unlinkedRules?.length > 0)) {
-          this._triggerModalShake();
-          const parts = [`Deleted "${doc.officialName}"`];
-          if (res.removedFromPresets.length > 0) parts.push(`Removed from Presets: ${res.removedFromPresets.join(', ')}`);
-          if (res.unlinkedRules.length > 0) parts.push(`Unlinked ${res.unlinkedRules.length} Link Rule(s)`);
-          toast.show('Cascade Delete Warning', parts.join(' • '), 'warning');
-        } else {
-          toast.show('Document Deleted', `Removed "${doc.officialName}" from Master Registry.`, 'info');
+        if (res?.deleted) {
+          this._pushUndo(`Delete ${doc.officialName}`, () => {
+            if (res.binId) masterRegistry.restoreMasterRecycleItem(res.binId, true);
+            return `Restored "${doc.officialName}" along with Presets & Links.`;
+          });
+          if (res.removedFromPresets?.length > 0 || res.unlinkedRules?.length > 0) {
+            this._triggerModalShake();
+            const parts = [`Moved "${doc.officialName}" to Recycle Bin`];
+            if (res.removedFromPresets.length > 0) parts.push(`Presets: ${res.removedFromPresets.join(', ')}`);
+            if (res.unlinkedRules.length > 0) parts.push(`Links: ${res.unlinkedRules.length}`);
+            this._showDeleteUndoToast('Moved to Recycle Bin', parts.join(' • '), 'warning');
+          } else {
+            this._showDeleteUndoToast('Moved to Recycle Bin', `"${doc.officialName}" moved to Recycle Bin.`, 'info');
+          }
         }
       });
       actTd.appendChild(btnEdit);
@@ -1111,7 +1407,8 @@ export class MasterHubUIManager {
         return;
       }
       const target = this.selectedPreset;
-      masterRegistry.deletePreset(target);
+      const ok = masterRegistry.deletePreset(target);
+      const binId = masterRegistry._lastDeletedBinId;
       this.selectedPreset = masterRegistry.getActivePresetName();
       if (this.selectedPrintSetPreset === target) {
         this.selectedPrintSetPreset = this.selectedPreset;
@@ -1121,7 +1418,14 @@ export class MasterHubUIManager {
       document.getElementById('masterRenamePresetRow')?.classList.add('hidden');
       this._renderPresetsTab();
       this._updateHeaderCounts();
-      toast.show('Preset Deleted', `Deleted "${target}".`, 'info');
+      if (ok) {
+        this._pushUndo(`Delete ${target}`, () => {
+          if (binId) masterRegistry.restoreMasterRecycleItem(binId, true);
+          this.selectedPreset = target;
+          return `Restored Preset "${target}" & Print Sets cleanly.`;
+        });
+        this._showDeleteUndoToast('Preset in Recycle Bin', `Moved Preset "${target}" to Recycle Bin.`, 'info');
+      }
     });
 
     document.getElementById('btnMasterAddDocToPreset')?.addEventListener('click', () => {
@@ -1502,12 +1806,20 @@ export class MasterHubUIManager {
     document.getElementById('btnMasterDeletePrintSet')?.addEventListener('click', () => {
       const target = masterRegistry.getNamedPrintSetById(this.selectedNamedSetId);
       if (!target) return;
-      masterRegistry.deleteNamedPrintSet(target.id);
+      const ok = masterRegistry.deleteNamedPrintSet(target.id);
+      const binId = masterRegistry._lastDeletedBinId;
       this.selectedNamedSetId = masterRegistry.getNamedPrintSets()[0]?.id || '';
       document.getElementById('masterRenamePrintSetRow')?.classList.add('hidden');
       this._renderPrintSetsTab();
       this._updateHeaderCounts();
-      toast.show('Print Set Deleted', `Deleted Print Set "${target.name}".`, 'info');
+      if (ok) {
+        this._pushUndo(`Delete ${target.name}`, () => {
+          if (binId) masterRegistry.restoreMasterRecycleItem(binId, true);
+          this.selectedNamedSetId = target.id;
+          return `Restored Print Set "${target.name}" cleanly.`;
+        });
+        this._showDeleteUndoToast('Print Set in Recycle Bin', `Moved Print Set "${target.name}" to Recycle Bin.`, 'info');
+      }
     });
   }
 
@@ -1792,10 +2104,17 @@ export class MasterHubUIManager {
       const btnDel = el('button', 'px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer', 'Delete');
       btnDel.type = 'button';
       btnDel.addEventListener('click', () => {
-        masterRegistry.deleteLinkedRule(rule.id);
+        const ok = masterRegistry.deleteLinkedRule(rule.id);
+        const binId = masterRegistry._lastDeletedBinId;
         this._renderLinksTab();
         this._updateHeaderCounts();
-        toast.show('Link Removed', 'Document linking rule removed everywhere.', 'info');
+        if (ok) {
+          this._pushUndo('Delete Link Rule', () => {
+            if (binId) masterRegistry.restoreMasterRecycleItem(binId, true);
+            return `Restored Linking Rule "${rule.part1} + ${rule.part2}".`;
+          });
+          this._showDeleteUndoToast('Link in Recycle Bin', `"${rule.part1} + ${rule.part2}" moved to Recycle Bin.`, 'info');
+        }
       });
       tdAct.appendChild(btnEdit);
       tdAct.appendChild(btnDel);

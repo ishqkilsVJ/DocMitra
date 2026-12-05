@@ -16,6 +16,7 @@ export const MASTER_STORAGE_KEYS = {
   LINKED_RULES: 'docmitra_master_linked_rules',
   NAMED_PRINT_SETS: 'docmitra_named_print_sets',
   RECYCLE_BIN: 'docmitra_docreg_recycle_bin',
+  MASTER_RECYCLE_BIN: 'docmitra_master_recycle_bin',
   MIGRATED_VERSION: 'docmitra_master_version'
 };
 
@@ -621,25 +622,75 @@ export class DocMitraMasterRegistry {
     return next;
   }
 
-  deleteDocument(idOrName) {
+  _clone(val) {
+    if (val === undefined || val === null) return val;
+    try {
+      return JSON.parse(JSON.stringify(val));
+    } catch (_) {
+      return val;
+    }
+  }
+
+  _newBinId(prefix = 'mbin') {
+    return (typeof crypto !== 'undefined' && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  _readMasterBin() {
+    const raw = readStorageJson(MASTER_STORAGE_KEYS.MASTER_RECYCLE_BIN, []);
+    return Array.isArray(raw) ? raw : [];
+  }
+
+  _writeMasterBin(items) {
+    const clean = Array.isArray(items) ? items.slice(0, 250) : [];
+    writeStorageJson(MASTER_STORAGE_KEYS.MASTER_RECYCLE_BIN, clean);
+    return clean;
+  }
+
+  _pushMasterBinEntry(entry) {
+    const bin = this._readMasterBin();
+    const binId = entry.binId || this._newBinId('mbin');
+    const wrapped = {
+      ...entry,
+      binId,
+      deletedAt: entry.deletedAt || new Date().toISOString()
+    };
+    bin.unshift(wrapped);
+    this._writeMasterBin(bin);
+    this._lastDeletedBinId = binId;
+    return binId;
+  }
+
+  deleteDocument(idOrName, opts = {}) {
     this.init();
     const target = cleanDocUpper(idOrName);
     const idx = this.docs.findIndex(d => d.id === idOrName || d.officialName === target);
-    if (idx === -1) return { deleted: false, officialName: target, removedFromPresets: [], unlinkedRules: [] };
+    if (idx === -1) return { deleted: false, officialName: target, removedFromPresets: [], unlinkedRules: [], binId: '' };
 
     const removedDoc = this.docs[idx];
     const matchNames = new Set([removedDoc.officialName, ...(removedDoc.aliases || [])].map(cleanDocUpper));
     this.docs.splice(idx, 1);
 
-    // 1. Cascade delete from ALL Presets
+    // 1. Cascade delete from ALL Presets (recording exact positions for Full Cascade Restore)
     const removedFromPresets = [];
+    const cascadePresets = [];
     Object.keys(this.presets).forEach(pKey => {
       const list = this.presets[pKey];
       if (!Array.isArray(list)) return;
-      const filtered = list.filter(title => !matchNames.has(cleanDocUpper(title)));
-      if (filtered.length !== list.length) {
+      const hitEntries = [];
+      const filtered = [];
+      list.forEach((title, docIdx) => {
+        if (matchNames.has(cleanDocUpper(title))) {
+          hitEntries.push({ index: docIdx, title });
+        } else {
+          filtered.push(title);
+        }
+      });
+      if (hitEntries.length > 0) {
         this.presets[pKey] = filtered;
         removedFromPresets.push(pKey);
+        cascadePresets.push({ presetName: pKey, entries: hitEntries });
       }
     });
     if (removedFromPresets.length > 0) {
@@ -647,16 +698,25 @@ export class DocMitraMasterRegistry {
     }
 
     // 2. Cascade delete from Print Studio Set Exclusions
+    const cascadeSetConfigs = [];
     const setCfg = readStorageJson('docmitra_print_set_configs', null);
     if (setCfg && typeof setCfg === 'object') {
       let setChanged = false;
-      Object.values(setCfg).forEach(cfg => {
-        (cfg?.sets || []).forEach(s => {
+      Object.entries(setCfg).forEach(([pKey, cfg]) => {
+        (cfg?.sets || []).forEach((s, sIdx) => {
           if (Array.isArray(s.excludedDocs)) {
-            const nextEx = s.excludedDocs.filter(ex => !matchNames.has(cleanDocUpper(ex)));
-            if (nextEx.length !== s.excludedDocs.length) {
+            const removedEx = [];
+            const nextEx = s.excludedDocs.filter(ex => {
+              if (matchNames.has(cleanDocUpper(ex))) {
+                removedEx.push(ex);
+                return false;
+              }
+              return true;
+            });
+            if (removedEx.length > 0) {
               s.excludedDocs = nextEx;
               setChanged = true;
+              cascadeSetConfigs.push({ presetName: pKey, setIdx: sIdx, titles: removedEx });
             }
           }
         });
@@ -665,15 +725,24 @@ export class DocMitraMasterRegistry {
     }
 
     // 2B. Cascade delete from Named Print Sets
+    const cascadeNamedPrintSets = [];
     if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
       let nsChanged = false;
       this.namedPrintSets.forEach(ns => {
-        (ns.sets || []).forEach(s => {
+        (ns.sets || []).forEach((s, sIdx) => {
           if (Array.isArray(s.excludedDocs)) {
-            const nextEx = s.excludedDocs.filter(ex => !matchNames.has(cleanDocUpper(ex)));
-            if (nextEx.length !== s.excludedDocs.length) {
+            const removedEx = [];
+            const nextEx = s.excludedDocs.filter(ex => {
+              if (matchNames.has(cleanDocUpper(ex))) {
+                removedEx.push(ex);
+                return false;
+              }
+              return true;
+            });
+            if (removedEx.length > 0) {
               s.excludedDocs = nextEx;
               nsChanged = true;
+              cascadeNamedPrintSets.push({ setId: ns.id, setIdx: sIdx, titles: removedEx });
             }
           }
         });
@@ -681,8 +750,9 @@ export class DocMitraMasterRegistry {
       if (nsChanged) writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
     }
 
-    // 3. Cascade unlink any broken Document Linking rules
+    // 3. Cascade unlink any broken Document Linking rules (keeping exact rule objects for restore)
     const unlinkedRules = [];
+    const cascadeLinks = [];
     const nextLinks = [];
     (this.linkedRules || []).forEach(rule => {
       const hits = matchNames.has(cleanDocUpper(rule.part1))
@@ -690,6 +760,7 @@ export class DocMitraMasterRegistry {
         || matchNames.has(cleanDocUpper(rule.combined));
       if (hits) {
         unlinkedRules.push(`${rule.part1} + ${rule.part2} -> ${rule.combined}`);
+        cascadeLinks.push(this._clone(rule));
       } else {
         nextLinks.push(rule);
       }
@@ -699,9 +770,27 @@ export class DocMitraMasterRegistry {
       this._persistLinkedRulesAndMirror();
     }
 
+    let binId = '';
+    if (!opts?.skipRecycleBin) {
+      const summaryParts = [];
+      if (removedFromPresets.length > 0) summaryParts.push(`${removedFromPresets.length} Preset(s)`);
+      if (cascadeLinks.length > 0) summaryParts.push(`${cascadeLinks.length} Link(s)`);
+      binId = this._pushMasterBinEntry({
+        type: 'document',
+        title: removedDoc.officialName,
+        subtitle: [removedDoc.shortCode || 'NO CODE', removedDoc.badge ? removedDoc.badge.toUpperCase() : ''].filter(Boolean).join(' • '),
+        cascadeSummary: summaryParts.join(' • '),
+        docData: this._clone(removedDoc),
+        cascadePresets,
+        cascadeSetConfigs,
+        cascadeNamedPrintSets,
+        cascadeLinks
+      });
+    }
+
     this._persistDocsAndMirror();
-    this._emitChange('all', { deletedDoc: removedDoc.officialName, removedFromPresets, unlinkedRules });
-    return { deleted: true, officialName: removedDoc.officialName, removedFromPresets, unlinkedRules };
+    this._emitChange('all', { deletedDoc: removedDoc.officialName, removedFromPresets, unlinkedRules, binId });
+    return { deleted: true, officialName: removedDoc.officialName, removedFromPresets, unlinkedRules, binId };
   }
 
   _cascadeDocRename(oldName, newName) {
@@ -891,33 +980,59 @@ export class DocMitraMasterRegistry {
     return true;
   }
 
-  deletePreset(presetName) {
+  deletePreset(presetName, opts = {}) {
     this.init();
     const clean = cleanDocUpper(presetName);
     if (!clean || !this.presets[clean] || Object.keys(this.presets).length <= 1) return false;
+    const presetDocs = [...this.presets[clean]];
+    const wasActive = this.activePreset === clean;
     delete this.presets[clean];
-    if (this.activePreset === clean) {
+    if (wasActive) {
       this.activePreset = Object.keys(this.presets)[0] || DEFAULT_MASTER_PRESET_NAME;
     }
 
     // Clean up orphaned Print Set sub-rules for deleted preset
     const setCfg = readStorageJson('docmitra_print_set_configs', null);
+    const setConfigSnapshot = (setCfg && setCfg[clean]) ? this._clone(setCfg[clean]) : null;
     if (setCfg && setCfg[clean]) {
       delete setCfg[clean];
       writeStorageJson('docmitra_print_set_configs', setCfg);
     }
 
-    // Remove Named Print Sets bound to deleted preset (or re-anchor if fallback exists)
+    // Remove Named Print Sets bound to deleted preset
+    const linkedNamedPrintSets = [];
     if (Array.isArray(this.namedPrintSets) && this.namedPrintSets.length > 0) {
-      const before = this.namedPrintSets.length;
-      this.namedPrintSets = this.namedPrintSets.filter(ns => ns.basePreset !== clean);
-      if (this.namedPrintSets.length !== before) {
+      const remaining = [];
+      this.namedPrintSets.forEach(ns => {
+        if (ns.basePreset === clean) {
+          linkedNamedPrintSets.push(this._clone(ns));
+        } else {
+          remaining.push(ns);
+        }
+      });
+      if (linkedNamedPrintSets.length > 0) {
+        this.namedPrintSets = remaining;
         writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
       }
     }
 
+    let binId = '';
+    if (!opts?.skipRecycleBin) {
+      binId = this._pushMasterBinEntry({
+        type: 'preset',
+        title: clean,
+        subtitle: `${presetDocs.length} Docs`,
+        cascadeSummary: linkedNamedPrintSets.length > 0 ? `${linkedNamedPrintSets.length} Print Set(s)` : '',
+        presetName: clean,
+        presetDocs,
+        setConfigSnapshot,
+        linkedNamedPrintSets,
+        wasActive
+      });
+    }
+
     this._persistPresetsAndMirror();
-    this._emitChange('presets', { deleted: clean });
+    this._emitChange('presets', { deleted: clean, binId });
     return true;
   }
 
@@ -1065,15 +1180,29 @@ export class DocMitraMasterRegistry {
     return true;
   }
 
-  deleteNamedPrintSet(idOrName, emit = true) {
+  deleteNamedPrintSet(idOrName, emit = true, opts = {}) {
     this.init();
     const target = String(idOrName || '').trim();
     const upper = cleanDocUpper(target);
-    const before = (this.namedPrintSets || []).length;
-    this.namedPrintSets = (this.namedPrintSets || []).filter(ns => ns.id !== target && ns.name !== upper);
-    if (this.namedPrintSets.length === before) return false;
+    const idx = (this.namedPrintSets || []).findIndex(ns => ns.id === target || ns.name === upper);
+    if (idx === -1) return false;
+
+    const removed = this.namedPrintSets[idx];
+    this.namedPrintSets.splice(idx, 1);
+
+    let binId = '';
+    if (!opts?.skipRecycleBin) {
+      binId = this._pushMasterBinEntry({
+        type: 'printset',
+        title: removed.name,
+        subtitle: `Base: ${removed.basePreset || 'ADMISSION'} • ${removed.setCount || 1} Set(s)`,
+        cascadeSummary: '',
+        namedSetData: this._clone(removed)
+      });
+    }
+
     this._persistNamedPrintSets();
-    if (emit) this._emitChange('printsets', { deletedId: target });
+    if (emit) this._emitChange('printsets', { deletedId: target, binId });
     return true;
   }
 
@@ -1431,6 +1560,7 @@ export class DocMitraMasterRegistry {
       relatedRecords
     });
     writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, nextBin);
+    this._lastDeletedBinId = binId;
 
     const remaining = list.filter(s => s.id !== studentId);
     if (this.activeStudentId === studentId) {
@@ -1438,6 +1568,18 @@ export class DocMitraMasterRegistry {
     }
     this.setStudents(remaining, emit);
     return true;
+  }
+
+  moveStudentsToRecycleBin(studentIds = [], emit = true) {
+    const ids = Array.from(new Set((studentIds || []).filter(Boolean)));
+    const binIds = [];
+    ids.forEach((id) => {
+      if (this.moveStudentToRecycleBin(id, false)) {
+        if (this._lastDeletedBinId) binIds.push(this._lastDeletedBinId);
+      }
+    });
+    if (emit && binIds.length > 0) this._emitChange('students', { movedToBin: binIds });
+    return { movedCount: binIds.length, binIds };
   }
 
   restoreDeletedStudent(binId, emit = true) {
@@ -1487,6 +1629,355 @@ export class DocMitraMasterRegistry {
     writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, next);
     if (emit) this._emitChange('students');
     return true;
+  }
+
+  _normalizeStudentBinItem(item) {
+    return {
+      ...item,
+      type: 'student',
+      title: item.studentName || item.studentData?.name || 'Unnamed Student',
+      subtitle: [item.year || '', item.admissionNo || '', item.rollNo ? `Roll ${item.rollNo}` : ''].filter(Boolean).join(' • '),
+      cascadeSummary: item.relatedRecords && Object.keys(item.relatedRecords).length > 0
+        ? `${Object.keys(item.relatedRecords).length} Receipt Record(s)`
+        : ''
+    };
+  }
+
+  getMasterRecycleBinItems({ type = 'all', query = '' } = {}) {
+    this.init();
+    const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const studentItems = (Array.isArray(docregRaw) ? docregRaw : [])
+      .filter(item => item && item.type === 'student' && item.studentData)
+      .map(item => this._normalizeStudentBinItem(item));
+
+    const masterItems = this._readMasterBin().filter(item => item && item.binId && item.type);
+    const merged = [...studentItems, ...masterItems].sort((a, b) =>
+      String(b.deletedAt || '').localeCompare(String(a.deletedAt || ''))
+    );
+
+    const cleanType = String(type || 'all').toLowerCase();
+    const cleanQuery = cleanDocUpper(query);
+    return merged.filter(item => {
+      if (cleanType !== 'all' && item.type !== cleanType) return false;
+      if (!cleanQuery) return true;
+      const hay = cleanDocUpper(`${item.title || ''} ${item.subtitle || ''} ${item.cascadeSummary || ''}`);
+      return hay.includes(cleanQuery);
+    });
+  }
+
+  getMasterRecycleBinCounts() {
+    const items = this.getMasterRecycleBinItems({ type: 'all', query: '' });
+    const counts = { total: items.length, student: 0, document: 0, preset: 0, printset: 0, link: 0 };
+    items.forEach(item => {
+      if (item.type in counts) counts[item.type]++;
+    });
+    return counts;
+  }
+
+  _restoreMasterEntryObject(entry) {
+    if (!entry || !entry.type) return false;
+
+    if (entry.type === 'document' && entry.docData) {
+      const doc = this._clone(entry.docData);
+      const exists = this.docs.some(d => d.id === doc.id || d.officialName === cleanDocUpper(doc.officialName));
+      if (!exists) {
+        this.docs.push(this._normalizeDocEntry(doc));
+        this._persistDocsAndMirror();
+      }
+
+      let presetsChanged = false;
+      (entry.cascadePresets || []).forEach(({ presetName, entries }) => {
+        const list = this.presets[presetName];
+        if (!Array.isArray(list)) return;
+        const sortedEntries = [...(entries || [])].sort((a, b) => (a.index || 0) - (b.index || 0));
+        sortedEntries.forEach(({ index, title }) => {
+          const cleanTitle = cleanDocUpper(title || doc.officialName);
+          if (cleanTitle && !list.some(t => cleanDocUpper(t) === cleanTitle)) {
+            const insertAt = Math.max(0, Math.min(Number.isFinite(index) ? index : list.length, list.length));
+            list.splice(insertAt, 0, cleanTitle);
+            presetsChanged = true;
+          }
+        });
+      });
+      if (presetsChanged) this._persistPresetsAndMirror();
+
+      if (Array.isArray(entry.cascadeSetConfigs) && entry.cascadeSetConfigs.length > 0) {
+        const setCfg = readStorageJson('docmitra_print_set_configs', null);
+        if (setCfg && typeof setCfg === 'object') {
+          let scChanged = false;
+          entry.cascadeSetConfigs.forEach(({ presetName, setIdx, titles }) => {
+            const targetSet = setCfg[presetName]?.sets?.[setIdx];
+            if (targetSet && Array.isArray(targetSet.excludedDocs)) {
+              (titles || []).forEach(t => {
+                if (!targetSet.excludedDocs.includes(t)) {
+                  targetSet.excludedDocs.push(t);
+                  scChanged = true;
+                }
+              });
+            }
+          });
+          if (scChanged) writeStorageJson('docmitra_print_set_configs', setCfg);
+        }
+      }
+
+      if (Array.isArray(entry.cascadeNamedPrintSets) && entry.cascadeNamedPrintSets.length > 0) {
+        let nsChanged = false;
+        entry.cascadeNamedPrintSets.forEach(({ setId, setIdx, titles }) => {
+          const ns = (this.namedPrintSets || []).find(n => n.id === setId);
+          const targetSet = ns?.sets?.[setIdx];
+          if (targetSet && Array.isArray(targetSet.excludedDocs)) {
+            (titles || []).forEach(t => {
+              if (!targetSet.excludedDocs.includes(t)) {
+                targetSet.excludedDocs.push(t);
+                nsChanged = true;
+              }
+            });
+          }
+        });
+        if (nsChanged) this._persistNamedPrintSets();
+      }
+
+      if (Array.isArray(entry.cascadeLinks) && entry.cascadeLinks.length > 0) {
+        let linksChanged = false;
+        entry.cascadeLinks.forEach(rule => {
+          const dup = this.linkedRules.some(r => r.id === rule.id);
+          if (!dup) {
+            this.linkedRules.push(this._clone(rule));
+            linksChanged = true;
+          }
+        });
+        if (linksChanged) this._persistLinkedRulesAndMirror();
+      }
+      return true;
+    }
+
+    if (entry.type === 'preset' && entry.presetName) {
+      let targetName = cleanDocUpper(entry.presetName);
+      if (this.presets[targetName]) {
+        targetName = `${targetName} RESTORED`;
+        let n = 2;
+        while (this.presets[targetName]) {
+          targetName = `${cleanDocUpper(entry.presetName)} RESTORED ${n++}`;
+        }
+      }
+      this.presets[targetName] = [...(entry.presetDocs || [])];
+      if (entry.wasActive) this.activePreset = targetName;
+      this._persistPresetsAndMirror();
+
+      if (entry.setConfigSnapshot) {
+        const setCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
+        setCfg[targetName] = this._clone(entry.setConfigSnapshot);
+        writeStorageJson('docmitra_print_set_configs', setCfg);
+      }
+
+      if (Array.isArray(entry.linkedNamedPrintSets) && entry.linkedNamedPrintSets.length > 0) {
+        let nsChanged = false;
+        entry.linkedNamedPrintSets.forEach(ns => {
+          if (!this.namedPrintSets.some(x => x.id === ns.id)) {
+            const restoredNs = this._clone(ns);
+            restoredNs.basePreset = targetName;
+            this.namedPrintSets.push(restoredNs);
+            nsChanged = true;
+          }
+        });
+        if (nsChanged) this._persistNamedPrintSets();
+      }
+      return true;
+    }
+
+    if (entry.type === 'printset' && entry.namedSetData) {
+      const ns = this._clone(entry.namedSetData);
+      if (!this.namedPrintSets.some(x => x.id === ns.id)) {
+        if (this.namedPrintSets.some(x => x.name === ns.name)) {
+          ns.name = `${ns.name} RESTORED`;
+        }
+        if (!this.presets[ns.basePreset]) {
+          ns.basePreset = Object.keys(this.presets)[0] || DEFAULT_MASTER_PRESET_NAME;
+        }
+        this.namedPrintSets.push(ns);
+        this._persistNamedPrintSets();
+      }
+      return true;
+    }
+
+    if (entry.type === 'link' && entry.linkData) {
+      const rule = this._clone(entry.linkData);
+      if (!this.linkedRules.some(r => r.id === rule.id)) {
+        this.linkedRules.push(rule);
+        this._persistLinkedRulesAndMirror();
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  restoreMasterRecycleItem(binId, emit = true) {
+    this.init();
+    const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const sItem = Array.isArray(docregRaw)
+      ? docregRaw.find(i => i && i.binId === binId && i.type === 'student')
+      : null;
+    if (sItem) {
+      const ok = this.restoreDeletedStudent(binId, emit);
+      return { restored: ok, type: 'student', title: sItem.studentName || 'Student', binId };
+    }
+
+    const masterBin = this._readMasterBin();
+    const idx = masterBin.findIndex(item => item && item.binId === binId);
+    if (idx === -1) return { restored: false, type: '', title: '', binId };
+
+    const entry = masterBin[idx];
+    const ok = this._restoreMasterEntryObject(entry);
+    if (ok) {
+      masterBin.splice(idx, 1);
+      this._writeMasterBin(masterBin);
+      if (emit) this._emitChange('all', { restoredBinId: binId, type: entry.type });
+    }
+    return { restored: ok, type: entry.type, title: entry.title || '', binId };
+  }
+
+  bulkRestoreMasterRecycleItems(binIds = [], emit = true) {
+    this.init();
+    const ids = Array.from(new Set((binIds || []).filter(Boolean)));
+    let restoredCount = 0;
+    ids.forEach(binId => {
+      const res = this.restoreMasterRecycleItem(binId, false);
+      if (res.restored) restoredCount++;
+    });
+    if (emit && restoredCount > 0) this._emitChange('all', { bulkRestored: restoredCount });
+    return { restoredCount };
+  }
+
+  purgeMasterRecycleItem(binId, emit = true) {
+    this.init();
+    const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const sArr = Array.isArray(docregRaw) ? docregRaw : [];
+    const sIdx = sArr.findIndex(i => i && i.binId === binId && i.type === 'student');
+    if (sIdx !== -1) {
+      const snapshot = this._clone(sArr[sIdx]);
+      sArr.splice(sIdx, 1);
+      writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, sArr);
+      if (emit) this._emitChange('students', { purgedBinId: binId });
+      return { purged: true, bucket: 'student', snapshots: [snapshot] };
+    }
+
+    const masterBin = this._readMasterBin();
+    const mIdx = masterBin.findIndex(i => i && i.binId === binId);
+    if (mIdx !== -1) {
+      const snapshot = this._clone(masterBin[mIdx]);
+      masterBin.splice(mIdx, 1);
+      this._writeMasterBin(masterBin);
+      if (emit) this._emitChange('all', { purgedBinId: binId });
+      return { purged: true, bucket: 'master', snapshots: [snapshot] };
+    }
+    return { purged: false, bucket: '', snapshots: [] };
+  }
+
+  bulkPurgeMasterRecycleItems(binIds = [], emit = true) {
+    this.init();
+    const idSet = new Set((binIds || []).filter(Boolean));
+    if (idSet.size === 0) return { purgedCount: 0, studentSnapshots: [], masterSnapshots: [] };
+
+    const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+    const sArr = Array.isArray(docregRaw) ? docregRaw : [];
+    const studentSnapshots = [];
+    const nextDocreg = sArr.filter(item => {
+      if (item && item.type === 'student' && idSet.has(item.binId)) {
+        studentSnapshots.push(this._clone(item));
+        return false;
+      }
+      return true;
+    });
+    if (studentSnapshots.length > 0) {
+      writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, nextDocreg);
+    }
+
+    const masterBin = this._readMasterBin();
+    const masterSnapshots = [];
+    const nextMaster = masterBin.filter(item => {
+      if (item && idSet.has(item.binId)) {
+        masterSnapshots.push(this._clone(item));
+        return false;
+      }
+      return true;
+    });
+    if (masterSnapshots.length > 0) {
+      this._writeMasterBin(nextMaster);
+    }
+
+    const purgedCount = studentSnapshots.length + masterSnapshots.length;
+    if (emit && purgedCount > 0) this._emitChange('all', { bulkPurged: purgedCount });
+    return { purgedCount, studentSnapshots, masterSnapshots };
+  }
+
+  emptyMasterRecycleBin(filterType = 'all', emit = true) {
+    this.init();
+    const cleanType = String(filterType || 'all').toLowerCase();
+    const studentSnapshots = [];
+    const masterSnapshots = [];
+
+    if (cleanType === 'all' || cleanType === 'student') {
+      const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+      const sArr = Array.isArray(docregRaw) ? docregRaw : [];
+      const keptDocreg = sArr.filter(item => {
+        if (item && item.type === 'student') {
+          studentSnapshots.push(this._clone(item));
+          return false;
+        }
+        return true; // Preserves Document Register 'receipt' entries untouched!
+      });
+      if (studentSnapshots.length > 0) {
+        writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, keptDocreg);
+      }
+    }
+
+    if (cleanType !== 'student') {
+      const masterBin = this._readMasterBin();
+      const keptMaster = masterBin.filter(item => {
+        if (item && (cleanType === 'all' || item.type === cleanType)) {
+          masterSnapshots.push(this._clone(item));
+          return false;
+        }
+        return true;
+      });
+      if (masterSnapshots.length > 0) {
+        this._writeMasterBin(keptMaster);
+      }
+    }
+
+    const clearedCount = studentSnapshots.length + masterSnapshots.length;
+    if (emit && clearedCount > 0) this._emitChange('all', { recycleBinEmptied: clearedCount });
+    return { clearedCount, studentSnapshots, masterSnapshots };
+  }
+
+  restorePurgedBinSnapshots({ studentSnapshots = [], masterSnapshots = [] } = {}, emit = true) {
+    this.init();
+    let restoredCount = 0;
+
+    if (Array.isArray(studentSnapshots) && studentSnapshots.length > 0) {
+      const docregRaw = readStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, []);
+      const sArr = Array.isArray(docregRaw) ? docregRaw : [];
+      const existingIds = new Set(sArr.map(x => x?.binId).filter(Boolean));
+      const additions = studentSnapshots.filter(x => x && !existingIds.has(x.binId)).map(x => this._clone(x));
+      if (additions.length > 0) {
+        writeStorageJson(MASTER_STORAGE_KEYS.RECYCLE_BIN, [...additions, ...sArr]);
+        restoredCount += additions.length;
+      }
+    }
+
+    if (Array.isArray(masterSnapshots) && masterSnapshots.length > 0) {
+      const masterBin = this._readMasterBin();
+      const existingIds = new Set(masterBin.map(x => x?.binId).filter(Boolean));
+      const additions = masterSnapshots.filter(x => x && !existingIds.has(x.binId)).map(x => this._clone(x));
+      if (additions.length > 0) {
+        this._writeMasterBin([...additions, ...masterBin]);
+        restoredCount += additions.length;
+      }
+    }
+
+    if (emit && restoredCount > 0) this._emitChange('all', { binSnapshotsRestored: restoredCount });
+    return restoredCount;
   }
 
   getActiveStudentId() {
@@ -1725,13 +2216,29 @@ export class DocMitraMasterRegistry {
     return this.upsertLinkedRule({ ...patch, id: ruleId });
   }
 
-  deleteLinkedRule(ruleId) {
+  deleteLinkedRule(ruleId, opts = {}) {
     this.init();
-    const before = this.linkedRules.length;
-    this.linkedRules = this.linkedRules.filter(r => r.id !== ruleId);
-    if (this.linkedRules.length === before) return false;
+    const idx = this.linkedRules.findIndex(r => r.id === ruleId);
+    if (idx === -1) return false;
+
+    const removed = this.linkedRules[idx];
+    this.linkedRules.splice(idx, 1);
+
+    let binId = '';
+    if (!opts?.skipRecycleBin) {
+      binId = this._pushMasterBinEntry({
+        type: 'link',
+        title: `${removed.part1} + ${removed.part2}`,
+        subtitle: removed.type === 'alias'
+          ? 'ALIAS LINK'
+          : `COMBINED → ${removed.combined}`,
+        cascadeSummary: '',
+        linkData: this._clone(removed)
+      });
+    }
+
     this._persistLinkedRulesAndMirror();
-    this._emitChange('links', { deletedId: ruleId });
+    this._emitChange('links', { deletedId: ruleId, binId });
     return true;
   }
 
