@@ -10,14 +10,17 @@ const STORAGE_KEY = 'cm_user_productivity_stats_v1';
 const TIME_SAVED_PER_RENAME = 60;      // 1 min saved vs manual typing filename & checking
 const TIME_SAVED_PER_PDF = 240;        // 4 mins saved vs uploading to iLovePDF, downloading & moving
 const TIME_SAVED_PER_IMAGE = 120;      // 2 mins saved vs opening Paint/Photoshop, cropping & resizing
+const TIME_SAVED_PER_PRINT_SET = 180;  // 3 mins saved vs manual multi-set page sorting
 
 function getInitialStats() {
+  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   return {
-    renamedCount: 52,
-    pdfProcessedCount: 24,
-    imagesProcessedCount: 16,
-    firstInstalledDate: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-    lastActiveDate: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    renamedCount: 0,
+    pdfProcessedCount: 0,
+    imagesProcessedCount: 0,
+    printSetsCount: 0,
+    firstInstalledDate: today,
+    lastActiveDate: today
   };
 }
 
@@ -67,6 +70,14 @@ export function recordImageEvent(count = 1) {
   updateDashboardDisplay();
 }
 
+export function recordPrintEvent(count = 1) {
+  const stats = loadUserStats();
+  stats.printSetsCount = (stats.printSetsCount || 0) + count;
+  stats.lastActiveDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  saveUserStats(stats);
+  updateDashboardDisplay();
+}
+
 export function calculateBreakdownTime(seconds) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -81,7 +92,8 @@ export function calculateTotalTimeSavedFormatted(stats) {
   const totalSeconds =
     ((s.renamedCount || 0) * TIME_SAVED_PER_RENAME) +
     ((s.pdfProcessedCount || 0) * TIME_SAVED_PER_PDF) +
-    ((s.imagesProcessedCount || 0) * TIME_SAVED_PER_IMAGE);
+    ((s.imagesProcessedCount || 0) * TIME_SAVED_PER_IMAGE) +
+    ((s.printSetsCount || 0) * TIME_SAVED_PER_PRINT_SET);
 
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -140,18 +152,18 @@ export async function updateDashboardDisplay() {
     const licKeyEl = document.getElementById('dashSystemKey');
     const daysLeftEl = document.getElementById('dashDaysLeft');
 
-    const customerName = lic.customer || localStorage.getItem('cm_user_display_name') || 'Vijay';
+    const customerName = lic.customer || localStorage.getItem('cm_user_display_name') || 'Operator';
     if (greetNameEl) greetNameEl.textContent = customerName;
     if (topbarUserEl) topbarUserEl.textContent = customerName;
     if (licKeyEl) licKeyEl.textContent = lic.systemKey || 'Verified Hardware Lock';
 
     if (licBadgeEl) {
       if (lic.validity === 'LIFETIME') {
-        licBadgeEl.textContent = '🌟 Lifetime License';
+        licBadgeEl.textContent = 'Lifetime License';
         licBadgeEl.style.background = '#065f46';
         licBadgeEl.style.color = '#34d399';
       } else {
-        licBadgeEl.textContent = `📅 ${lic.validity || 'Active'} Subscription`;
+        licBadgeEl.textContent = `${lic.validity || 'Active'} Subscription`;
       }
     }
 
@@ -168,7 +180,7 @@ export async function updateDashboardDisplay() {
     // Graceful fallback
     const greetNameEl = document.getElementById('dashGreetingName');
     const topbarUserEl = document.getElementById('topbarUserName');
-    if (greetNameEl) greetNameEl.textContent = 'Vijay';
-    if (topbarUserEl) topbarUserEl.textContent = 'Vijay';
+    if (greetNameEl) greetNameEl.textContent = 'Operator';
+    if (topbarUserEl) topbarUserEl.textContent = 'Operator';
   }
 }

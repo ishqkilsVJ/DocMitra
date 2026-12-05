@@ -775,42 +775,58 @@ fn fetch_latest_github_release(repo: String) -> Result<String, String> {
     if !clean_repo.contains('/') || clean_repo.contains(' ') {
         return Err("Invalid repository format".to_string());
     }
-    let api_url = format!("https://api.github.com/repos/{}/releases?per_page=1", clean_repo);
+    let latest_url = format!("https://api.github.com/repos/{}/releases/latest", clean_repo);
+    let fallback_url = format!("https://api.github.com/repos/{}/releases?per_page=1", clean_repo);
 
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x08000000;
 
-        let mut cmd = std::process::Command::new("curl.exe");
-        cmd.args(&[
-            "-sSL",
-            "-w",
-            "\nHTTP_CODE:%{http_code}",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-H",
-            "User-Agent: DocMitra-Updater",
-            &api_url,
-        ]);
-        cmd.creation_flags(CREATE_NO_WINDOW);
-        let output = cmd.output().map_err(|e| format!("Failed to launch curl.exe: {}", e))?;
-        let text = String::from_utf8_lossy(&output.stdout).to_string();
-        if let Some((body, code_part)) = text.rsplit_once("\nHTTP_CODE:") {
-            let code = code_part.trim();
-            if code == "404" {
+        let fetch_url = |url: &str| -> Result<(String, String), String> {
+            let mut cmd = std::process::Command::new("curl.exe");
+            cmd.args(&[
+                "-sSL",
+                "--connect-timeout",
+                "10",
+                "--max-time",
+                "25",
+                "-w",
+                "\nHTTP_CODE:%{http_code}",
+                "-H",
+                "Accept: application/vnd.github+json",
+                "-H",
+                "User-Agent: DocMitra-Updater",
+                url,
+            ]);
+            cmd.creation_flags(CREATE_NO_WINDOW);
+            let output = cmd.output().map_err(|e| format!("Failed to launch curl.exe: {}", e))?;
+            let text = String::from_utf8_lossy(&output.stdout).to_string();
+            if let Some((body, code_part)) = text.rsplit_once("\nHTTP_CODE:") {
+                return Ok((code_part.trim().to_string(), body.trim().to_string()));
+            }
+            Err("Failed to parse GitHub API response".to_string())
+        };
+
+        let (code, body) = fetch_url(&latest_url)?;
+        if code.starts_with('2') && !body.is_empty() {
+            return Ok(body);
+        }
+        if code == "404" {
+            let (fb_code, fb_body) = fetch_url(&fallback_url)?;
+            if fb_code == "404" {
                 return Ok(r#"{"_notFound":true}"#.to_string());
             }
-            if code.starts_with('2') && !body.trim().is_empty() {
-                return Ok(body.trim().to_string());
+            if fb_code.starts_with('2') && !fb_body.is_empty() {
+                return Ok(fb_body);
             }
-            return Err(format!("GitHub API HTTP {}", code));
+            return Err(format!("GitHub API HTTP {}", fb_code));
         }
-        Err("Failed to parse GitHub API response".to_string())
+        Err(format!("GitHub API HTTP {}", code))
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = api_url;
+        let _ = (latest_url, fallback_url);
         Err("Auto-update native fetch only supported on Windows".to_string())
     }
 }
@@ -837,6 +853,10 @@ fn download_and_install_app_update(app: tauri::AppHandle, download_url: String) 
         cmd.args(&[
             "-sSL",
             "--fail",
+            "--connect-timeout",
+            "15",
+            "--max-time",
+            "180",
             "-H",
             "User-Agent: DocMitra-Updater",
             "-o",

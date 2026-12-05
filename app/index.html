@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.10</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.11</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -196,102 +196,102 @@
   <div id="app-shell" class="h-screen w-screen flex flex-col overflow-hidden">
     <!-- Persistent Top Navigation Bar -->
     <header id="app-header"
-      class="h-16 w-full shrink-0 z-40 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/30 select-none">
-      <div class="h-16 w-full px-gutter flex items-center justify-between gap-space-md">
-        <!-- Left: Brand + Regional Marathi Subtitle -->
-        <div class="flex items-center gap-space-lg shrink-0">
-          <div class="flex flex-col">
-            <div class="flex items-center gap-space-xs">
+      class="h-16 w-full shrink-0 z-40 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/30 select-none overflow-hidden">
+      <div class="h-16 w-full px-3 lg:px-gutter flex items-center justify-between gap-2 lg:gap-3">
+        <!-- Left: Brand + Main Navigation Tabs -->
+        <div class="flex items-center gap-2.5 lg:gap-4 min-w-0 flex-1">
+          <div class="flex flex-col shrink-0">
+            <div class="flex items-center gap-1.5">
               <img src="assets/icons/docmitra-logo.svg" alt="DocMitra"
                 class="w-6 h-6 object-contain rounded-md shadow-xs" />
-              <span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">DocMitra
+              <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-label-sm">v2.0.10</span>
-              <span class="material-symbols-outlined text-tertiary text-[18px]">verified</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.11</span>
+              <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
-            <span class="font-label-sm text-label-sm text-secondary truncate max-w-[280px] xl:max-w-none">100% Offline
+            <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
               Desktop Workstation</span>
           </div>
 
-          <!-- Main Navigation Tabs (5 Views) -->
-          <nav class="flex items-center gap-space-xs bg-surface-container-low p-space-xs rounded-xl" id="main-nav">
+          <!-- Main Navigation Tabs (Dashboard + 6 Workstation Views) -->
+          <nav class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl min-w-0 overflow-x-auto" id="main-nav">
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md bg-primary-container text-on-primary font-bold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-              data-view="bulk-renamer" id="tabModRenamer" type="button">
-              <span>Bulk Renamer</span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+1</span>
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] bg-primary-container text-on-primary font-bold shadow-sm flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap"
+              data-view="dashboard" id="tabModDashboard" title="Command Dashboard (Alt+0)" type="button">
+              <span class="material-symbols-outlined text-[15px]">dashboard</span>
+              <span>Dashboard</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+0</span>
             </button>
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              data-view="pdf-studio" id="tabModPdf" type="button">
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="bulk-renamer" id="tabModRenamer" title="Bulk Document Renamer (Alt+1)" type="button">
+              <span>Bulk Renamer</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+1</span>
+            </button>
+            <button
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="pdf-studio" id="tabModPdf" title="PDF Studio (Alt+2)" type="button">
               <span>PDF Studio</span>
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+2</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+2</span>
             </button>
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              data-view="image-studio" id="tabModImage" type="button">
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="image-studio" id="tabModImage" title="Image Studio (Alt+3)" type="button">
               <span>Image Studio</span>
-              <span class="coming-soon-tag text-[9px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300">Coming Soon</span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+3</span>
+              <span class="coming-soon-tag text-[9px] font-bold text-slate-600 bg-slate-100 px-1 py-0.2 rounded border border-slate-300">Coming Soon</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+3</span>
             </button>
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              data-view="print-studio" id="tabModPrint" type="button">
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="print-studio" id="tabModPrint" title="Print Studio (Alt+4)" type="button">
               <span>Print Studio</span>
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+4</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+4</span>
             </button>
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              data-view="follow-up" id="tabModFollowUp" type="button">
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="follow-up" id="tabModFollowUp" title="Follow-up Desk (Alt+5)" type="button">
               <span>Follow-up Desk</span>
-              <span class="coming-soon-tag text-[9px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300">Coming Soon</span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+5</span>
+              <span class="coming-soon-tag text-[9px] font-bold text-slate-600 bg-slate-100 px-1 py-0.2 rounded border border-slate-300">Coming Soon</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+5</span>
             </button>
             <button
-              class="nav-tab px-2.5 2xl:px-space-md py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              data-view="document-register" id="tabModDocRegister" type="button">
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="document-register" id="tabModDocRegister" title="Doc Register (Alt+6)" type="button">
               <span>Doc Register</span>
               <span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span>
-              <span class="hidden 2xl:inline font-mono-code text-[10px] opacity-70">Alt+6</span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+6</span>
             </button>
           </nav>
         </div>
 
-        <!-- Right: Master Hub Trigger, Air-Gapped Status, License Badge, Theme Toggle & Settings Modal Trigger -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- Right: Compact Always-Visible Action Cluster (Master Data, Theme Toggle, Settings + Red Update Dot, Profile) -->
+        <div class="flex items-center gap-1.5 shrink-0">
           <button
             class="px-2.5 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shadow-2xs whitespace-nowrap shrink-0"
             id="btnOpenMasterHub" title="Unified Master Students, Documents/Codes & Presets Hub" type="button">
             <span class="material-symbols-outlined text-[15px]">hub</span>
             <span>Master Data</span>
           </button>
-          <div
-            class="hidden 2xl:flex items-center gap-1.5 px-space-md py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-full font-label-sm text-label-sm font-semibold shadow-sm">
-            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-            <span>100% Offline Desktop Workstation</span>
-          </div>
-          <div class="hidden 2xl:flex items-center">
-            <div
-              class="flex items-center gap-1.5 px-space-md py-1 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg font-mono-code text-label-sm font-bold shadow-2xs"
-              id="licenseStatusBadge">
-              <span class="material-symbols-outlined text-[15px] text-emerald-600">workspace_premium</span>
-              <span id="licenseStatusText">Lifetime License</span>
-            </div>
-          </div>
           <button
-            class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
-            id="themeToggleBtn" title="Toggle Theme" type="button">
+            class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            id="themeToggleBtn" title="Toggle Light / Dark Theme" type="button">
             <span class="material-symbols-outlined text-[18px]">contrast</span>
           </button>
           <button
-            class="w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
-            id="openSettingsBtn" title="Rules &amp; Settings (Ctrl+,)" type="button">
+            class="relative w-8 h-8 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            id="openSettingsBtn" title="System Settings &amp; Updates (Ctrl+,)" type="button">
             <span class="material-symbols-outlined text-[18px]">settings</span>
+            <span id="headerSettingsUpdateDot"
+              class="hidden absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center"
+              title="New Software Update Available">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-80"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600 ring-2 ring-white"></span>
+            </span>
           </button>
-          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-sm"
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer shadow-sm shrink-0"
             title="Operator Profile">
             <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
           </div>
@@ -302,7 +302,230 @@
     <!-- Main Views Viewport Container -->
     <main id="view-container" class="flex-1 min-h-0 relative w-full overflow-hidden">
 
-      <section id="view-bulk-renamer" class="view-pane flex flex-col h-full overflow-hidden rename-tool-scope">
+      <!-- ========================================== -->
+      <!-- VIEW 0: COMMAND DASHBOARD (Alt+0)          -->
+      <!-- ========================================== -->
+      <section id="view-dashboard" class="view-pane flex flex-col h-full overflow-hidden bg-surface">
+        <div class="flex-1 overflow-y-auto p-5 lg:p-6">
+        <!-- Hero Workstation Telemetry Banner -->
+        <div class="max-w-7xl w-full mx-auto flex flex-col gap-5">
+          <div class="rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm p-5 lg:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-122 • v2.0.11</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
+              </div>
+              <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
+                Welcome back, <span id="dashGreetingName" class="text-primary">Operator</span>
+              </h1>
+              <p class="text-[13px] text-secondary max-w-2xl">
+                Unified college admission, document renaming, PDF optimization, multi-set printing, and student ledger workstation linked to a single Master Data Hub.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button id="dashBtnMasterHub" type="button"
+                class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-[12.5px] flex items-center gap-2 shadow-sm hover:bg-primary/90 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">hub</span>
+                <span>Open Master Data Hub</span>
+              </button>
+              <button id="dashBtnSettings" type="button"
+                class="px-4 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/50 font-bold text-[12.5px] flex items-center gap-2 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">settings</span>
+                <span>Settings &amp; Backup</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Red Update Alert Banner (Shown automatically when GitHub has newer CP-XXX) -->
+          <div id="dashUpdateAlertBanner"
+            class="hidden rounded-2xl bg-rose-50 border border-rose-300 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div class="flex items-center gap-3">
+              <span class="w-3 h-3 rounded-full bg-rose-600 animate-ping shrink-0"></span>
+              <div class="flex flex-col">
+                <span id="dashUpdateAlertTitle" class="text-[13.5px] font-extrabold text-rose-800">New Update Available</span>
+                <span id="dashUpdateAlertSub" class="text-[12px] text-rose-700">1-Click GitHub Self-Update ready in Settings -&gt; About Us.</span>
+              </div>
+            </div>
+            <button id="dashBtnOpenUpdates" type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[12px] flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs">
+              <span class="material-symbols-outlined text-[16px]">system_update_alt</span>
+              <span>View &amp; Install Update</span>
+            </button>
+          </div>
+
+          <!-- 4 Real KPI Bento Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xs flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-secondary text-[11px] font-bold uppercase tracking-wider">
+                <span>Estimated Time Saved</span>
+                <span class="material-symbols-outlined text-[18px] text-emerald-600">schedule</span>
+              </div>
+              <div id="dashTimeSaved" class="text-[26px] font-extrabold text-on-surface font-mono-code">0 Mins</div>
+              <div class="text-[11.5px] text-secondary flex items-center gap-2">
+                <span>Renamed: <strong id="dashRenamedCount">0 Files</strong></span>
+                <span>•</span>
+                <span>PDFs: <strong id="dashPdfCount">0 Docs</strong></span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xs flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-secondary text-[11px] font-bold uppercase tracking-wider">
+                <span>Master Student Ledger</span>
+                <span class="material-symbols-outlined text-[18px] text-primary">groups</span>
+              </div>
+              <div id="dashStudentsCount" class="text-[26px] font-extrabold text-on-surface font-mono-code">0</div>
+              <div id="dashStudentsCompletedSub" class="text-[11.5px] text-emerald-700 font-semibold">0 Completed Records</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xs flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-secondary text-[11px] font-bold uppercase tracking-wider">
+                <span>Master Documents &amp; Presets</span>
+                <span class="material-symbols-outlined text-[18px] text-indigo-600">folder_copy</span>
+              </div>
+              <div id="dashDocsCount" class="text-[26px] font-extrabold text-on-surface font-mono-code">0</div>
+              <div id="dashPresetsCount" class="text-[11.5px] text-secondary font-medium">0 Presets • 0 Links</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-2xs flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-secondary text-[11px] font-bold uppercase tracking-wider">
+                <span>Named Print Sets</span>
+                <span class="material-symbols-outlined text-[18px] text-amber-600">layers</span>
+              </div>
+              <div id="dashPrintSetsCount" class="text-[26px] font-extrabold text-on-surface font-mono-code">0</div>
+              <div id="dashPrintSetsSub" class="text-[11.5px] text-secondary font-medium">Saved Matrix Print Sets</div>
+            </div>
+          </div>
+
+          <!-- 6 Tool Bento Launcher Grid -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline-sm text-[15px] font-extrabold text-on-surface tracking-tight">DocMitra Modules</h2>
+              <span class="text-[11.5px] text-secondary font-mono-code">Press Alt+1 .. Alt+6 anytime to switch</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <button type="button" data-dash-launch="bulk-renamer"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 hover:border-primary/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 group">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">drive_file_rename_outline</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code text-[10px] font-bold">SEALED • Alt+1</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface group-hover:text-primary transition-colors">Bulk Document Renamer</h3>
+                  <p class="text-[12px] text-secondary mt-1">Instant MahaDBT filename matching, OCR detection, duplicate triage, and folder batch renaming.</p>
+                </div>
+                <div class="text-[11.5px] font-bold text-primary flex items-center gap-1">
+                  <span>Open Bulk Renamer</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+
+              <button type="button" data-dash-launch="print-studio"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 hover:border-primary/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 group">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">print</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code text-[10px] font-bold">ACTIVE • Alt+4</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface group-hover:text-primary transition-colors">Print Studio &amp; Multi-Set Matrix</h3>
+                  <p class="text-[12px] text-secondary mt-1">Auto-match &amp; sort PDF/JPG/PNG queues, detect missing docs, and dispatch 1-10 custom Print Sets.</p>
+                </div>
+                <div class="text-[11.5px] font-bold text-primary flex items-center gap-1">
+                  <span>Open Print Studio</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+
+              <button type="button" data-dash-launch="document-register"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 hover:border-primary/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 group">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">receipt_long</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-mono-code text-[10px] font-bold">ACTIVE • Alt+6</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface group-hover:text-primary transition-colors">Document Register</h3>
+                  <p class="text-[12px] text-secondary mt-1">A4 Student &amp; College Copy acknowledgment receipts, Excel roster sync (<span id="dashRegSummary">0 Students</span>).</p>
+                </div>
+                <div class="text-[11.5px] font-bold text-primary flex items-center gap-1">
+                  <span>Open Doc Register</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+
+              <button type="button" data-dash-launch="pdf-studio"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 hover:border-primary/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 group">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">picture_as_pdf</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono-code text-[10px] font-bold">READY • Alt+2</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface group-hover:text-primary transition-colors">PDF Studio</h3>
+                  <p class="text-[12px] text-secondary mt-1">Offline PDF compression to exact KB/MB limits, clean page merge, split, and physical disk rotation.</p>
+                </div>
+                <div class="text-[11.5px] font-bold text-primary flex items-center gap-1">
+                  <span>Open PDF Studio</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+
+              <button type="button" data-dash-launch="image-studio"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 opacity-90">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-slate-500/10 text-slate-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">image</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 font-mono-code text-[10px] font-bold">COMING SOON • Alt+3</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface">Image Studio</h3>
+                  <p class="text-[12px] text-secondary mt-1">Offline passport photo &amp; signature crop, KB compression, and scanner contrast enhancement.</p>
+                </div>
+                <div class="text-[11.5px] font-semibold text-secondary flex items-center gap-1">
+                  <span>Preview Workspace</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+
+              <button type="button" data-dash-launch="follow-up"
+                class="text-left p-5 rounded-2xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant/40 shadow-2xs transition-all cursor-pointer flex flex-col justify-between gap-4 opacity-90">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-slate-500/10 text-slate-600 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[22px]">event_upcoming</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300 font-mono-code text-[10px] font-bold">COMING SOON • Alt+5</span>
+                </div>
+                <div>
+                  <h3 class="font-headline-sm text-[15px] font-bold text-on-surface">Follow-up Desk</h3>
+                  <p class="text-[12px] text-secondary mt-1">Pending admission document reminders, promise date tracking, and student status alerts.</p>
+                </div>
+                <div class="text-[11.5px] font-semibold text-secondary flex items-center gap-1">
+                  <span>Preview Workspace</span>
+                  <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+        </div>
+        <footer class="h-12 bg-[#0b1c30] text-slate-200 px-gutter flex items-center justify-between gap-3 border-t border-slate-800 shrink-0">
+          <div class="bottom-toast-slot flex-1 min-w-0"></div>
+          <div class="text-[11px] font-mono-code text-slate-400 shrink-0 hidden sm:flex items-center gap-3">
+            <span>Alt+0 Dashboard</span>
+            <span>•</span>
+            <span>Ctrl+, Settings &amp; Updates</span>
+          </div>
+        </footer>
+      </section>
+
+      <section id="view-bulk-renamer" class="view-pane hidden flex flex-col h-full overflow-hidden rename-tool-scope">
         <div class="flex flex-col w-full h-full min-h-0 overflow-hidden">
           <!-- Ribbon: Working Folder Context & Batch Telemetry -->
           <section
@@ -3936,7 +4159,7 @@
               <div class="flex items-center gap-space-xs"><span
                   class="material-symbols-outlined text-[18px] text-outline">info</span><span
                   class="font-label-md text-label-md">About Us</span></div>
-              <span id="settingsAboutUpdateDot" class="hidden w-2 h-2 rounded-full bg-emerald-500 animate-pulse"
+              <span id="settingsAboutUpdateDot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"
                 title="New Update Available"></span>
             </button>
           </div>
@@ -4017,7 +4240,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-2 py-0.5 bg-primary-fixed text-on-primary-fixed rounded-full font-mono-code text-label-sm font-semibold">Desktop
-                CP-121 (v2.0.10)</span>
+                CP-122 (v2.0.11)</span>
             </div>
 
             <!-- Software Updates (GitHub Checkpoint Sync) -->
@@ -4030,7 +4253,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-121 (v2.0.10)</span>
+                    CP-122 (v2.0.11)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -4058,13 +4281,19 @@
               </div>
             </div>
             <div class="p-6 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col gap-4">
-              <div class="flex items-center gap-3">
-                <img src="assets/icons/docmitra-logo.svg" alt="DocMitra"
-                  class="w-10 h-10 object-contain rounded-lg shadow-sm">
-                <div class="flex flex-col">
-                  <span class="font-headline-sm font-bold text-on-surface text-[18px]">DocMitra Suite</span>
-                  <span class="text-label-sm text-secondary font-medium">100% Offline Desktop Workstation</span>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <img src="assets/icons/docmitra-logo.svg" alt="DocMitra"
+                    class="w-10 h-10 object-contain rounded-lg shadow-sm">
+                  <div class="flex flex-col">
+                    <span class="font-headline-sm font-bold text-on-surface text-[18px]">DocMitra Suite</span>
+                    <span class="text-label-sm text-secondary font-medium">100% Offline Desktop Workstation</span>
+                  </div>
                 </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg font-mono-code text-[11px] font-bold">
+                  <span class="material-symbols-outlined text-[14px] text-emerald-600">workspace_premium</span>
+                  <span>Lifetime License</span>
+                </span>
               </div>
               <p class="text-body-sm text-on-surface-variant leading-relaxed">
                 DocMitra is an offline-first Windows desktop workstation built specifically for college admission

@@ -9,8 +9,9 @@ const INACTIVE_CLASSES = ['text-on-surface-variant', 'hover:bg-surface-container
 
 export class NavigationManager {
   constructor() {
-    this.currentView = 'bulk-renamer';
+    this.currentView = 'dashboard';
     this.views = {
+      'dashboard': document.getElementById('view-dashboard'),
       'bulk-renamer': document.getElementById('view-bulk-renamer'),
       'pdf-studio': document.getElementById('view-pdf-studio'),
       'image-studio': document.getElementById('view-image-studio'),
@@ -24,7 +25,7 @@ export class NavigationManager {
   init() {
     this._bindTabs();
     this._bindKeyboardShortcuts();
-    this.switchView('bulk-renamer');
+    this.switchView('dashboard');
   }
 
   _bindTabs() {
@@ -41,9 +42,12 @@ export class NavigationManager {
 
   _bindKeyboardShortcuts() {
     window.addEventListener('keydown', (e) => {
-      // Check for Alt+0 through Alt+5
+      // Check for Alt+0 through Alt+6
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-        if (e.key === '0' || e.key === '1') {
+        if (e.key === '0') {
+          e.preventDefault();
+          this.switchView('dashboard');
+        } else if (e.key === '1') {
           e.preventDefault();
           this.switchView('bulk-renamer');
         } else if (e.key === '2') {

@@ -6,6 +6,7 @@
 
 import { NavigationManager } from './navigation.js';
 import { SettingsModalManager } from './modal.js';
+import { DashboardUIManager } from './dashboard-ui.js';
 import { wirePlaceholderActions } from './placeholders.js';
 import { toast } from '../../shared/toast.js';
 import { masterRegistry } from '../core/master-registry.js';
@@ -43,6 +44,11 @@ export function initAppShell() {
   const modal = new SettingsModalManager();
   modal.init();
   const masterHubUI = initMasterHubUI();
+  const dashboardUI = new DashboardUIManager(nav, modal, updaterService);
+  dashboardUI.init();
+  if (typeof window !== 'undefined') {
+    window.dashboardUI = dashboardUI;
+  }
 
   // Initialize Bulk Renamer UI
   const renamerUI = initRenamerUI();
@@ -64,8 +70,11 @@ export function initAppShell() {
   }
 
   // Close any open portal dropdowns on view switch (keep Bulk Renamer queue intact)
-  nav.onViewChange = () => {
+  nav.onViewChange = (viewName) => {
     DocMitraDropdown.closeAll();
+    if (viewName === 'dashboard') {
+      dashboardUI.refresh();
+    }
   };
 
   // Initialize PDF Studio UI

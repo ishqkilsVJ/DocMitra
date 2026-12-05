@@ -38,6 +38,17 @@ export function isNewerCheckpointOrVersion(currentCp, currentVer, remoteTag, rem
   return false;
 }
 
+export function normalizeGitHubReleasePayload(raw) {
+  if (!raw) return { _notFound: true };
+  if (Array.isArray(raw)) {
+    return raw.length > 0 ? raw[0] : { _notFound: true };
+  }
+  if (raw._notFound || String(raw.message || '').toLowerCase() === 'not found') {
+    return { _notFound: true };
+  }
+  return raw;
+}
+
 class UpdaterService {
   constructor() {
     this.latestRelease = null;
@@ -45,10 +56,13 @@ class UpdaterService {
     this.downloadUrl = '';
     this.isChecking = false;
     this.isInstalling = false;
+    this.lastStatus = 'idle';
   }
 
   init() {
     this.aboutBadgeEl = document.getElementById('settingsAboutUpdateDot');
+    this.headerDotEl = document.getElementById('headerSettingsUpdateDot');
+    this.settingsBtnEl = document.getElementById('openSettingsBtn');
     this.checkBtn = document.getElementById('checkUpdatesSettingsBtn');
     this.applyBtn = document.getElementById('applyUpdateBtn');
     this.statusBox = document.getElementById('updateStatusContainer');
@@ -61,6 +75,7 @@ class UpdaterService {
     this.splashVersionPill = document.getElementById('splashVersionBadge');
 
     this._syncInstalledLabels();
+    this._setUpdateBadge(false);
 
     if (this.checkBtn) {
       this.checkBtn.addEventListener('click', () => this.checkForUpdates(true));
@@ -104,10 +119,35 @@ class UpdaterService {
     }
   }
 
+  _emitStatus() {
+    if (typeof window === 'undefined') return;
+    try {
+      window.dispatchEvent(new CustomEvent('docmitra:update-status', {
+        detail: {
+          updateAvailable: this.updateAvailable,
+          latestTag: String(this.latestRelease?.tag_name || this.latestRelease?.name || '').trim(),
+          downloadUrl: this.downloadUrl,
+          lastStatus: this.lastStatus,
+          currentCheckpoint: CURRENT_CHECKPOINT,
+          currentVersion: CURRENT_VERSION
+        }
+      }));
+    } catch (_) {}
+  }
+
   _setUpdateBadge(visible) {
+    const show = Boolean(visible);
     if (this.aboutBadgeEl) {
-      this.aboutBadgeEl.classList.toggle('hidden', !visible);
+      this.aboutBadgeEl.classList.toggle('hidden', !show);
     }
+    if (this.headerDotEl) {
+      this.headerDotEl.classList.toggle('hidden', !show);
+    }
+    if (this.settingsBtnEl) {
+      this.settingsBtnEl.classList.toggle('ring-2', show);
+      this.settingsBtnEl.classList.toggle('ring-rose-500/50', show);
+    }
+    this._emitStatus();
   }
 
   async _fetchLatestReleaseMetadata() {
@@ -118,7 +158,7 @@ class UpdaterService {
     if (typeof invoke === 'function') {
       try {
         const rawJson = await invoke('fetch_latest_github_release', { repo: GITHUB_REPO });
-        return JSON.parse(rawJson);
+        return normalizeGitHubReleasePayload(JSON.parse(rawJson));
       } catch (nativeErr) {
         console.warn('[DocMitra Updater] Native release fetch fallback to browser fetch:', nativeErr);
       }
@@ -134,11 +174,7 @@ class UpdaterService {
     if (!resp.ok) {
       throw new Error(`GitHub API HTTP ${resp.status}`);
     }
-    const json = await resp.json();
-    if (Array.isArray(json)) {
-      return json.length > 0 ? json[0] : { _notFound: true };
-    }
-    return json;
+    return normalizeGitHubReleasePayload(await resp.json());
   }
 
   async checkForUpdates(isUserInitiated = false) {
@@ -164,6 +200,8 @@ class UpdaterService {
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       this.isChecking = false;
+      this.lastStatus = 'offline';
+      this._emitStatus();
       if (this.statusText) {
         this.statusText.innerHTML = '<strong>You are currently offline.</strong> Connect to the internet and try again.';
       }
@@ -174,6 +212,7 @@ class UpdaterService {
       const data = await this._fetchLatestReleaseMetadata();
       if (data && data._notFound) {
         this.updateAvailable = false;
+        this.lastStatus = 'up-to-date';
         this._setUpdateBadge(false);
         if (this.statusText) {
           this.statusText.innerHTML = `<strong>Up to date (${CURRENT_CHECKPOINT} • v${CURRENT_VERSION}).</strong> No newer release published yet.`;
@@ -191,6 +230,7 @@ class UpdaterService {
 
       if (hasNewer && this.downloadUrl) {
         this.updateAvailable = true;
+        this.lastStatus = 'update-available';
         this._setUpdateBadge(true);
 
         if (this.statusText) {
@@ -210,6 +250,7 @@ class UpdaterService {
         }
       } else {
         this.updateAvailable = false;
+        this.lastStatus = 'up-to-date';
         this._setUpdateBadge(false);
         if (this.applyBtn) this.applyBtn.classList.add('hidden');
         if (this.statusText) {
@@ -219,6 +260,8 @@ class UpdaterService {
       }
     } catch (err) {
       console.warn('[DocMitra Updater] Check failed:', err);
+      this.lastStatus = 'error';
+      this._emitStatus();
       if (this._promoteUserFeedback && this.statusText) {
         this.statusText.innerHTML = `<strong>Update check failed:</strong> ${this._escape(err.message || 'Check internet connection')}`;
       }
