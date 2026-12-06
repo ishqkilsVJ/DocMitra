@@ -1305,7 +1305,7 @@ export class DocumentRegisterEngine {
    * 2-Way Sync Delete: Removes Custom column permanently OR deletes Built-in field from BOTH Student List & Receipt Fields
    */
   deleteReceiptField(fieldKey) {
-    if (!fieldKey) return false;
+    if (!fieldKey || fieldKey === 'name' || fieldKey === 'photo') return false;
     if (fieldKey.startsWith('custom_')) {
       return this.deleteCustomColumn(fieldKey);
     }

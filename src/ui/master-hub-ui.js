@@ -34,6 +34,8 @@ export class MasterHubUIManager {
     this.editingDocOldName = '';
     this.editingLinkId = null;
     this.studentPhotoDraft = '';
+    this.customPhotoDrafts = {};
+    this.editingColumnKey = null;
     this.selectedPreset = '';
     this.presetDraftDocs = null;
     this.presetDirty = false;
@@ -145,6 +147,7 @@ export class MasterHubUIManager {
   _openManageColumnsModal() {
     const modal = document.getElementById('masterManageColumnsModal');
     if (!modal) return;
+    this.editingColumnKey = null;
     const newNameInp = document.getElementById('masterManageColNewName');
     if (newNameInp) newNameInp.value = '';
     const newTypeSel = document.getElementById('masterManageColNewType');
@@ -155,6 +158,7 @@ export class MasterHubUIManager {
   }
 
   _closeManageColumnsModal() {
+    this.editingColumnKey = null;
     document.getElementById('masterManageColumnsModal')?.classList.add('hidden');
   }
 
@@ -164,31 +168,54 @@ export class MasterHubUIManager {
     const deletedWrap = document.getElementById('masterManageColsDeletedWrap');
     const deletedList = document.getElementById('masterManageColsDeletedList');
 
+    const TYPE_LABELS = {
+      text: 'Text Field',
+      number: 'Number Field',
+      date: 'Date Picker',
+      photo: 'Photo Upload',
+      select: 'Year Select'
+    };
+
     if (tbody) {
       tbody.textContent = '';
-      schema.allActive.forEach(col => {
-        const tr = el('tr', 'hover:bg-surface-container-low/50');
+      schema.allActive.forEach((col, colIdx) => {
+        const isEditing = this.editingColumnKey === col.key;
+        const tr = el('tr', isEditing ? 'bg-indigo-50/70 dark:bg-indigo-950/30' : 'hover:bg-surface-container-low/50');
 
-        // 1. Editable Column Label Input
+        // 0. Serial #
+        tr.appendChild(el('td', 'px-3 py-2 font-mono-code text-[11px] font-bold text-secondary', String(colIdx + 1)));
+
+        // 1. Column Header Label (Locked text by default; Input only when Edit is clicked)
         const nameTd = el('td', 'px-3 py-2');
-        const labelInp = el('input', 'w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-bold uppercase focus:border-primary outline-none');
-        labelInp.type = 'text';
-        labelInp.value = col.label;
-        nameTd.appendChild(labelInp);
+        let labelInp = null;
+        if (isEditing) {
+          labelInp = el('input', 'w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-primary text-[12px] font-bold uppercase focus:ring-2 focus:ring-primary/25 outline-none');
+          labelInp.type = 'text';
+          labelInp.value = col.label;
+          labelInp.dataset.manageColEditLabel = col.key;
+          nameTd.appendChild(labelInp);
+        } else {
+          const lblWrap = el('div', 'flex items-center gap-1.5');
+          if (col.deleteLocked) {
+            lblWrap.appendChild(el('span', 'material-symbols-outlined text-[14px] text-amber-600 shrink-0', 'lock'));
+          }
+          lblWrap.appendChild(el('span', 'font-bold text-[12px] text-on-surface uppercase', col.label));
+          nameTd.appendChild(lblWrap);
+        }
         tr.appendChild(nameTd);
 
-        // 2. Column Input Type Selector / Fixed Indicator
+        // 2. Column Input Type (Locked pill by default; Select only when Edit is clicked)
         const typeTd = el('td', 'px-3 py-2');
         let typeSel = null;
-        if (col.key === 'name' || col.key === 'year' || col.key === 'photo') {
-          const fixedLabel = col.key === 'year' ? 'Year Select' : (col.key === 'photo' ? 'Photo' : 'Text (Required)');
-          typeTd.appendChild(el('span', 'inline-block px-2 py-1 rounded-lg bg-surface-container text-secondary text-[11px] font-semibold', fixedLabel));
-        } else {
-          typeSel = el('select', 'w-full px-2 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold');
+        const isFixedType = col.key === 'name' || col.key === 'year' || col.key === 'photo';
+        if (isEditing && !isFixedType) {
+          typeSel = el('select', 'w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-primary text-[11.5px] font-semibold');
+          typeSel.dataset.manageColEditType = col.key;
           [
             { val: 'text', text: 'Text Field' },
             { val: 'number', text: 'Number Field' },
-            { val: 'date', text: 'Date Picker' }
+            { val: 'date', text: 'Date Picker' },
+            { val: 'photo', text: 'Photo Upload' }
           ].forEach(optDef => {
             const opt = document.createElement('option');
             opt.value = optDef.val;
@@ -197,6 +224,18 @@ export class MasterHubUIManager {
             typeSel.appendChild(opt);
           });
           typeTd.appendChild(typeSel);
+        } else {
+          const typeBadgeText = col.key === 'name'
+            ? 'Text (Required)'
+            : (col.key === 'photo'
+              ? 'Photo (Required)'
+              : (TYPE_LABELS[col.type || 'text'] || 'Text Field'));
+          const typeCls = col.type === 'photo'
+            ? 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-800/60'
+            : (col.type === 'date'
+              ? 'bg-violet-50 text-violet-800 border border-violet-200 dark:bg-violet-950/40 dark:text-violet-200'
+              : 'bg-surface-container text-secondary border border-outline-variant/40');
+          typeTd.appendChild(el('span', `inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold ${typeCls}`, typeBadgeText));
         }
         tr.appendChild(typeTd);
 
@@ -211,65 +250,94 @@ export class MasterHubUIManager {
         }
         tr.appendChild(srcTd);
 
-        // 4. Actions (Save Rename/Type + Delete)
+        // 4. Actions: Locked -> [Edit] + [Locked/Delete]; Editing -> [Save] + [Cancel]
         const actTd = el('td', 'px-3 py-2 text-right whitespace-nowrap');
-        const saveBtn = el('button', 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold mr-1 cursor-pointer', 'Save');
-        saveBtn.type = 'button';
-        const doSave = () => {
-          const nextLbl = cleanDocUpper(labelInp.value);
-          if (!nextLbl) {
-            toast.show('Name Required', 'Enter a valid column label.', 'warning');
-            return;
-          }
-          const nextType = typeSel ? typeSel.value : null;
-          const ok = masterRegistry.renameStudentColumn(col.key, nextLbl, nextType);
-          if (ok) {
-            this._renderManageColumnsModal();
-            this._renderStudentsTab();
-            toast.show('Column Updated', `"${nextLbl}" synced to Table, Form & Excel.`, 'success');
-          }
-        };
-        saveBtn.addEventListener('click', doSave);
-        labelInp.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            doSave();
-          }
-        });
-        actTd.appendChild(saveBtn);
-
-        if (col.deleteLocked) {
-          const lockBtn = el('button', 'px-2 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-bold cursor-not-allowed', 'Locked');
-          lockBtn.type = 'button';
-          lockBtn.disabled = true;
-          lockBtn.title = 'Name column cannot be deleted (can still be renamed)';
-          actTd.appendChild(lockBtn);
-        } else {
-          const delBtn = el('button', 'px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer', 'Delete');
-          delBtn.type = 'button';
-          delBtn.addEventListener('click', () => {
-            const res = masterRegistry.deleteStudentColumn(col.key);
-            if (!res) return;
-            if (this.studentSort.key === col.key) {
-              this.studentSort = { key: 'default', dir: 'asc' };
+        if (isEditing) {
+          const saveBtn = el('button', 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold mr-1 cursor-pointer shadow-2xs', 'Save');
+          saveBtn.type = 'button';
+          saveBtn.dataset.manageColSave = col.key;
+          const doSave = () => {
+            const nextLbl = cleanDocUpper(labelInp?.value);
+            if (!nextLbl) {
+              toast.show('Name Required', 'Enter a valid column label.', 'warning');
+              labelInp?.focus();
+              return;
             }
-            this._pushUndo(`Delete Column ${col.label}`, () => {
-              if (res.kind === 'custom' && res.column) {
-                const cur = masterRegistry.getCustomColumns();
-                if (!cur.some(c => c.key === res.column.key)) {
-                  masterRegistry.setCustomColumns([...cur, res.column], true);
-                }
-              } else if (res.kind === 'builtin') {
-                masterRegistry.restoreBuiltInStudentColumn(res.key, true);
-              }
+            const nextType = typeSel ? typeSel.value : null;
+            const ok = masterRegistry.renameStudentColumn(col.key, nextLbl, nextType);
+            if (ok) {
+              this.editingColumnKey = null;
               this._renderManageColumnsModal();
-              return `Restored column "${col.label}".`;
-            });
-            this._renderManageColumnsModal();
-            this._renderStudentsTab();
-            this._showDeleteUndoToast('Column Removed', `Removed "${col.label}" from Table, Form & Excel.`, 'info');
+              this._renderStudentsTab();
+              toast.show('Column Updated', `"${nextLbl}" synced to Table, Form, Excel & Doc Register.`, 'success');
+            }
+          };
+          saveBtn.addEventListener('click', doSave);
+          labelInp?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              doSave();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              this.editingColumnKey = null;
+              this._renderManageColumnsModal();
+            }
           });
-          actTd.appendChild(delBtn);
+          actTd.appendChild(saveBtn);
+
+          const cancelBtn = el('button', 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 text-[11px] font-bold cursor-pointer', 'Cancel');
+          cancelBtn.type = 'button';
+          cancelBtn.dataset.manageColCancel = col.key;
+          cancelBtn.addEventListener('click', () => {
+            this.editingColumnKey = null;
+            this._renderManageColumnsModal();
+          });
+          actTd.appendChild(cancelBtn);
+          setTimeout(() => labelInp?.focus(), 0);
+        } else {
+          const editBtn = el('button', 'px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold mr-1 cursor-pointer', 'Edit');
+          editBtn.type = 'button';
+          editBtn.dataset.manageColEditBtn = col.key;
+          editBtn.addEventListener('click', () => {
+            this.editingColumnKey = col.key;
+            this._renderManageColumnsModal();
+          });
+          actTd.appendChild(editBtn);
+
+          if (col.deleteLocked) {
+            const lockBtn = el('button', 'px-2 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-bold cursor-not-allowed', 'Locked');
+            lockBtn.type = 'button';
+            lockBtn.disabled = true;
+            lockBtn.title = `${col.label} is required and cannot be deleted (click Edit to rename)`;
+            actTd.appendChild(lockBtn);
+          } else {
+            const delBtn = el('button', 'px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer', 'Delete');
+            delBtn.type = 'button';
+            delBtn.dataset.manageColDelBtn = col.key;
+            delBtn.addEventListener('click', () => {
+              const res = masterRegistry.deleteStudentColumn(col.key);
+              if (!res) return;
+              if (this.studentSort.key === col.key) {
+                this.studentSort = { key: 'default', dir: 'asc' };
+              }
+              this._pushUndo(`Delete Column ${col.label}`, () => {
+                if (res.kind === 'custom' && res.column) {
+                  const cur = masterRegistry.getCustomColumns();
+                  if (!cur.some(c => c.key === res.column.key)) {
+                    masterRegistry.setCustomColumns([...cur, res.column], true);
+                  }
+                } else if (res.kind === 'builtin') {
+                  masterRegistry.restoreBuiltInStudentColumn(res.key, true);
+                }
+                this._renderManageColumnsModal();
+                return `Restored column "${col.label}".`;
+              });
+              this._renderManageColumnsModal();
+              this._renderStudentsTab();
+              this._showDeleteUndoToast('Column Removed', `Removed "${col.label}" from Table, Form & Excel.`, 'info');
+            });
+            actTd.appendChild(delBtn);
+          }
         }
         tr.appendChild(actTd);
         tbody.appendChild(tr);
@@ -478,6 +546,7 @@ export class MasterHubUIManager {
     document.getElementById('btnDoneManageColumnsModal')?.addEventListener('click', () => this._closeManageColumnsModal());
     document.getElementById('btnMasterManageColsReset')?.addEventListener('click', () => {
       masterRegistry.resetStudentColumnsToDefault(true);
+      this.editingColumnKey = null;
       this.studentSort = { key: 'default', dir: 'asc' };
       this._renderManageColumnsModal();
       this._renderStudentsTab();
@@ -514,7 +583,18 @@ export class MasterHubUIManager {
 
     // Photo picker (compressed to protect localStorage quota at 500-700+ students)
     const photoInput = document.getElementById('masterStudentPhotoInput');
+    const clearPhotoBtn = document.getElementById('btnMasterClearStudentPhoto');
     document.getElementById('btnMasterPickStudentPhoto')?.addEventListener('click', () => photoInput?.click());
+    clearPhotoBtn?.addEventListener('click', () => {
+      this.studentPhotoDraft = '';
+      const img = document.getElementById('masterStudentPhotoPreview');
+      if (img) {
+        img.src = '';
+        img.classList.add('hidden');
+      }
+      clearPhotoBtn.classList.add('hidden');
+      if (photoInput) photoInput.value = '';
+    });
     photoInput?.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -525,6 +605,7 @@ export class MasterHubUIManager {
           img.src = this.studentPhotoDraft;
           img.classList.remove('hidden');
         }
+        clearPhotoBtn?.classList.remove('hidden');
       });
     });
 
@@ -672,6 +753,7 @@ export class MasterHubUIManager {
     if (!modal) return;
     this.editingStudentId = student?.id || null;
     this.studentPhotoDraft = student?.photoDataUrl || '';
+    this.customPhotoDrafts = {};
 
     const titleEl = document.getElementById('masterStudentFormTitle');
     if (titleEl) {
@@ -679,12 +761,72 @@ export class MasterHubUIManager {
     }
 
     const host = document.getElementById('masterStudentDynamicFieldsHost');
+    const schema = masterRegistry.getStudentColumnsSchema();
+    const photoCol = schema.allActive.find(c => c.key === 'photo');
+    const photoBtnLbl = document.getElementById('masterStudentPhotoBtnLabel');
+    if (photoBtnLbl) {
+      photoBtnLbl.textContent = `Upload ${photoCol?.label || 'Student Photo'}`;
+    }
+
     if (host) {
       while (host.firstChild) host.removeChild(host.firstChild);
-      const schema = masterRegistry.getStudentColumnsSchema();
 
       schema.allActive.forEach(col => {
         if (col.key === 'photo') return;
+
+        if (col.kind === 'custom' && col.type === 'photo') {
+          const initialUrl = String(student?.customFields?.[col.key] || '');
+          this.customPhotoDrafts[col.key] = initialUrl;
+
+          const card = el('div', 'sm:col-span-3 flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40');
+          const preview = el('img', `${initialUrl ? '' : 'hidden '}w-11 h-11 rounded-xl object-cover border border-outline-variant/60 shrink-0`);
+          preview.src = initialUrl || '';
+
+          const fileInp = document.createElement('input');
+          fileInp.type = 'file';
+          fileInp.accept = 'image/*';
+          fileInp.className = 'hidden';
+
+          const infoCol = el('div', 'flex-1 min-w-0');
+          infoCol.appendChild(el('span', 'text-[11px] font-bold text-secondary block uppercase truncate', col.label));
+          infoCol.appendChild(el('span', 'text-[10px] text-secondary/80 block', 'Photo Upload (Compressed JPEG • Syncs to Doc Register)'));
+
+          const pickBtn = el('button', 'px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-container-high border border-outline-variant/60 text-[11.5px] font-bold cursor-pointer flex items-center gap-1 shrink-0');
+          pickBtn.type = 'button';
+          pickBtn.dataset.customPhotoPick = col.key;
+          pickBtn.appendChild(el('span', 'material-symbols-outlined text-[15px]', 'upload'));
+          pickBtn.appendChild(el('span', '', `Upload ${col.label}`));
+
+          const clrBtn = el('button', `${initialUrl ? '' : 'hidden '}px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer shrink-0`, 'Clear');
+          clrBtn.type = 'button';
+
+          pickBtn.addEventListener('click', () => fileInp.click());
+          fileInp.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            this._compressPhotoFile(f, (compressedUrl) => {
+              this.customPhotoDrafts[col.key] = compressedUrl;
+              preview.src = compressedUrl;
+              preview.classList.remove('hidden');
+              clrBtn.classList.remove('hidden');
+            });
+          });
+          clrBtn.addEventListener('click', () => {
+            this.customPhotoDrafts[col.key] = '';
+            preview.src = '';
+            preview.classList.add('hidden');
+            clrBtn.classList.add('hidden');
+            fileInp.value = '';
+          });
+
+          card.appendChild(preview);
+          card.appendChild(fileInp);
+          card.appendChild(infoCol);
+          card.appendChild(pickBtn);
+          card.appendChild(clrBtn);
+          host.appendChild(card);
+          return;
+        }
 
         const isName = col.key === 'name';
         const wrap = el('label', `${isName ? 'sm:col-span-2 ' : ''}space-y-1`);
@@ -729,13 +871,16 @@ export class MasterHubUIManager {
     }
 
     const img = document.getElementById('masterStudentPhotoPreview');
+    const clearBtn = document.getElementById('btnMasterClearStudentPhoto');
     if (img) {
       if (this.studentPhotoDraft) {
         img.src = this.studentPhotoDraft;
         img.classList.remove('hidden');
+        clearBtn?.classList.remove('hidden');
       } else {
         img.src = '';
         img.classList.add('hidden');
+        clearBtn?.classList.add('hidden');
       }
     }
 
@@ -755,7 +900,7 @@ export class MasterHubUIManager {
       return;
     }
 
-    const customFields = {};
+    const customFields = { ...(this.customPhotoDrafts || {}) };
     document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-custom-key]').forEach(inp => {
       customFields[inp.dataset.studentCustomKey] = String(inp.value || '').trim();
     });
@@ -1114,7 +1259,10 @@ export class MasterHubUIManager {
 
   _getStudentColumnRawValue(student, col) {
     if (!student || !col) return '';
-    if (col.kind === 'custom') return String(student.customFields?.[col.key] ?? '').trim();
+    if (col.kind === 'custom') {
+      if (col.type === 'photo') return student.customFields?.[col.key] ? 'Photo Uploaded' : '';
+      return String(student.customFields?.[col.key] ?? '').trim();
+    }
     if (col.key === 'batchYear') return String(student.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR).trim();
     if (col.key === 'year') return String(student.year || '1st Year').trim();
     if (col.key === 'category') return String(student.category || 'OPEN').trim();
@@ -1312,6 +1460,17 @@ export class MasterHubUIManager {
           const catTd = el('td', 'py-2 px-2');
           catTd.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-[10px] font-bold', s.category || 'OPEN'));
           tr.appendChild(catTd);
+        } else if (col.kind === 'custom' && col.type === 'photo') {
+          const photoTd = el('td', 'py-2 px-2 text-center');
+          const url = s.customFields?.[col.key] || '';
+          if (url) {
+            const img = el('img', 'w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto');
+            img.src = url;
+            photoTd.appendChild(img);
+          } else {
+            photoTd.appendChild(el('span', 'text-[10.5px] text-secondary', '—'));
+          }
+          tr.appendChild(photoTd);
         } else if (col.kind === 'custom') {
           tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap', s.customFields?.[col.key] || '—'));
         } else {

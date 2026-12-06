@@ -1751,6 +1751,7 @@ export class DocumentRegisterUI {
 
     this.editingStudentId = studentId;
     this.editingStudentTempPhoto = student.photoDataUrl || '';
+    this.editingStudentCustomPhotos = {};
     this._renderEditModalPhotoPreview(this.editingStudentTempPhoto);
 
     const recStatus = this.engine.getStudentReceiptStatus(studentId, this.engine.activePreset);
@@ -1774,13 +1775,66 @@ export class DocumentRegisterUI {
         this.elEditStudentCustomFieldsSection.classList.remove('hidden');
         this.elEditStudentCustomFieldsContainer.innerHTML = customCols.map(c => {
           const val = student.customFields?.[c.key] || '';
+          if (c.type === 'photo') {
+            this.editingStudentCustomPhotos[c.key] = val;
+            return `
+              <div class="col-span-full flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40" data-custom-photo-box="${c.key}">
+                <div class="edit-custom-photo-thumb w-11 h-11 rounded-xl bg-surface border border-outline-variant/50 overflow-hidden flex items-center justify-center text-[9px] font-bold text-secondary shrink-0">
+                  ${val ? `<img src="${val}" class="w-full h-full object-cover">` : 'PHOTO'}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[11px] font-bold text-secondary uppercase truncate">${this._escapeHtml(c.label)}</div>
+                  <div class="text-[10px] text-secondary/75">Custom Photo Upload (Shown on Receipt when enabled in Layout)</div>
+                </div>
+                <input type="file" accept="image/*" class="edit-custom-photo-file hidden" data-custom-photo-key="${c.key}">
+                <button type="button" class="btn-edit-custom-photo-pick px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surface-container-high border border-outline-variant/60 text-[11px] font-bold cursor-pointer shrink-0" data-custom-photo-key="${c.key}">Upload</button>
+                <button type="button" class="btn-edit-custom-photo-clear ${val ? '' : 'hidden'} px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer shrink-0" data-custom-photo-key="${c.key}">Clear</button>
+              </div>
+            `;
+          }
+          const inpType = c.type === 'date' ? 'date' : (c.type === 'number' ? 'number' : 'text');
           return `
             <div>
               <label class="block text-[11px] font-bold text-secondary mb-0.5">${this._escapeHtml(c.label)}</label>
-              <input type="text" class="edit-student-custom-input w-full px-3 py-1.5 font-semibold rounded-lg bg-surface border border-outline-variant/50" data-custom-key="${c.key}" value="${this._escapeHtml(val)}">
+              <input type="${inpType}" class="edit-student-custom-input w-full px-3 py-1.5 font-semibold rounded-lg bg-surface border border-outline-variant/50" data-custom-key="${c.key}" value="${this._escapeHtml(val)}">
             </div>
           `;
         }).join('');
+
+        this.elEditStudentCustomFieldsContainer.querySelectorAll('.btn-edit-custom-photo-pick').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.customPhotoKey;
+            const fileEl = this.elEditStudentCustomFieldsContainer.querySelector(`.edit-custom-photo-file[data-custom-photo-key="${key}"]`);
+            fileEl?.click();
+          });
+        });
+        this.elEditStudentCustomFieldsContainer.querySelectorAll('.edit-custom-photo-file').forEach(fileEl => {
+          fileEl.addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const key = fileEl.dataset.customPhotoKey;
+            this._compressPhoto(f, (dataUrl) => {
+              this.editingStudentCustomPhotos[key] = dataUrl;
+              const box = this.elEditStudentCustomFieldsContainer.querySelector(`[data-custom-photo-box="${key}"]`);
+              const thumb = box?.querySelector('.edit-custom-photo-thumb');
+              const clrBtn = box?.querySelector('.btn-edit-custom-photo-clear');
+              if (thumb) thumb.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+              clrBtn?.classList.remove('hidden');
+            });
+          });
+        });
+        this.elEditStudentCustomFieldsContainer.querySelectorAll('.btn-edit-custom-photo-clear').forEach(clrBtn => {
+          clrBtn.addEventListener('click', () => {
+            const key = clrBtn.dataset.customPhotoKey;
+            this.editingStudentCustomPhotos[key] = '';
+            const box = this.elEditStudentCustomFieldsContainer.querySelector(`[data-custom-photo-box="${key}"]`);
+            const thumb = box?.querySelector('.edit-custom-photo-thumb');
+            const fileEl = box?.querySelector('.edit-custom-photo-file');
+            if (thumb) thumb.textContent = 'PHOTO';
+            clrBtn.classList.add('hidden');
+            if (fileEl) fileEl.value = '';
+          });
+        });
       } else {
         this.elEditStudentCustomFieldsSection.classList.add('hidden');
         this.elEditStudentCustomFieldsContainer.innerHTML = '';
@@ -1834,7 +1888,7 @@ export class DocumentRegisterUI {
 
   _saveEditStudentModal(keepOpen = false) {
     if (!this.editingStudentId) return;
-    const customFields = {};
+    const customFields = { ...(this.editingStudentCustomPhotos || {}) };
     this.elEditStudentCustomFieldsContainer?.querySelectorAll('.edit-student-custom-input').forEach(inp => {
       customFields[inp.dataset.customKey] = inp.value.trim();
     });
@@ -2162,7 +2216,7 @@ export class DocumentRegisterUI {
       { key: 'dob', label: colLabels.dob || 'Date of Birth', labelKey: 'dob', fallback: 'DATE OF BIRTH', isCustom: false },
       { key: 'category', label: colLabels.category || 'Category', labelKey: 'category', fallback: 'CATEGORY', isCustom: false },
       { key: 'year', label: colLabels.year || 'Academic Year', labelKey: 'year', fallback: 'ACADEMIC YEAR', isCustom: false },
-      { key: 'photo', label: 'Student Photo', labelKey: null, fallback: '', isCustom: false }
+      { key: 'photo', label: colLabels.photo || 'Student Photo', labelKey: 'photo', fallback: 'PHOTO', type: 'photo', isCustom: false }
     ].filter(f => !deletedSet.has(f.key));
 
     const custom = (this.engine.settings.customColumns || []).map(c => ({
@@ -2170,6 +2224,7 @@ export class DocumentRegisterUI {
       label: c.label,
       labelKey: c.key,
       fallback: c.label.toUpperCase(),
+      type: c.type || 'text',
       isCustom: true
     }));
     return [...builtIn, ...custom];
@@ -2382,11 +2437,11 @@ export class DocumentRegisterUI {
                     <span class="material-symbols-outlined text-[14px]">edit</span>
                   </button>
                 ` : ''}
-                ${f.key !== 'name' ? `
+                ${f.key !== 'name' && f.key !== 'photo' ? `
                   <button type="button" class="btn-delete-receipt-field p-1 rounded text-rose-600 hover:bg-rose-100 cursor-pointer" data-field-key="${f.key}" data-field-label="${this._escapeHtml(f.label)}" title="Delete from BOTH Receipt Fields & Student List">
                     <span class="material-symbols-outlined text-[14px]">delete</span>
                   </button>
-                ` : ''}
+                ` : '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold">Required</span>'}
               </div>
             </div>
             ${f.labelKey ? `
@@ -3356,6 +3411,19 @@ export class DocumentRegisterUI {
       if (typeof fCfg.yMm === 'number') {
         maxFieldBottomY = Math.max(maxFieldBottomY, fCfg.yMm + 7);
       }
+      const labelText = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
+      const valText = this._getStudentFieldDisplayValue(student, f.key);
+
+      if (f.type === 'photo') {
+        const photoW = fCfg.wMm || 24;
+        const photoH = Math.round(photoW * 1.16 * 2) / 2;
+        const inner = valText
+          ? `<div class="flex flex-col items-center gap-0.5"><div class="student-photo-box" style="width:${photoW}mm; height:${photoH}mm;"><img src="${valText}" alt=""></div><div style="font-size:8.5px; font-weight:bold; color:#334155; text-align:center;">${this._escapeHtml(labelText)}</div></div>`
+          : `<div class="flex flex-col items-center gap-0.5"><div class="student-photo-box" style="width:${photoW}mm; height:${photoH}mm;"><span style="font-size:8.5px; font-weight:bold; color:#64748b; text-align:center;">${this._escapeHtml(labelText)}</span></div></div>`;
+        parts.push(wrapEl(elId, inner));
+        return;
+      }
+
       const lSt = fCfg.labelStyle || {};
       const vSt = fCfg.valueStyle || {};
       const lblStyleStr = `font-size:${lSt.fontSize || fCfg.fontSize || 12}px; color:${lSt.color || fCfg.color || '#111111'}; font-weight:${(lSt.bold ?? fCfg.bold) ? 'bold' : 'normal'}; font-style:${(lSt.italic ?? fCfg.italic) ? 'italic' : 'normal'}; ${lSt.underline ? 'text-decoration: underline;' : ''}`;
@@ -3365,8 +3433,6 @@ export class DocumentRegisterUI {
       const valColor = vSt.color || '#000000';
       const valStyleStr = `min-width: 22mm; font-size:${vSt.fontSize || fCfg.fontSize || 12}px; color:${valColor}; font-weight:${valIsBold ? '700' : 'normal'}; font-style:${(vSt.italic ?? fCfg.italic) ? 'italic' : 'normal'};`;
 
-      const labelText = labels[f.key] || (f.key === 'name' ? (labels.studentName || 'NAME OF STUDENT') : f.label.toUpperCase());
-      const valText = this._getStudentFieldDisplayValue(student, f.key);
       parts.push(wrapEl(elId, `
         <div style="white-space: nowrap; line-height: 1.35; padding-bottom: 2px;">
           <span class="tag docreg-field-tag" style="${lblStyleStr}">&bull; ${this._escapeHtml(labelText)} :-</span>
@@ -3505,17 +3571,38 @@ export class DocumentRegisterUI {
       headerLinesHtml = `<div class="header-line" style="font-size: 17px; font-weight: bold; color: #0d3859;">${this._escapeHtml(settings.collegeName)}</div>`;
     }
 
-    // Photo Box (Dedicated right/left slot so metadata never overlaps photo)
+    // Photo Box (Dedicated right/left slot so metadata never overlaps photo, including optional custom Photo columns)
+    const allVisibleFieldDefs = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo' && visible[f.key]);
+    const customPhotoDefs = allVisibleFieldDefs.filter(f => f.type === 'photo');
+    const allFieldDefs = allVisibleFieldDefs.filter(f => f.type !== 'photo');
+
     const hasPhoto = visible.photo !== false && settings.photoPosition !== 'none';
-    let photoBoxHtml = '';
+    const photoBoxes = [];
     if (hasPhoto) {
-      photoBoxHtml = student.photoDataUrl
+      const mainPhotoLabel = labels.photo || 'STUDENT PHOTO';
+      photoBoxes.push(student.photoDataUrl
         ? `<div class="student-photo-box"><img src="${student.photoDataUrl}" alt=""></div>`
-        : `<div class="student-photo-box"><span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">STUDENT<br>PHOTO</span></div>`;
+        : `<div class="student-photo-box"><span class="placeholder-text" style="font-size: 9px; font-weight: bold; color: #64748b; text-align: center;">${this._escapeHtml(mainPhotoLabel)}</span></div>`);
+    }
+    customPhotoDefs.forEach(pf => {
+      const pUrl = this._getStudentFieldDisplayValue(student, pf.key);
+      const pLbl = labels[pf.key] || pf.label.toUpperCase();
+      photoBoxes.push(`
+        <div class="flex flex-col items-center gap-0.5">
+          ${pUrl
+            ? `<div class="student-photo-box"><img src="${pUrl}" alt=""></div>`
+            : `<div class="student-photo-box"><span class="placeholder-text" style="font-size: 8.5px; font-weight: bold; color: #64748b; text-align: center;">${this._escapeHtml(pLbl)}</span></div>`}
+          <div style="font-size: 8px; font-weight: 700; color: #334155; text-align: center;">${this._escapeHtml(pLbl)}</div>
+        </div>
+      `);
+    });
+    let photoBoxHtml = '';
+    if (photoBoxes.length === 1) {
+      photoBoxHtml = photoBoxes[0];
+    } else if (photoBoxes.length > 1) {
+      photoBoxHtml = `<div class="flex items-start gap-2 shrink-0">${photoBoxes.join('')}</div>`;
     }
     const photoBandClass = settings.photoPosition === 'left' ? 'photo-left' : '';
-
-    const allFieldDefs = this._getAllReceiptFieldDefinitions().filter(f => f.key !== 'photo' && visible[f.key]);
     const fieldMap = new Map(allFieldDefs.map(f => [f.key, f]));
     const arr = settings.studentFieldsArrangement || { linesCount: 2, order: [], lines: {} };
     const colsMode = settings.studentFieldsLayout === '2-col' ? '2-col' : '1-col';

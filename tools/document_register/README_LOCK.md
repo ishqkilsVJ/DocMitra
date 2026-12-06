@@ -1,8 +1,8 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED (`CP-128`)**  
-> **Milestone Achieved:** `CP-128` (Smooth 1%->100% Granular Receipt Progress, Image Decode Metering & Working Cancel Process with Clean Revision Guard — Dual-MCP Verified)  
+> **STRICTLY LOCKED & SEALED (`CP-131`)**  
+> **Milestone Achieved:** `CP-131` (Required #1 Name / #2 Photo Lock, Row-Locked Manage Columns, Photo Upload Input Type, Custom Photo Receipt Boxes & Crisp Scrollbars — Dual-MCP Verified)  
 > **Status:** `LOCKED`  
 > **Authorized Action:** Clickable `ask_question` unlock confirmation required before any future edits.  
 

@@ -344,7 +344,45 @@ async function runTests() {
   assert.ok(!smartKws.includes('10th marksheet'), 'Auto-generated keywords must never overlap existing doc keywords');
   console.log('  ✓ Zero keyword overlaps, duplicate name/code/keyword guards & smart unique keywords verified.');
 
-  console.log('\n🎉 ALL 10 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 11: Required #1 Name & #2 Photo Lock + Photo Upload Input Type + Safe Excel Export
+  console.log('\nTest 11: Required #1 Name & #2 Photo Lock + Photo Upload Input Type');
+  const schema11 = guardReg.getStudentColumnsSchema();
+  assert.strictEqual(schema11.allActive[0].key, 'name', 'Column #1 must be Name of Student');
+  assert.strictEqual(schema11.allActive[0].deleteLocked, true, 'Column #1 Name must be deleteLocked');
+  assert.strictEqual(schema11.allActive[1].key, 'photo', 'Column #2 must be Photo');
+  assert.strictEqual(schema11.allActive[1].deleteLocked, true, 'Column #2 Photo must be deleteLocked');
+  assert.strictEqual(guardReg.deleteStudentColumn('name'), false, 'Name column must be delete-protected');
+  assert.strictEqual(guardReg.deleteStudentColumn('photo'), false, 'Photo column must be delete-protected');
+  assert.strictEqual(guardReg.renameStudentColumn('photo', 'CANDIDATE PHOTO'), true, 'Photo column must still allow renaming');
+
+  const pPhotoCol = guardReg.addCustomColumn('PARENTS PHOTO', 'photo');
+  assert.ok(pPhotoCol && pPhotoCol.type === 'photo', 'Custom Photo Upload column must persist type=photo');
+  const schemaAfterPhoto = guardReg.getStudentColumnsSchema();
+  const expPhotoRes = await exportStudentsRosterXlsxBytes({
+    students: [{
+      id: 'stu_photo_1',
+      name: 'PRIYA PATIL',
+      batchYear: '2026-27',
+      year: '1st Year',
+      customFields: { [pPhotoCol.key]: 'data:image/jpeg;base64,ABC123' }
+    }],
+    customColumns: schemaAfterPhoto.activeCustom,
+    deletedBuiltInFields: schemaAfterPhoto.deletedBuiltInFields,
+    fieldColumnLabels: schemaAfterPhoto.fieldColumnLabels
+  });
+  const parsedPhotoExp = await parseStudentsXlsxBuffer(expPhotoRes.bytes.buffer, {
+    customColumns: schemaAfterPhoto.activeCustom,
+    deletedBuiltInFields: schemaAfterPhoto.deletedBuiltInFields,
+    fieldColumnLabels: schemaAfterPhoto.fieldColumnLabels
+  });
+  assert.strictEqual(
+    parsedPhotoExp.students[0].customFields[pPhotoCol.key],
+    undefined,
+    'Excel export placeholder "✓ Photo" must not overwrite photo data URL on re-import'
+  );
+  console.log('  ✓ Required #1 Name, #2 Photo lock, Photo Upload column type & safe Excel export verified.');
+
+  console.log('\n🎉 ALL 11 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => { console.error(err); process.exit(1); });

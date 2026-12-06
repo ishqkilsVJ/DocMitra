@@ -228,7 +228,7 @@ export async function generateStudentTemplateXlsxBytes(options = {}) {
 
   const sampleRow = cols.map(c => ({
     value: c.kind === 'custom'
-      ? (c.type === 'date' ? '2026-06-15' : (c.type === 'number' ? '101' : `Sample ${c.label}`))
+      ? (c.type === 'date' ? '2026-06-15' : (c.type === 'number' ? '101' : (c.type === 'photo' ? 'Sample Photo (Upload in App)' : `Sample ${c.label}`)))
       : (sampleMap[c.key] || ''),
     type: String,
     color: '#475569',
@@ -291,7 +291,11 @@ export async function exportStudentsRosterXlsxBytes(options = {}) {
       return cols.map(c => {
         let val = '';
         if (c.kind === 'custom') {
-          val = student.customFields?.[c.key] ?? '';
+          if (c.type === 'photo') {
+            val = student.customFields?.[c.key] ? '✓ Photo' : '';
+          } else {
+            val = student.customFields?.[c.key] ?? '';
+          }
         } else if (c.kind === 'status') {
           if (c.key === '_receiptStatus') {
             val = isGenerated ? '✓ Generated' : 'Not Generated';
@@ -426,7 +430,12 @@ function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
       if (ignoredCols.has(colIdx)) return;
       const val = formatCellValue(rawVal);
       if (customFieldMapping[colIdx]) {
-        studentObj.customFields[customFieldMapping[colIdx]] = val;
+        const cKey = customFieldMapping[colIdx];
+        const ccMeta = customColumns.find(c => c.key === cKey);
+        if (ccMeta?.type === 'photo' && (val === '✓ Photo' || val === 'Sample Photo (Upload in App)' || !val.startsWith('data:'))) {
+          return;
+        }
+        studentObj.customFields[cKey] = val;
       } else {
         const fieldKey = fieldMapping[colIdx];
         if (fieldKey) {

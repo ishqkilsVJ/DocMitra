@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.19</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.20</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.19</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.20</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -313,7 +313,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-130 • v2.0.19</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-131 • v2.0.20</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -4259,7 +4259,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-3 py-1 bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full font-mono-code text-label-sm font-extrabold">Desktop
-                CP-130 (v2.0.19)</span>
+                CP-131 (v2.0.20)</span>
             </div>
 
             <!-- Luxury Luminous Brand & License Card -->
@@ -4308,7 +4308,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-130 (v2.0.19)</span>
+                    CP-131 (v2.0.20)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -4450,7 +4450,7 @@
       </div>
 
       <!-- Tab Body -->
-      <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+      <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 dm-visible-scroll">
 
         <!-- ================================================================ -->
         <!-- TAB 1: STUDENT LIST (Connected to: Bulk Renamer & Doc Register)  -->
@@ -4549,7 +4549,7 @@
           </div>
 
           <div id="masterStudentsTableWrap"
-            class="rounded-xl border border-indigo-200/70 dark:border-slate-700 overflow-auto max-h-[calc(92vh-305px)] min-h-[280px] bg-white dark:bg-surface-container-lowest shadow-2xs">
+            class="rounded-xl border border-indigo-200/70 dark:border-slate-700 overflow-auto max-h-[calc(92vh-305px)] min-h-[280px] bg-white dark:bg-surface-container-lowest shadow-2xs dm-visible-scroll">
             <table class="w-full text-left border-collapse min-w-[820px]">
               <thead id="masterStudentsTableHead"
                 class="sticky top-0 z-10 bg-indigo-50/95 dark:bg-slate-800 backdrop-blur-xs text-[10.5px] font-extrabold text-indigo-950 dark:text-slate-100 uppercase border-b-2 border-indigo-200/90 dark:border-slate-700 shadow-2xs">
@@ -5069,7 +5069,7 @@
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-4 custom-pan-scroll">
+      <div class="flex-1 overflow-y-auto p-5 space-y-4 dm-visible-scroll">
         <!-- Dynamic Student Columns (Built-In + Custom, respecting Rename / Type / Delete) -->
         <div id="masterStudentDynamicFieldsHost" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
 
@@ -5081,8 +5081,10 @@
           <button id="btnMasterPickStudentPhoto" type="button"
             class="px-3.5 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/60 text-[12px] font-bold cursor-pointer flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px]">upload</span>
-            <span>Upload Student Photo</span>
+            <span id="masterStudentPhotoBtnLabel">Upload Student Photo</span>
           </button>
+          <button id="btnMasterClearStudentPhoto" type="button"
+            class="hidden px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11.5px] font-bold cursor-pointer">Clear</button>
           <span class="text-[11px] text-secondary">Automatically compressed &amp; synced to A4 Document Receipts.</span>
         </div>
       </div>
@@ -5124,18 +5126,19 @@
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-4 custom-pan-scroll">
+      <div class="flex-1 overflow-y-auto p-5 space-y-4 dm-visible-scroll">
         <!-- Add New Column Bar -->
         <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
           <span class="text-[11px] font-extrabold text-indigo-900 dark:text-indigo-200 uppercase tracking-wide block">+ Add New Student Column</span>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="masterManageColNewName" type="text" placeholder="Column Name (e.g. REGISTER NO, ADMISSION DATE, BLOOD GROUP)..."
+            <input id="masterManageColNewName" type="text" placeholder="Column Name (e.g. PARENTS PHOTO, ADMISSION DATE, BLOOD GROUP)..."
               class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 text-[12px] font-bold uppercase focus:border-primary outline-none">
             <select id="masterManageColNewType"
               class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 text-[12px] font-semibold">
               <option value="text">Text Field</option>
               <option value="number">Number Field</option>
               <option value="date">Date Picker</option>
+              <option value="photo">Photo Upload</option>
             </select>
             <button id="btnMasterManageColAdd" type="button"
               class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-bold flex items-center gap-1 cursor-pointer shadow-xs shrink-0">
@@ -5148,17 +5151,18 @@
         <!-- Active Columns List -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold text-secondary uppercase tracking-wider">Active Columns (Edit Name, Type or Delete)</span>
-            <span class="text-[10.5px] text-secondary">Name is protected from accidental deletion</span>
+            <span class="text-[11px] font-extrabold text-secondary uppercase tracking-wider">Active Columns (Click Edit to Modify Name or Input Type)</span>
+            <span class="text-[10.5px] text-secondary">Name (#1) &amp; Photo (#2) are Required &amp; protected from deletion</span>
           </div>
-          <div class="rounded-xl border border-outline-variant/40 overflow-hidden bg-surface-container-lowest">
+          <div class="rounded-xl border border-outline-variant/40 overflow-x-auto bg-surface-container-lowest dm-visible-scroll">
             <table class="w-full text-left border-collapse text-[12px]">
               <thead class="bg-indigo-50/80 dark:bg-slate-800 text-[10.5px] font-extrabold text-indigo-950 dark:text-slate-100 uppercase border-b border-indigo-200/70 dark:border-slate-700">
                 <tr>
+                  <th class="px-3 py-2 w-10">#</th>
                   <th class="px-3 py-2">Column Header Label</th>
-                  <th class="px-3 py-2 w-36">Input Type</th>
+                  <th class="px-3 py-2 w-40">Input Type</th>
                   <th class="px-3 py-2 w-24 text-center">Source</th>
-                  <th class="px-3 py-2 w-36 text-right">Actions</th>
+                  <th class="px-3 py-2 w-44 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="masterManageColsActiveBody" class="divide-y divide-outline-variant/20"></tbody>

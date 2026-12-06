@@ -26,9 +26,11 @@ export const DEFAULT_ACADEMIC_BATCH_YEAR = '2026-27';
 export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION';
 export const EXTRA_MASTER_PRESET_NAME = 'EXTRA';
 
+export const VALID_STUDENT_COL_TYPES = ['text', 'number', 'date', 'photo'];
+
 export const DEFAULT_BUILT_IN_STUDENT_COLUMNS = [
-  { key: 'photo', label: 'PHOTO', defaultLabel: 'PHOTO', type: 'photo', required: false, deleteLocked: false },
   { key: 'name', label: 'NAME OF STUDENT', defaultLabel: 'NAME OF STUDENT', type: 'text', required: true, deleteLocked: true, placeholder: 'SURNAME FIRSTNAME MIDDLENAME' },
+  { key: 'photo', label: 'PHOTO', defaultLabel: 'PHOTO', type: 'photo', required: true, deleteLocked: true },
   { key: 'batchYear', label: 'BATCH', defaultLabel: 'BATCH', type: 'text', required: false, deleteLocked: false, placeholder: '2026-27' },
   { key: 'year', label: 'YEAR', defaultLabel: 'YEAR', type: 'select', required: false, deleteLocked: false, options: ['1st Year', '2nd Year', '3rd Year'] },
   { key: 'admissionNo', label: 'ADMISSION NO', defaultLabel: 'ADMISSION NO', type: 'text', required: false, deleteLocked: false, placeholder: 'ADM-2026-0011' },
@@ -335,11 +337,11 @@ export class DocMitraMasterRegistry {
     }
 
     if (Array.isArray(storedCols) && storedCols.length > 0) {
-      this.customColumns = storedCols.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }));
+      this.customColumns = storedCols.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }));
     } else {
       const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
       this.customColumns = Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0
-        ? docRegSettings.customColumns.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }))
+        ? docRegSettings.customColumns.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }))
         : [
           { id: 'col_default_air_no', key: 'custom_air_no', label: 'AIR NO.', type: 'text' },
           { id: 'col_default_cet_app', key: 'custom_cet_app', label: 'CET APP.', type: 'text' }
@@ -352,7 +354,7 @@ export class DocMitraMasterRegistry {
     if (storedColCfg && typeof storedColCfg === 'object') {
       this.studentColumnConfig = {
         labels: { ...(storedColCfg.labels || {}) },
-        deleted: Array.isArray(storedColCfg.deleted) ? storedColCfg.deleted.filter(k => k !== 'name') : [],
+        deleted: Array.isArray(storedColCfg.deleted) ? storedColCfg.deleted.filter(k => k !== 'name' && k !== 'photo') : [],
         types: { ...(storedColCfg.types || {}) }
       };
     } else {
@@ -1583,7 +1585,7 @@ export class DocMitraMasterRegistry {
     }
     return this.customColumns.map(c => ({
       ...c,
-      type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text'
+      type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text'
     }));
   }
 
@@ -1625,9 +1627,10 @@ export class DocMitraMasterRegistry {
         const match = docRegSettings.enabledFields.find(f => f.key === cc.key);
         if (match) {
           match.label = cc.label;
+          match.type = cc.type || 'text';
           match.enabled = true;
         } else {
-          docRegSettings.enabledFields.push({ key: cc.key, label: cc.label, enabled: true, required: false, isCustom: true });
+          docRegSettings.enabledFields.push({ key: cc.key, label: cc.label, type: cc.type || 'text', enabled: true, required: false, isCustom: true });
         }
       });
     }
@@ -1639,7 +1642,7 @@ export class DocMitraMasterRegistry {
     this.init();
     return {
       labels: { ...(this.studentColumnConfig?.labels || {}) },
-      deleted: [...(this.studentColumnConfig?.deleted || [])],
+      deleted: [...(this.studentColumnConfig?.deleted || [])].filter(k => k !== 'name' && k !== 'photo'),
       types: { ...(this.studentColumnConfig?.types || {}) }
     };
   }
@@ -1660,11 +1663,11 @@ export class DocMitraMasterRegistry {
         label: cfg.labels[col.key] || col.defaultLabel,
         type: (col.deleteLocked || col.key === 'year' || col.key === 'photo')
           ? col.type
-          : (['text', 'number', 'date'].includes(cfg.types[col.key]) ? cfg.types[col.key] : col.type)
+          : (VALID_STUDENT_COL_TYPES.includes(cfg.types[col.key]) ? cfg.types[col.key] : col.type)
       }));
 
     const deletedBuiltIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS
-      .filter(col => deletedSet.has(col.key))
+      .filter(col => deletedSet.has(col.key) && !col.deleteLocked)
       .map(col => ({
         ...col,
         kind: 'builtin',
@@ -1675,7 +1678,7 @@ export class DocMitraMasterRegistry {
       ...col,
       kind: 'custom',
       deleteLocked: false,
-      type: ['text', 'number', 'date'].includes(col.type) ? col.type : 'text'
+      type: VALID_STUDENT_COL_TYPES.includes(col.type) ? col.type : 'text'
     }));
 
     return {
@@ -1691,7 +1694,7 @@ export class DocMitraMasterRegistry {
   setCustomColumns(cols = [], emit = true) {
     this.init();
     this.customColumns = Array.isArray(cols)
-      ? cols.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }))
+      ? cols.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }))
       : [];
     this._persistColumnConfigAndMirror(emit);
   }
@@ -1715,7 +1718,7 @@ export class DocMitraMasterRegistry {
     if (builtInDuplicate || cols.some(c => cleanDocUpper(c.label) === cleanLabel)) {
       return null;
     }
-    const safeType = ['text', 'number', 'date'].includes(colType) ? colType : 'text';
+    const safeType = VALID_STUDENT_COL_TYPES.includes(colType) ? colType : 'text';
     const slug = cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `col_${Date.now()}`;
     let uniqueKey = `custom_${slug}`;
     let n = 2;
@@ -1744,7 +1747,7 @@ export class DocMitraMasterRegistry {
       next[customIdx] = {
         ...cur,
         label: cleanLabel,
-        type: ['text', 'number', 'date'].includes(newType) ? newType : (cur.type || 'text')
+        type: VALID_STUDENT_COL_TYPES.includes(newType) ? newType : (cur.type || 'text')
       };
       this.customColumns = next;
       this._persistColumnConfigAndMirror(emit);
@@ -1755,7 +1758,7 @@ export class DocMitraMasterRegistry {
     if (!builtIn) return false;
 
     this.studentColumnConfig.labels = { ...(this.studentColumnConfig.labels || {}), [key]: cleanLabel };
-    if (['text', 'number', 'date'].includes(newType) && !builtIn.deleteLocked && key !== 'year' && key !== 'photo') {
+    if (VALID_STUDENT_COL_TYPES.includes(newType) && !builtIn.deleteLocked && key !== 'year' && key !== 'photo') {
       this.studentColumnConfig.types = { ...(this.studentColumnConfig.types || {}), [key]: newType };
     }
     this._persistColumnConfigAndMirror(emit);
@@ -1764,7 +1767,7 @@ export class DocMitraMasterRegistry {
 
   deleteStudentColumn(key, emit = true) {
     this.init();
-    if (!key || key === 'name') return false;
+    if (!key || key === 'name' || key === 'photo') return false;
 
     const prevCustom = this.customColumns.find(c => c.key === key || c.id === key);
     if (prevCustom) {
