@@ -2583,6 +2583,10 @@ input:where([type='file']):focus {
   --tw-bg-opacity: 1;
   background-color: rgb(203 213 225 / var(--tw-bg-opacity, 1));
 }
+.bg-slate-400 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(148 163 184 / var(--tw-bg-opacity, 1));
+}
 .bg-slate-50 {
   --tw-bg-opacity: 1;
   background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
@@ -3569,6 +3573,10 @@ input:where([type='file']):focus {
   --tw-text-opacity: 1;
   color: rgb(129 140 248 / var(--tw-text-opacity, 1));
 }
+.text-indigo-500 {
+  --tw-text-opacity: 1;
+  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+}
 .text-indigo-600 {
   --tw-text-opacity: 1;
   color: rgb(79 70 229 / var(--tw-text-opacity, 1));
@@ -3864,6 +3872,9 @@ input:where([type='file']):focus {
 .opacity-50 {
   opacity: 0.5;
 }
+.opacity-55 {
+  opacity: 0.55;
+}
 .opacity-60 {
   opacity: 0.6;
 }
@@ -4092,6 +4103,10 @@ input:where([type='file']):focus {
 .ring-primary\/35 {
   --tw-ring-color: rgb(0 55 176 / 0.35);
 }
+.ring-rose-400 {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(251 113 133 / var(--tw-ring-opacity, 1));
+}
 .ring-rose-500\/50 {
   --tw-ring-color: rgb(244 63 94 / 0.5);
 }
@@ -4187,6 +4202,9 @@ input:where([type='file']):focus {
 .placeholder\:text-slate-400::placeholder {
   --tw-text-opacity: 1;
   color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+.empty\:hidden:empty {
+  display: none;
 }
 .focus-within\:border-blue-500:focus-within {
   --tw-border-opacity: 1;
@@ -4398,6 +4416,10 @@ input:where([type='file']):focus {
   --tw-bg-opacity: 1;
   background-color: rgb(203 213 225 / var(--tw-bg-opacity, 1));
 }
+.hover\:bg-slate-400:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(148 163 184 / var(--tw-bg-opacity, 1));
+}
 .hover\:bg-slate-50:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(248 250 252 / var(--tw-bg-opacity, 1));
@@ -4510,6 +4532,10 @@ input:where([type='file']):focus {
 .hover\:text-rose-600:hover {
   --tw-text-opacity: 1;
   color: rgb(225 29 72 / var(--tw-text-opacity, 1));
+}
+.hover\:text-rose-950:hover {
+  --tw-text-opacity: 1;
+  color: rgb(76 5 25 / var(--tw-text-opacity, 1));
 }
 .hover\:text-slate-700:hover {
   --tw-text-opacity: 1;

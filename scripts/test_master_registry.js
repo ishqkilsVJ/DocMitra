@@ -290,7 +290,61 @@ async function runTests() {
   assert.ok(colReg.getStudentColumnsSchema().allActive.some(c => c.key === 'category'));
   console.log('  ✓ Student Column Add/Type/Rename/Delete/Restore & 4-Way Excel Sync verified.');
 
-  console.log('\n🎉 ALL 9 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 10: Zero Keyword Overlaps, Duplicate Name/Code/Keyword Guards & Legacy Healing
+  console.log('\nTest 10: Zero Keyword Overlaps & Duplicate Name/Code/Keyword Guards');
+  const guardReg = new DocMitraMasterRegistry().init(true);
+  const allDocs = guardReg.getDocuments();
+  const seenKws = new Map();
+  for (const d of allDocs) {
+    for (const kw of d.keywords) {
+      assert.ok(!seenKws.has(kw), `Overlapping keyword "${kw}" found in both ${seenKws.get(kw)} and ${d.officialName}`);
+      seenKws.set(kw, d.officialName);
+    }
+  }
+
+  // Attempting to add duplicate AADHAAR CARD with a different shortCode must be rejected without overwriting
+  const aadhaarBefore = guardReg.getDocuments().find(d => d.officialName === 'AADHAAR CARD');
+  const dupNameRes = guardReg.upsertDocument({
+    officialName: 'AADHAAR CARD',
+    shortCode: 'XYZ',
+    keywords: ['xyz aadhaar'],
+    mode: 'add',
+    rejectDuplicate: true
+  });
+  assert.strictEqual(dupNameRes?.error, 'validation-failed');
+  assert.ok(dupNameRes.validation?.nameConflict, 'Must report nameConflict on duplicate AADHAAR CARD add');
+  const aadhaarAfter = guardReg.getDocuments().find(d => d.officialName === 'AADHAAR CARD');
+  assert.strictEqual(aadhaarAfter.shortCode, aadhaarBefore.shortCode, 'Existing AADHAAR CARD must NEVER be overwritten on duplicate add');
+
+  // Attempting to add with another document's shortCode or keyword must fail validation
+  const dupKwVal = guardReg.validateDocumentInput({
+    officialName: '10TH MARKSHEET CERTIFICATE FAIL',
+    shortCode: '10MF',
+    keywords: ['10th marksheet', '10th marksheet fail'],
+    mode: 'add'
+  });
+  assert.strictEqual(dupKwVal.valid, false);
+  assert.strictEqual(dupKwVal.keywordConflicts.length, 1);
+  assert.strictEqual(dupKwVal.keywordConflicts[0].keyword, '10th marksheet');
+  assert.strictEqual(dupKwVal.keywordConflicts[0].docName, '10TH MARKSHEET CERTIFICATE');
+
+  const dupCodeVal = guardReg.validateDocumentInput({
+    officialName: 'NEW UNIQUE DOC',
+    shortCode: 'ADR',
+    keywords: ['new unique doc'],
+    mode: 'add'
+  });
+  assert.strictEqual(dupCodeVal.valid, false);
+  assert.strictEqual(dupCodeVal.codeConflict?.docName, 'AADHAAR CARD');
+
+  // Conflict-free smart keyword auto-generation
+  const smartKws = guardReg.generateUniqueKeywordsForDoc('10TH MARKSHEET CERTIFICATE FAIL', '10MF');
+  assert.ok(smartKws.includes('10th marksheet certificate fail'));
+  assert.ok(smartKws.includes('10mf'));
+  assert.ok(!smartKws.includes('10th marksheet'), 'Auto-generated keywords must never overlap existing doc keywords');
+  console.log('  ✓ Zero keyword overlaps, duplicate name/code/keyword guards & smart unique keywords verified.');
+
+  console.log('\n🎉 ALL 10 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => { console.error(err); process.exit(1); });

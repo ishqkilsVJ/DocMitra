@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.18</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.19</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.18</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.19</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -313,7 +313,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-129 • v2.0.18</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-130 • v2.0.19</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -4259,7 +4259,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-3 py-1 bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full font-mono-code text-label-sm font-extrabold">Desktop
-                CP-129 (v2.0.18)</span>
+                CP-130 (v2.0.19)</span>
             </div>
 
             <!-- Luxury Luminous Brand & License Card -->
@@ -4308,7 +4308,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-129 (v2.0.18)</span>
+                    CP-130 (v2.0.19)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"
@@ -4604,12 +4604,14 @@
                 <span class="text-[10.5px] font-bold text-secondary block">Official Document Name (Used Across All
                   Tools) *</span>
                 <input id="masterDocOfficialName" type="text" placeholder="e.g. 10TH MARKSHEET CERTIFICATE"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase">
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-bold uppercase transition-colors">
+                <span id="masterDocNameError" class="hidden text-[10.5px] font-bold text-rose-600 block"></span>
               </label>
               <label class="sm:col-span-3 space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Short Code (Renamer)</span>
                 <input id="masterDocShortCode" type="text" placeholder="e.g. 10M"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code font-bold uppercase">
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-mono-code font-bold uppercase transition-colors">
+                <span id="masterDocCodeError" class="hidden text-[10.5px] font-bold text-rose-600 block"></span>
               </label>
               <label class="sm:col-span-3 space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Priority Badge (Register)</span>
@@ -4620,24 +4622,34 @@
                   <option value="">None</option>
                 </select>
               </label>
-              <label class="sm:col-span-6 space-y-1">
-                <span class="text-[10.5px] font-bold text-secondary block">Smart Keywords (comma-separated)</span>
+              <div class="sm:col-span-6 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-bold text-secondary">Smart Keywords (comma-separated, unique)</span>
+                  <button id="btnAutoGenMasterDocKws" type="button"
+                    class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold cursor-pointer transition-colors">✨ Auto-Generate</button>
+                </div>
                 <input id="masterDocKeywords" type="text" placeholder="10th marksheet, ssc marksheet, 10m"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px]">
-              </label>
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] transition-colors">
+                <div id="masterDocKeywordsChips" class="flex flex-wrap gap-1 empty:hidden"></div>
+                <span id="masterDocKeywordError" class="hidden text-[10.5px] font-bold text-rose-600 block leading-snug"></span>
+              </div>
               <label class="sm:col-span-6 space-y-1">
                 <span class="text-[10.5px] font-bold text-secondary block">Legacy Aliases (Auto-mapped to Official
                   Name)</span>
                 <input id="masterDocAliases" type="text" placeholder="10TH MARKSHEET, SSC MARKSHEET"
-                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] uppercase">
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] uppercase transition-colors">
+                <span id="masterDocAliasError" class="hidden text-[10.5px] font-bold text-rose-600 block"></span>
               </label>
             </div>
-            <div class="flex justify-end gap-2">
-              <button id="btnCancelMasterDocForm" type="button"
-                class="px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold cursor-pointer">Cancel</button>
-              <button id="btnSaveMasterDocForm" type="button"
-                class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer">Save
-                &amp; Sync Document</button>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span id="masterDocFormStatusHint" class="text-[11px] font-semibold text-secondary"></span>
+              <div class="flex justify-end gap-2">
+                <button id="btnCancelMasterDocForm" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold cursor-pointer">Cancel</button>
+                <button id="btnSaveMasterDocForm" type="button"
+                  class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11.5px] font-bold cursor-pointer transition-all">Save
+                  &amp; Sync Document</button>
+              </div>
             </div>
           </div>
 

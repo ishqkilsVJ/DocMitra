@@ -172,6 +172,7 @@ function violatesStandardGuard(normalizedText, candidateOutputName) {
   if (/\b10TH\b/.test(target) && (textHas11 || textHas12) && !textHas10) return true;
   if (/\b11TH\b/.test(target) && (textHas10 || textHas12) && !textHas11) return true;
   if (/\b12TH\b/.test(target) && (textHas10 || textHas11) && !textHas12) return true;
+  if (target === 'PASSING CERTIFICATE' && (textHas10 || textHas11 || textHas12)) return true;
   return false;
 }
 
@@ -581,17 +582,23 @@ export class PrintStudioEngine {
     const normalized = normalizeFilenameForMatch(filename);
     if (!normalized) return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
 
-    // Build flattened sorted candidates: exact shortcuts & longest multi-word keywords first
+    // Build flattened sorted candidates: exact full filename shortcuts first, then longest keyword/outputName
     const candidates = [];
     for (const item of this.docPool) {
       if (item.shortcut) {
-        candidates.push({ item, kw: item.shortcut.toLowerCase(), isShortcut: true, len: item.shortcut.length + 100 });
+        const scLower = item.shortcut.toLowerCase();
+        candidates.push({
+          item,
+          kw: scLower,
+          isShortcut: true,
+          len: normalized === scLower ? scLower.length + 200 : scLower.length
+        });
       }
       (item.keywords || []).forEach(kw => {
         const cleanKw = String(kw || '').trim().toLowerCase();
         if (cleanKw) candidates.push({ item, kw: cleanKw, isShortcut: false, len: cleanKw.length });
       });
-      candidates.push({ item, kw: item.outputName.toLowerCase(), isShortcut: false, len: item.outputName.length });
+      candidates.push({ item, kw: item.outputName.toLowerCase(), isShortcut: false, len: item.outputName.length + 0.5 });
     }
     candidates.sort((a, b) => b.len - a.len);
 

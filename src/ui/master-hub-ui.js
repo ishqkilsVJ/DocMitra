@@ -1354,6 +1354,17 @@ export class MasterHubUIManager {
   // TAB 2: DOCUMENT LIST (Search, Filter, Sort + Coded Pool)
   // =========================================================================
 
+  _triggerDocFormShake() {
+    const card = document.getElementById('masterDocFormCard');
+    if (card && !card.classList.contains('hidden')) {
+      card.classList.remove('docmitra-shake');
+      void card.offsetWidth;
+      card.classList.add('docmitra-shake');
+      setTimeout(() => card.classList.remove('docmitra-shake'), 500);
+    }
+    this._triggerModalShake();
+  }
+
   _bindDocTab() {
     document.getElementById('masterDocSearch')?.addEventListener('input', () => this._renderDocsTab());
     document.getElementById('masterDocFilter')?.addEventListener('change', () => this._renderDocsTab());
@@ -1363,8 +1374,207 @@ export class MasterHubUIManager {
       document.getElementById('masterDocFormCard')?.classList.add('hidden');
       this.editingDocId = null;
       this.editingDocOldName = '';
+      this._docKeywordsManualEdited = false;
+      this._lastDocConflictSig = '';
     });
     document.getElementById('btnSaveMasterDocForm')?.addEventListener('click', () => this._saveDocForm());
+
+    const onNameOrCodeInput = () => {
+      if (!this.editingDocId && !this._docKeywordsManualEdited) {
+        this._autoFillUniqueDocKeywords();
+      }
+      this._validateDocFormLive({ shakeOnNewConflict: true });
+    };
+    document.getElementById('masterDocOfficialName')?.addEventListener('input', onNameOrCodeInput);
+    document.getElementById('masterDocShortCode')?.addEventListener('input', onNameOrCodeInput);
+    document.getElementById('masterDocAliases')?.addEventListener('input', () => {
+      this._validateDocFormLive({ shakeOnNewConflict: true });
+    });
+    document.getElementById('masterDocKeywords')?.addEventListener('input', () => {
+      this._docKeywordsManualEdited = true;
+      this._renderDocKeywordChips();
+      this._validateDocFormLive({ shakeOnNewConflict: true });
+    });
+    document.getElementById('btnAutoGenMasterDocKws')?.addEventListener('click', () => {
+      this._docKeywordsManualEdited = false;
+      this._autoFillUniqueDocKeywords();
+      this._validateDocFormLive({ shakeOnNewConflict: false });
+    });
+  }
+
+  _autoFillUniqueDocKeywords() {
+    const officialName = cleanDocUpper(document.getElementById('masterDocOfficialName')?.value);
+    const shortCode = cleanDocUpper(document.getElementById('masterDocShortCode')?.value);
+    const kwInput = document.getElementById('masterDocKeywords');
+    if (!kwInput) return;
+    if (!officialName) {
+      kwInput.value = '';
+      this._renderDocKeywordChips();
+      return;
+    }
+    const existingKws = String(kwInput.value || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    const autoKws = masterRegistry.generateUniqueKeywordsForDoc(officialName, shortCode, this.editingDocId || '');
+    const merged = this._docKeywordsManualEdited
+      ? Array.from(new Set([...existingKws, ...autoKws]))
+      : autoKws;
+    kwInput.value = merged.join(', ');
+    this._renderDocKeywordChips();
+  }
+
+  _readDocFormValues() {
+    const officialName = cleanDocUpper(document.getElementById('masterDocOfficialName')?.value);
+    const shortCode = cleanDocUpper(document.getElementById('masterDocShortCode')?.value);
+    const keywords = Array.from(new Set(
+      String(document.getElementById('masterDocKeywords')?.value || '')
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean)
+    ));
+    const aliases = Array.from(new Set(
+      String(document.getElementById('masterDocAliases')?.value || '')
+        .split(',')
+        .map(s => cleanDocUpper(s))
+        .filter(Boolean)
+    ));
+    const badge = document.getElementById('masterDocBadge')?.value || '';
+    return { officialName, shortCode, keywords, aliases, badge };
+  }
+
+  _renderDocKeywordChips(conflictSet = null) {
+    const chipsHost = document.getElementById('masterDocKeywordsChips');
+    const kwInput = document.getElementById('masterDocKeywords');
+    if (!chipsHost || !kwInput) return;
+
+    const { keywords } = this._readDocFormValues();
+    let badKws = conflictSet;
+    if (!badKws) {
+      const val = masterRegistry.validateDocumentInput({
+        id: this.editingDocId || '',
+        oldName: this.editingDocOldName || '',
+        ...this._readDocFormValues(),
+        mode: this.editingDocId ? 'edit' : 'add'
+      });
+      badKws = new Map(val.keywordConflicts.map(c => [c.keyword, c.docName]));
+    }
+
+    chipsHost.textContent = '';
+    keywords.forEach((kw) => {
+      const owner = badKws.get(kw);
+      const pill = el(
+        'span',
+        owner
+          ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-400 text-rose-800 text-[10.5px] font-bold shadow-2xs'
+          : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10.5px] font-semibold'
+      );
+      if (owner) pill.title = `Duplicate keyword already used in ${owner}`;
+      pill.appendChild(document.createTextNode(owner ? `⚠ ${kw}` : kw));
+
+      const rm = el(
+        'button',
+        owner
+          ? 'ml-0.5 text-rose-700 hover:text-rose-950 font-extrabold cursor-pointer leading-none'
+          : 'ml-0.5 text-indigo-500 hover:text-rose-600 font-extrabold cursor-pointer leading-none',
+        '×'
+      );
+      rm.type = 'button';
+      rm.title = `Remove keyword "${kw}"`;
+      rm.addEventListener('click', () => {
+        const nextKws = this._readDocFormValues().keywords.filter(k => k !== kw);
+        kwInput.value = nextKws.join(', ');
+        this._docKeywordsManualEdited = true;
+        this._validateDocFormLive({ shakeOnNewConflict: false });
+      });
+      pill.appendChild(rm);
+      chipsHost.appendChild(pill);
+    });
+  }
+
+  _validateDocFormLive({ shakeOnNewConflict = false } = {}) {
+    const vals = this._readDocFormValues();
+    const mode = this.editingDocId ? 'edit' : 'add';
+    const validation = masterRegistry.validateDocumentInput({
+      id: this.editingDocId || '',
+      oldName: this.editingDocOldName || '',
+      ...vals,
+      mode
+    });
+
+    const nameInput = document.getElementById('masterDocOfficialName');
+    const codeInput = document.getElementById('masterDocShortCode');
+    const kwInput = document.getElementById('masterDocKeywords');
+    const aliasInput = document.getElementById('masterDocAliases');
+    const nameErr = document.getElementById('masterDocNameError');
+    const codeErr = document.getElementById('masterDocCodeError');
+    const kwErr = document.getElementById('masterDocKeywordError');
+    const aliasErr = document.getElementById('masterDocAliasError');
+    const hintEl = document.getElementById('masterDocFormStatusHint');
+    const saveBtn = document.getElementById('btnSaveMasterDocForm');
+
+    const toggleErr = (input, errEl, msg) => {
+      if (input) {
+        input.classList.toggle('border-rose-500', Boolean(msg));
+        input.classList.toggle('ring-1', Boolean(msg));
+        input.classList.toggle('ring-rose-400', Boolean(msg));
+      }
+      if (errEl) {
+        errEl.textContent = msg || '';
+        errEl.classList.toggle('hidden', !msg);
+      }
+    };
+
+    const nameMsg = validation.nameConflict
+      ? `❌ Duplicate Name: "${vals.officialName}" already exists${validation.nameConflict.docName !== vals.officialName ? ` (alias of "${validation.nameConflict.docName}")` : ''}.`
+      : '';
+    const codeMsg = validation.codeConflict
+      ? `❌ Duplicate Code: "${validation.codeConflict.code}" is already used in "${validation.codeConflict.docName}".`
+      : '';
+    const kwMsg = validation.keywordConflicts.length > 0
+      ? `❌ Duplicate Keyword(s): ${validation.keywordConflicts.map(c => `"${c.keyword}" (used in ${c.docName})`).join(', ')} — delete to save.`
+      : '';
+    const aliasMsg = validation.aliasConflicts.length > 0
+      ? `❌ Duplicate Alias: ${validation.aliasConflicts.map(c => `"${c.alias}" (used in ${c.docName})`).join(', ')}.`
+      : '';
+
+    toggleErr(nameInput, nameErr, nameMsg);
+    toggleErr(codeInput, codeErr, codeMsg);
+    toggleErr(kwInput, kwErr, kwMsg);
+    toggleErr(aliasInput, aliasErr, aliasMsg);
+
+    const conflictMap = new Map(validation.keywordConflicts.map(c => [c.keyword, c.docName]));
+    this._renderDocKeywordChips(conflictMap);
+
+    const hasConflict = Boolean(nameMsg || codeMsg || kwMsg || aliasMsg);
+    const conflictSig = `${nameMsg}|${codeMsg}|${kwMsg}|${aliasMsg}`;
+    if (hasConflict && shakeOnNewConflict && conflictSig !== this._lastDocConflictSig) {
+      this._triggerDocFormShake();
+    }
+    this._lastDocConflictSig = conflictSig;
+
+    if (hintEl) {
+      if (hasConflict) {
+        hintEl.textContent = '⚠ Resolve duplicate/overlapping entries above before saving.';
+        hintEl.className = 'text-[11px] font-bold text-rose-600';
+      } else if (vals.officialName) {
+        hintEl.textContent = `✓ ${vals.keywords.length} unique smart keyword(s) ready.`;
+        hintEl.className = 'text-[11px] font-semibold text-emerald-700';
+      } else {
+        hintEl.textContent = '';
+      }
+    }
+
+    if (saveBtn) {
+      saveBtn.dataset.locked = hasConflict ? 'true' : 'false';
+      saveBtn.classList.toggle('opacity-55', hasConflict);
+      saveBtn.classList.toggle('bg-slate-400', hasConflict);
+      saveBtn.classList.toggle('hover:bg-slate-400', hasConflict);
+      saveBtn.classList.toggle('bg-emerald-600', !hasConflict);
+      saveBtn.classList.toggle('hover:bg-emerald-500', !hasConflict);
+    }
+
+    return validation;
   }
 
   _openDocForm(doc = null) {
@@ -1372,6 +1582,8 @@ export class MasterHubUIManager {
     if (!card) return;
     this.editingDocId = doc?.id || null;
     this.editingDocOldName = doc?.officialName || '';
+    this._docKeywordsManualEdited = Boolean(doc);
+    this._lastDocConflictSig = '';
 
     const setVal = (id, v) => {
       const node = document.getElementById(id);
@@ -1384,35 +1596,64 @@ export class MasterHubUIManager {
     setVal('masterDocBadge', doc?.badge || 'necessary');
 
     card.classList.remove('hidden');
+    this._validateDocFormLive({ shakeOnNewConflict: false });
     document.getElementById('masterDocOfficialName')?.focus();
   }
 
   _saveDocForm() {
-    const officialName = cleanDocUpper(document.getElementById('masterDocOfficialName')?.value);
+    const { officialName, shortCode, keywords, aliases, badge } = this._readDocFormValues();
     if (!officialName) {
+      this._triggerDocFormShake();
       toast.show('Document Name Required', 'Enter Official Document Name.', 'warning');
+      document.getElementById('masterDocOfficialName')?.focus();
       return;
     }
-    const shortCode = cleanDocUpper(document.getElementById('masterDocShortCode')?.value);
-    const keywords = String(document.getElementById('masterDocKeywords')?.value || '')
-      .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-    const aliases = String(document.getElementById('masterDocAliases')?.value || '')
-      .split(',').map(s => cleanDocUpper(s)).filter(Boolean);
-    const badge = document.getElementById('masterDocBadge')?.value || '';
 
-    masterRegistry.upsertDocument({
+    const validation = this._validateDocFormLive({ shakeOnNewConflict: false });
+    if (!validation.valid) {
+      this._triggerDocFormShake();
+      if (validation.nameConflict) {
+        toast.show('Duplicate Document Name', `"${officialName}" already exists in Document List.`, 'error');
+        document.getElementById('masterDocOfficialName')?.focus();
+      } else if (validation.codeConflict) {
+        toast.show('Duplicate Short Code', `"${validation.codeConflict.code}" is already used in "${validation.codeConflict.docName}".`, 'error');
+        document.getElementById('masterDocShortCode')?.focus();
+      } else if (validation.keywordConflicts.length > 0) {
+        const first = validation.keywordConflicts[0];
+        toast.show('Duplicate Keyword Blocked', `"${first.keyword}" is already used in "${first.docName}". Delete it before saving.`, 'error');
+        document.getElementById('masterDocKeywords')?.focus();
+      } else if (validation.aliasConflicts.length > 0) {
+        const firstAl = validation.aliasConflicts[0];
+        toast.show('Duplicate Alias Blocked', `"${firstAl.alias}" is already used in "${firstAl.docName}".`, 'error');
+        document.getElementById('masterDocAliases')?.focus();
+      }
+      return;
+    }
+
+    const res = masterRegistry.upsertDocument({
       id: this.editingDocId || '',
       oldName: this.editingDocOldName,
       officialName,
       shortCode,
       keywords,
       aliases,
-      badge
+      badge,
+      mode: this.editingDocId ? 'edit' : 'add',
+      rejectDuplicate: true
     });
+
+    if (res?.error === 'validation-failed') {
+      this._triggerDocFormShake();
+      this._validateDocFormLive({ shakeOnNewConflict: false });
+      toast.show('Duplicate Blocked', 'Resolve duplicate fields before saving.', 'error');
+      return;
+    }
 
     document.getElementById('masterDocFormCard')?.classList.add('hidden');
     this.editingDocId = null;
     this.editingDocOldName = '';
+    this._docKeywordsManualEdited = false;
+    this._lastDocConflictSig = '';
     this._renderDocsTab();
     this._updateHeaderCounts();
     toast.show('Master Document Synced', `"${officialName}" [${shortCode || 'NO CODE'}] updated across all tools.`, 'success');

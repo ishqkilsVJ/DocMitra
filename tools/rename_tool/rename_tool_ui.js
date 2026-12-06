@@ -802,7 +802,7 @@ export class RenamerUIManager {
           currentFile._blobUrl = null;
 
           if (currentFile.url) {
-            try { URL.revokeObjectURL(currentFile.url); } catch (_) {}
+            try { URL.revokeObjectURL(currentFile.url); } catch (_) { }
           }
           const cleanExt = (currentFile.ext || currentFile.name.split('.').pop() || '').toLowerCase();
           const mime = cleanExt.includes('pdf')
@@ -3651,8 +3651,15 @@ export class RenamerUIManager {
         if (signal.aborted) break;
 
         try {
-          // Strictly Filename-Based Smart Matching (includes Unified Master Linked Docs for active preset)
-          const evalRes = matchFilenameSmart(f.name, this.state.studentName, this.state.settings?.groups, this.getActivePresetWithLinkedDocuments());
+          // Strictly Filename-Based Smart Matching across Active Preset + Linked + All Master Documents
+          const activeNames = new Set(
+            this.getActivePresetWithLinkedDocuments().map(d => (d.name || '').toUpperCase().trim()).filter(Boolean)
+          );
+          const scanDocsPool = this.getAllPresetDocuments().map(d => ({
+            ...d,
+            isActivePreset: activeNames.has((d.name || '').toUpperCase().trim())
+          }));
+          const evalRes = matchFilenameSmart(f.name, this.state.studentName, this.state.settings?.groups, scanDocsPool);
           f.smartEvaluation = evalRes;
           f.smartConfidence = evalRes.confidence;
           f.smartDocType = evalRes.docType;
@@ -4131,7 +4138,7 @@ export class RenamerUIManager {
    */
   isChecklistRuleSatisfied(cleanRule, presentDocsSet = null) {
     const canonRule = getCanonicalDocumentUpper(cleanRule);
-    
+
     const canonPresentSet = presentDocsSet
       ? new Set(Array.from(presentDocsSet).map(d => getCanonicalDocumentUpper(d)))
       : this._collectPresentDocsSet();
@@ -4145,9 +4152,9 @@ export class RenamerUIManager {
       const p1 = getCanonicalDocumentUpper(link.part1);
       const p2 = getCanonicalDocumentUpper(link.part2);
 
-      const isCombPresent = comb && (canonPresentSet.has(comb) || 
-        (comb.includes('DOMICILE') && comb.includes('NATIONALITY') && 
-         (canonPresentSet.has('NATIONALITY AND DOMICILE CERTIFICATE') || canonPresentSet.has('DOMICILE AND NATIONALITY CERTIFICATE'))));
+      const isCombPresent = comb && (canonPresentSet.has(comb) ||
+        (comb.includes('DOMICILE') && comb.includes('NATIONALITY') &&
+          (canonPresentSet.has('NATIONALITY AND DOMICILE CERTIFICATE') || canonPresentSet.has('DOMICILE AND NATIONALITY CERTIFICATE'))));
 
       // Case A: Rule is a part, but combined document is present in folder
       if (isCombPresent) {
@@ -4156,15 +4163,15 @@ export class RenamerUIManager {
         }
         // Alias tolerance for nationality / domicile
         if ((canonRule.includes('DOMICILE') && (p1.includes('DOMICILE') || p2.includes('DOMICILE'))) ||
-            (canonRule.includes('NATIONALITY') && (p1.includes('NATIONALITY') || p2.includes('NATIONALITY')))) {
+          (canonRule.includes('NATIONALITY') && (p1.includes('NATIONALITY') || p2.includes('NATIONALITY')))) {
           return true;
         }
       }
 
       // Case B: Rule is combined, but BOTH separate parts are present in folder
-      if (canonRule === comb || 
-          (comb.includes('DOMICILE') && comb.includes('NATIONALITY') && 
-           (canonRule === 'NATIONALITY AND DOMICILE CERTIFICATE' || canonRule === 'DOMICILE AND NATIONALITY CERTIFICATE'))) {
+      if (canonRule === comb ||
+        (comb.includes('DOMICILE') && comb.includes('NATIONALITY') &&
+          (canonRule === 'NATIONALITY AND DOMICILE CERTIFICATE' || canonRule === 'DOMICILE AND NATIONALITY CERTIFICATE'))) {
         const hasP1 = canonPresentSet.has(p1) || (p1.includes('DOMICILE') && canonPresentSet.has('DOMICILE CERTIFICATE'));
         const hasP2 = canonPresentSet.has(p2) || (p2.includes('NATIONALITY') && canonPresentSet.has('NATIONALITY CERTIFICATE'));
         if (hasP1 && hasP2) {
@@ -5887,37 +5894,37 @@ export class RenamerUIManager {
     const presentDocs = this.state.files
       .filter(f => Boolean(f.docType || f.smartDocType || f.isMatched || f.isRenamed || f.status === 'ready' || f.status === 'renamed' || f.status === 'matched' || (f.targetName && (f.matchConfidence > 0 || cleanName(f.name) !== cleanName(f.targetName)))))
       .map(f => {
-      const docType = extractDocLabel(f);
-      let isCombined = false;
-      const links = this.getLinkedRules();
-      for (const link of links) {
-        const canonComb = getCanonicalDocumentUpper(link.combined);
-        const canonDoc = getCanonicalDocumentUpper(docType);
-        if (canonComb && canonDoc === canonComb) {
-          isCombined = true;
-          break;
+        const docType = extractDocLabel(f);
+        let isCombined = false;
+        const links = this.getLinkedRules();
+        for (const link of links) {
+          const canonComb = getCanonicalDocumentUpper(link.combined);
+          const canonDoc = getCanonicalDocumentUpper(docType);
+          if (canonComb && canonDoc === canonComb) {
+            isCombined = true;
+            break;
+          }
         }
-      }
-      const fileExt = f.ext || ext(f.name) || 'pdf';
-      const dateModified = f.dateModified || f.lastModified || f.modified || Date.now();
-      const dateCreated = f.dateCreated || f.ctime || f.birthtime || dateModified;
-      const filePath = f.path || f.filePath || f.nativePath || (folderPath ? `${folderPath.replace(/[\\/]+$/, '')}\\${f.name}` : f.name);
-      return {
-        name: f.name,
-        docType: docType,
-        size: f.size || 0,
-        ext: fileExt.toUpperCase().replace('.', ''),
-        dateModified: dateModified,
-        dateCreated: dateCreated,
-        isCombined: isCombined,
-        path: filePath,
-        nativePath: filePath,
-        rotation: f.rotation || 0,
-        _blobUrl: f._blobUrl || null,
-        _pdfBytes: f._pdfBytes || null,
-        fileObj: f.fileObj || f.file || null
-      };
-    });
+        const fileExt = f.ext || ext(f.name) || 'pdf';
+        const dateModified = f.dateModified || f.lastModified || f.modified || Date.now();
+        const dateCreated = f.dateCreated || f.ctime || f.birthtime || dateModified;
+        const filePath = f.path || f.filePath || f.nativePath || (folderPath ? `${folderPath.replace(/[\\/]+$/, '')}\\${f.name}` : f.name);
+        return {
+          name: f.name,
+          docType: docType,
+          size: f.size || 0,
+          ext: fileExt.toUpperCase().replace('.', ''),
+          dateModified: dateModified,
+          dateCreated: dateCreated,
+          isCombined: isCombined,
+          path: filePath,
+          nativePath: filePath,
+          rotation: f.rotation || 0,
+          _blobUrl: f._blobUrl || null,
+          _pdfBytes: f._pdfBytes || null,
+          fileObj: f.fileObj || f.file || null
+        };
+      });
 
     // Check for rules in active preset that are satisfied via combined doc and append to presentDocs
     for (const rule of activeRules) {
@@ -5935,7 +5942,7 @@ export class RenamerUIManager {
           const dt = getCanonicalDocumentUpper(f.docType || f.targetName || f.name || '');
           return combName && (dt === combName || dt.includes(combName) || combName.includes(dt));
         }) || this.state.files[0];
-        
+
         if (parentFile) {
           const fileExt = parentFile.ext || ext(parentFile.name) || 'pdf';
           const filePath = parentFile.path || parentFile.filePath || parentFile.nativePath || '';

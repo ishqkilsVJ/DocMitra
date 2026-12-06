@@ -753,6 +753,7 @@ export const DOCUMENT_PATTERNS = [
     patterns: [
       /\b12mp\b/i,
       /\b12tmp\b/i,
+      /\b12(th)?\s*(mark|marksheet)\s*(cum|and|\+|&)\s*(pass|passing|cert)/i,
       /\b12(th)?\s*(mark|marksheet).*(pass|passing)\b/i,
       /\b12(th)?\s*(pass|passing).*(mark|marksheet)\b/i,
       /\b12(th)?\s*combined\b/i
@@ -765,6 +766,7 @@ export const DOCUMENT_PATTERNS = [
     patterns: [
       /\b10mp\b/i,
       /\b10tmp\b/i,
+      /\b10(th)?\s*(mark|marksheet)\s*(cum|and|\+|&)\s*(pass|passing|cert)/i,
       /\b10(th)?\s*(mark|marksheet).*(pass|passing)\b/i,
       /\b10(th)?\s*(pass|passing).*(mark|marksheet)\b/i,
       /\b10(th)?\s*combined\b/i
@@ -789,7 +791,7 @@ export const DOCUMENT_PATTERNS = [
     shortcut: "12M",
     patterns: [
       /\b12m\b/i,
-      /\b12(th)?\s*(mark|marksheet|mark-sheet|marks|scorecard)\b/i,
+      /\b12(th)?\s*(mark|marksheet|mark-sheet|marks)\b/i,
       /\bhsc\s*(mark|marksheet|mark-sheet)\b/i
     ]
   },
@@ -3015,82 +3017,79 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
   const combinedFileTokens = Array.from(new Set([...fileTokens, ...indianTokens]));
   const fileStandards = extractNumericStandards(combinedFileTokens);
 
-  // 0. Active User-Configured Preset / Shortcut Documents Match (Primary Source of Truth)
+  // 0. Active User-Configured Preset / Master Documents Match (Longest/Most-Specific Match Wins)
   if (presetDocuments) {
     const rawPList = Array.isArray(presetDocuments) ? presetDocuments : Object.values(presetDocuments);
     const getPName = (p) => (!p ? '' : (typeof p === 'string' ? p : (p.name || p.canonical || (Array.isArray(p) ? p[0] : ''))).trim().toUpperCase());
-    // Evaluate longest/most-specific document names first so e.g. "12TH MARKSHEET CUM CERTIFICATE" beats "12TH MARKSHEET"
-    const pList = [...rawPList].sort((a, b) => getPName(b).length - getPName(a).length);
-    for (const pDoc of pList) {
-      if (!pDoc) continue;
+    const candidates = [];
+
+    rawPList.forEach((pDoc, origIdx) => {
+      if (!pDoc) return;
       const docName = getPName(pDoc);
-      if (!docName) continue;
+      if (!docName) return;
       const docCode = (pDoc.code || (Array.isArray(pDoc) && pDoc[2]) || '').trim().toUpperCase();
       const rawKws = pDoc.keywords || (Array.isArray(pDoc) && pDoc[1]) || [];
       const kws = Array.isArray(rawKws) ? rawKws : (typeof rawKws === 'string' ? rawKws.split(',').map(s => s.trim()) : []);
+      const isActiveBoost = pDoc.isActivePreset ? 1 : 0;
 
       const pDocTokens = extractCleanTokens(docName);
       const pDocStandards = extractNumericStandards(pDocTokens);
       if (hasNumericConflict(fileStandards, pDocStandards)) {
-        continue;
+        return;
       }
 
-      // A. Check exact shortcode match as token
-      if (docCode) {
-        const codePat = new RegExp(`(^|[^a-z0-9])${docCode}([^a-z0-9]|$)`, 'i');
-        if (codePat.test(spellingFixed) || codePat.test(baseOriginal) || codePat.test(indianNormalized)) {
-          return {
-            docType: docName,
-            canonical: CANONICAL_NAMES[docName] || docName,
-            code: docCode,
-            confidence: 95,
-            isConfident: true,
-            reason: `Preset shortcode match (${docCode})`
-          };
-        }
-      }
-
-      // B. Check exact or clean full document name match
+      // A. Check exact or clean full document name match (Tier 3)
       const docNameClean = docName.toLowerCase();
       const docNameNorm = normalizeIndianText(docNameClean);
       if (normalized === docNameClean || indianNormalized === docNameNorm ||
         normalized.startsWith(docNameClean + ' ') || normalized.endsWith(' ' + docNameClean) || normalized.includes(' ' + docNameClean + ' ') ||
         indianNormalized.startsWith(docNameNorm + ' ') || indianNormalized.endsWith(' ' + docNameNorm) || indianNormalized.includes(' ' + docNameNorm + ' ')) {
-        return {
-          docType: docName,
-          canonical: CANONICAL_NAMES[docName] || docName,
-          code: docCode || null,
-          confidence: 100,
-          isConfident: true,
-          reason: 'Exact preset document match'
-        };
+        candidates.push({
+          matchLen: docNameClean.length,
+          tier: 3,
+          isActiveBoost,
+          origIdx,
+          result: {
+            docType: docName,
+            canonical: CANONICAL_NAMES[docName] || docName,
+            code: docCode || null,
+            confidence: 100,
+            isConfident: true,
+            reason: 'Exact preset document match'
+          }
+        });
       }
 
-      // C. Check keywords (including Indian normalized variants)
+      // B. Check keywords (Tier 2 for >=4 chars, Tier 1 for <=3 chars)
       for (const kw of kws) {
         const kwClean = kw.toLowerCase().trim();
         if (!kwClean) continue;
         const kwNorm = normalizeIndianText(kwClean);
 
-        // Choice 1-A Strict Stop-Word Isolation: Never match generic stop-words as standalone keyword
         if (GENERIC_STOP_KEYWORDS.has(kwClean) || GENERIC_STOP_KEYWORDS.has(kwNorm)) {
           continue;
         }
 
         if (kwClean.length <= 3) {
-          const kwPat = new RegExp(`(^|[^a-z0-9])${kwClean}([^a-z0-9]|$)`, 'i');
+          const kwCleanEsc = kwClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const kwPat = new RegExp(`(^|[^a-z0-9])${kwCleanEsc}([^a-z0-9]|$)`, 'i');
           if (kwPat.test(spellingFixed) || kwPat.test(baseOriginal) || kwPat.test(indianNormalized)) {
-            return {
-              docType: docName,
-              canonical: CANONICAL_NAMES[docName] || docName,
-              code: docCode || null,
-              confidence: 95,
-              isConfident: true,
-              reason: `Preset keyword match (${kwClean})`
-            };
+            candidates.push({
+              matchLen: kwClean.length,
+              tier: 1,
+              isActiveBoost,
+              origIdx,
+              result: {
+                docType: docName,
+                canonical: CANONICAL_NAMES[docName] || docName,
+                code: docCode || null,
+                confidence: 95,
+                isConfident: true,
+                reason: `Preset keyword match (${kwClean})`
+              }
+            });
           }
         } else {
-          // Word boundary check for kwClean and kwNorm to prevent false substring collisions
           const kwCleanEsc = kwClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           const kwCleanPat = new RegExp(`(^|[^a-z0-9])${kwCleanEsc}([^a-z0-9]|$)`, 'i');
           let matchedKw = false;
@@ -3106,17 +3105,56 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
           }
 
           if (matchedKw) {
-            return {
-              docType: docName,
-              canonical: CANONICAL_NAMES[docName] || docName,
-              code: docCode || null,
-              confidence: 90,
-              isConfident: true,
-              reason: `Preset keyword match (${kwClean})`
-            };
+            candidates.push({
+              matchLen: kwClean.length,
+              tier: 2,
+              isActiveBoost,
+              origIdx,
+              result: {
+                docType: docName,
+                canonical: CANONICAL_NAMES[docName] || docName,
+                code: docCode || null,
+                confidence: 90,
+                isConfident: true,
+                reason: `Preset keyword match (${kwClean})`
+              }
+            });
           }
         }
       }
+
+      // C. Check exact shortcode match as token (Tier 1, or Tier 3 if entire filename equals code)
+      if (docCode) {
+        const docCodeEsc = docCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const codePat = new RegExp(`(^|[^a-z0-9])${docCodeEsc}([^a-z0-9]|$)`, 'i');
+        if (codePat.test(spellingFixed) || codePat.test(baseOriginal) || codePat.test(indianNormalized)) {
+          const isWholeCode = normalized === docCode.toLowerCase();
+          candidates.push({
+            matchLen: isWholeCode ? docCode.length + 50 : docCode.length,
+            tier: isWholeCode ? 3 : 1,
+            isActiveBoost,
+            origIdx,
+            result: {
+              docType: docName,
+              canonical: CANONICAL_NAMES[docName] || docName,
+              code: docCode,
+              confidence: 95,
+              isConfident: true,
+              reason: `Preset shortcode match (${docCode})`
+            }
+          });
+        }
+      }
+    });
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => {
+        if (b.matchLen !== a.matchLen) return b.matchLen - a.matchLen;
+        if (b.tier !== a.tier) return b.tier - a.tier;
+        if (b.isActiveBoost !== a.isActiveBoost) return b.isActiveBoost - a.isActiveBoost;
+        return a.origIdx - b.origIdx;
+      });
+      return candidates[0].result;
     }
   }
 
@@ -3214,7 +3252,7 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
     { type: 'CAP ALLOTMENT LETTER', code: 'CAP', tokens: ['allotment letter', 'cap allotment', 'merit list', 'cap letter', 'admission confirmation'], primary: ['allotment', 'cap'] },
     { type: 'FEE RECEIPT', code: 'FEE', patterns: [/\b(fee|fees|tuition)\s*(receipt|reciept|risit|slip|challan|payment)\b/i, /\b(fee|fees)\b/i], tokens: ['fee receipt', 'admission fee receipt', 'tuition fee', 'fee', 'fee risit', 'fees receipt'], primary: ['fee', 'fees'], qualifier: ['receipt', 'reciept', 'risit', 'slip', 'payment'] },
     { type: 'ATTENDANCE CERTIFICATE', code: 'ATM', patterns: [/\b(atm|att|attendance)\b/i], tokens: ['attendance certificate', 'college attendance', 'attendance', 'atm', 'att'], primary: ['attendance', 'atm'] },
-    { type: 'HOSTEL CERTIFICATE', code: 'HST', tokens: ['hostel certificate', 'rent agreement', 'private hostel proof', 'hostel'], primary: ['hostel'] },
+    { type: 'HOSTEL CERTIFICATE', code: 'HST', tokens: ['hostel certificate', 'rent agreement', 'private hostel proof', 'hst'], primary: ['hostel certificate', 'rent agreement', 'hst'] },
     { type: 'DEATH CERTIFICATE', code: 'DTH', tokens: ['death certificate', 'father death certificate', 'death'], primary: ['death'] },
     { type: 'NON HOSTEL DECLARATION', code: 'NHC', tokens: ['non hostel declaration', 'government hostel non allotment', 'warden letter', 'nhc'], primary: ['non hostel', 'nhc'] },
     { type: 'DISABILITY CERTIFICATE', code: 'DIS', tokens: ['disability certificate', 'pwd certificate', 'udid', 'dis', 'pwd'], primary: ['disability', 'dis', 'pwd'] },
@@ -3232,7 +3270,7 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
     { type: '2ND YEAR MARKSHEET', code: '2YM', tokens: ['2nd year marksheet', 'second year marksheet', 'sy marksheet', 'sem 3', 'sem 4', '2ym', '2nd year markshit', 'sy markshit'], primary: ['2nd year', 'sy marksheet', '2ym'] },
     { type: '3RD YEAR MARKSHEET', code: '3YM', tokens: ['3rd year marksheet', 'third year marksheet', 'ty marksheet', 'sem 5', 'sem 6', '3ym', '3rd year markshit', 'ty markshit'], primary: ['3rd year', 'ty marksheet', '3ym'] },
     { type: '4TH YEAR MARKSHEET', code: '4YM', tokens: ['4th year marksheet', 'fourth year marksheet', 'final year marksheet', '4ym'], primary: ['4th year', '4ym'] },
-    { type: 'PASSING CERTIFICATE', code: 'DPC', tokens: ['passing certificate', 'degree passing', 'diploma passing', 'provisional certificate', 'dpc'], primary: ['passing', 'dpc'] },
+    { type: 'PASSING CERTIFICATE', code: 'DPC', tokens: ['degree passing', 'diploma passing', 'provisional certificate', 'provisional passing', 'dpc'], primary: ['degree passing', 'diploma passing', 'dpc'] },
     { type: 'DEGREE CERTIFICATE', code: 'DEG', tokens: ['degree certificate', 'convocation certificate', 'diploma certificate', 'deg', 'digree convocation'], primary: ['degree', 'deg', 'digree'] },
     { type: 'REGISTRATION CERTIFICATE', code: 'REG', tokens: ['registration certificate', 'council registration', 'mnc registration', 'nursing registration', 'reg'], primary: ['registration', 'reg'] },
     { type: 'INTERNSHIP CERTIFICATE', code: 'INT', tokens: ['internship certificate', 'internship completion', 'clinical experience', 'int'], primary: ['internship', 'int'] },

@@ -199,7 +199,6 @@ export const DOCUMENT_PATTERNS = [
     shortcut: "BNK",
     patterns: [
       /\bbnk\b/i,
-      /\bpass\b/i,
       /\b(passbook|pasbook|bank\s*passbook)\b/i,
       /पासबुक|बँक/i
     ]
