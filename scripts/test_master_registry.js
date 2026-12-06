@@ -6,6 +6,7 @@
 
 import assert from 'assert';
 import { DocMitraMasterRegistry, DEFAULT_MASTER_PRESET_NAME } from '../src/core/master-registry.js';
+import { generateStudentTemplateXlsxBytes, exportStudentsRosterXlsxBytes, parseStudentsXlsxBuffer } from '../src/services/export-import-service.js';
 import { PrintStudioEngine } from '../tools/print_studio/print_studio_logic.js';
 import { DocumentRegisterEngine } from '../tools/document_register/document_register_logic.js';
 
@@ -17,7 +18,7 @@ global.localStorage = {
   clear: () => { for (const k in mockStorage) delete mockStorage[k]; }
 };
 
-function runTests() {
+async function runTests() {
   console.log('🧪 Starting DocMitra Unified Master Registry Unit Tests...\n');
 
   // Test 1: Legacy Migration (Zero Data Loss)
@@ -231,7 +232,65 @@ function runTests() {
   assert.strictEqual(linkedHit.ruleIndex, 1, '12TH MARKSHEET CUM CERTIFICATE must map to 12TH MARKSHEET slot #1');
   console.log('  ✓ Linked siblings & preset rule index resolution verified.');
 
-  console.log('\n🎉 ALL 8 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 9: Unified Student Column Add (Type), Rename, Delete, Restore & Excel Sync
+  console.log('\nTest 9: Student Column Management & 4-Way Excel Sync');
+  const colReg = reloadedV2;
+  const admDateCol = colReg.addCustomColumn('ADMISSION DATE', 'date');
+  assert.ok(admDateCol && admDateCol.type === 'date', 'Added column must preserve Date Picker type');
+  assert.strictEqual(colReg.renameStudentColumn('rollNo', 'REGISTER NO'), true, 'Built-in rollNo must rename cleanly');
+  assert.strictEqual(colReg.renameStudentColumn(admDateCol.key, 'JOINING DATE', 'date'), true, 'Custom column must rename cleanly');
+  assert.strictEqual(colReg.deleteStudentColumn('name'), false, 'Name column must stay delete-protected');
+  const delCat = colReg.deleteStudentColumn('category');
+  assert.ok(delCat && delCat.kind === 'builtin', 'Built-in Category column must delete cleanly');
+
+  const colSchema = colReg.getStudentColumnsSchema();
+  assert.ok(colSchema.allActive.some(c => c.key === 'rollNo' && c.label === 'REGISTER NO'), 'Renamed built-in column must reflect in schema');
+  assert.ok(colSchema.allActive.some(c => c.key === admDateCol.key && c.label === 'JOINING DATE' && c.type === 'date'), 'Renamed custom date column must reflect in schema');
+  assert.ok(!colSchema.allActive.some(c => c.key === 'category'), 'Deleted built-in column must be omitted from active schema');
+  assert.ok(colSchema.deletedBuiltIn.some(c => c.key === 'category'), 'Deleted built-in column must appear in restore tray');
+
+  // Verify Excel Template + Export + Import preserve renamed headers, batchYear, custom date column & deleted omissions
+  const tplRes = await generateStudentTemplateXlsxBytes({
+    customColumns: colSchema.activeCustom,
+    deletedBuiltInFields: colSchema.deletedBuiltInFields,
+    fieldColumnLabels: colSchema.fieldColumnLabels
+  });
+  assert.ok(tplRes.headers.includes('REGISTER NO'), 'Default Template (.xlsx) must export renamed header REGISTER NO');
+  assert.ok(tplRes.headers.includes('BATCH'), 'Default Template (.xlsx) must include BATCH');
+  assert.ok(tplRes.headers.includes('JOINING DATE'), 'Default Template (.xlsx) must include custom column JOINING DATE');
+  assert.ok(!tplRes.headers.includes('CAT') && !tplRes.headers.includes('Category'), 'Default Template (.xlsx) must omit deleted Category');
+
+  const expRes = await exportStudentsRosterXlsxBytes({
+    students: [{
+      id: 'stu_col_1',
+      name: 'PRIYA PATIL',
+      batchYear: '2026-27',
+      year: '1st Year',
+      admissionNo: 'ADM-01',
+      rollNo: 'REG-77',
+      course: 'GNM Nursing',
+      customFields: { [admDateCol.key]: '2026-07-01' }
+    }],
+    customColumns: colSchema.activeCustom,
+    deletedBuiltInFields: colSchema.deletedBuiltInFields,
+    fieldColumnLabels: colSchema.fieldColumnLabels
+  });
+  assert.ok(expRes.headers.includes('REGISTER NO'), 'Export Excel (.xlsx) must reflect renamed REGISTER NO header');
+  assert.ok(expRes.headers.includes('JOINING DATE'), 'Export Excel (.xlsx) must reflect custom column header');
+  const reimported = await parseStudentsXlsxBuffer(expRes.bytes.buffer, {
+    customColumns: colSchema.activeCustom,
+    deletedBuiltInFields: colSchema.deletedBuiltInFields,
+    fieldColumnLabels: colSchema.fieldColumnLabels
+  });
+  assert.strictEqual(reimported.students.length, 1);
+  assert.strictEqual(reimported.students[0].rollNo, 'REG-77', 'Re-importing renamed REGISTER NO header must map back to rollNo');
+  assert.strictEqual(reimported.students[0].customFields[admDateCol.key], '2026-07-01', 'Re-importing custom Date column must map back cleanly');
+
+  assert.strictEqual(colReg.restoreBuiltInStudentColumn('category'), true, 'Deleted Category column must restore cleanly');
+  assert.ok(colReg.getStudentColumnsSchema().allActive.some(c => c.key === 'category'));
+  console.log('  ✓ Student Column Add/Type/Rename/Delete/Restore & 4-Way Excel Sync verified.');
+
+  console.log('\n🎉 ALL 9 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
-runTests();
+runTests().catch(err => { console.error(err); process.exit(1); });

@@ -42,6 +42,7 @@ export class MasterHubUIManager {
     this.selectedNamedSetId = '';
     this.editingPrintSetIdx = -1;
     this.selectedStudentIds = new Set();
+    this.studentSort = { key: 'default', dir: 'asc' };
     this.recycleFilterType = 'all';
     this.selectedRecycleBinIds = new Set();
     this.undoStack = [];
@@ -132,6 +133,174 @@ export class MasterHubUIManager {
     this.editingStudentId = null;
   }
 
+  _triggerManageColsModalShake() {
+    const card = document.getElementById('masterManageColumnsCard');
+    if (!card) return;
+    card.classList.remove('docmitra-shake');
+    void card.offsetWidth;
+    card.classList.add('docmitra-shake');
+    setTimeout(() => card.classList.remove('docmitra-shake'), 500);
+  }
+
+  _openManageColumnsModal() {
+    const modal = document.getElementById('masterManageColumnsModal');
+    if (!modal) return;
+    const newNameInp = document.getElementById('masterManageColNewName');
+    if (newNameInp) newNameInp.value = '';
+    const newTypeSel = document.getElementById('masterManageColNewType');
+    if (newTypeSel) newTypeSel.value = 'text';
+    this._renderManageColumnsModal();
+    modal.classList.remove('hidden');
+    newNameInp?.focus();
+  }
+
+  _closeManageColumnsModal() {
+    document.getElementById('masterManageColumnsModal')?.classList.add('hidden');
+  }
+
+  _renderManageColumnsModal() {
+    const schema = masterRegistry.getStudentColumnsSchema();
+    const tbody = document.getElementById('masterManageColsActiveBody');
+    const deletedWrap = document.getElementById('masterManageColsDeletedWrap');
+    const deletedList = document.getElementById('masterManageColsDeletedList');
+
+    if (tbody) {
+      tbody.textContent = '';
+      schema.allActive.forEach(col => {
+        const tr = el('tr', 'hover:bg-surface-container-low/50');
+
+        // 1. Editable Column Label Input
+        const nameTd = el('td', 'px-3 py-2');
+        const labelInp = el('input', 'w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-[12px] font-bold uppercase focus:border-primary outline-none');
+        labelInp.type = 'text';
+        labelInp.value = col.label;
+        nameTd.appendChild(labelInp);
+        tr.appendChild(nameTd);
+
+        // 2. Column Input Type Selector / Fixed Indicator
+        const typeTd = el('td', 'px-3 py-2');
+        let typeSel = null;
+        if (col.key === 'name' || col.key === 'year' || col.key === 'photo') {
+          const fixedLabel = col.key === 'year' ? 'Year Select' : (col.key === 'photo' ? 'Photo' : 'Text (Required)');
+          typeTd.appendChild(el('span', 'inline-block px-2 py-1 rounded-lg bg-surface-container text-secondary text-[11px] font-semibold', fixedLabel));
+        } else {
+          typeSel = el('select', 'w-full px-2 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-[11.5px] font-semibold');
+          [
+            { val: 'text', text: 'Text Field' },
+            { val: 'number', text: 'Number Field' },
+            { val: 'date', text: 'Date Picker' }
+          ].forEach(optDef => {
+            const opt = document.createElement('option');
+            opt.value = optDef.val;
+            opt.textContent = optDef.text;
+            if ((col.type || 'text') === optDef.val) opt.selected = true;
+            typeSel.appendChild(opt);
+          });
+          typeTd.appendChild(typeSel);
+        }
+        tr.appendChild(typeTd);
+
+        // 3. Source Badge
+        const srcTd = el('td', 'px-3 py-2 text-center');
+        if (col.deleteLocked) {
+          srcTd.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-extrabold', 'REQUIRED'));
+        } else if (col.kind === 'custom') {
+          srcTd.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-extrabold', 'CUSTOM'));
+        } else {
+          srcTd.appendChild(el('span', 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold', 'DEFAULT'));
+        }
+        tr.appendChild(srcTd);
+
+        // 4. Actions (Save Rename/Type + Delete)
+        const actTd = el('td', 'px-3 py-2 text-right whitespace-nowrap');
+        const saveBtn = el('button', 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold mr-1 cursor-pointer', 'Save');
+        saveBtn.type = 'button';
+        const doSave = () => {
+          const nextLbl = cleanDocUpper(labelInp.value);
+          if (!nextLbl) {
+            toast.show('Name Required', 'Enter a valid column label.', 'warning');
+            return;
+          }
+          const nextType = typeSel ? typeSel.value : null;
+          const ok = masterRegistry.renameStudentColumn(col.key, nextLbl, nextType);
+          if (ok) {
+            this._renderManageColumnsModal();
+            this._renderStudentsTab();
+            toast.show('Column Updated', `"${nextLbl}" synced to Table, Form & Excel.`, 'success');
+          }
+        };
+        saveBtn.addEventListener('click', doSave);
+        labelInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            doSave();
+          }
+        });
+        actTd.appendChild(saveBtn);
+
+        if (col.deleteLocked) {
+          const lockBtn = el('button', 'px-2 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-[11px] font-bold cursor-not-allowed', 'Locked');
+          lockBtn.type = 'button';
+          lockBtn.disabled = true;
+          lockBtn.title = 'Name column cannot be deleted (can still be renamed)';
+          actTd.appendChild(lockBtn);
+        } else {
+          const delBtn = el('button', 'px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer', 'Delete');
+          delBtn.type = 'button';
+          delBtn.addEventListener('click', () => {
+            const res = masterRegistry.deleteStudentColumn(col.key);
+            if (!res) return;
+            if (this.studentSort.key === col.key) {
+              this.studentSort = { key: 'default', dir: 'asc' };
+            }
+            this._pushUndo(`Delete Column ${col.label}`, () => {
+              if (res.kind === 'custom' && res.column) {
+                const cur = masterRegistry.getCustomColumns();
+                if (!cur.some(c => c.key === res.column.key)) {
+                  masterRegistry.setCustomColumns([...cur, res.column], true);
+                }
+              } else if (res.kind === 'builtin') {
+                masterRegistry.restoreBuiltInStudentColumn(res.key, true);
+              }
+              this._renderManageColumnsModal();
+              return `Restored column "${col.label}".`;
+            });
+            this._renderManageColumnsModal();
+            this._renderStudentsTab();
+            this._showDeleteUndoToast('Column Removed', `Removed "${col.label}" from Table, Form & Excel.`, 'info');
+          });
+          actTd.appendChild(delBtn);
+        }
+        tr.appendChild(actTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    if (deletedWrap && deletedList) {
+      if (schema.deletedBuiltIn.length > 0) {
+        deletedWrap.classList.remove('hidden');
+        deletedList.textContent = '';
+        schema.deletedBuiltIn.forEach(dCol => {
+          const chip = el('div', 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-[11.5px] font-bold');
+          chip.appendChild(el('span', 'text-on-surface uppercase', dCol.label));
+          const restoreBtn = el('button', 'px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer', '+ Restore');
+          restoreBtn.type = 'button';
+          restoreBtn.addEventListener('click', () => {
+            masterRegistry.restoreBuiltInStudentColumn(dCol.key);
+            this._renderManageColumnsModal();
+            this._renderStudentsTab();
+            toast.show('Column Restored', `Restored "${dCol.label}" cleanly.`, 'success');
+          });
+          chip.appendChild(restoreBtn);
+          deletedList.appendChild(chip);
+        });
+      } else {
+        deletedWrap.classList.add('hidden');
+        deletedList.textContent = '';
+      }
+    }
+  }
+
   _bindOpenClose() {
     document.getElementById('btnOpenMasterHub')?.addEventListener('click', () => this.open('students'));
     document.getElementById('btnCloseMasterHub')?.addEventListener('click', () => this.close());
@@ -152,6 +321,13 @@ export class MasterHubUIManager {
       }
     });
 
+    // Never close Manage Columns modal on backdrop click — shake gently
+    document.getElementById('masterManageColumnsModal')?.addEventListener('click', (e) => {
+      if (e.target?.id === 'masterManageColumnsModal') {
+        this._triggerManageColsModalShake();
+      }
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const promptModal = document.getElementById('printCustomPromptModal');
@@ -160,6 +336,11 @@ export class MasterHubUIManager {
         }
         const multiSetModal = document.getElementById('printMultiSetModal');
         if (multiSetModal && !multiSetModal.classList.contains('hidden')) {
+          return;
+        }
+        const manageColsModal = document.getElementById('masterManageColumnsModal');
+        if (manageColsModal && !manageColsModal.classList.contains('hidden')) {
+          this._closeManageColumnsModal();
           return;
         }
         const studentModal = document.getElementById('masterStudentFormModal');
@@ -285,12 +466,51 @@ export class MasterHubUIManager {
     });
     document.getElementById('masterStudentFilterYear')?.addEventListener('change', () => this._renderStudentsTab());
     document.getElementById('masterStudentFilterCourse')?.addEventListener('change', () => this._renderStudentsTab());
-    document.getElementById('masterStudentSort')?.addEventListener('change', () => this._renderStudentsTab());
 
     document.getElementById('btnMasterAddStudent')?.addEventListener('click', () => this._openStudentForm(null));
     document.getElementById('btnCancelMasterStudentForm')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnCloseMasterStudentModal')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
+
+    // Manage Columns Modal Lifecycle
+    document.getElementById('btnMasterManageColumns')?.addEventListener('click', () => this._openManageColumnsModal());
+    document.getElementById('btnCloseManageColumnsModal')?.addEventListener('click', () => this._closeManageColumnsModal());
+    document.getElementById('btnDoneManageColumnsModal')?.addEventListener('click', () => this._closeManageColumnsModal());
+    document.getElementById('btnMasterManageColsReset')?.addEventListener('click', () => {
+      masterRegistry.resetStudentColumnsToDefault(true);
+      this.studentSort = { key: 'default', dir: 'asc' };
+      this._renderManageColumnsModal();
+      this._renderStudentsTab();
+      toast.show('Columns Reset', 'Restored default student column labels & visibility.', 'info');
+    });
+
+    const addColumnFromModal = () => {
+      const inp = document.getElementById('masterManageColNewName');
+      const typeSel = document.getElementById('masterManageColNewType');
+      const label = cleanDocUpper(inp?.value);
+      const colType = typeSel?.value || 'text';
+      if (!label) {
+        toast.show('Column Name Required', 'Type a new column name first.', 'warning');
+        return;
+      }
+      const created = masterRegistry.addCustomColumn(label, colType);
+      if (!created) {
+        toast.show('Already Exists', `Column "${label}" already exists.`, 'warning');
+        return;
+      }
+      if (inp) inp.value = '';
+      if (typeSel) typeSel.value = 'text';
+      this._renderManageColumnsModal();
+      this._renderStudentsTab();
+      toast.show('Column Added', `"${created.label}" (${colType.toUpperCase()}) synced to Table, Form & Excel.`, 'success');
+    };
+    document.getElementById('btnMasterManageColAdd')?.addEventListener('click', addColumnFromModal);
+    document.getElementById('masterManageColNewName')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addColumnFromModal();
+      }
+    });
 
     // Photo picker (compressed to protect localStorage quota at 500-700+ students)
     const photoInput = document.getElementById('masterStudentPhotoInput');
@@ -306,67 +526,6 @@ export class MasterHubUIManager {
           img.classList.remove('hidden');
         }
       });
-    });
-
-    // Quick Paste Drawer
-    document.getElementById('btnMasterStudentQuickPaste')?.addEventListener('click', () => {
-      document.getElementById('masterStudentRecycleCard')?.classList.add('hidden');
-      document.getElementById('masterStudentQuickPasteCard')?.classList.toggle('hidden');
-    });
-    document.getElementById('btnCloseMasterQuickPaste')?.addEventListener('click', () => {
-      document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
-    });
-    document.getElementById('btnApplyMasterQuickPaste')?.addEventListener('click', () => {
-      const ta = document.getElementById('masterQuickPasteTextarea');
-      const rawText = ta?.value || '';
-      if (!rawText.trim()) {
-        toast.show('Paste Names First', 'Enter one student name per line.', 'warning');
-        return;
-      }
-      const res = masterRegistry.parseQuickPasteLines(rawText, {
-        batchYear: document.getElementById('masterQuickPasteBatch')?.value || DEFAULT_ACADEMIC_BATCH_YEAR,
-        year: document.getElementById('masterQuickPasteYear')?.value || '1st Year',
-        course: document.getElementById('masterQuickPasteCourse')?.value || 'GNM Nursing',
-        category: document.getElementById('masterQuickPasteCategory')?.value || 'OPEN'
-      });
-      if (res.addedCount > 0) {
-        if (ta) ta.value = '';
-        document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
-        this._renderStudentsTab();
-        this._updateHeaderCounts();
-        toast.show('Quick Paste Imported', `Added ${res.addedCount} student(s) and synced everywhere.`, 'success');
-      }
-    });
-
-    // Redirect legacy Student Recycle Bin button smoothly to Unified Red Recycle Bin Tab
-    document.getElementById('btnMasterStudentRecycleBin')?.addEventListener('click', () => {
-      document.getElementById('masterStudentQuickPasteCard')?.classList.add('hidden');
-      this._switchTab('recyclebin', { filterType: 'student' });
-    });
-
-    // Custom Columns CRUD
-    const addCustomCol = () => {
-      const inp = document.getElementById('masterNewCustomColInput');
-      const label = cleanDocUpper(inp?.value);
-      if (!label) {
-        toast.show('Column Name Required', 'Type a custom column label first.', 'warning');
-        return;
-      }
-      const created = masterRegistry.addCustomColumn(label);
-      if (!created) {
-        toast.show('Already Exists', `Column "${label}" already exists.`, 'warning');
-        return;
-      }
-      if (inp) inp.value = '';
-      this._renderStudentsTab();
-      toast.show('Custom Column Added', `Column "${created.label}" synced to Master Hub & Document Register.`, 'success');
-    };
-    document.getElementById('btnMasterAddCustomCol')?.addEventListener('click', addCustomCol);
-    document.getElementById('masterNewCustomColInput')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustomCol();
-      }
     });
 
     // Bulk Selection Actions
@@ -424,11 +583,15 @@ export class MasterHubUIManager {
       }
     });
 
-    // Standalone Excel Default Template, Export Year-Wise, Import Excel/CSV (zero DocumentRegisterUI coupling)
+    // Standalone Excel Default Template, Export Year-Wise, Import Excel/CSV (synced 1:1 with Manage Columns)
     document.getElementById('btnMasterStudentTemplateXlsx')?.addEventListener('click', async () => {
       try {
-        const customCols = masterRegistry.getCustomColumns();
-        const res = await generateStudentTemplateXlsxBytes({ customColumns: customCols });
+        const schema = masterRegistry.getStudentColumnsSchema();
+        const res = await generateStudentTemplateXlsxBytes({
+          customColumns: schema.activeCustom,
+          deletedBuiltInFields: schema.deletedBuiltInFields,
+          fieldColumnLabels: schema.fieldColumnLabels
+        });
         const fileName = `DocMitra_Default_Template_${DEFAULT_ACADEMIC_BATCH_YEAR}.xlsx`;
         const saveRes = await saveBinaryFileWithDialog(
           res.bytes, fileName, 'xlsx', 'Excel Workbook (*.xlsx)',
@@ -444,9 +607,12 @@ export class MasterHubUIManager {
 
     document.getElementById('btnMasterStudentExportXlsx')?.addEventListener('click', async () => {
       try {
+        const schema = masterRegistry.getStudentColumnsSchema();
         const res = await exportStudentsRosterXlsxBytes({
           students: masterRegistry.getStudents(),
-          customColumns: masterRegistry.getCustomColumns(),
+          customColumns: schema.activeCustom,
+          deletedBuiltInFields: schema.deletedBuiltInFields,
+          fieldColumnLabels: schema.fieldColumnLabels,
           presets: masterRegistry.getPresets(),
           activePreset: masterRegistry.getActivePresetName()
         });
@@ -469,16 +635,21 @@ export class MasterHubUIManager {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const customCols = masterRegistry.getCustomColumns();
+        const schema = masterRegistry.getStudentColumnsSchema();
+        const parseOpts = {
+          customColumns: schema.activeCustom,
+          deletedBuiltInFields: schema.deletedBuiltInFields,
+          fieldColumnLabels: schema.fieldColumnLabels
+        };
         const isXlsx = /\.xlsx?$/i.test(file.name);
         let parsed = [];
         if (isXlsx) {
           const buf = await file.arrayBuffer();
-          const xlsxRes = await parseStudentsXlsxBuffer(buf, { customColumns: customCols });
+          const xlsxRes = await parseStudentsXlsxBuffer(buf, parseOpts);
           parsed = xlsxRes.students || [];
         } else {
           const text = await file.text();
-          parsed = parseStudentsCsvText(text, { customColumns: customCols });
+          parsed = parseStudentsCsvText(text, parseOpts);
         }
         if (parsed.length === 0) {
           toast.show('Empty Import', 'No valid student rows found.', 'warning');
@@ -507,19 +678,55 @@ export class MasterHubUIManager {
       titleEl.textContent = student ? `Edit Student — ${student.name || 'Record'}` : 'Add New Student Record';
     }
 
-    const setVal = (id, v) => {
-      const node = document.getElementById(id);
-      if (node) node.value = v || '';
-    };
-    setVal('masterStudentName', student?.name || '');
-    setVal('masterStudentBatchYear', student?.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR);
-    setVal('masterStudentAdmNo', student?.admissionNo || '');
-    setVal('masterStudentRollNo', student?.rollNo || '');
-    setVal('masterStudentYear', student?.year || '1st Year');
-    setVal('masterStudentCourse', student?.course || 'GNM Nursing');
-    setVal('masterStudentCategory', student?.category || 'OPEN');
-    setVal('masterStudentAadhaar', student?.aadhaarNo || '');
-    setVal('masterStudentDob', student?.dob || '');
+    const host = document.getElementById('masterStudentDynamicFieldsHost');
+    if (host) {
+      while (host.firstChild) host.removeChild(host.firstChild);
+      const schema = masterRegistry.getStudentColumnsSchema();
+
+      schema.allActive.forEach(col => {
+        if (col.key === 'photo') return;
+
+        const isName = col.key === 'name';
+        const wrap = el('label', `${isName ? 'sm:col-span-2 ' : ''}space-y-1`);
+        const labelText = isName ? `${col.label} *` : col.label;
+        wrap.appendChild(el('span', 'text-[11px] font-bold text-secondary block', labelText));
+
+        if (col.key === 'year') {
+          const sel = el('select', 'w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/60 text-[12.5px] focus:border-primary outline-none');
+          sel.dataset.studentBuiltinKey = 'year';
+          const currentYr = student?.year || '1st Year';
+          ['1st Year', '2nd Year', '3rd Year'].forEach(y => {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            if (y === currentYr) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          wrap.appendChild(sel);
+        } else {
+          const inp = el(
+            'input',
+            `w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/60 text-[12.5px] ${isName || col.key === 'category' ? 'font-bold uppercase' : (['batchYear', 'admissionNo', 'rollNo', 'aadhaarNo'].includes(col.key) || col.type === 'number' ? 'font-mono-code' : '')} focus:border-primary outline-none`
+          );
+          inp.type = col.type === 'date' ? 'date' : (col.type === 'number' ? 'number' : 'text');
+          if (col.placeholder) inp.placeholder = col.placeholder;
+
+          if (col.kind === 'custom') {
+            inp.dataset.studentCustomKey = col.key;
+            inp.value = student?.customFields?.[col.key] || '';
+          } else {
+            inp.dataset.studentBuiltinKey = col.key;
+            if (col.key === 'batchYear') inp.value = student?.batchYear ?? DEFAULT_ACADEMIC_BATCH_YEAR;
+            else if (col.key === 'course') inp.value = student?.course ?? 'GNM Nursing';
+            else if (col.key === 'category') inp.value = student?.category ?? 'OPEN';
+            else inp.value = student?.[col.key] || '';
+          }
+          if (isName) inp.id = 'masterStudentName';
+          wrap.appendChild(inp);
+        }
+        host.appendChild(wrap);
+      });
+    }
 
     const img = document.getElementById('masterStudentPhotoPreview');
     if (img) {
@@ -532,80 +739,67 @@ export class MasterHubUIManager {
       }
     }
 
-    const customHost = document.getElementById('masterStudentCustomFieldsHost');
-    if (customHost) {
-      while (customHost.firstChild) customHost.removeChild(customHost.firstChild);
-      masterRegistry.getCustomColumns().forEach(col => {
-        const wrap = el('label', 'space-y-1');
-        wrap.appendChild(el('span', 'text-[10.5px] font-bold text-secondary block', col.label));
-        const inp = el('input', 'w-full px-2.5 py-1.5 rounded-lg bg-surface border border-outline-variant/50 text-[12px] font-semibold');
-        inp.type = 'text';
-        inp.dataset.customColKey = col.key;
-        inp.value = student?.customFields?.[col.key] || '';
-        wrap.appendChild(inp);
-        customHost.appendChild(wrap);
-      });
-    }
-
     modal.classList.remove('hidden');
     document.getElementById('masterStudentName')?.focus();
   }
 
   _saveStudentForm() {
-    const name = cleanDocUpper(document.getElementById('masterStudentName')?.value);
+    const builtInValues = {};
+    document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-builtin-key]').forEach(node => {
+      builtInValues[node.dataset.studentBuiltinKey] = String(node.value || '').trim();
+    });
+
+    const name = cleanDocUpper(builtInValues.name);
     if (!name) {
       toast.show('Student Name Required', 'Enter Student Full Name.', 'warning');
       return;
     }
 
-    const getVal = (id) => String(document.getElementById(id)?.value || '').trim();
     const customFields = {};
-    document.querySelectorAll('#masterStudentCustomFieldsHost input[data-custom-col-key]').forEach(inp => {
-      customFields[inp.dataset.customColKey] = inp.value.trim();
+    document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-custom-key]').forEach(inp => {
+      customFields[inp.dataset.studentCustomKey] = String(inp.value || '').trim();
     });
 
     const list = masterRegistry.getStudents();
     const now = new Date().toISOString();
-    const batchYear = getVal('masterStudentBatchYear') || DEFAULT_ACADEMIC_BATCH_YEAR;
+    const existing = this.editingStudentId ? list.find(s => s.id === this.editingStudentId) : null;
 
-    if (this.editingStudentId) {
-      const idx = list.findIndex(s => s.id === this.editingStudentId);
-      if (idx !== -1) {
-        list[idx] = {
-          ...list[idx],
-          name,
-          batchYear,
-          admissionNo: getVal('masterStudentAdmNo'),
-          rollNo: getVal('masterStudentRollNo'),
-          year: getVal('masterStudentYear') || '1st Year',
-          course: getVal('masterStudentCourse') || 'GNM Nursing',
-          category: cleanDocUpper(getVal('masterStudentCategory')) || 'OPEN',
-          aadhaarNo: getVal('masterStudentAadhaar'),
-          dob: getVal('masterStudentDob'),
-          photoDataUrl: this.studentPhotoDraft || '',
-          customFields: { ...(list[idx].customFields || {}), ...customFields },
-          updatedAt: now
-        };
-      }
+    const resolveField = (key, fallback = '') => (
+      Object.prototype.hasOwnProperty.call(builtInValues, key)
+        ? builtInValues[key]
+        : (existing ? (existing[key] ?? fallback) : fallback)
+    );
+
+    const recordData = {
+      name,
+      batchYear: resolveField('batchYear', DEFAULT_ACADEMIC_BATCH_YEAR) || DEFAULT_ACADEMIC_BATCH_YEAR,
+      admissionNo: resolveField('admissionNo', ''),
+      rollNo: resolveField('rollNo', ''),
+      year: resolveField('year', '1st Year') || '1st Year',
+      course: resolveField('course', 'GNM Nursing') || 'GNM Nursing',
+      category: cleanDocUpper(resolveField('category', 'OPEN')) || 'OPEN',
+      aadhaarNo: resolveField('aadhaarNo', ''),
+      dob: resolveField('dob', ''),
+      photoDataUrl: this.studentPhotoDraft || '',
+      customFields: { ...(existing?.customFields || {}), ...customFields }
+    };
+
+    if (existing) {
+      const idx = list.findIndex(s => s.id === existing.id);
+      list[idx] = {
+        ...existing,
+        ...recordData,
+        updatedAt: now
+      };
     } else {
       const newId = (typeof crypto !== 'undefined' && crypto.randomUUID)
         ? crypto.randomUUID()
         : `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const added = {
         id: newId,
-        name,
-        batchYear,
-        admissionNo: getVal('masterStudentAdmNo'),
-        rollNo: getVal('masterStudentRollNo'),
-        year: getVal('masterStudentYear') || '1st Year',
-        course: getVal('masterStudentCourse') || 'GNM Nursing',
-        category: cleanDocUpper(getVal('masterStudentCategory')) || 'OPEN',
-        aadhaarNo: getVal('masterStudentAadhaar'),
-        dob: getVal('masterStudentDob'),
+        ...recordData,
         admissionDate: '',
         clerkName: '',
-        photoDataUrl: this.studentPhotoDraft || '',
-        customFields,
         createdAt: now
       };
       list.unshift(added);
@@ -638,8 +832,8 @@ export class MasterHubUIManager {
     if (footerBtn) {
       footerBtn.disabled = !top;
       footerBtn.className = top
-        ? 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs'
-        : 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-not-allowed opacity-50';
+        ? 'px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs'
+        : 'px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-300 dark:border-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-not-allowed opacity-60';
       footerBtn.title = top ? `Undo: ${top.label}` : 'Nothing to Undo yet';
     }
     if (footerLbl) {
@@ -762,9 +956,9 @@ export class MasterHubUIManager {
     const items = Array.isArray(visibleItems)
       ? visibleItems
       : masterRegistry.getMasterRecycleBinItems({
-          type: this.recycleFilterType,
-          query: document.getElementById('masterRecycleSearch')?.value || ''
-        });
+        type: this.recycleFilterType,
+        query: document.getElementById('masterRecycleSearch')?.value || ''
+      });
 
     if (bulkBar) {
       const selCount = this.selectedRecycleBinIds.size;
@@ -918,28 +1112,33 @@ export class MasterHubUIManager {
     this._syncUndoButtonsUI();
   }
 
+  _getStudentColumnRawValue(student, col) {
+    if (!student || !col) return '';
+    if (col.kind === 'custom') return String(student.customFields?.[col.key] ?? '').trim();
+    if (col.key === 'batchYear') return String(student.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR).trim();
+    if (col.key === 'year') return String(student.year || '1st Year').trim();
+    if (col.key === 'category') return String(student.category || 'OPEN').trim();
+    return String(student[col.key] ?? '').trim();
+  }
+
+  _toggleStudentSort(colKey) {
+    if (!colKey || colKey === 'photo') return;
+    if (this.studentSort.key === colKey) {
+      this.studentSort.dir = this.studentSort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.studentSort = { key: colKey, dir: 'asc' };
+    }
+    this._renderStudentsTab();
+  }
+
   _renderStudentsTab() {
     const allStudents = masterRegistry.getStudents();
-    const cols = masterRegistry.getCustomColumns();
+    const schema = masterRegistry.getStudentColumnsSchema();
+    const activeCols = schema.allActive;
 
-    // Update Custom Columns Pills Bar
-    const colChips = document.getElementById('masterCustomColumnsChips');
-    if (colChips) {
-      colChips.textContent = '';
-      cols.forEach(c => {
-        const chip = el('span', 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-outline-variant/50 text-[10.5px] font-bold text-primary');
-        chip.appendChild(el('span', '', c.label));
-        const xBtn = el('button', 'text-rose-500 hover:text-rose-700 font-extrabold cursor-pointer ml-0.5', '×');
-        xBtn.type = 'button';
-        xBtn.title = `Remove column ${c.label}`;
-        xBtn.addEventListener('click', () => {
-          masterRegistry.deleteCustomColumn(c.key);
-          this._renderStudentsTab();
-          toast.show('Column Removed', `Removed custom column "${c.label}".`, 'info');
-        });
-        chip.appendChild(xBtn);
-        colChips.appendChild(chip);
-      });
+    const colCountBadge = document.getElementById('masterColumnsActiveCount');
+    if (colCountBadge) {
+      colCountBadge.textContent = String(activeCols.length);
     }
 
     // Update dynamic Course filter options
@@ -959,29 +1158,40 @@ export class MasterHubUIManager {
       });
     }
 
-    // Apply Search + Filter + Sort
+    // Apply Search + Filter + Click-to-Sort Header Sorting
     const query = cleanDocUpper(document.getElementById('masterStudentSearch')?.value);
     const yearFilter = document.getElementById('masterStudentFilterYear')?.value || 'ALL';
     const courseFilter = document.getElementById('masterStudentFilterCourse')?.value || 'ALL';
-    const sortBy = document.getElementById('masterStudentSort')?.value || 'default';
 
-    let filtered = allStudents.filter(s => {
+    const filtered = allStudents.filter(s => {
       if (yearFilter !== 'ALL' && (s.year || '1st Year') !== yearFilter) return false;
       if (courseFilter !== 'ALL' && (s.course || '') !== courseFilter) return false;
       if (!query) return true;
-      return cleanDocUpper(s.name).includes(query) ||
+      const customMatch = Object.values(s.customFields || {}).some(v => cleanDocUpper(v).includes(query));
+      return customMatch ||
+        cleanDocUpper(s.name).includes(query) ||
         cleanDocUpper(s.admissionNo).includes(query) ||
         cleanDocUpper(s.rollNo).includes(query) ||
         cleanDocUpper(s.batchYear).includes(query) ||
         cleanDocUpper(s.course).includes(query) ||
+        cleanDocUpper(s.category).includes(query) ||
         cleanDocUpper(s.aadhaarNo).includes(query);
     });
 
-    if (sortBy === 'name-asc') filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    else if (sortBy === 'name-desc') filtered.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
-    else if (sortBy === 'roll-asc') filtered.sort((a, b) => String(a.rollNo || '').localeCompare(String(b.rollNo || ''), undefined, { numeric: true }));
-    else if (sortBy === 'adm-asc') filtered.sort((a, b) => String(a.admissionNo || '').localeCompare(String(b.admissionNo || ''), undefined, { numeric: true }));
-    else if (sortBy === 'batch-desc') filtered.sort((a, b) => String(b.batchYear || '').localeCompare(String(a.batchYear || '')));
+    if (this.studentSort?.key && this.studentSort.key !== 'default') {
+      const sortCol = activeCols.find(c => c.key === this.studentSort.key);
+      if (sortCol) {
+        const mult = this.studentSort.dir === 'desc' ? -1 : 1;
+        filtered.sort((a, b) => {
+          const va = this._getStudentColumnRawValue(a, sortCol);
+          const vb = this._getStudentColumnRawValue(b, sortCol);
+          if (!va && !vb) return 0;
+          if (!va) return 1;
+          if (!vb) return -1;
+          return va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' }) * mult;
+        });
+      }
+    }
 
     // Sync Bulk Bar visibility
     const bulkBar = document.getElementById('masterStudentBulkBar');
@@ -997,12 +1207,12 @@ export class MasterHubUIManager {
       }
     }
 
-    // Build Table Head dynamically
+    // Build Sticky Tinted Click-to-Sort Table Head dynamically
     const thead = document.getElementById('masterStudentsTableHead');
     if (thead) {
       thead.textContent = '';
       const trH = el('tr');
-      const chkTh = el('th', 'py-2 px-2.5 w-8 text-center');
+      const chkTh = el('th', 'py-2.5 px-2.5 w-8 text-center');
       const chkAll = el('input', 'w-3.5 h-3.5 cursor-pointer');
       chkAll.type = 'checkbox';
       chkAll.id = 'masterStudentSelectAll';
@@ -1015,10 +1225,33 @@ export class MasterHubUIManager {
       chkTh.appendChild(chkAll);
       trH.appendChild(chkTh);
 
-      ['Sr.', 'Photo', 'Name of Student', 'Batch', 'Year', 'Admission No', 'Roll No', 'Course', 'Aadhaar No', 'DOB', 'Cat']
-        .forEach(h => trH.appendChild(el('th', 'py-2 px-2 whitespace-nowrap', h)));
-      cols.forEach(c => trH.appendChild(el('th', 'py-2 px-2 text-primary whitespace-nowrap', c.label)));
-      trH.appendChild(el('th', 'py-2 px-3 text-right whitespace-nowrap', 'Actions'));
+      trH.appendChild(el('th', 'py-2.5 px-2 whitespace-nowrap w-10', 'Sr.'));
+
+      activeCols.forEach(col => {
+        if (col.key === 'photo') {
+          trH.appendChild(el('th', 'py-2.5 px-2 text-center whitespace-nowrap', col.label));
+          return;
+        }
+        const isActiveSort = this.studentSort?.key === col.key;
+        const th = el(
+          'th',
+          `py-2.5 px-2 whitespace-nowrap cursor-pointer select-none transition-colors hover:bg-indigo-100/80 dark:hover:bg-slate-700/70 ${isActiveSort ? 'bg-indigo-100/90 dark:bg-slate-700 text-indigo-800 dark:text-blue-300' : (col.kind === 'custom' ? 'text-indigo-700 dark:text-indigo-300' : '')}`
+        );
+        th.title = `Click to sort by ${col.label}`;
+        th.dataset.sortColKey = col.key;
+        const inner = el('span', 'inline-flex items-center gap-1');
+        inner.appendChild(el('span', '', col.label));
+        const iconName = isActiveSort
+          ? (this.studentSort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward')
+          : 'unfold_more';
+        const iconSpan = el('span', `material-symbols-outlined text-[13px] ${isActiveSort ? 'opacity-100' : 'opacity-40'}`, iconName);
+        inner.appendChild(iconSpan);
+        th.appendChild(inner);
+        th.addEventListener('click', () => this._toggleStudentSort(col.key));
+        trH.appendChild(th);
+      });
+
+      trH.appendChild(el('th', 'py-2.5 px-3 text-right whitespace-nowrap', 'Actions'));
       thead.appendChild(trH);
     }
 
@@ -1029,8 +1262,8 @@ export class MasterHubUIManager {
 
     if (filtered.length === 0) {
       const tr = el('tr');
-      const td = el('td', 'py-8 text-center text-secondary text-[12px]', 'No students found matching filters. Click "+ Add Student", "Quick Paste", or "Import Excel / CSV".');
-      td.colSpan = 13 + cols.length;
+      const td = el('td', 'py-8 text-center text-secondary text-[12px]', 'No students found matching filters. Click "+ Add Student" or "Import Excel / CSV".');
+      td.colSpan = 3 + activeCols.length;
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -1039,7 +1272,7 @@ export class MasterHubUIManager {
     const frag = document.createDocumentFragment();
     filtered.forEach((s, idx) => {
       const isChecked = this.selectedStudentIds.has(s.id);
-      const tr = el('tr', `hover:bg-surface-container-low/70 border-b border-outline-variant/20 ${isChecked ? 'bg-indigo-50/40' : ''}`);
+      const tr = el('tr', `hover:bg-indigo-50/35 dark:hover:bg-slate-800/40 border-b border-outline-variant/20 ${isChecked ? 'bg-indigo-50/60 dark:bg-indigo-950/30' : ''}`);
 
       const chkTd = el('td', 'py-2 px-2.5 text-center');
       const chk = el('input', 'w-3.5 h-3.5 cursor-pointer');
@@ -1055,32 +1288,39 @@ export class MasterHubUIManager {
 
       tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[11px] text-secondary', String(idx + 1)));
 
-      const photoTd = el('td', 'py-2 px-2 text-center');
-      if (s.photoDataUrl) {
-        const img = el('img', 'w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto');
-        img.src = s.photoDataUrl;
-        photoTd.appendChild(img);
-      } else {
-        const initials = (s.name || 'S').split(' ').slice(0, 2).map(w => w[0] || '').join('');
-        photoTd.appendChild(el('div', 'w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto', initials));
-      }
-      tr.appendChild(photoTd);
-
-      tr.appendChild(el('td', 'py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[200px] truncate', s.name));
-      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 whitespace-nowrap', s.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR));
-      tr.appendChild(el('td', 'py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap', s.year || '1st Year'));
-      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] whitespace-nowrap', s.admissionNo || '—'));
-      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap', s.rollNo || '—'));
-      tr.appendChild(el('td', 'py-2 px-2 text-[11px] whitespace-nowrap', s.course || '—'));
-      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap', s.aadhaarNo || '—'));
-      tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap', s.dob || '—'));
-
-      const catTd = el('td', 'py-2 px-2');
-      catTd.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold', s.category || 'OPEN'));
-      tr.appendChild(catTd);
-
-      cols.forEach(c => {
-        tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap', s.customFields?.[c.key] || '—'));
+      activeCols.forEach(col => {
+        if (col.key === 'photo') {
+          const photoTd = el('td', 'py-2 px-2 text-center');
+          if (s.photoDataUrl) {
+            const img = el('img', 'w-7 h-7 rounded-lg object-cover border border-outline-variant/50 mx-auto');
+            img.src = s.photoDataUrl;
+            photoTd.appendChild(img);
+          } else {
+            const initials = (s.name || 'S').split(' ').slice(0, 2).map(w => w[0] || '').join('');
+            photoTd.appendChild(el('div', 'w-7 h-7 rounded-lg bg-primary/15 text-primary font-bold text-[10px] flex items-center justify-center mx-auto', initials));
+          }
+          tr.appendChild(photoTd);
+        } else if (col.key === 'name') {
+          tr.appendChild(el('td', 'py-2 px-2 font-bold text-[11.5px] text-on-surface uppercase max-w-[210px] truncate', s.name));
+        } else if (col.key === 'batchYear') {
+          tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] font-semibold text-indigo-700 dark:text-indigo-300 whitespace-nowrap', s.batchYear || DEFAULT_ACADEMIC_BATCH_YEAR));
+        } else if (col.key === 'year') {
+          tr.appendChild(el('td', 'py-2 px-2 text-[11px] font-semibold text-secondary whitespace-nowrap', s.year || '1st Year'));
+        } else if (col.key === 'rollNo') {
+          tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[11px] font-bold text-primary whitespace-nowrap', s.rollNo || '—'));
+        } else if (col.key === 'category') {
+          const catTd = el('td', 'py-2 px-2');
+          catTd.appendChild(el('span', 'px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-[10px] font-bold', s.category || 'OPEN'));
+          tr.appendChild(catTd);
+        } else if (col.kind === 'custom') {
+          tr.appendChild(el('td', 'py-2 px-2 font-mono-code text-[10.5px] text-on-surface whitespace-nowrap', s.customFields?.[col.key] || '—'));
+        } else {
+          const val = s[col.key] || '—';
+          const cls = (col.key === 'course')
+            ? 'py-2 px-2 text-[11px] whitespace-nowrap'
+            : 'py-2 px-2 font-mono-code text-[10.5px] text-secondary whitespace-nowrap';
+          tr.appendChild(el('td', cls, val));
+        }
       });
 
       const actTd = el('td', 'py-2 px-3 text-right whitespace-nowrap');
@@ -2029,17 +2269,17 @@ export class MasterHubUIManager {
 
     const saved = this.editingLinkId
       ? masterRegistry.updateLinkedRule(this.editingLinkId, {
-          part1,
-          part2,
-          combined: type === 'alias' ? part1 : combined,
-          type
-        })
+        part1,
+        part2,
+        combined: type === 'alias' ? part1 : combined,
+        type
+      })
       : masterRegistry.upsertLinkedRule({
-          part1,
-          part2,
-          combined: type === 'alias' ? part1 : combined,
-          type
-        });
+        part1,
+        part2,
+        combined: type === 'alias' ? part1 : combined,
+        type
+      });
 
     if (!saved) {
       toast.show('Rule Not Saved', 'Check document values and try again.', 'error');

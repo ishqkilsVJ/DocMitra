@@ -13,6 +13,7 @@ export const MASTER_STORAGE_KEYS = {
   STUDENTS: 'docmitra_master_students',
   ACTIVE_STUDENT_ID: 'docmitra_master_active_student_id',
   CUSTOM_COLUMNS: 'docmitra_master_custom_columns',
+  STUDENT_COLUMN_CONFIG: 'docmitra_master_student_col_config',
   LINKED_RULES: 'docmitra_master_linked_rules',
   NAMED_PRINT_SETS: 'docmitra_named_print_sets',
   RECYCLE_BIN: 'docmitra_docreg_recycle_bin',
@@ -24,6 +25,19 @@ export const MASTER_SCHEMA_VERSION = 'v2.0.0';
 export const DEFAULT_ACADEMIC_BATCH_YEAR = '2026-27';
 export const DEFAULT_MASTER_PRESET_NAME = 'ADMISSION';
 export const EXTRA_MASTER_PRESET_NAME = 'EXTRA';
+
+export const DEFAULT_BUILT_IN_STUDENT_COLUMNS = [
+  { key: 'photo', label: 'PHOTO', defaultLabel: 'PHOTO', type: 'photo', required: false, deleteLocked: false },
+  { key: 'name', label: 'NAME OF STUDENT', defaultLabel: 'NAME OF STUDENT', type: 'text', required: true, deleteLocked: true, placeholder: 'SURNAME FIRSTNAME MIDDLENAME' },
+  { key: 'batchYear', label: 'BATCH', defaultLabel: 'BATCH', type: 'text', required: false, deleteLocked: false, placeholder: '2026-27' },
+  { key: 'year', label: 'YEAR', defaultLabel: 'YEAR', type: 'select', required: false, deleteLocked: false, options: ['1st Year', '2nd Year', '3rd Year'] },
+  { key: 'admissionNo', label: 'ADMISSION NO', defaultLabel: 'ADMISSION NO', type: 'text', required: false, deleteLocked: false, placeholder: 'ADM-2026-0011' },
+  { key: 'rollNo', label: 'ROLL NO', defaultLabel: 'ROLL NO', type: 'text', required: false, deleteLocked: false, placeholder: '111' },
+  { key: 'course', label: 'COURSE', defaultLabel: 'COURSE', type: 'text', required: false, deleteLocked: false, placeholder: 'GNM Nursing' },
+  { key: 'aadhaarNo', label: 'AADHAAR NO', defaultLabel: 'AADHAAR NO', type: 'text', required: false, deleteLocked: false, placeholder: '1234 5678 9012' },
+  { key: 'dob', label: 'DOB', defaultLabel: 'DOB', type: 'date', required: false, deleteLocked: false, placeholder: '' },
+  { key: 'category', label: 'CAT', defaultLabel: 'CAT', type: 'text', required: false, deleteLocked: false, placeholder: 'OPEN / OBC / ST' }
+];
 
 export const DEFAULT_MASTER_LINKED_RULES = [
   {
@@ -58,10 +72,17 @@ const LEGACY_CLUTTER_PRESETS = new Set([
   '10TH ADMISSION', 'DEOMOGRA NURSING', 'ADMISSION STANDARD'
 ]);
 
+const GENERIC_AUTO_KW_BLOCKLIST = new Set([
+  'certificate', 'cert', 'form', 'card', 'letter', 'id', 'doc', 'document',
+  'documents', 'copy', 'slip', 'scan', 'file', 'page', 'passing certificate',
+  'declaration', 'pass'
+]);
+
 /**
- * Generates smart filename matching keywords automatically from Official Name & Short Code.
+ * Generates smart filename matching keywords automatically from Official Name & Short Code,
+ * excluding generic standalone stopwords and any keywords already owned by other documents.
  */
-export function generateKeywordsForDoc(officialName, shortCode = '') {
+export function generateKeywordsForDoc(officialName, shortCode = '', excludeKeywordsSet = null) {
   const clean = cleanDocUpper(officialName);
   const code = cleanDocUpper(shortCode);
   if (!clean) return [];
@@ -71,10 +92,17 @@ export function generateKeywordsForDoc(officialName, shortCode = '') {
     .replace(/\s+/g, ' ')
     .trim();
   const words = stripped.split(' ').filter(w => w.length >= 2);
-  const out = new Set([lower]);
-  if (code) out.add(code.toLowerCase());
-  if (stripped && stripped !== lower) out.add(stripped);
-  if (words.length >= 2) out.add(words.join(' '));
+  const out = new Set();
+  const tryAdd = (kw) => {
+    const k = String(kw || '').trim().toLowerCase();
+    if (!k || GENERIC_AUTO_KW_BLOCKLIST.has(k)) return;
+    if (excludeKeywordsSet && excludeKeywordsSet.has(k)) return;
+    out.add(k);
+  };
+  tryAdd(lower);
+  if (code) tryAdd(code.toLowerCase());
+  if (stripped && stripped !== lower) tryAdd(stripped);
+  if (words.length >= 2) tryAdd(words.join(' '));
   return Array.from(out);
 }
 
@@ -113,10 +141,10 @@ export const DEFAULT_MASTER_DOCS = [
   { id: 'medical-fitness', officialName: 'MEDICAL FITNESS CERTIFICATE', shortCode: 'MED', keywords: ['medical fitness certificate', 'fitness certificate', 'health certificate', 'med'], aliases: [], badge: '' },
   { id: 'nationality-certificate', officialName: 'NATIONALITY CERTIFICATE', shortCode: 'NAT', keywords: ['nationality certificate', 'nationality proof', 'nat'], aliases: [], badge: '' },
   { id: 'parent-declaration', officialName: 'PARENT DECLARATION', shortCode: 'PDC', keywords: ['parent declaration', 'father declaration', 'pdc'], aliases: [], badge: '' },
-  { id: 'passing-certificate', officialName: 'PASSING CERTIFICATE', shortCode: 'PASS', keywords: ['passing certificate', 'degree passing', 'diploma passing', 'provisional certificate', 'dpc', 'pass'], aliases: [], badge: '' },
+  { id: 'passing-certificate', officialName: 'PASSING CERTIFICATE', shortCode: 'PASS', keywords: ['degree passing certificate', 'diploma passing certificate', 'provisional passing certificate', 'degree passing', 'diploma passing', 'provisional certificate', 'dpc', 'passcert'], aliases: [], badge: '' },
   { id: 'photo', officialName: 'PHOTO', shortCode: 'PIC', keywords: ['photo', 'pic', 'pho', 'passport photo', 'photograph'], aliases: [], badge: '' },
   { id: 'registration-certificate', officialName: 'REGISTRATION CERTIFICATE', shortCode: 'REG', keywords: ['registration certificate', 'council registration', 'mnc registration', 'nursing registration', 'reg'], aliases: [], badge: '' },
-  { id: 'self-declaration', officialName: 'SELF DECLARATION', shortCode: 'SDC', keywords: ['self declaration', 'declaration', 'sdc'], aliases: [], badge: '' }
+  { id: 'self-declaration', officialName: 'SELF DECLARATION', shortCode: 'SDC', keywords: ['self declaration', 'sdc'], aliases: [], badge: '' }
 ];
 
 export const DEFAULT_MASTER_PRESETS = {
@@ -191,7 +219,7 @@ function writeStorageStr(key, val) {
   if (typeof localStorage === 'undefined') return;
   try {
     localStorage.setItem(key, String(val || ''));
-  } catch {}
+  } catch { }
 }
 
 export function cleanDocUpper(val) {
@@ -206,14 +234,15 @@ export class DocMitraMasterRegistry {
     this.students = [];
     this.activeStudentId = '';
     this.customColumns = [];
+    this.studentColumnConfig = { labels: {}, deleted: [], types: {} };
     this.linkedRules = [];
     this._initialized = false;
   }
 
   init(forceReload = false) {
     if (this._initialized && !forceReload) return this;
-    this._loadOrMigrate();
     this._initialized = true;
+    this._loadOrMigrate();
     return this;
   }
 
@@ -223,7 +252,7 @@ export class DocMitraMasterRegistry {
         window.dispatchEvent(new CustomEvent('docmitra:master-changed', {
           detail: { scope, ...detail }
         }));
-      } catch {}
+      } catch { }
     }
   }
 
@@ -271,9 +300,9 @@ export class DocMitraMasterRegistry {
     } else {
       this.presets = isLegacyMasterUpgrade
         ? {
-            [DEFAULT_MASTER_PRESET_NAME]: [...DEFAULT_MASTER_PRESETS[DEFAULT_MASTER_PRESET_NAME]],
-            [EXTRA_MASTER_PRESET_NAME]: [...DEFAULT_MASTER_PRESETS[EXTRA_MASTER_PRESET_NAME]]
-          }
+          [DEFAULT_MASTER_PRESET_NAME]: [...DEFAULT_MASTER_PRESETS[DEFAULT_MASTER_PRESET_NAME]],
+          [EXTRA_MASTER_PRESET_NAME]: [...DEFAULT_MASTER_PRESETS[EXTRA_MASTER_PRESET_NAME]]
+        }
         : this._migrateLegacyPresets();
       this._persistPresetsAndMirror();
     }
@@ -306,16 +335,42 @@ export class DocMitraMasterRegistry {
     }
 
     if (Array.isArray(storedCols) && storedCols.length > 0) {
-      this.customColumns = storedCols;
+      this.customColumns = storedCols.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }));
     } else {
       const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
       this.customColumns = Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0
-        ? docRegSettings.customColumns
+        ? docRegSettings.customColumns.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }))
         : [
-            { id: 'col_default_air_no', key: 'custom_air_no', label: 'AIR NO.' },
-            { id: 'col_default_cet_app', key: 'custom_cet_app', label: 'CET APP.' }
-          ];
+          { id: 'col_default_air_no', key: 'custom_air_no', label: 'AIR NO.', type: 'text' },
+          { id: 'col_default_cet_app', key: 'custom_cet_app', label: 'CET APP.', type: 'text' }
+        ];
       writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
+    }
+
+    const storedColCfg = readStorageJson(MASTER_STORAGE_KEYS.STUDENT_COLUMN_CONFIG, null);
+    const docRegSettingsForCols = readStorageJson('docmitra_docreg_settings', null);
+    if (storedColCfg && typeof storedColCfg === 'object') {
+      this.studentColumnConfig = {
+        labels: { ...(storedColCfg.labels || {}) },
+        deleted: Array.isArray(storedColCfg.deleted) ? storedColCfg.deleted.filter(k => k !== 'name') : [],
+        types: { ...(storedColCfg.types || {}) }
+      };
+    } else {
+      const inheritedLabels = {};
+      const drLabels = docRegSettingsForCols?.fieldColumnLabels || {};
+      Object.entries(drLabels).forEach(([k, v]) => {
+        if (k === 'name' && cleanDocUpper(v) === 'NAME OF STUDENT') return;
+        if (k === 'dob' && cleanDocUpper(v) === 'DATE OF BIRTH') return;
+        if (v) inheritedLabels[k] = String(v).trim();
+      });
+      this.studentColumnConfig = {
+        labels: inheritedLabels,
+        deleted: Array.isArray(docRegSettingsForCols?.deletedBuiltInFields)
+          ? docRegSettingsForCols.deletedBuiltInFields.filter(k => k !== 'name')
+          : [],
+        types: {}
+      };
+      writeStorageJson(MASTER_STORAGE_KEYS.STUDENT_COLUMN_CONFIG, this.studentColumnConfig);
     }
 
     this.activeStudentId = storedActiveStudent || readStorageStr('docmitra_docreg_active_student_id', '');
@@ -402,7 +457,14 @@ export class DocMitraMasterRegistry {
         const hadMissingCode = !target.shortCode && Boolean(canon.shortCode);
         const nextCode = target.shortCode || canon.shortCode || '';
         const nextBadge = target.badge || src.badge || canon.badge || '';
-        const mergedKw = Array.from(new Set([...(target.keywords || []), ...(src.keywords || []), ...(canon.keywords || [])]));
+        const mergedKwRaw = Array.from(new Set([...(target.keywords || []), ...(src.keywords || []), ...(canon.keywords || [])]));
+        const mergedKw = mergedKwRaw.filter(kw => {
+          const k = String(kw || '').trim().toLowerCase();
+          if (!k) return false;
+          if (canon.id === 'self-declaration' && k === 'declaration') return false;
+          if (canon.id === 'passing-certificate' && (k === 'passing certificate' || k === 'pass')) return false;
+          return true;
+        });
         const mergedAl = Array.from(new Set([...(target.aliases || []), ...(src.aliases || []), ...(canon.aliases || [])]))
           .filter(a => a && a !== target.officialName);
         if (hadMissingCode || mergedKw.length !== (target.keywords || []).length || mergedAl.length !== (target.aliases || []).length || nextBadge !== target.badge) {
@@ -438,6 +500,24 @@ export class DocMitraMasterRegistry {
       }
     });
 
+    // Deduplicate exact overlapping keywords across documents (most-specific / official match wins)
+    const seenKwOwner = new Map();
+    out.forEach(doc => {
+      if (!Array.isArray(doc.keywords)) return;
+      const filtered = [];
+      for (const rawKw of doc.keywords) {
+        const k = String(rawKw || '').trim().toLowerCase();
+        if (!k) continue;
+        if (!seenKwOwner.has(k)) {
+          seenKwOwner.set(k, doc.officialName);
+          filtered.push(k);
+        } else if (seenKwOwner.get(k) !== doc.officialName) {
+          changed = true;
+        }
+      }
+      doc.keywords = filtered;
+    });
+
     return { docs: out, changed };
   }
 
@@ -446,11 +526,12 @@ export class DocMitraMasterRegistry {
     const officialName = cleanDocUpper(d.officialName || d.outputName || d.name || '');
     if (!officialName) return null;
     const shortCode = cleanDocUpper(d.shortCode || d.shortcut || d.code || '');
-    const autoKws = generateKeywordsForDoc(officialName, shortCode);
-    const keywords = Array.from(new Set([
-      ...autoKws,
-      ...(Array.isArray(d.keywords) ? d.keywords : []).map(k => String(k || '').trim().toLowerCase()).filter(Boolean)
-    ]));
+    const providedKws = Array.isArray(d.keywords)
+      ? d.keywords.map(k => String(k || '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    const keywords = Array.from(new Set(
+      providedKws.length > 0 ? providedKws : generateKeywordsForDoc(officialName, shortCode)
+    ));
     const aliases = Array.from(new Set(
       (Array.isArray(d.aliases) ? d.aliases : []).map(a => cleanDocUpper(a)).filter(a => a && a !== officialName)
     ));
@@ -577,16 +658,134 @@ export class DocMitraMasterRegistry {
     return map;
   }
 
-  upsertDocument({ id = '', officialName, oldName = '', shortCode = '', keywords = [], aliases = [], badge = undefined }) {
+  getOwnedKeywordsSet(excludeDocId = '') {
+    this.init();
+    const owned = new Set();
+    for (const d of this.docs) {
+      if (excludeDocId && d.id === excludeDocId) continue;
+      if (d.officialName) owned.add(d.officialName.toLowerCase());
+      if (d.shortCode) owned.add(d.shortCode.toLowerCase());
+      (d.keywords || []).forEach(k => {
+        const clean = String(k || '').trim().toLowerCase();
+        if (clean) owned.add(clean);
+      });
+      (d.aliases || []).forEach(al => {
+        const clean = String(al || '').trim().toLowerCase();
+        if (clean) owned.add(clean);
+      });
+    }
+    return owned;
+  }
+
+  generateUniqueKeywordsForDoc(officialName, shortCode = '', excludeDocId = '') {
+    const owned = this.getOwnedKeywordsSet(excludeDocId);
+    return generateKeywordsForDoc(officialName, shortCode, owned);
+  }
+
+  validateDocumentInput({ id = '', oldName = '', officialName = '', shortCode = '', keywords = [], aliases = [], mode = 'edit' } = {}) {
+    this.init();
+    const cleanName = cleanDocUpper(officialName);
+    const cleanCode = cleanDocUpper(shortCode);
+    const cleanOld = cleanDocUpper(oldName);
+    const cleanKws = Array.from(new Set(
+      (Array.isArray(keywords) ? keywords : String(keywords || '').split(','))
+        .map(k => String(k || '').trim().toLowerCase())
+        .filter(Boolean)
+    ));
+    const cleanAliases = Array.from(new Set(
+      (Array.isArray(aliases) ? aliases : String(aliases || '').split(','))
+        .map(a => cleanDocUpper(a))
+        .filter(a => a && a !== cleanName)
+    ));
+
+    let excludeDocId = '';
+    if (mode !== 'add') {
+      const existing = (id ? this.docs.find(d => d.id === id) : null)
+        || (cleanOld ? this.docs.find(d => d.officialName === cleanOld || d.aliases.includes(cleanOld)) : null);
+      if (existing) excludeDocId = existing.id;
+    }
+
+    let nameConflict = null;
+    let codeConflict = null;
+    const keywordConflicts = [];
+    const aliasConflicts = [];
+    const seenConflictKws = new Set();
+
+    for (const d of this.docs) {
+      if (excludeDocId && d.id === excludeDocId) continue;
+
+      if (!nameConflict && cleanName) {
+        if (d.officialName === cleanName || d.aliases.includes(cleanName)) {
+          nameConflict = {
+            docId: d.id,
+            docName: d.officialName,
+            shortCode: d.shortCode || '',
+            reason: d.officialName === cleanName ? 'officialName' : 'alias'
+          };
+        }
+      }
+
+      if (!codeConflict && cleanCode && d.shortCode === cleanCode) {
+        codeConflict = {
+          docId: d.id,
+          code: cleanCode,
+          docName: d.officialName
+        };
+      }
+
+      for (const al of cleanAliases) {
+        if (d.officialName === al || d.aliases.includes(al)) {
+          aliasConflicts.push({ alias: al, docName: d.officialName });
+        }
+      }
+
+      const docOwnedSet = new Set([
+        ...(d.keywords || []).map(k => String(k || '').trim().toLowerCase()),
+        ...(d.shortCode ? [d.shortCode.toLowerCase()] : []),
+        ...(d.officialName ? [d.officialName.toLowerCase()] : []),
+        ...(d.aliases || []).map(a => a.toLowerCase())
+      ]);
+
+      for (const kw of cleanKws) {
+        if (seenConflictKws.has(kw)) continue;
+        if (docOwnedSet.has(kw)) {
+          seenConflictKws.add(kw);
+          keywordConflicts.push({ keyword: kw, docId: d.id, docName: d.officialName });
+        }
+      }
+    }
+
+    const valid = Boolean(cleanName) && !nameConflict && !codeConflict && keywordConflicts.length === 0 && aliasConflicts.length === 0;
+    return { valid, nameConflict, codeConflict, keywordConflicts, aliasConflicts };
+  }
+
+  upsertDocument({ id = '', officialName, oldName = '', shortCode = '', keywords = [], aliases = [], badge = undefined, mode = undefined, rejectDuplicate = false }) {
     this.init();
     const cleanName = cleanDocUpper(officialName);
     if (!cleanName) return null;
 
     const cleanOld = cleanDocUpper(oldName);
+    const effectiveMode = mode || ((id || cleanOld) ? 'edit' : 'add');
+
+    if (rejectDuplicate) {
+      const validation = this.validateDocumentInput({
+        id,
+        oldName: cleanOld,
+        officialName: cleanName,
+        shortCode,
+        keywords,
+        aliases,
+        mode: effectiveMode
+      });
+      if (!validation.valid) {
+        return { error: 'validation-failed', validation };
+      }
+    }
+
     let idx = -1;
     if (id) idx = this.docs.findIndex(d => d.id === id);
     if (idx === -1 && cleanOld) idx = this.docs.findIndex(d => d.officialName === cleanOld || d.aliases.includes(cleanOld));
-    if (idx === -1) idx = this.docs.findIndex(d => d.officialName === cleanName || d.aliases.includes(cleanName));
+    if (idx === -1 && effectiveMode !== 'add') idx = this.docs.findIndex(d => d.officialName === cleanName || d.aliases.includes(cleanName));
 
     const prevName = idx !== -1 ? this.docs[idx].officialName : (cleanOld || cleanName);
     const mergedAliases = new Set([
@@ -1382,46 +1581,229 @@ export class DocMitraMasterRegistry {
     if (Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0 && this.customColumns.length === 0) {
       this.customColumns = docRegSettings.customColumns;
     }
-    return this.customColumns.map(c => ({ ...c }));
+    return this.customColumns.map(c => ({
+      ...c,
+      type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text'
+    }));
+  }
+
+  _persistColumnConfigAndMirror(emit = true) {
+    writeStorageJson(MASTER_STORAGE_KEYS.STUDENT_COLUMN_CONFIG, this.studentColumnConfig);
+    writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
+
+    const existingDocReg = readStorageJson('docmitra_docreg_settings', null);
+    const docRegSettings = (existingDocReg && typeof existingDocReg === 'object') ? existingDocReg : {};
+    docRegSettings.customColumns = JSON.parse(JSON.stringify(this.customColumns));
+    docRegSettings.deletedBuiltInFields = [...(this.studentColumnConfig.deleted || [])];
+    const nextColLabels = { ...(docRegSettings.fieldColumnLabels || {}) };
+    const nextLabels = { ...(docRegSettings.labels || {}) };
+    DEFAULT_BUILT_IN_STUDENT_COLUMNS.forEach(def => {
+      const customLbl = this.studentColumnConfig.labels?.[def.key];
+      if (customLbl) {
+        nextColLabels[def.key] = customLbl;
+        nextLabels[def.key] = customLbl.toUpperCase();
+        if (def.key === 'name') nextLabels.studentName = customLbl.toUpperCase();
+      } else {
+        delete nextColLabels[def.key];
+      }
+    });
+    docRegSettings.fieldColumnLabels = nextColLabels;
+    docRegSettings.labels = nextLabels;
+
+    if (Array.isArray(docRegSettings.enabledFields)) {
+      const deletedSet = new Set(docRegSettings.deletedBuiltInFields);
+      docRegSettings.enabledFields = docRegSettings.enabledFields.map(f => {
+        const isDeleted = deletedSet.has(f.key);
+        const renamed = nextColLabels[f.key];
+        return {
+          ...f,
+          ...(renamed ? { label: renamed } : {}),
+          ...(isDeleted ? { enabled: false } : {})
+        };
+      });
+      this.customColumns.forEach(cc => {
+        const match = docRegSettings.enabledFields.find(f => f.key === cc.key);
+        if (match) {
+          match.label = cc.label;
+          match.enabled = true;
+        } else {
+          docRegSettings.enabledFields.push({ key: cc.key, label: cc.label, enabled: true, required: false, isCustom: true });
+        }
+      });
+    }
+    writeStorageJson('docmitra_docreg_settings', docRegSettings);
+    if (emit) this._emitChange('students');
+  }
+
+  getStudentColumnConfig() {
+    this.init();
+    return {
+      labels: { ...(this.studentColumnConfig?.labels || {}) },
+      deleted: [...(this.studentColumnConfig?.deleted || [])],
+      types: { ...(this.studentColumnConfig?.types || {}) }
+    };
+  }
+
+  /**
+   * Returns unified active + deleted columns schema for Master Hub Table, Add/Edit Modal & Excel Export/Import.
+   */
+  getStudentColumnsSchema() {
+    this.init();
+    const cfg = this.getStudentColumnConfig();
+    const deletedSet = new Set(cfg.deleted);
+
+    const activeBuiltIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS
+      .filter(col => !deletedSet.has(col.key))
+      .map(col => ({
+        ...col,
+        kind: 'builtin',
+        label: cfg.labels[col.key] || col.defaultLabel,
+        type: (col.deleteLocked || col.key === 'year' || col.key === 'photo')
+          ? col.type
+          : (['text', 'number', 'date'].includes(cfg.types[col.key]) ? cfg.types[col.key] : col.type)
+      }));
+
+    const deletedBuiltIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS
+      .filter(col => deletedSet.has(col.key))
+      .map(col => ({
+        ...col,
+        kind: 'builtin',
+        label: cfg.labels[col.key] || col.defaultLabel
+      }));
+
+    const activeCustom = this.getCustomColumns().map(col => ({
+      ...col,
+      kind: 'custom',
+      deleteLocked: false,
+      type: ['text', 'number', 'date'].includes(col.type) ? col.type : 'text'
+    }));
+
+    return {
+      activeBuiltIn,
+      deletedBuiltIn,
+      activeCustom,
+      allActive: [...activeBuiltIn, ...activeCustom],
+      fieldColumnLabels: cfg.labels,
+      deletedBuiltInFields: cfg.deleted
+    };
   }
 
   setCustomColumns(cols = [], emit = true) {
     this.init();
-    this.customColumns = Array.isArray(cols) ? JSON.parse(JSON.stringify(cols)) : [];
-    writeStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, this.customColumns);
-    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
-    if (docRegSettings && typeof docRegSettings === 'object') {
-      docRegSettings.customColumns = JSON.parse(JSON.stringify(this.customColumns));
-      writeStorageJson('docmitra_docreg_settings', docRegSettings);
-    }
-    if (emit) this._emitChange('students');
+    this.customColumns = Array.isArray(cols)
+      ? cols.map(c => ({ ...c, type: ['text', 'number', 'date'].includes(c.type) ? c.type : 'text' }))
+      : [];
+    this._persistColumnConfigAndMirror(emit);
   }
 
-  addCustomColumn(label, emit = true) {
+  addCustomColumn(label, type = 'text', emit = true) {
     this.init();
+    // Backward compatibility if caller passes boolean emit as 2nd arg
+    let colType = type;
+    let shouldEmit = emit;
+    if (typeof type === 'boolean') {
+      shouldEmit = type;
+      colType = 'text';
+    }
     const cleanLabel = cleanDocUpper(label);
     if (!cleanLabel) return null;
     const cols = this.getCustomColumns();
-    if (cols.some(c => cleanDocUpper(c.label) === cleanLabel)) {
+    const builtInDuplicate = DEFAULT_BUILT_IN_STUDENT_COLUMNS.some(b =>
+      cleanDocUpper(this.studentColumnConfig?.labels?.[b.key] || b.defaultLabel) === cleanLabel &&
+      !(this.studentColumnConfig?.deleted || []).includes(b.key)
+    );
+    if (builtInDuplicate || cols.some(c => cleanDocUpper(c.label) === cleanLabel)) {
       return null;
     }
+    const safeType = ['text', 'number', 'date'].includes(colType) ? colType : 'text';
     const slug = cleanLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || `col_${Date.now()}`;
+    let uniqueKey = `custom_${slug}`;
+    let n = 2;
+    while (cols.some(c => c.key === uniqueKey)) {
+      uniqueKey = `custom_${slug}_${n++}`;
+    }
     const newCol = {
       id: `col_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      key: `custom_${slug}`,
-      label: cleanLabel
+      key: uniqueKey,
+      label: cleanLabel,
+      type: safeType
     };
-    this.setCustomColumns([...cols, newCol], emit);
+    this.setCustomColumns([...cols, newCol], shouldEmit);
     return newCol;
   }
 
-  deleteCustomColumn(key, emit = true) {
+  renameStudentColumn(key, newLabel, newType = null, emit = true) {
     this.init();
-    const cols = this.getCustomColumns();
-    const next = cols.filter(c => c.key !== key && c.id !== key);
-    if (next.length === cols.length) return false;
-    this.setCustomColumns(next, emit);
+    const cleanLabel = cleanDocUpper(newLabel);
+    if (!key || !cleanLabel) return false;
+
+    const customIdx = this.customColumns.findIndex(c => c.key === key || c.id === key);
+    if (customIdx !== -1) {
+      const next = [...this.customColumns];
+      const cur = next[customIdx];
+      next[customIdx] = {
+        ...cur,
+        label: cleanLabel,
+        type: ['text', 'number', 'date'].includes(newType) ? newType : (cur.type || 'text')
+      };
+      this.customColumns = next;
+      this._persistColumnConfigAndMirror(emit);
+      return true;
+    }
+
+    const builtIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS.find(b => b.key === key);
+    if (!builtIn) return false;
+
+    this.studentColumnConfig.labels = { ...(this.studentColumnConfig.labels || {}), [key]: cleanLabel };
+    if (['text', 'number', 'date'].includes(newType) && !builtIn.deleteLocked && key !== 'year' && key !== 'photo') {
+      this.studentColumnConfig.types = { ...(this.studentColumnConfig.types || {}), [key]: newType };
+    }
+    this._persistColumnConfigAndMirror(emit);
     return true;
+  }
+
+  deleteStudentColumn(key, emit = true) {
+    this.init();
+    if (!key || key === 'name') return false;
+
+    const prevCustom = this.customColumns.find(c => c.key === key || c.id === key);
+    if (prevCustom) {
+      this.customColumns = this.customColumns.filter(c => c.key !== key && c.id !== key);
+      this._persistColumnConfigAndMirror(emit);
+      return { kind: 'custom', column: { ...prevCustom } };
+    }
+
+    const builtIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS.find(b => b.key === key);
+    if (!builtIn || builtIn.deleteLocked) return false;
+
+    const deleted = new Set(this.studentColumnConfig.deleted || []);
+    if (deleted.has(key)) return false;
+    deleted.add(key);
+    this.studentColumnConfig.deleted = Array.from(deleted);
+    this._persistColumnConfigAndMirror(emit);
+    return { kind: 'builtin', key };
+  }
+
+  restoreBuiltInStudentColumn(key, emit = true) {
+    this.init();
+    const builtIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS.find(b => b.key === key);
+    if (!builtIn) return false;
+    const prevLen = (this.studentColumnConfig.deleted || []).length;
+    this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter(k => k !== key);
+    if (this.studentColumnConfig.deleted.length === prevLen) return false;
+    this._persistColumnConfigAndMirror(emit);
+    return true;
+  }
+
+  resetStudentColumnsToDefault(emit = true) {
+    this.init();
+    this.studentColumnConfig = { labels: {}, deleted: [], types: {} };
+    this._persistColumnConfigAndMirror(emit);
+    return true;
+  }
+
+  deleteCustomColumn(key, emit = true) {
+    return Boolean(this.deleteStudentColumn(key, emit));
   }
 
   /**

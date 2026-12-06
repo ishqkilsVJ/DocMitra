@@ -10,16 +10,17 @@ import { selectNativeSavePath } from './native-bridge-service.js';
 const ACADEMIC_YEARS = ['1st Year', '2nd Year', '3rd Year'];
 
 const DEFAULT_STUDENT_EXCEL_FIELDS = [
-  { key: 'name', label: 'Name of Student', enabled: true },
-  { key: 'admissionNo', label: 'Admission No.', enabled: true },
-  { key: 'rollNo', label: 'Roll No.', enabled: false },
-  { key: 'year', label: 'Academic Year', enabled: true },
-  { key: 'category', label: 'Category', enabled: true },
-  { key: 'course', label: 'Course', enabled: true },
-  { key: 'dob', label: 'Date of Birth', enabled: true },
-  { key: 'aadhaarNo', label: 'Aadhaar Card No.', enabled: true },
+  { key: 'name', label: 'NAME OF STUDENT', enabled: true },
+  { key: 'batchYear', label: 'BATCH', enabled: true },
+  { key: 'year', label: 'YEAR', enabled: true },
+  { key: 'admissionNo', label: 'ADMISSION NO', enabled: true },
+  { key: 'rollNo', label: 'ROLL NO', enabled: true },
+  { key: 'course', label: 'COURSE', enabled: true },
+  { key: 'aadhaarNo', label: 'AADHAAR NO', enabled: true },
+  { key: 'dob', label: 'DOB', enabled: true },
+  { key: 'category', label: 'CAT', enabled: true },
   { key: 'panNo', label: 'PAN No.', enabled: false },
-  { key: 'mobile', label: 'Mobile No.', enabled: true }
+  { key: 'mobile', label: 'Mobile No.', enabled: false }
 ];
 
 export function exportSettingsToFile(state) {
@@ -110,30 +111,50 @@ export function normalizeAcademicYearLabel(raw = '') {
 
 function getExcelColumnsSchema(options = {}, includeStatusColumns = false) {
   const docregSettings = readStoredJson('docmitra_docreg_settings', {});
-  const deletedSet = new Set(options.deletedBuiltInFields || docregSettings.deletedBuiltInFields || []);
-  const colLabels = options.fieldColumnLabels || docregSettings.fieldColumnLabels || {};
-  const enabledFields = Array.isArray(options.enabledFields) && options.enabledFields.length > 0
-    ? options.enabledFields
+  const masterColCfg = readStoredJson('docmitra_master_student_col_config', {});
+  const deletedSet = new Set(
+    options.deletedBuiltInFields ||
+    masterColCfg.deleted ||
+    docregSettings.deletedBuiltInFields ||
+    []
+  );
+  const colLabels = {
+    ...(docregSettings.fieldColumnLabels || {}),
+    ...(masterColCfg.labels || {}),
+    ...(options.fieldColumnLabels || {})
+  };
+  const baseFields = Array.isArray(options.enabledFields) && options.enabledFields.length > 0
+    ? [...options.enabledFields]
     : (Array.isArray(docregSettings.enabledFields) && docregSettings.enabledFields.length > 0
-      ? docregSettings.enabledFields
-      : DEFAULT_STUDENT_EXCEL_FIELDS);
-  const coreAlwaysInclude = new Set(['name', 'admissionNo', 'rollNo', 'year', 'category', 'course', 'dob', 'aadhaarNo', 'mobile']);
-  const builtInFields = enabledFields.filter(f => !deletedSet.has(f.key) && (f.enabled || coreAlwaysInclude.has(f.key)));
+      ? [...docregSettings.enabledFields]
+      : [...DEFAULT_STUDENT_EXCEL_FIELDS]);
+
+  // Ensure batchYear is always represented alongside name unless explicitly deleted by the operator
+  if (!baseFields.some(f => f.key === 'batchYear') && !deletedSet.has('batchYear')) {
+    const nameIdx = baseFields.findIndex(f => f.key === 'name');
+    const batchDef = { key: 'batchYear', label: 'BATCH', enabled: true };
+    if (nameIdx !== -1) baseFields.splice(nameIdx + 1, 0, batchDef);
+    else baseFields.unshift(batchDef);
+  }
+
+  const coreAlwaysInclude = new Set(['name', 'batchYear', 'admissionNo', 'rollNo', 'year', 'category', 'course', 'dob', 'aadhaarNo']);
+  const builtInFields = baseFields.filter(f => !f.isCustom && !deletedSet.has(f.key) && (f.enabled || coreAlwaysInclude.has(f.key)));
   const customColumns = Array.isArray(options.customColumns)
     ? options.customColumns
-    : (docregSettings.customColumns || []);
+    : (readStoredJson('docmitra_master_custom_columns', null) || docregSettings.customColumns || []);
 
   const cols = [
     ...builtInFields.map(f => ({
       kind: 'builtin',
       key: f.key,
       label: colLabels[f.key] || f.label,
-      width: f.key === 'name' ? 30 : (f.key === 'year' ? 24 : (f.key === 'aadhaarNo' || f.key === 'admissionNo' ? 20 : 18))
+      width: f.key === 'name' ? 30 : (f.key === 'year' || f.key === 'batchYear' ? 20 : (f.key === 'aadhaarNo' || f.key === 'admissionNo' ? 20 : 18))
     })),
     ...customColumns.map(c => ({
       kind: 'custom',
       key: c.key,
       label: c.label,
+      type: c.type || 'text',
       width: Math.max(18, Math.min(32, String(c.label || '').length + 6))
     }))
   ];
@@ -144,7 +165,7 @@ function getExcelColumnsSchema(options = {}, includeStatusColumns = false) {
       { kind: 'status', key: '_docsSubmitted', label: 'Documents Submitted', width: 20 }
     );
   }
-  return { cols, customColumnsCount: customColumns.length, enabledFields, customColumns };
+  return { cols, customColumnsCount: customColumns.length, enabledFields: builtInFields, customColumns, colLabels };
 }
 
 function sanitizeSheetTitle(rawTitle, usedNames = new Set()) {
@@ -195,6 +216,7 @@ export async function generateStudentTemplateXlsxBytes(options = {}) {
     admissionNo: 'ADM-2026-0001',
     rollNo: '101',
     name: 'ANJALI SURESH PADVI',
+    batchYear: '2026-27',
     year: '1st Year',
     category: 'ST',
     dob: '2006-05-15',
@@ -205,7 +227,9 @@ export async function generateStudentTemplateXlsxBytes(options = {}) {
   };
 
   const sampleRow = cols.map(c => ({
-    value: c.kind === 'custom' ? `Sample ${c.label}` : (sampleMap[c.key] || ''),
+    value: c.kind === 'custom'
+      ? (c.type === 'date' ? '2026-06-15' : (c.type === 'number' ? '101' : `Sample ${c.label}`))
+      : (sampleMap[c.key] || ''),
     type: String,
     color: '#475569',
     fontStyle: 'italic',
@@ -317,14 +341,14 @@ function formatCellValue(raw) {
 
 function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
   if (!Array.isArray(rows) || rows.length < 2) return [];
-  const { enabledFields, customColumns } = getExcelColumnsSchema(options, false);
+  const { enabledFields, customColumns, colLabels } = getExcelColumnsSchema(options, false);
   const headers = rows[0].map(h => formatCellValue(h).toLowerCase());
   if (headers.every(h => !h)) return [];
 
   const fieldMapping = {};
   const customFieldMapping = {};
   const ignoredCols = new Set();
-  const readOnlyHeaders = ['receipt status', 'documents submitted', 'sr.no', 'sr no', 'serial no'];
+  const readOnlyHeaders = ['receipt status', 'documents submitted', 'sr.no', 'sr no', 'serial no', 'sr.'];
 
   headers.forEach((hdr, colIdx) => {
     if (!hdr || readOnlyHeaders.includes(hdr)) {
@@ -338,15 +362,27 @@ function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
       }
     }
     for (const f of enabledFields) {
-      const lbl = f.label.toLowerCase();
+      const effectiveLbl = String(colLabels?.[f.key] || f.label || '').toLowerCase();
+      const origLbl = String(f.label || '').toLowerCase();
       const key = f.key.toLowerCase();
-      if (hdr === lbl || hdr === key || hdr.includes(key) || lbl.includes(hdr)) {
+      if (hdr === effectiveLbl || hdr === origLbl || hdr === key) {
         fieldMapping[colIdx] = f.key;
         break;
       }
     }
     if (!fieldMapping[colIdx]) {
+      for (const f of enabledFields) {
+        const effectiveLbl = String(colLabels?.[f.key] || f.label || '').toLowerCase();
+        const key = f.key.toLowerCase();
+        if (hdr.includes(key) || (effectiveLbl && (hdr === effectiveLbl || effectiveLbl.includes(hdr)))) {
+          fieldMapping[colIdx] = f.key;
+          break;
+        }
+      }
+    }
+    if (!fieldMapping[colIdx]) {
       if (hdr.includes('name') || hdr.includes('student')) fieldMapping[colIdx] = 'name';
+      else if (hdr.includes('batch')) fieldMapping[colIdx] = 'batchYear';
       else if (hdr.includes('adm') || hdr.includes('reg')) fieldMapping[colIdx] = 'admissionNo';
       else if (hdr.includes('roll')) fieldMapping[colIdx] = 'rollNo';
       else if (hdr.includes('year') || hdr === 'yr') fieldMapping[colIdx] = 'year';
@@ -364,12 +400,16 @@ function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
     ? normalizeAcademicYearLabel(sheetName)
     : '1st Year';
 
+  const yrNow = new Date().getFullYear();
+  const defaultBatch = `${yrNow}-${String(yrNow + 1).slice(-2)}`;
+
   const parsedStudents = [];
   for (let i = 1; i < rows.length; i++) {
     const cols = rows[i];
     if (!Array.isArray(cols) || cols.length === 0) continue;
     const studentObj = {
       name: '',
+      batchYear: defaultBatch,
       admissionNo: '',
       rollNo: '',
       year: inferredYearFromSheet,
@@ -393,7 +433,7 @@ function parseTabularRowsToStudents(rows, sheetName = '', options = {}) {
           if (fieldKey === 'year' && val) {
             hasYearCell = true;
             studentObj.year = normalizeAcademicYearLabel(val);
-          } else if (fieldKey !== 'year' || val) {
+          } else if (val || (fieldKey !== 'year' && fieldKey !== 'batchYear')) {
             studentObj[fieldKey] = val;
           }
         }
@@ -469,6 +509,7 @@ export function mergeImportedStudents(existingStudents = [], parsedList = []) {
         year: normYear,
         admissionNo: cleanAdm || existing.admissionNo,
         rollNo: item.rollNo || existing.rollNo,
+        batchYear: item.batchYear || existing.batchYear,
         category: item.category || existing.category,
         dob: item.dob || existing.dob,
         aadhaarNo: item.aadhaarNo || existing.aadhaarNo,
@@ -526,10 +567,10 @@ export async function saveBinaryFileWithDialog(bytesUint8, defaultFileName, exte
     });
 
     if (options.openSavedFile) {
-      invoke('open_file_external', { path: finalPath }).catch(() => {});
+      invoke('open_file_external', { path: finalPath }).catch(() => { });
     } else {
       const parentFolder = finalPath.replace(/[\\/][^\\/]+$/, '');
-      if (parentFolder) invoke('open_in_explorer', { path: parentFolder }).catch(() => {});
+      if (parentFolder) invoke('open_in_explorer', { path: parentFolder }).catch(() => { });
     }
     return { success: true, cancelled: false, path: finalPath };
   }

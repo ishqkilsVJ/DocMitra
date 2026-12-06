@@ -30,6 +30,7 @@ class UnifiedToastManager {
 
     // 1. Prefer an open modal's bottom toast slot if visible (child popups first, then Master Data Hub or Settings)
     const modalSelectors = [
+      '#masterManageColumnsModal:not(.hidden) .bottom-toast-slot',
       '#masterStudentFormModal:not(.hidden) .bottom-toast-slot',
       '#docmitraMasterHubModal:not(.hidden) .bottom-toast-slot',
       '#settings-modal-overlay:not(.hidden) .bottom-toast-slot'
