@@ -44,6 +44,7 @@ import {
   evaluateMatch,
   buildName,
   cleanName,
+  stripLeadingSerialAndSymbols,
   ext,
   validateFilename,
   executeRename,
@@ -1258,7 +1259,7 @@ export class RenamerUIManager {
 
       const mapped = newFiles.map((f, i) => {
         const extension = f.ext || ext(f.name);
-        const baseName = cleanName(f.name);
+        const baseName = stripLeadingSerialAndSymbols(f.name) || cleanName(f.name);
         const matchSmart = matchFilenameSmart(f.name, this.state.studentName, this.state.settings?.groups, this.getAllPresetDocuments());
         const docType = matchSmart.docType;
         const isMatched = matchSmart.confidence >= 50;
@@ -1274,9 +1275,9 @@ export class RenamerUIManager {
         const uniqueName = uniqueDestination(desiredWithExt, f.name, usedDestinations, this.state.studentName);
         usedDestinations.add(uniqueName);
 
-        // Check for exact match -> 100% confidence
+        // Check for exact match -> 100% confidence (strictly only when matched)
         let effectiveConfidence = matchSmart.confidence;
-        if (baseName.toUpperCase() === cleanName(suggested).toUpperCase()) {
+        if (isMatched && baseName.toUpperCase() === cleanName(suggested).toUpperCase()) {
           effectiveConfidence = 100;
         }
 
@@ -1337,7 +1338,7 @@ export class RenamerUIManager {
   }
 
   formatCustomTypedName(rawInput, studentName, style = 'upper') {
-    const cleanRaw = cleanName((rawInput || '').trim());
+    const cleanRaw = stripLeadingSerialAndSymbols((rawInput || '').trim()) || cleanName((rawInput || '').trim());
     if (!cleanRaw) return '';
     let combined = cleanRaw;
     if (studentName && studentName.trim()) {
@@ -1447,21 +1448,22 @@ export class RenamerUIManager {
       const matchSmart = matchFilenameSmart(f.name, effStudent, this.state.settings?.groups, this.getAllPresetDocuments());
       const docType = matchSmart.docType;
       const isMatched = matchSmart.confidence >= 50;
+      const cleanFallbackBase = stripLeadingSerialAndSymbols(baseName) || baseName;
 
-      let suggested = baseName;
+      let suggested = cleanFallbackBase;
       if (docType) {
         suggested = buildName(docType, effStudent, this.state.settings?.groups, this.state.style);
       } else {
-        suggested = buildName(baseName, effStudent, null, this.state.style);
+        suggested = buildName(cleanFallbackBase, effStudent, null, this.state.style);
       }
 
       const desiredWithExt = (suggested.endsWith(extension) ? suggested : suggested + extension);
       const uniqueName = uniqueDestination(desiredWithExt, f.name, usedDestinations, effStudent);
       usedDestinations.add(uniqueName);
 
-      // Check for exact match -> 100% confidence
+      // Check for exact match -> 100% confidence (strictly only when matched)
       let effectiveConfidence = matchSmart.confidence;
-      if (baseName.toUpperCase() === cleanName(suggested).toUpperCase()) {
+      if (isMatched && cleanFallbackBase.toUpperCase() === cleanName(suggested).toUpperCase()) {
         effectiveConfidence = 100;
       }
 
@@ -1592,7 +1594,7 @@ export class RenamerUIManager {
         if (f.hasUserEdited && f.userEditedName) {
           f.userEditedName = applyCase(f.userEditedName, this.state.style);
         }
-        const docBase = f.docType || cleanName(f.name);
+        const docBase = f.docType || stripLeadingSerialAndSymbols(f.name) || cleanName(f.name);
         const currentExt = f.ext || ('.' + f.name.split('.').pop()).toLowerCase();
         let newBase = f.hasUserEdited && f.userEditedName
           ? f.userEditedName
@@ -1602,7 +1604,7 @@ export class RenamerUIManager {
         const unique = uniqueDestination(desired, f.name, usedDestinations, effStudent);
         usedDestinations.add(unique);
         f.targetName = unique;
-        if (cleanName(f.name).toUpperCase() === cleanName(newBase).toUpperCase()) {
+        if (f.isMatched && (stripLeadingSerialAndSymbols(f.name) || cleanName(f.name)).toUpperCase() === cleanName(newBase).toUpperCase()) {
           f.smartConfidence = 100;
         }
       }
@@ -4700,13 +4702,21 @@ export class RenamerUIManager {
       return this._crossCheckState.overrides.get(f.id);
     }
     const rawStudent = (this.state.studentName || '').replace(/\.[a-zA-Z0-9]+$/i, '').trim();
-    let base = f.docType || f.smartDocType || f.smartMatchedDoc || cleanName(f.name);
+    let base = f.docType || f.smartDocType || f.smartMatchedDoc || '';
+    if (!base || /[_\-]/.test(base) || /^\d{1,3}[_\-\.\)\s]+/.test(base)) {
+      const rematched = matchFilenameSmart(f.name, rawStudent, this.state.settings?.groups, this.getAllPresetDocuments());
+      if (rematched && rematched.confidence >= 50 && rematched.docType) {
+        base = rematched.docType;
+      } else {
+        base = base || stripLeadingSerialAndSymbols(f.name) || cleanName(f.name);
+      }
+    }
     if (rawStudent) {
       const escapedStudent = rawStudent.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
       const sRegex = new RegExp(`(^|\\s)${escapedStudent}(\\s|$)`, 'gi');
       base = base.replace(sRegex, ' ').replace(/\s+/g, ' ').trim();
     }
-    return base || cleanName(f.name);
+    return stripLeadingSerialAndSymbols(base) || cleanName(f.name);
   }
 
   _getCrossCheckTargetName(f) {

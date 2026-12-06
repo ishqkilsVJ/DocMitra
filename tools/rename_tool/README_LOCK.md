@@ -1,10 +1,15 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-130`**  
+> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-133`**  
 > **Status:** `LOCKED`  
 > **Governance Policy:** `AGENTS.md` (RULE 3 & 7) & `RENAME_TOOL_AGENT.md`  
 > **Modification Authorization:** STRICTLY PROHIBITED unless explicitly unlocked via `UNLOCK RENAME_TOOL`. Casual approvals ("ok", "proceed", "looks good") are strictly INVALID.
+
+> **Last QA Stabilization & Verification:** 2026-12-06 (Clean Underscore, Symbol & Leading Serial Prefix Stripping with Academic Standard Protection [CP-133] Verified 100%:
+> 1. Added `stripLeadingSerialAndSymbols()` in `rename_tool_logic.js` stripping leading serial numbers (`01_`, `03_`, `09-`, etc.) while strictly preserving academic standard tokens (`10`, `11`, `12`, `10th`, `12th`, `1st`–`4th`) and removing underscores/hyphens/stray symbols across `matchFilenameSmart()`, `buildName()`, `formatPatternName()`, `formatCustomTypedName()`, and `_getCrossCheckTargetBase()`.
+> 2. Guarded confidence boost so unmatched fallback names never falsely receive `100% Match`.
+> 3. Dual-MCP QA (`0` console errors) & all regression suites passed; deployed `v2.0.22` (`app.exe`) and re-sealed under `CP-133`.)
 
 > **Last QA Stabilization & Verification:** 2026-11-30 (Silent Zero-Console Boot, 0-100% Bento Loading Screen & Folder Picker Cancel Loop Fix [CP-071] Verified 100%:
 > 1. Folder Picker Cancel Loop Fix & Re-Entrancy Guard (Choice 1-A): Eradicated fallback loop in `selectNativeFolder` and `selectNativeFiles` so clicking 'Cancel' in Windows dialog never triggers secondary HTML file/folder pickers. Added `_isSelectingFolder` and `_isSelectingFiles` guards in `rename_tool_ui.js` preventing duplicate dialog queuing on rapid clicks.

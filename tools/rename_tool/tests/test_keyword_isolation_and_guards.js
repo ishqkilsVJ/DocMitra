@@ -1,6 +1,6 @@
 import { strict as assert } from 'assert';
 import { masterRegistry } from '../../../src/core/master-registry.js';
-import { matchFilenameSmart } from '../rename_tool_logic.js';
+import { matchFilenameSmart, stripLeadingSerialAndSymbols, buildName, formatPatternName } from '../rename_tool_logic.js';
 import { PrintStudioEngine } from '../../print_studio/print_studio_logic.js';
 
 console.log('===============================================================');
@@ -73,5 +73,36 @@ assert.strictEqual(pEngine.resolveDocumentMatch('12TH MARKSHEET CERTIFICATE SAYA
 assert.strictEqual(pEngine.resolveDocumentMatch('12TH MARKSHEET CUM CERTIFICATE SAYALI.pdf').matchedDocType, '12TH MARKSHEET CUM CERTIFICATE');
 assert.strictEqual(pEngine.resolveDocumentMatch('10TH PASS SAYALI.pdf').matchedDocType, '10TH PASSING CERTIFICATE');
 console.log('✓ Test 4 Passed: Print Studio resolves all variants distinctly');
+
+// 5. Underscore, symbol & leading serial prefix stripping (preserving 10th/12th standards)
+assert.strictEqual(stripLeadingSerialAndSymbols('01_Aadhaar_Card.pdf'), 'Aadhaar Card');
+assert.strictEqual(stripLeadingSerialAndSymbols('03_10th_Marksheet.pdf'), '10th Marksheet');
+assert.strictEqual(stripLeadingSerialAndSymbols('04_10th_Passing_Certificate.pdf'), '10th Passing Certificate');
+assert.strictEqual(stripLeadingSerialAndSymbols('09-Age-Domicile__Certificate!!.jpg'), 'Age Domicile Certificate');
+assert.strictEqual(stripLeadingSerialAndSymbols('10_Marksheet.pdf'), '10 Marksheet');
+assert.strictEqual(stripLeadingSerialAndSymbols('12th_Passing.pdf'), '12th Passing');
+
+assert.strictEqual(buildName('01_Aadhaar_Card', 'Pratibha Bhaskar Padvi', null, 'upper'), 'AADHAAR CARD PRATIBHA BHASKAR PADVI');
+assert.strictEqual(buildName('03_10th_Marksheet', 'Pratibha Bhaskar Padvi', null, 'upper'), '10TH MARKSHEET PRATIBHA BHASKAR PADVI');
+assert.strictEqual(buildName('01_Unmatched__Custom_File!!', 'Pratibha Bhaskar Padvi', null, 'upper'), 'UNMATCHED CUSTOM FILE PRATIBHA BHASKAR PADVI');
+assert.strictEqual(formatPatternName('01_AADHAAR_CARD', 'Pratibha Bhaskar Padvi', { order: 'doc_student', includeStudent: true, casing: 'upper' }), 'AADHAAR CARD PRATIBHA BHASKAR PADVI');
+
+const screenshotFiles = [
+  ['01_Aadhaar_Card.pdf', 'AADHAAR CARD'],
+  ['02_College_TC.pdf', '12TH LEAVING CERTIFICATE'],
+  ['03_10th_Marksheet.pdf', '10TH MARKSHEET CERTIFICATE'],
+  ['04_10th_Passing_Certificate.pdf', '10TH PASSING CERTIFICATE'],
+  ['05_12th_Marksheet.pdf', '12TH MARKSHEET CERTIFICATE'],
+  ['06_12th_Passing_Certificate.pdf', '12TH PASSING CERTIFICATE'],
+  ['07_Medical_Fitness_Certificate.pdf', 'MEDICAL FITNESS CERTIFICATE'],
+  ['08_Caste_Certificate.pdf', 'CASTE CERTIFICATE'],
+  ['09_Age_Domicile_Certificate.pdf', 'DOMICILE CERTIFICATE']
+];
+for (const [fname, expectedDoc] of screenshotFiles) {
+  const m = matchFilenameSmart(fname, 'Pratibha Bhaskar Padvi', null, allPool);
+  assert.strictEqual(m.docType, expectedDoc, `${fname} should match ${expectedDoc}`);
+  assert.ok(!String(m.docType).includes('_'), `${fname} docType must not contain underscore`);
+}
+console.log('✓ Test 5 Passed: Underscores, symbols & leading serial prefixes stripped cleanly with 9/9 screenshot matches');
 
 console.log('\n🎉 ALL KEYWORD ISOLATION & LONGEST-MATCH TESTS PASSED!');

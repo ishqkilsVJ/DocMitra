@@ -1456,6 +1456,39 @@ export function cleanName(name) {
   return name.replace(/(\.[a-zA-Z0-9]+)+$/i, '').trim();
 }
 
+/**
+ * Strips leading serial index prefixes (e.g. "01_", "03-", "02. ") while preserving
+ * academic standards ("10th", "12th", "10", "12", "1st"-"4th") and removes underscores/symbols.
+ */
+export function stripLeadingSerialAndSymbols(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  let s = cleanName(raw).trim();
+  if (!s) return '';
+
+  // Strip up to 2 leading serial prefixes like "01_", "03-", "1) ", "02. "
+  for (let pass = 0; pass < 2; pass++) {
+    const leadMatch = s.match(/^\s*(\d{1,3})([_\-\.\)\s]+)(.+)$/);
+    if (!leadMatch) break;
+    const num = leadMatch[1];
+    const rest = leadMatch[3];
+    const restTrimmed = rest.trim().toLowerCase();
+    const isStdOrdinal = /^(?:th|st|nd|rd)\b/.test(restTrimmed);
+    const isAcademicNum = (num === '10' || num === '11' || num === '12') || (/^[1-4]$/.test(num) && /^(year|yr|sem)\b/i.test(restTrimmed));
+    if (!isStdOrdinal && !isAcademicNum && rest.trim().length >= 2) {
+      s = rest.trim();
+    } else {
+      break;
+    }
+  }
+
+  return s
+    .replace(/[_\-]+/g, ' ')
+    .replace(/[~`!@#$%^&*+={}\[\]|\\:;"'<>,?()]+/g, ' ')
+    .replace(/\.+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function group(name, groups) {
   const match = evaluateMatch(name, groups);
   if (match && match.docType) return match.docType;
@@ -1485,14 +1518,18 @@ export function applyCase(textOrSource, targetOrStyle = 'preserve', optionalStyl
 export function buildName(input, student, groups, style = 'preserve') {
   let baseDoc = '';
   const trimmed = (input || '').trim();
+  const sanitizedInput = stripLeadingSerialAndSymbols(trimmed) || cleanName(trimmed);
   const upper = trimmed.toUpperCase();
+  const cleanUpper = sanitizedInput.toUpperCase();
 
   if (CANONICAL_NAMES[upper]) {
     baseDoc = CANONICAL_NAMES[upper];
+  } else if (CANONICAL_NAMES[cleanUpper]) {
+    baseDoc = CANONICAL_NAMES[cleanUpper];
   } else {
-    const g = group(input, groups);
+    const g = group(sanitizedInput, groups) || group(trimmed, groups);
     if (!g) {
-      baseDoc = cleanName(input);
+      baseDoc = sanitizedInput || cleanName(input);
     } else {
       baseDoc = CANONICAL_NAMES[g.toUpperCase()] || g;
     }
@@ -2996,8 +3033,8 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
     };
   }
 
-  const baseOriginal = cleanName(filename).trim();
-  if (!baseOriginal) {
+  const rawBaseOriginal = cleanName(filename).trim();
+  if (!rawBaseOriginal) {
     return {
       docType: null,
       canonical: null,
@@ -3007,6 +3044,7 @@ export function matchFilenameSmart(filename, studentName = '', groups = null, pr
       reason: 'Empty basename'
     };
   }
+  const baseOriginal = stripLeadingSerialAndSymbols(rawBaseOriginal) || rawBaseOriginal;
 
   // Layer 1: Indian English Pre-Normalization
   const indianNormalized = normalizeIndianText(baseOriginal);
@@ -3640,7 +3678,7 @@ export function formatPatternName(docType, studentName, options = {}) {
     prefix = ''
   } = options;
 
-  const doc = (docType || '').trim();
+  const doc = stripLeadingSerialAndSymbols(docType || '') || (docType || '').trim();
   const student = (studentName || '').trim();
 
   let formatted = '';
