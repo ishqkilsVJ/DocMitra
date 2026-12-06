@@ -1,10 +1,15 @@
 # 🔒 LOCKED TOOL: Bulk Document Renamer (`tools/rename_tool/`)
 
 > [!IMPORTANT]
-> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-133`**  
+> **PRODUCTION SEALED & FROZEN UNDER CHECKPOINT `CP-134`**  
 > **Status:** `LOCKED`  
 > **Governance Policy:** `AGENTS.md` (RULE 3 & 7) & `RENAME_TOOL_AGENT.md`  
 > **Modification Authorization:** STRICTLY PROHIBITED unless explicitly unlocked via `UNLOCK RENAME_TOOL`. Casual approvals ("ok", "proceed", "looks good") are strictly INVALID.
+
+> **Last QA Stabilization & Verification:** 2026-12-06 (Clean WhatsApp & TXT Document Desk Report Format [CP-134] Verified 100%:
+> 1. Redesigned `generateDocumentReportText()` in `missing_documents_modal.js` with WhatsApp `*bold*` Student Name header (`👤 *Student Name:*` / `*NAME*`), single-line compact dividers (`────────────────────────`), Report Date/Time & Application Status (`Verified`), removing Folder Name, Folder Path, Active Preset, and `[PDF, KB]` file size clutter.
+> 2. Sanitized Present/Missing document names (stripping extensions, underscores, newlines, and appended student names) so long document names stay intact without splitting awkwardly.
+> 3. Dual-MCP QA (`0` console errors) & all regression suites passed; deployed `v2.0.23` (`app.exe`) and re-sealed under `CP-134`.)
 
 > **Last QA Stabilization & Verification:** 2026-12-06 (Clean Underscore, Symbol & Leading Serial Prefix Stripping with Academic Standard Protection [CP-133] Verified 100%:
 > 1. Added `stripLeadingSerialAndSymbols()` in `rename_tool_logic.js` stripping leading serial numbers (`01_`, `03_`, `09-`, etc.) while strictly preserving academic standard tokens (`10`, `11`, `12`, `10th`, `12th`, `1st`–`4th`) and removing underscores/hyphens/stray symbols across `matchFilenameSmart()`, `buildName()`, `formatPatternName()`, `formatCustomTypedName()`, and `_getCrossCheckTargetBase()`.
