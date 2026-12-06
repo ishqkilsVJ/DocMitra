@@ -6994,13 +6994,13 @@ var K = new class {
 			let e = U("docmitra_docreg_students", []);
 			this.students = Array.isArray(e) ? e : [], this.students.length > 0 && W(H.STUDENTS, this.students);
 		}
-		if (Array.isArray(i) && i.length > 0) this.customColumns = i.map((e) => ({
+		if (Array.isArray(i)) this.customColumns = i.map((e) => ({
 			...e,
 			type: yl.includes(e.type) ? e.type : "text"
 		}));
 		else {
 			let e = U("docmitra_docreg_settings", null);
-			this.customColumns = Array.isArray(e?.customColumns) && e.customColumns.length > 0 ? e.customColumns.map((e) => ({
+			this.customColumns = Array.isArray(e?.customColumns) ? e.customColumns.map((e) => ({
 				...e,
 				type: yl.includes(e.type) ? e.type : "text"
 			})) : [{
@@ -7786,28 +7786,62 @@ var K = new class {
 		this.init(), this.students = Array.isArray(e) ? JSON.parse(JSON.stringify(e)) : [], W(H.STUDENTS, this.students), W("docmitra_docreg_students", this.students), t && this._emitChange("students");
 	}
 	getCustomColumns() {
-		this.init();
-		let e = U("docmitra_docreg_settings", null);
-		return Array.isArray(e?.customColumns) && e.customColumns.length > 0 && this.customColumns.length === 0 && (this.customColumns = e.customColumns), this.customColumns.map((e) => ({
+		if (this.init(), U(H.CUSTOM_COLUMNS, null) === null) {
+			let e = U("docmitra_docreg_settings", null);
+			Array.isArray(e?.customColumns) && e.customColumns.length > 0 && this.customColumns.length === 0 && (this.customColumns = e.customColumns);
+		}
+		return this.customColumns.map((e) => ({
 			...e,
 			type: yl.includes(e.type) ? e.type : "text"
 		}));
 	}
 	_persistColumnConfigAndMirror(e = !0) {
 		W(H.STUDENT_COLUMN_CONFIG, this.studentColumnConfig), W(H.CUSTOM_COLUMNS, this.customColumns);
-		let t = U("docmitra_docreg_settings", null), n = t && typeof t == "object" ? t : {};
-		n.customColumns = JSON.parse(JSON.stringify(this.customColumns)), n.deletedBuiltInFields = [...this.studentColumnConfig.deleted || []];
-		let r = { ...n.fieldColumnLabels || {} }, i = { ...n.labels || {} };
+		let t = U("docmitra_docreg_settings", null), n = t && typeof t == "object" ? t : {}, r = new Set(this.customColumns.map((e) => e.key)), i = /* @__PURE__ */ new Set();
+		Array.isArray(t?.customColumns) && t.customColumns.forEach((e) => {
+			e?.key && !r.has(e.key) && i.add(e.key);
+		}), Array.isArray(t?.enabledFields) && t.enabledFields.forEach((e) => {
+			(e?.isCustom || String(e?.key || "").startsWith("custom_")) && !r.has(e.key) && i.add(e.key);
+		}), Object.keys(t?.visibleReceiptFields || {}).forEach((e) => {
+			e.startsWith("custom_") && !r.has(e) && i.add(e);
+		}), Object.keys(t?.labels || {}).forEach((e) => {
+			e.startsWith("custom_") && !r.has(e) && i.add(e);
+		}), n.customColumns = JSON.parse(JSON.stringify(this.customColumns)), n.deletedBuiltInFields = [...this.studentColumnConfig.deleted || []];
+		let a = { ...n.fieldColumnLabels || {} }, o = { ...n.labels || {} }, s = n.canvasTemplate?.elements ? { ...n.canvasTemplate.elements } : null;
 		if (bl.forEach((e) => {
-			let t = this.studentColumnConfig.labels?.[e.key];
-			t ? (r[e.key] = t, i[e.key] = t.toUpperCase(), e.key === "name" && (i.studentName = t.toUpperCase())) : delete r[e.key];
-		}), n.fieldColumnLabels = r, n.labels = i, Array.isArray(n.enabledFields)) {
+			let t = this.studentColumnConfig.labels?.[e.key], n = (t || e.defaultLabel).toUpperCase();
+			t ? (a[e.key] = t, o[e.key] = n, e.key === "name" && (o.studentName = n)) : (delete a[e.key], o[e.key] = n, e.key === "name" && (o.studentName = n)), s && s[`field_${e.key}`] && (s[`field_${e.key}`] = {
+				...s[`field_${e.key}`],
+				label: `{${n}}`
+			});
+		}), this.customColumns.forEach((e) => {
+			let t = G(e.label);
+			o[e.key] = t, s && s[`field_${e.key}`] && (s[`field_${e.key}`] = {
+				...s[`field_${e.key}`],
+				label: `{${t}}`
+			});
+		}), i.forEach((e) => {
+			delete o[e], n.visibleReceiptFields && e in n.visibleReceiptFields && delete n.visibleReceiptFields[e], s && `field_${e}` in s && delete s[`field_${e}`];
+		}), n.studentFieldsArrangement) {
+			let e = { ...n.studentFieldsArrangement };
+			if (Array.isArray(e.order) && (e.order = e.order.filter((e) => !i.has(e))), e.lines && typeof e.lines == "object") {
+				let t = { ...e.lines };
+				i.forEach((e) => delete t[e]), e.lines = t;
+			}
+			n.studentFieldsArrangement = e;
+		}
+		if (n.visibleReceiptFields && new Set(n.deletedBuiltInFields).forEach((e) => {
+			n.visibleReceiptFields[e] = !1;
+		}), n.fieldColumnLabels = a, n.labels = o, s && n.canvasTemplate && (n.canvasTemplate = {
+			...n.canvasTemplate,
+			elements: s
+		}), Array.isArray(n.enabledFields)) {
 			let e = new Set(n.deletedBuiltInFields);
-			n.enabledFields = n.enabledFields.map((t) => {
-				let n = e.has(t.key), i = r[t.key];
+			n.enabledFields = n.enabledFields.filter((e) => !i.has(e.key)).map((t) => {
+				let n = e.has(t.key), r = a[t.key];
 				return {
 					...t,
-					...i ? { label: i } : {},
+					...r ? { label: r } : {},
 					...n ? { enabled: !1 } : {}
 				};
 			}), this.customColumns.forEach((e) => {
@@ -7861,7 +7895,9 @@ var K = new class {
 		this.init(), this.customColumns = Array.isArray(e) ? e.map((e) => ({
 			...e,
 			type: yl.includes(e.type) ? e.type : "text"
-		})) : [], this._persistColumnConfigAndMirror(t);
+		})) : [];
+		let n = new Set(this.customColumns.map((e) => e.key)), r = this._readMasterBin(), i = r.filter((e) => !(e && e.type === "column" && e.columnKind === "custom" && n.has(e.columnKey)));
+		i.length !== r.length && this._writeMasterBin(i), this._persistColumnConfigAndMirror(t);
 	}
 	addCustomColumn(e, t = "text", n = !0) {
 		this.init();
@@ -7903,32 +7939,61 @@ var K = new class {
 			[e]: n
 		}), this._persistColumnConfigAndMirror(r), !0) : !1;
 	}
+	_removeColumnFromRecycleBin(e, t = null) {
+		if (!e && !t) return;
+		let n = this._readMasterBin(), r = n.filter((n) => !n || n.type !== "column" || !(e && n.columnKey === e || !e && t && n.columnKind === t));
+		r.length !== n.length && this._writeMasterBin(r);
+	}
 	deleteStudentColumn(e, t = !0) {
 		if (this.init(), !e || e === "name" || e === "photo") return !1;
 		let n = this.customColumns.find((t) => t.key === e || t.id === e);
-		if (n) return this.customColumns = this.customColumns.filter((t) => t.key !== e && t.id !== e), this._persistColumnConfigAndMirror(t), {
-			kind: "custom",
-			column: { ...n }
-		};
+		if (n) {
+			this.customColumns = this.customColumns.filter((t) => t.key !== e && t.id !== e), this._removeColumnFromRecycleBin(n.key);
+			let r = this._pushMasterBinEntry({
+				type: "column",
+				title: G(n.label || n.key),
+				subtitle: `Custom Column • ${n.type || "text"}`,
+				cascadeSummary: "Student List, Form, Excel & DocReg Receipt",
+				columnKind: "custom",
+				columnKey: n.key,
+				columnData: { ...n }
+			});
+			return this._persistColumnConfigAndMirror(t), {
+				kind: "custom",
+				column: { ...n },
+				binId: r
+			};
+		}
 		let r = bl.find((t) => t.key === e);
 		if (!r || r.deleteLocked) return !1;
 		let i = new Set(this.studentColumnConfig.deleted || []);
-		return !i.has(e) && (i.add(e), this.studentColumnConfig.deleted = Array.from(i), this._persistColumnConfigAndMirror(t), {
-			kind: "builtin",
-			key: e
+		if (i.has(e)) return !1;
+		i.add(e), this.studentColumnConfig.deleted = Array.from(i), this._removeColumnFromRecycleBin(e);
+		let a = this._pushMasterBinEntry({
+			type: "column",
+			title: G(this.studentColumnConfig?.labels?.[e] || r.defaultLabel),
+			subtitle: `Default Column • ${r.type || "text"}`,
+			cascadeSummary: "Student List, Form, Excel & DocReg Receipt",
+			columnKind: "builtin",
+			columnKey: e
 		});
+		return this._persistColumnConfigAndMirror(t), {
+			kind: "builtin",
+			key: e,
+			binId: a
+		};
 	}
 	restoreBuiltInStudentColumn(e, t = !0) {
 		if (this.init(), !bl.find((t) => t.key === e)) return !1;
 		let n = (this.studentColumnConfig.deleted || []).length;
-		return this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter((t) => t !== e), this.studentColumnConfig.deleted.length !== n && (this._persistColumnConfigAndMirror(t), !0);
+		return this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter((t) => t !== e), this.studentColumnConfig.deleted.length !== n && (this._removeColumnFromRecycleBin(e), this._persistColumnConfigAndMirror(t), !0);
 	}
 	resetStudentColumnsToDefault(e = !0) {
 		return this.init(), this.studentColumnConfig = {
 			labels: {},
 			deleted: [],
 			types: {}
-		}, this._persistColumnConfigAndMirror(e), !0;
+		}, this._removeColumnFromRecycleBin(null, "builtin"), this._persistColumnConfigAndMirror(e), !0;
 	}
 	deleteCustomColumn(e, t = !0) {
 		return !!this.deleteStudentColumn(e, t);
@@ -8092,7 +8157,8 @@ var K = new class {
 			document: 0,
 			preset: 0,
 			printset: 0,
-			link: 0
+			link: 0,
+			column: 0
 		};
 		return e.forEach((e) => {
 			e.type in t && t[e.type]++;
@@ -8171,6 +8237,16 @@ var K = new class {
 		if (e.type === "link" && e.linkData) {
 			let t = this._clone(e.linkData);
 			return this.linkedRules.some((e) => e.id === t.id) || (this.linkedRules.push(t), this._persistLinkedRulesAndMirror()), !0;
+		}
+		if (e.type === "column") {
+			if (e.columnKind === "custom" && e.columnData) {
+				let t = this._clone(e.columnData);
+				return this.customColumns.some((e) => e.key === t.key || G(e.label) === G(t.label)) || (this.customColumns = [...this.customColumns, {
+					...t,
+					type: yl.includes(t.type) ? t.type : "text"
+				}]), this._persistColumnConfigAndMirror(!1), !0;
+			}
+			if (e.columnKind === "builtin" && e.columnKey) return this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter((t) => t !== e.columnKey), this._persistColumnConfigAndMirror(!1), !0;
 		}
 		return !1;
 	}
@@ -8739,9 +8815,9 @@ var K = new class {
 		};
 	}
 }(), kl = {
-	version: "2.0.20",
-	checkpoint: "CP-131",
-	checkpointNumber: 131,
+	version: "2.0.21",
+	checkpoint: "CP-132",
+	checkpointNumber: 132,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Al = "cm_user_productivity_stats_v1", jl = 60, Ml = 240, Nl = 120, Pl = 180;
@@ -9066,7 +9142,7 @@ var Gl = class {
 								e.some((e) => e.key === t.column.key) || K.setCustomColumns([...e, t.column], !0);
 							} else t.kind === "builtin" && K.restoreBuiltInStudentColumn(t.key, !0);
 							return this._renderManageColumnsModal(), `Restored column "${e.label}".`;
-						}), this._renderManageColumnsModal(), this._renderStudentsTab(), this._showDeleteUndoToast("Column Removed", `Removed "${e.label}" from Table, Form & Excel.`, "info"));
+						}), this._renderManageColumnsModal(), this._renderStudentsTab(), this._updateHeaderCounts(), this._showDeleteUndoToast("Column Removed", `Moved "${e.label}" to Recycle Bin & removed from Form/DocReg.`, "info"));
 					}), p.appendChild(t);
 				}
 			}
@@ -9076,7 +9152,7 @@ var Gl = class {
 			t.appendChild(q("span", "text-on-surface uppercase", e.label));
 			let n = q("button", "px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-bold cursor-pointer", "+ Restore");
 			n.type = "button", n.addEventListener("click", () => {
-				K.restoreBuiltInStudentColumn(e.key), this._renderManageColumnsModal(), this._renderStudentsTab(), r.show("Column Restored", `Restored "${e.label}" cleanly.`, "success");
+				K.restoreBuiltInStudentColumn(e.key), this._renderManageColumnsModal(), this._renderStudentsTab(), this._updateHeaderCounts(), r.show("Column Restored", `Restored "${e.label}" cleanly.`, "success");
 			}), t.appendChild(n), i.appendChild(t);
 		})) : (n.classList.add("hidden"), i.textContent = ""));
 	}
@@ -9450,7 +9526,8 @@ var Gl = class {
 			document: n.document,
 			preset: n.preset,
 			printset: n.printset,
-			link: n.link
+			link: n.link,
+			column: n.column
 		};
 		Object.entries(i).forEach(([e, t]) => {
 			let n = document.getElementById(`recFilterCount_${e}`);
@@ -9470,7 +9547,7 @@ var Gl = class {
 			let t = q("tr"), n = q("td", "py-10 text-center text-secondary text-[12px]");
 			n.colSpan = 5;
 			let r = q("div", "flex flex-col items-center gap-1.5");
-			r.appendChild(q("span", "material-symbols-outlined text-[30px] text-rose-300", "delete_outline")), r.appendChild(q("span", "font-bold text-on-surface", "Recycle Bin is empty")), r.appendChild(q("span", "text-[11px] text-secondary", "Deleted Students, Documents, Presets, Print Sets & Linking Rules appear here for safe recovery.")), n.appendChild(r), t.appendChild(n), e.appendChild(t), this._syncUndoButtonsUI();
+			r.appendChild(q("span", "material-symbols-outlined text-[30px] text-rose-300", "delete_outline")), r.appendChild(q("span", "font-bold text-on-surface", "Recycle Bin is empty")), r.appendChild(q("span", "text-[11px] text-secondary", "Deleted Students, Documents, Presets, Print Sets, Linking Rules & Columns appear here for safe recovery.")), n.appendChild(r), t.appendChild(n), e.appendChild(t), this._syncUndoButtonsUI();
 			return;
 		}
 		let c = {
@@ -9493,6 +9570,10 @@ var Gl = class {
 			link: {
 				label: "LINKING",
 				cls: "bg-amber-100 text-amber-800 border-amber-200"
+			},
+			column: {
+				label: "COLUMN",
+				cls: "bg-sky-100 text-sky-800 border-sky-200"
 			}
 		}, l = document.createDocumentFragment();
 		o.forEach((e) => {
@@ -24205,10 +24286,19 @@ var np = class {
 						...$.labels,
 						...t.labels || {}
 					},
-					visibleReceiptFields: {
-						...$.visibleReceiptFields,
-						...t.visibleReceiptFields || {}
-					},
+					visibleReceiptFields: (() => {
+						let e = {
+							...$.visibleReceiptFields,
+							...t.visibleReceiptFields || {}
+						};
+						if (Array.isArray(t.customColumns)) {
+							let n = new Set(t.customColumns.map((e) => e.key));
+							Object.keys(e).forEach((t) => {
+								t.startsWith("custom_") && !n.has(t) && delete e[t];
+							});
+						}
+						return e;
+					})(),
 					dateBlock: {
 						...$.dateBlock,
 						...t.dateBlock || {}
@@ -24284,7 +24374,7 @@ var np = class {
 					enabled: !0,
 					required: !1
 				}));
-			} else this.settings = JSON.parse(JSON.stringify($)), K.setCustomColumns(this.settings.customColumns || [], !1);
+			} else this.settings = JSON.parse(JSON.stringify($)), localStorage.getItem("docmitra_master_custom_columns") === null ? K.setCustomColumns(this.settings.customColumns || [], !1) : this.settings.customColumns = K.getCustomColumns();
 			let t = K.getDocumentBadgeMap();
 			t && Object.keys(t).length > 0 && (this.settings.documentBadges = {
 				...this.settings.documentBadges || {},
@@ -24437,7 +24527,7 @@ var np = class {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				elements: c
 			}
-		}), !0;
+		}), this._suppressMasterEmit || K.renameStudentColumn(a, n, null, !1), !0;
 	}
 	getActiveReceiptCopies(e = this.settings) {
 		let t = {
@@ -24502,14 +24592,17 @@ var np = class {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				elements: s
 			}
-		}), this.students.forEach((e) => {
+		}), this._suppressMasterEmit || K.deleteStudentColumn(n.key, !1), this.students.forEach((e) => {
 			e.customFields && n.key in e.customFields && delete e.customFields[n.key];
 		}), this.saveStudents(), !0;
 	}
 	renameReceiptField(e, t) {
 		let n = String(t || "").trim();
 		if (!n || !e) return !1;
-		if (e.startsWith("custom_")) return this.updateCustomColumnLabel(e, n);
+		if (e.startsWith("custom_")) {
+			let t = this.updateCustomColumnLabel(e, n);
+			return t && !this._suppressMasterEmit && K.renameStudentColumn(e, n, null, !1), t;
+		}
 		let r = {
 			...this.settings.labels || {},
 			[e]: n.toUpperCase()
@@ -24533,7 +24626,7 @@ var np = class {
 				...this.settings.canvasTemplate || $.canvasTemplate,
 				elements: o
 			}
-		}), !0;
+		}), this._suppressMasterEmit || K.renameStudentColumn(e, n, null, !1), !0;
 	}
 	deleteReceiptField(e) {
 		if (!e || e === "name" || e === "photo") return !1;
@@ -24551,7 +24644,7 @@ var np = class {
 				enabled: !1
 			} : t)
 		};
-		return e === "photo" && (n.showPhoto = !1, n.photoPosition = "none"), this.saveSettings(n), !0;
+		return e === "photo" && (n.showPhoto = !1, n.photoPosition = "none"), this.saveSettings(n), this._suppressMasterEmit || K.deleteStudentColumn(e, !1), !0;
 	}
 	restoreBuiltInField(e) {
 		if (!e) return !1;
@@ -24566,7 +24659,7 @@ var np = class {
 				enabled: !0
 			} : t)
 		};
-		return e === "photo" && (t.showPhoto = !0, t.photoPosition = this.settings.photoPosition === "none" ? "right" : this.settings.photoPosition), this.saveSettings(t), !0;
+		return e === "photo" && (t.showPhoto = !0, t.photoPosition = this.settings.photoPosition === "none" ? "right" : this.settings.photoPosition), this.saveSettings(t), this._suppressMasterEmit || K.restoreBuiltInStudentColumn(e, !1), !0;
 	}
 	setFieldArrangement(e) {
 		let t = this.settings.studentFieldsArrangement || $.studentFieldsArrangement, n = {
@@ -25925,11 +26018,11 @@ var np = class {
 			try {
 				K.init(!0);
 				let e = K.getPresetsMap();
-				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.presets[this.engine.activePreset] || (this.engine.activePreset = K.getActivePresetName() || Object.keys(this.engine.presets)[0] || "ADMISSION", localStorage.setItem("docmitra_docreg_active_preset", this.engine.activePreset)), this.engine.loadStudents(), this.engine.loadRecycleBin(), this.engine.settings.documentBadges = K.getDocumentBadgeMap(), this.engine.settings.masterDocsPool = K.getDocuments().map((e) => e.officialName), this.engine.settings.customColumns = K.getCustomColumns();
+				Object.keys(e).length > 0 && (this.engine.presets = e, localStorage.setItem("docmitra_docreg_presets", JSON.stringify(e))), this.engine.presets[this.engine.activePreset] || (this.engine.activePreset = K.getActivePresetName() || Object.keys(this.engine.presets)[0] || "ADMISSION", localStorage.setItem("docmitra_docreg_active_preset", this.engine.activePreset)), this.engine.loadSettings(), this.engine.loadStudents(), this.engine.loadRecycleBin(), this.engine.settings.documentBadges = K.getDocumentBadgeMap(), this.engine.settings.masterDocsPool = K.getDocuments().map((e) => e.officialName), this.engine.settings.customColumns = K.getCustomColumns();
 			} finally {
 				this.engine._suppressMasterEmit = !1;
 			}
-			this._renderAll();
+			this._renderAll(), this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains("hidden") && (this._renderHeaderAndFooterTab(), this._renderLayoutStudioCanvas(), this._renderStudioInspectorState());
 		}), console.info("[DocMitra] Document Register Master Workstation V4 initialized successfully.");
 	}
 	_bindElements() {
@@ -27316,8 +27409,8 @@ var np = class {
 	_renderStudioInspectorState() {
 		let e = this.engine.settings.canvasTemplate?.elements || Q, t = this.studioSelectedFieldElId && this.studioSelectedFieldElId.startsWith("field_") ? this.studioSelectedFieldElId : this.studioSelectedElId && this.studioSelectedElId.startsWith("field_") ? this.studioSelectedElId : "field_name";
 		this.studioSelectedFieldElId = t;
-		let n = e[t] || e.field_name, r = t.replace(/^field_/, "");
-		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = n ? n.label || t : "Select field"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.remove("hidden"), this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors")), this.elStudioFieldRenameRow) {
+		let n = e[t] || e.field_name, r = t.replace(/^field_/, ""), i = this.engine.settings.labels || {}, a = i[r] || (r === "name" ? i.studentName || "NAME OF STUDENT" : "");
+		if (this.elStudioSelectedElBadge && (this.elStudioSelectedElBadge.textContent = a ? `{${a}}` : n ? n.label || t : "Select field"), this.elStudioFieldStyleTargetTabs && (this.elStudioFieldStyleTargetTabs.classList.remove("hidden"), this.elStudioBtnTargetLabelStyle && (this.elStudioBtnTargetLabelStyle.className = this.studioFieldStyleTarget === "label" ? "h-8 rounded-lg text-[11px] font-extrabold bg-primary text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors"), this.elStudioBtnTargetValueStyle && (this.elStudioBtnTargetValueStyle.className = this.studioFieldStyleTarget === "value" ? "h-8 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white cursor-pointer transition-colors" : "h-8 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-on-surface cursor-pointer transition-colors")), this.elStudioFieldRenameRow) {
 			if (this.elStudioFieldRenameRow.classList.remove("hidden"), this.elStudioElRenameInput) {
 				let e = this.engine.settings.labels || {};
 				this.elStudioElRenameInput.value = e[r] || (r === "name" ? e.studentName || "NAME OF STUDENT" : r.toUpperCase());
@@ -27325,8 +27418,8 @@ var np = class {
 			this.elStudioBtnDeleteField && (this.elStudioBtnDeleteField.disabled = r === "name", this.elStudioBtnDeleteField.classList.toggle("opacity-40", r === "name"));
 		}
 		if (!n) return;
-		let i = this._getEffectiveInspectorStyle(t);
-		this.elStudioElFontSize && (this.elStudioElFontSize.value = i.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(n.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = i.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((n.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((n.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = i.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = i.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = i.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((e) => {
+		let o = this._getEffectiveInspectorStyle(t);
+		this.elStudioElFontSize && (this.elStudioElFontSize.value = o.fontSize || 11), this.elStudioElWidthMm && (this.elStudioElWidthMm.value = Math.round(n.wMm || 80)), this.elStudioElColor && (this.elStudioElColor.value = o.color || "#111111"), this.elStudioElPosX && (this.elStudioElPosX.value = Math.round((n.xMm || 12) * 2) / 2), this.elStudioElPosY && (this.elStudioElPosY.value = Math.round((n.yMm || 37) * 2) / 2), this.elStudioElBtnBold && (this.elStudioElBtnBold.className = o.bold ? "docreg-studio-btn bg-primary text-white border-primary font-extrabold" : "docreg-studio-btn bg-surface text-on-surface font-extrabold"), this.elStudioElBtnItalic && (this.elStudioElBtnItalic.className = o.italic ? "docreg-studio-btn bg-primary text-white border-primary italic font-serif" : "docreg-studio-btn bg-surface text-on-surface italic font-serif"), this.elStudioElBtnUnderline && (this.elStudioElBtnUnderline.className = o.underline ? "docreg-studio-btn bg-primary text-white border-primary underline font-bold" : "docreg-studio-btn bg-surface text-on-surface underline font-bold"), this.studioAlignBtns.forEach((e) => {
 			e.className = (n.align || "left") === e.dataset.align ? "studio-el-align-btn docreg-studio-btn bg-primary text-white border-primary" : "studio-el-align-btn docreg-studio-btn bg-surface text-on-surface";
 		});
 	}

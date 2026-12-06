@@ -82,6 +82,7 @@ export class DocumentRegisterUI {
           this.engine.activePreset = masterRegistry.getActivePresetName() || Object.keys(this.engine.presets)[0] || 'ADMISSION';
           localStorage.setItem('docmitra_docreg_active_preset', this.engine.activePreset);
         }
+        this.engine.loadSettings();
         this.engine.loadStudents();
         this.engine.loadRecycleBin();
         this.engine.settings.documentBadges = masterRegistry.getDocumentBadgeMap();
@@ -91,6 +92,11 @@ export class DocumentRegisterUI {
         this.engine._suppressMasterEmit = false;
       }
       this._renderAll();
+      if (this.elLayoutStudioModal && !this.elLayoutStudioModal.classList.contains('hidden')) {
+        this._renderHeaderAndFooterTab();
+        this._renderLayoutStudioCanvas();
+        this._renderStudioInspectorState();
+      }
     });
     console.info('[DocMitra] Document Register Master Workstation V4 initialized successfully.');
   }
@@ -2916,8 +2922,10 @@ export class DocumentRegisterUI {
     const elCfg = els[fieldTargetId] || els.field_name;
     const fieldKey = fieldTargetId.replace(/^field_/, '');
 
+    const labels = this.engine.settings.labels || {};
+    const liveBadgeLabel = labels[fieldKey] || (fieldKey === 'name' ? (labels.studentName || 'NAME OF STUDENT') : '');
     if (this.elStudioSelectedElBadge) {
-      this.elStudioSelectedElBadge.textContent = elCfg ? (elCfg.label || fieldTargetId) : 'Select field';
+      this.elStudioSelectedElBadge.textContent = liveBadgeLabel ? `{${liveBadgeLabel}}` : (elCfg ? (elCfg.label || fieldTargetId) : 'Select field');
     }
     if (this.elStudioFieldStyleTargetTabs) {
       this.elStudioFieldStyleTargetTabs.classList.remove('hidden');

@@ -336,11 +336,11 @@ export class DocMitraMasterRegistry {
       }
     }
 
-    if (Array.isArray(storedCols) && storedCols.length > 0) {
+    if (Array.isArray(storedCols)) {
       this.customColumns = storedCols.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }));
     } else {
       const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
-      this.customColumns = Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0
+      this.customColumns = Array.isArray(docRegSettings?.customColumns)
         ? docRegSettings.customColumns.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }))
         : [
           { id: 'col_default_air_no', key: 'custom_air_no', label: 'AIR NO.', type: 'text' },
@@ -1579,9 +1579,12 @@ export class DocMitraMasterRegistry {
 
   getCustomColumns() {
     this.init();
-    const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
-    if (Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0 && this.customColumns.length === 0) {
-      this.customColumns = docRegSettings.customColumns;
+    const hasStoredCustomKey = readStorageJson(MASTER_STORAGE_KEYS.CUSTOM_COLUMNS, null) !== null;
+    if (!hasStoredCustomKey) {
+      const docRegSettings = readStorageJson('docmitra_docreg_settings', null);
+      if (Array.isArray(docRegSettings?.customColumns) && docRegSettings.customColumns.length > 0 && this.customColumns.length === 0) {
+        this.customColumns = docRegSettings.customColumns;
+      }
     }
     return this.customColumns.map(c => ({
       ...c,
@@ -1595,34 +1598,118 @@ export class DocMitraMasterRegistry {
 
     const existingDocReg = readStorageJson('docmitra_docreg_settings', null);
     const docRegSettings = (existingDocReg && typeof existingDocReg === 'object') ? existingDocReg : {};
+    const activeCustomKeys = new Set(this.customColumns.map(c => c.key));
+    const staleCustomKeys = new Set();
+    if (Array.isArray(existingDocReg?.customColumns)) {
+      existingDocReg.customColumns.forEach(c => {
+        if (c?.key && !activeCustomKeys.has(c.key)) staleCustomKeys.add(c.key);
+      });
+    }
+    if (Array.isArray(existingDocReg?.enabledFields)) {
+      existingDocReg.enabledFields.forEach(f => {
+        if ((f?.isCustom || String(f?.key || '').startsWith('custom_')) && !activeCustomKeys.has(f.key)) {
+          staleCustomKeys.add(f.key);
+        }
+      });
+    }
+    Object.keys(existingDocReg?.visibleReceiptFields || {}).forEach(k => {
+      if (k.startsWith('custom_') && !activeCustomKeys.has(k)) staleCustomKeys.add(k);
+    });
+    Object.keys(existingDocReg?.labels || {}).forEach(k => {
+      if (k.startsWith('custom_') && !activeCustomKeys.has(k)) staleCustomKeys.add(k);
+    });
+
     docRegSettings.customColumns = JSON.parse(JSON.stringify(this.customColumns));
     docRegSettings.deletedBuiltInFields = [...(this.studentColumnConfig.deleted || [])];
     const nextColLabels = { ...(docRegSettings.fieldColumnLabels || {}) };
     const nextLabels = { ...(docRegSettings.labels || {}) };
+    const nextCanvasEls = docRegSettings.canvasTemplate?.elements
+      ? { ...docRegSettings.canvasTemplate.elements }
+      : null;
+
     DEFAULT_BUILT_IN_STUDENT_COLUMNS.forEach(def => {
       const customLbl = this.studentColumnConfig.labels?.[def.key];
+      const upperLbl = (customLbl || def.defaultLabel).toUpperCase();
       if (customLbl) {
         nextColLabels[def.key] = customLbl;
-        nextLabels[def.key] = customLbl.toUpperCase();
-        if (def.key === 'name') nextLabels.studentName = customLbl.toUpperCase();
+        nextLabels[def.key] = upperLbl;
+        if (def.key === 'name') nextLabels.studentName = upperLbl;
       } else {
         delete nextColLabels[def.key];
+        nextLabels[def.key] = upperLbl;
+        if (def.key === 'name') nextLabels.studentName = upperLbl;
+      }
+      if (nextCanvasEls && nextCanvasEls[`field_${def.key}`]) {
+        nextCanvasEls[`field_${def.key}`] = {
+          ...nextCanvasEls[`field_${def.key}`],
+          label: `{${upperLbl}}`
+        };
       }
     });
+
+    this.customColumns.forEach(cc => {
+      const upperLbl = cleanDocUpper(cc.label);
+      nextLabels[cc.key] = upperLbl;
+      if (nextCanvasEls && nextCanvasEls[`field_${cc.key}`]) {
+        nextCanvasEls[`field_${cc.key}`] = {
+          ...nextCanvasEls[`field_${cc.key}`],
+          label: `{${upperLbl}}`
+        };
+      }
+    });
+
+    staleCustomKeys.forEach(k => {
+      delete nextLabels[k];
+      if (docRegSettings.visibleReceiptFields && k in docRegSettings.visibleReceiptFields) {
+        delete docRegSettings.visibleReceiptFields[k];
+      }
+      if (nextCanvasEls && `field_${k}` in nextCanvasEls) {
+        delete nextCanvasEls[`field_${k}`];
+      }
+    });
+
+    if (docRegSettings.studentFieldsArrangement) {
+      const arr = { ...docRegSettings.studentFieldsArrangement };
+      if (Array.isArray(arr.order)) {
+        arr.order = arr.order.filter(k => !staleCustomKeys.has(k));
+      }
+      if (arr.lines && typeof arr.lines === 'object') {
+        const nextArrLines = { ...arr.lines };
+        staleCustomKeys.forEach(k => delete nextArrLines[k]);
+        arr.lines = nextArrLines;
+      }
+      docRegSettings.studentFieldsArrangement = arr;
+    }
+
+    if (docRegSettings.visibleReceiptFields) {
+      const deletedSet = new Set(docRegSettings.deletedBuiltInFields);
+      deletedSet.forEach(k => {
+        docRegSettings.visibleReceiptFields[k] = false;
+      });
+    }
+
     docRegSettings.fieldColumnLabels = nextColLabels;
     docRegSettings.labels = nextLabels;
+    if (nextCanvasEls && docRegSettings.canvasTemplate) {
+      docRegSettings.canvasTemplate = {
+        ...docRegSettings.canvasTemplate,
+        elements: nextCanvasEls
+      };
+    }
 
     if (Array.isArray(docRegSettings.enabledFields)) {
       const deletedSet = new Set(docRegSettings.deletedBuiltInFields);
-      docRegSettings.enabledFields = docRegSettings.enabledFields.map(f => {
-        const isDeleted = deletedSet.has(f.key);
-        const renamed = nextColLabels[f.key];
-        return {
-          ...f,
-          ...(renamed ? { label: renamed } : {}),
-          ...(isDeleted ? { enabled: false } : {})
-        };
-      });
+      docRegSettings.enabledFields = docRegSettings.enabledFields
+        .filter(f => !staleCustomKeys.has(f.key))
+        .map(f => {
+          const isDeleted = deletedSet.has(f.key);
+          const renamed = nextColLabels[f.key];
+          return {
+            ...f,
+            ...(renamed ? { label: renamed } : {}),
+            ...(isDeleted ? { enabled: false } : {})
+          };
+        });
       this.customColumns.forEach(cc => {
         const match = docRegSettings.enabledFields.find(f => f.key === cc.key);
         if (match) {
@@ -1696,6 +1783,10 @@ export class DocMitraMasterRegistry {
     this.customColumns = Array.isArray(cols)
       ? cols.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }))
       : [];
+    const activeKeys = new Set(this.customColumns.map(c => c.key));
+    const bin = this._readMasterBin();
+    const cleaned = bin.filter(b => !(b && b.type === 'column' && b.columnKind === 'custom' && activeKeys.has(b.columnKey)));
+    if (cleaned.length !== bin.length) this._writeMasterBin(cleaned);
     this._persistColumnConfigAndMirror(emit);
   }
 
@@ -1765,6 +1856,20 @@ export class DocMitraMasterRegistry {
     return true;
   }
 
+  _removeColumnFromRecycleBin(columnKey, columnKind = null) {
+    if (!columnKey && !columnKind) return;
+    const bin = this._readMasterBin();
+    const filtered = bin.filter(b => {
+      if (!b || b.type !== 'column') return true;
+      if (columnKey && b.columnKey === columnKey) return false;
+      if (!columnKey && columnKind && b.columnKind === columnKind) return false;
+      return true;
+    });
+    if (filtered.length !== bin.length) {
+      this._writeMasterBin(filtered);
+    }
+  }
+
   deleteStudentColumn(key, emit = true) {
     this.init();
     if (!key || key === 'name' || key === 'photo') return false;
@@ -1772,8 +1877,18 @@ export class DocMitraMasterRegistry {
     const prevCustom = this.customColumns.find(c => c.key === key || c.id === key);
     if (prevCustom) {
       this.customColumns = this.customColumns.filter(c => c.key !== key && c.id !== key);
+      this._removeColumnFromRecycleBin(prevCustom.key);
+      const binId = this._pushMasterBinEntry({
+        type: 'column',
+        title: cleanDocUpper(prevCustom.label || prevCustom.key),
+        subtitle: `Custom Column • ${prevCustom.type || 'text'}`,
+        cascadeSummary: 'Student List, Form, Excel & DocReg Receipt',
+        columnKind: 'custom',
+        columnKey: prevCustom.key,
+        columnData: { ...prevCustom }
+      });
       this._persistColumnConfigAndMirror(emit);
-      return { kind: 'custom', column: { ...prevCustom } };
+      return { kind: 'custom', column: { ...prevCustom }, binId };
     }
 
     const builtIn = DEFAULT_BUILT_IN_STUDENT_COLUMNS.find(b => b.key === key);
@@ -1783,8 +1898,17 @@ export class DocMitraMasterRegistry {
     if (deleted.has(key)) return false;
     deleted.add(key);
     this.studentColumnConfig.deleted = Array.from(deleted);
+    this._removeColumnFromRecycleBin(key);
+    const binId = this._pushMasterBinEntry({
+      type: 'column',
+      title: cleanDocUpper(this.studentColumnConfig?.labels?.[key] || builtIn.defaultLabel),
+      subtitle: `Default Column • ${builtIn.type || 'text'}`,
+      cascadeSummary: 'Student List, Form, Excel & DocReg Receipt',
+      columnKind: 'builtin',
+      columnKey: key
+    });
     this._persistColumnConfigAndMirror(emit);
-    return { kind: 'builtin', key };
+    return { kind: 'builtin', key, binId };
   }
 
   restoreBuiltInStudentColumn(key, emit = true) {
@@ -1794,6 +1918,7 @@ export class DocMitraMasterRegistry {
     const prevLen = (this.studentColumnConfig.deleted || []).length;
     this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter(k => k !== key);
     if (this.studentColumnConfig.deleted.length === prevLen) return false;
+    this._removeColumnFromRecycleBin(key);
     this._persistColumnConfigAndMirror(emit);
     return true;
   }
@@ -1801,6 +1926,7 @@ export class DocMitraMasterRegistry {
   resetStudentColumnsToDefault(emit = true) {
     this.init();
     this.studentColumnConfig = { labels: {}, deleted: [], types: {} };
+    this._removeColumnFromRecycleBin(null, 'builtin');
     this._persistColumnConfigAndMirror(emit);
     return true;
   }
@@ -2052,7 +2178,7 @@ export class DocMitraMasterRegistry {
 
   getMasterRecycleBinCounts() {
     const items = this.getMasterRecycleBinItems({ type: 'all', query: '' });
-    const counts = { total: items.length, student: 0, document: 0, preset: 0, printset: 0, link: 0 };
+    const counts = { total: items.length, student: 0, document: 0, preset: 0, printset: 0, link: 0, column: 0 };
     items.forEach(item => {
       if (item.type in counts) counts[item.type]++;
     });
@@ -2192,6 +2318,25 @@ export class DocMitraMasterRegistry {
         this._persistLinkedRulesAndMirror();
       }
       return true;
+    }
+
+    if (entry.type === 'column') {
+      if (entry.columnKind === 'custom' && entry.columnData) {
+        const col = this._clone(entry.columnData);
+        if (!this.customColumns.some(c => c.key === col.key || cleanDocUpper(c.label) === cleanDocUpper(col.label))) {
+          this.customColumns = [
+            ...this.customColumns,
+            { ...col, type: VALID_STUDENT_COL_TYPES.includes(col.type) ? col.type : 'text' }
+          ];
+        }
+        this._persistColumnConfigAndMirror(false);
+        return true;
+      }
+      if (entry.columnKind === 'builtin' && entry.columnKey) {
+        this.studentColumnConfig.deleted = (this.studentColumnConfig.deleted || []).filter(k => k !== entry.columnKey);
+        this._persistColumnConfigAndMirror(false);
+        return true;
+      }
     }
 
     return false;

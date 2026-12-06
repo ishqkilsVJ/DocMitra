@@ -382,7 +382,55 @@ async function runTests() {
   );
   console.log('  ✓ Required #1 Name, #2 Photo lock, Photo Upload column type & safe Excel export verified.');
 
-  console.log('\n🎉 ALL 11 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 12: Deleting Last Custom Column Must Never Resurrect Default Custom Columns
+  console.log('\nTest 12: Custom Column Delete Permanence & Stale DocReg Cleanup');
+  const existingCustomKeys = guardReg.getCustomColumns().map(c => c.key);
+  assert.ok(existingCustomKeys.includes('custom_cet_app') && existingCustomKeys.includes('custom_air_no'));
+  existingCustomKeys.forEach(k => assert.ok(guardReg.deleteStudentColumn(k)));
+  assert.strictEqual(guardReg.getCustomColumns().length, 0, 'Deleting all custom columns must leave 0 custom columns');
+  guardReg.init(true); // Simulate docmitra:master-changed force reload + restart
+  assert.strictEqual(guardReg.getCustomColumns().length, 0, 'Force init(true) must NOT resurrect AIR NO. or CET APP.');
+  assert.ok(guardReg.deleteStudentColumn('category'));
+  assert.ok(guardReg.deleteStudentColumn('aadhaarNo'));
+  guardReg.init(true);
+  assert.strictEqual(guardReg.getCustomColumns().length, 0, 'Deleting built-in cols afterward must still keep 0 custom columns');
+  const mirroredDocReg = JSON.parse(global.localStorage.getItem('docmitra_docreg_settings') || '{}');
+  assert.deepStrictEqual(mirroredDocReg.customColumns || [], []);
+  assert.ok(!('custom_air_no' in (mirroredDocReg.visibleReceiptFields || {})));
+  assert.ok(!('custom_cet_app' in (mirroredDocReg.visibleReceiptFields || {})));
+  console.log('  ✓ Last custom column delete permanence & DocReg stale key cleanup verified.');
+
+  // Test 13: Column Recycle Bin (Built-in & Custom) + Full 2-Way Label/Canvas Mirroring
+  console.log('\nTest 13: Column Recycle Bin & Label/Delete 2-Way DocReg Sync');
+  const colCounts = guardReg.getMasterRecycleBinCounts();
+  assert.ok(colCounts.column >= 4, 'Deleted custom & built-in columns must appear in Master Recycle Bin');
+  const colBinItems = guardReg.getMasterRecycleBinItems({ type: 'column' });
+  const cetBin = colBinItems.find(b => b.columnKey === 'custom_cet_app');
+  const aadhaarBin = colBinItems.find(b => b.columnKey === 'aadhaarNo');
+  assert.ok(cetBin && aadhaarBin, 'Both deleted custom and built-in columns must be searchable in Recycle Bin');
+
+  // Restore built-in via Recycle Bin -> must remove from deletedBuiltInFields & remove bin item
+  assert.strictEqual(guardReg.restoreMasterRecycleItem(aadhaarBin.binId).restored, true);
+  assert.ok(!guardReg.getStudentColumnsSchema().deletedBuiltInFields.includes('aadhaarNo'));
+  assert.ok(!guardReg.getMasterRecycleBinItems({ type: 'column' }).some(b => b.columnKey === 'aadhaarNo'));
+
+  // Purge custom column permanently -> must NOT come back on init(true)
+  assert.strictEqual(guardReg.purgeMasterRecycleItem(cetBin.binId).purged, true);
+  guardReg.init(true);
+  assert.ok(!guardReg.getCustomColumns().some(c => c.key === 'custom_cet_app'), 'Purged custom column must never resurrect');
+
+  // Rename Name (#1) & Admission No -> verify DocReg labels, fieldColumnLabels & canvas element labels sync
+  assert.strictEqual(guardReg.renameStudentColumn('name', 'NAME OF STUDENT 2'), true);
+  assert.strictEqual(guardReg.renameStudentColumn('admissionNo', 'ADMISSION NO VIJAY'), true);
+  const syncedDr = JSON.parse(global.localStorage.getItem('docmitra_docreg_settings') || '{}');
+  assert.strictEqual(syncedDr.labels?.name, 'NAME OF STUDENT 2');
+  assert.strictEqual(syncedDr.labels?.studentName, 'NAME OF STUDENT 2');
+  assert.strictEqual(syncedDr.labels?.admissionNo, 'ADMISSION NO VIJAY');
+  assert.strictEqual(syncedDr.fieldColumnLabels?.name, 'NAME OF STUDENT 2');
+  assert.strictEqual(syncedDr.fieldColumnLabels?.admissionNo, 'ADMISSION NO VIJAY');
+  console.log('  ✓ Column Recycle Bin (restore/purge) & 2-way DocReg label/delete sync verified.');
+
+  console.log('\n🎉 ALL 13 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => { console.error(err); process.exit(1); });

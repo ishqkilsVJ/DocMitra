@@ -1,8 +1,8 @@
 # 🔒 LOCKED TOOL: Document Register (`tools/document_register/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED (`CP-131`)**  
-> **Milestone Achieved:** `CP-131` (Required #1 Name / #2 Photo Lock, Row-Locked Manage Columns, Photo Upload Input Type, Custom Photo Receipt Boxes & Crisp Scrollbars — Dual-MCP Verified)  
+> **STRICTLY LOCKED & SEALED (`CP-132`)**  
+> **Milestone Achieved:** `CP-132` (Permanent Custom Column Deletion Fix, Column Recycle Bin for Built-in & Custom Columns, and Full Live 2-Way Sync Between Master Hub & Document Register Main Template/Layout Studio — Dual-MCP Verified)  
 > **Status:** `LOCKED`  
 > **Authorized Action:** Clickable `ask_question` unlock confirmation required before any future edits.  
 

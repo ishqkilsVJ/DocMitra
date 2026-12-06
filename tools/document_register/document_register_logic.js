@@ -895,7 +895,16 @@ export class DocumentRegisterEngine {
           ...parsed,
           defaultPresetName: parsed.defaultPresetName || DEFAULT_SETTINGS.defaultPresetName,
           labels: { ...DEFAULT_SETTINGS.labels, ...(parsed.labels || {}) },
-          visibleReceiptFields: { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) },
+          visibleReceiptFields: (() => {
+            const merged = { ...DEFAULT_SETTINGS.visibleReceiptFields, ...(parsed.visibleReceiptFields || {}) };
+            if (Array.isArray(parsed.customColumns)) {
+              const activeSet = new Set(parsed.customColumns.map(c => c.key));
+              Object.keys(merged).forEach(k => {
+                if (k.startsWith('custom_') && !activeSet.has(k)) delete merged[k];
+              });
+            }
+            return merged;
+          })(),
           dateBlock: { ...DEFAULT_SETTINGS.dateBlock, ...(parsed.dateBlock || {}) },
           customColumns: Array.isArray(parsed.customColumns) ? parsed.customColumns : [...DEFAULT_SETTINGS.customColumns],
           deletedBuiltInFields: Array.isArray(parsed.deletedBuiltInFields) ? parsed.deletedBuiltInFields : [],
@@ -967,7 +976,12 @@ export class DocumentRegisterEngine {
         }
       } else {
         this.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-        masterRegistry.setCustomColumns(this.settings.customColumns || [], false);
+        const existingMasterCustomRaw = localStorage.getItem('docmitra_master_custom_columns');
+        if (existingMasterCustomRaw !== null) {
+          this.settings.customColumns = masterRegistry.getCustomColumns();
+        } else {
+          masterRegistry.setCustomColumns(this.settings.customColumns || [], false);
+        }
       }
       const masterBadges = masterRegistry.getDocumentBadgeMap();
       if (masterBadges && Object.keys(masterBadges).length > 0) {
@@ -1166,6 +1180,9 @@ export class DocumentRegisterEngine {
         elements: canvasEls
       }
     });
+    if (!this._suppressMasterEmit) {
+      masterRegistry.renameStudentColumn(key, cleanLabel, null, false);
+    }
     return true;
   }
 
@@ -1258,6 +1275,9 @@ export class DocumentRegisterEngine {
         elements: canvasEls
       }
     });
+    if (!this._suppressMasterEmit) {
+      masterRegistry.deleteStudentColumn(target.key, false);
+    }
 
     this.students.forEach(s => {
       if (s.customFields && target.key in s.customFields) {
@@ -1276,7 +1296,11 @@ export class DocumentRegisterEngine {
     if (!clean || !fieldKey) return false;
 
     if (fieldKey.startsWith('custom_')) {
-      return this.updateCustomColumnLabel(fieldKey, clean);
+      const ok = this.updateCustomColumnLabel(fieldKey, clean);
+      if (ok && !this._suppressMasterEmit) {
+        masterRegistry.renameStudentColumn(fieldKey, clean, null, false);
+      }
+      return ok;
     }
 
     const nextLabels = { ...(this.settings.labels || {}), [fieldKey]: clean.toUpperCase() };
@@ -1298,6 +1322,9 @@ export class DocumentRegisterEngine {
         elements: canvasEls
       }
     });
+    if (!this._suppressMasterEmit) {
+      masterRegistry.renameStudentColumn(fieldKey, clean, null, false);
+    }
     return true;
   }
 
@@ -1326,6 +1353,9 @@ export class DocumentRegisterEngine {
       patch.photoPosition = 'none';
     }
     this.saveSettings(patch);
+    if (!this._suppressMasterEmit) {
+      masterRegistry.deleteStudentColumn(fieldKey, false);
+    }
     return true;
   }
 
@@ -1344,6 +1374,9 @@ export class DocumentRegisterEngine {
       patch.photoPosition = this.settings.photoPosition === 'none' ? 'right' : this.settings.photoPosition;
     }
     this.saveSettings(patch);
+    if (!this._suppressMasterEmit) {
+      masterRegistry.restoreBuiltInStudentColumn(fieldKey, false);
+    }
     return true;
   }
 

@@ -334,7 +334,8 @@ export class MasterHubUIManager {
               });
               this._renderManageColumnsModal();
               this._renderStudentsTab();
-              this._showDeleteUndoToast('Column Removed', `Removed "${col.label}" from Table, Form & Excel.`, 'info');
+              this._updateHeaderCounts();
+              this._showDeleteUndoToast('Column Removed', `Moved "${col.label}" to Recycle Bin & removed from Form/DocReg.`, 'info');
             });
             actTd.appendChild(delBtn);
           }
@@ -357,6 +358,7 @@ export class MasterHubUIManager {
             masterRegistry.restoreBuiltInStudentColumn(dCol.key);
             this._renderManageColumnsModal();
             this._renderStudentsTab();
+            this._updateHeaderCounts();
             toast.show('Column Restored', `Restored "${dCol.label}" cleanly.`, 'success');
           });
           chip.appendChild(restoreBtn);
@@ -1128,7 +1130,8 @@ export class MasterHubUIManager {
       document: counts.document,
       preset: counts.preset,
       printset: counts.printset,
-      link: counts.link
+      link: counts.link,
+      column: counts.column
     };
     Object.entries(filterMap).forEach(([k, val]) => {
       const span = document.getElementById(`recFilterCount_${k}`);
@@ -1164,7 +1167,7 @@ export class MasterHubUIManager {
       const box = el('div', 'flex flex-col items-center gap-1.5');
       box.appendChild(el('span', 'material-symbols-outlined text-[30px] text-rose-300', 'delete_outline'));
       box.appendChild(el('span', 'font-bold text-on-surface', 'Recycle Bin is empty'));
-      box.appendChild(el('span', 'text-[11px] text-secondary', 'Deleted Students, Documents, Presets, Print Sets & Linking Rules appear here for safe recovery.'));
+      box.appendChild(el('span', 'text-[11px] text-secondary', 'Deleted Students, Documents, Presets, Print Sets, Linking Rules & Columns appear here for safe recovery.'));
       td.appendChild(box);
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -1177,7 +1180,8 @@ export class MasterHubUIManager {
       document: { label: 'DOCUMENT', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
       preset: { label: 'PRESET', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
       printset: { label: 'PRINT SET', cls: 'bg-violet-100 text-violet-800 border-violet-200' },
-      link: { label: 'LINKING', cls: 'bg-amber-100 text-amber-800 border-amber-200' }
+      link: { label: 'LINKING', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+      column: { label: 'COLUMN', cls: 'bg-sky-100 text-sky-800 border-sky-200' }
     };
 
     const frag = document.createDocumentFragment();
