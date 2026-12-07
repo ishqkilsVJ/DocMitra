@@ -135,6 +135,7 @@ export class PdfStudioUIManager {
     // Toggle contextual controls visibility
     const compWrapper = document.getElementById('compressTargetControlBar');
     const mergeWrapper = document.getElementById('mergeControlBar');
+    const mergeCompressBar = document.getElementById('mergeCompressControlBar');
     const dpiWrapper = document.getElementById('bentoJpgDpiWrapper');
     const splitWrapper = document.getElementById('splitRangeWrapper');
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
@@ -143,9 +144,10 @@ export class PdfStudioUIManager {
 
     if (compWrapper) compWrapper.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (mergeWrapper) mergeWrapper.classList.toggle('hidden', toolName !== 'merge_pdf');
+    if (mergeCompressBar) mergeCompressBar.classList.toggle('hidden', !(toolName === 'merge_pdf' && this.mergeAutoCompress));
     if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
-    if (chipCompress) chipCompress.classList.toggle('hidden', toolName !== 'compress_pdf');
+    if (chipCompress) chipCompress.classList.toggle('hidden', !(toolName === 'compress_pdf' || (toolName === 'merge_pdf' && this.mergeAutoCompress)));
     if (chipMerge) chipMerge.classList.toggle('hidden', toolName !== 'merge_pdf');
     if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf');
 
@@ -260,15 +262,32 @@ export class PdfStudioUIManager {
     toast.show('Document Reordered', `Moved "${moved.name}" to position #${targetIdx + 1}.`, 'info');
   }
 
-  _bindTargetSizeControls() {
-    const radioBtns = document.querySelectorAll('#compressTargetControlBar .target-radio-pill');
-    const slider = document.getElementById('sliderTargetKb');
-    const inputKb = document.getElementById('inputManualTargetKb');
-    const inputMb = document.getElementById('inputManualTargetMb');
-    const wrapKb = document.getElementById('wrapManualKb');
-    const wrapMb = document.getElementById('wrapManualMb');
-    const badgeUnitKb = document.getElementById('badgeUnitKb');
-    const badgeUnitMb = document.getElementById('badgeUnitMb');
+  /**
+   * Shared binder for unified KB/MB preset pills, slider, and manual numeric inputs.
+   * Ensures 100% behavioral parity between Compress PDF and Merge Compress Output.
+   */
+  _bindTargetControlGroup({
+    radioSelector,
+    pillBaseClass = 'target-radio-pill',
+    sliderId,
+    inputKbId,
+    inputMbId,
+    wrapKbId,
+    wrapMbId,
+    badgeUnitKbId,
+    badgeUnitMbId,
+    defaultKb = 300,
+    toastLabel = 'Target Size',
+    onTargetChange
+  }) {
+    const radioBtns = document.querySelectorAll(radioSelector);
+    const slider = document.getElementById(sliderId);
+    const inputKb = document.getElementById(inputKbId);
+    const inputMb = document.getElementById(inputMbId);
+    const wrapKb = document.getElementById(wrapKbId);
+    const wrapMb = document.getElementById(wrapMbId);
+    const badgeUnitKb = document.getElementById(badgeUnitKbId);
+    const badgeUnitMb = document.getElementById(badgeUnitMbId);
 
     const formatPresetLabel = (kb) => (kb >= 1024 ? `${Math.round((kb / 1024) * 10) / 10} MB` : `${kb} KB`);
     const presetValues = Array.from(radioBtns)
@@ -281,7 +300,7 @@ export class PdfStudioUIManager {
         const btnKb = parseInt(btn.getAttribute('data-kb'), 10);
         const label = formatPresetLabel(btnKb);
         if (isPreset && btnKb === kb) {
-          btn.className = 'target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer';
+          btn.className = `${pillBaseClass} relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer`;
           btn.innerHTML = `
             <span class="relative flex h-1.5 w-1.5">
               <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
@@ -290,7 +309,7 @@ export class PdfStudioUIManager {
             <span class="tracking-wide">${label}</span>
           `;
         } else {
-          btn.className = 'target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition cursor-pointer';
+          btn.className = `${pillBaseClass} px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition cursor-pointer`;
           btn.textContent = label;
         }
       });
@@ -321,7 +340,7 @@ export class PdfStudioUIManager {
       let kb = Math.round(Number(rawKb));
       if (isNaN(kb) || kb < 30) kb = 30;
       if (kb > 102400) kb = 102400; // max 100 MB
-      this.targetKb = kb;
+      if (onTargetChange) onTargetChange(kb);
 
       if (slider) {
         const sVal = Math.min(Math.max(kb, 50), 2048);
@@ -344,18 +363,16 @@ export class PdfStudioUIManager {
       this.updateCardsProjectedSize();
     };
 
-    // Preset pills click -> set exact KB or MB preset seamlessly
     radioBtns.forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const kb = parseInt(btn.getAttribute('data-kb'), 10);
         if (isNaN(kb) || kb <= 0) return;
         applyTargetKb(kb, 'radio');
-        toast.show('Target Size', `Target set to < ${formatPresetLabel(kb)}`, 'info');
+        toast.show(toastLabel, `Target set to < ${formatPresetLabel(kb)}`, 'info');
       });
     });
 
-    // Slider input -> synced across KB & MB inputs
     if (slider) {
       slider.addEventListener('input', (e) => {
         const kb = parseInt(e.target.value, 10);
@@ -363,7 +380,6 @@ export class PdfStudioUIManager {
       });
     }
 
-    // Direct KB input -> immediately updates MB equivalent
     if (inputKb) {
       inputKb.addEventListener('input', (e) => {
         const kb = parseInt(e.target.value, 10);
@@ -380,7 +396,6 @@ export class PdfStudioUIManager {
       });
     }
 
-    // Direct MB input -> immediately updates KB equivalent (no lock)
     if (inputMb) {
       inputMb.addEventListener('input', (e) => {
         const mb = parseFloat(e.target.value);
@@ -397,8 +412,25 @@ export class PdfStudioUIManager {
       });
     }
 
-    // Default initial target: 300 KB
-    applyTargetKb(300, 'init');
+    applyTargetKb(defaultKb, 'init');
+    return { applyTargetKb };
+  }
+
+  _bindTargetSizeControls() {
+    this._bindTargetControlGroup({
+      radioSelector: '#compressTargetControlBar .target-radio-pill',
+      pillBaseClass: 'target-radio-pill',
+      sliderId: 'sliderTargetKb',
+      inputKbId: 'inputManualTargetKb',
+      inputMbId: 'inputManualTargetMb',
+      wrapKbId: 'wrapManualKb',
+      wrapMbId: 'wrapManualMb',
+      badgeUnitKbId: 'badgeUnitKb',
+      badgeUnitMbId: 'badgeUnitMb',
+      defaultKb: this.targetKb || 300,
+      toastLabel: 'Target Size',
+      onTargetChange: (kb) => { this.targetKb = kb; }
+    });
   }
 
   _bindActions() {
@@ -511,24 +543,7 @@ export class PdfStudioUIManager {
     const inputFilename = document.getElementById('inputMergeOutputFilename');
     const btnReset = document.getElementById('btnResetMergeFilename');
     const chkAutoCompress = document.getElementById('chkMergeAutoCompress');
-    const targetSelector = document.getElementById('mergeTargetSizeSelector');
-    const customKbInput = document.getElementById('inputMergeCustomKb');
-    const customMbInput = document.getElementById('inputMergeCustomMb');
-    const presetBtns = document.querySelectorAll('.merge-preset-btn');
-
-    const formatMergeTargetLabel = (kb) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`);
-    const updateMergePresetStyles = (activeKb) => {
-      presetBtns.forEach(b => {
-        const bKb = parseInt(b.dataset.kb, 10);
-        if (bKb === activeKb) {
-          b.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
-          b.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
-        } else {
-          b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
-          b.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
-        }
-      });
-    };
+    const mergeCompressBar = document.getElementById('mergeCompressControlBar');
 
     if (inputFilename) {
       inputFilename.addEventListener('input', (e) => {
@@ -569,14 +584,20 @@ export class PdfStudioUIManager {
     if (chkAutoCompress) {
       chkAutoCompress.addEventListener('change', (e) => {
         this.mergeAutoCompress = e.target.checked;
-        if (targetSelector) {
-          targetSelector.classList.toggle('hidden', !this.mergeAutoCompress);
+        if (mergeCompressBar) {
+          mergeCompressBar.classList.toggle('hidden', !(this.activeTool === 'merge_pdf' && this.mergeAutoCompress));
+        }
+        const chipCompress = document.getElementById('chipCompressOutputEstimate');
+        if (chipCompress && this.activeTool === 'merge_pdf') {
+          chipCompress.classList.toggle('hidden', !this.mergeAutoCompress);
         }
         this._updateProcessButtonLabel();
+        this.updateStats();
+        this.renderQueue();
         if (this.mergeAutoCompress) {
           const targetStr = this.mergeTargetKb >= 1024
-            ? (this.mergeTargetKb / 1024).toFixed(1) + ' MB'
-            : this.mergeTargetKb + ' KB';
+            ? `${(this.mergeTargetKb / 1024).toFixed(1)} MB`
+            : `${this.mergeTargetKb} KB`;
           toast.show('Auto-Compress ON', `Target: ${targetStr}`, 'info');
         } else {
           toast.show('Auto-Compress OFF', 'Output will be uncompressed merged PDF.', 'info');
@@ -584,61 +605,21 @@ export class PdfStudioUIManager {
       });
     }
 
-    if (presetBtns && presetBtns.length) {
-      presetBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const kb = parseInt(btn.dataset.kb, 10);
-          if (!kb) return;
-          this.mergeTargetKb = kb;
-          updateMergePresetStyles(kb);
-          if (customKbInput) customKbInput.value = '';
-          if (customMbInput) customMbInput.value = '';
-          toast.show('Target Size', formatMergeTargetLabel(kb), 'info');
-        });
-      });
-    }
-
-    if (customKbInput) {
-      customKbInput.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        if (val && val >= 30 && val <= 102400) {
-          this.mergeTargetKb = val;
-          if (customMbInput) customMbInput.value = parseFloat((val / 1024).toFixed(2));
-          updateMergePresetStyles(val);
-        }
-      });
-      customKbInput.addEventListener('change', (e) => {
-        let val = parseInt(e.target.value, 10);
-        if (isNaN(val) || val < 30) val = 30;
-        if (val > 102400) val = 102400;
-        e.target.value = val;
-        this.mergeTargetKb = val;
-        if (customMbInput) customMbInput.value = parseFloat((val / 1024).toFixed(2));
-        updateMergePresetStyles(val);
-      });
-    }
-
-    if (customMbInput) {
-      customMbInput.addEventListener('input', (e) => {
-        const mb = parseFloat(e.target.value);
-        if (mb && mb >= 0.03 && mb <= 100) {
-          const kb = Math.round(mb * 1024);
-          this.mergeTargetKb = kb;
-          if (customKbInput) customKbInput.value = kb;
-          updateMergePresetStyles(kb);
-        }
-      });
-      customMbInput.addEventListener('change', (e) => {
-        let mb = parseFloat(e.target.value);
-        if (isNaN(mb) || mb < 0.03) mb = 0.03;
-        if (mb > 100) mb = 100;
-        e.target.value = parseFloat(mb.toFixed(2));
-        const kb = Math.round(mb * 1024);
-        this.mergeTargetKb = kb;
-        if (customKbInput) customKbInput.value = kb;
-        updateMergePresetStyles(kb);
-      });
-    }
+    // Bind Row 2 Merge Target Size Controls with 100% Compress PDF parity
+    this._bindTargetControlGroup({
+      radioSelector: '#mergeCompressControlBar .merge-preset-btn',
+      pillBaseClass: 'merge-preset-btn target-radio-pill',
+      sliderId: 'sliderMergeTargetKb',
+      inputKbId: 'inputMergeCustomKb',
+      inputMbId: 'inputMergeCustomMb',
+      wrapKbId: 'wrapMergeManualKb',
+      wrapMbId: 'wrapMergeManualMb',
+      badgeUnitKbId: 'badgeMergeUnitKb',
+      badgeUnitMbId: 'badgeMergeUnitMb',
+      defaultKb: this.mergeTargetKb || 500,
+      toastLabel: 'Merge Target Size',
+      onTargetChange: (kb) => { this.mergeTargetKb = kb; }
+    });
   }
 
   _bindDropzone() {
@@ -929,16 +910,114 @@ export class PdfStudioUIManager {
     toast.show('Files Queued', `${fileList.length} files added to execution queue.`, 'success');
   }
 
+  /**
+   * Shared readability / blur estimator for both Compress PDF and Merge Compress Output.
+   */
+  _computeBlurVisibility(origBytes, targetKb, pageCount = 1) {
+    const safeBytes = Math.max(0, origBytes || 0);
+    const safeTargetKb = Math.max(30, targetKb || 300);
+    const targetBytes = safeTargetKb * 1024;
+    const inLimit = safeBytes <= targetBytes;
+    if (inLimit) {
+      return { inLimit: true, redPct: 0, shouldBlur: false, blurPx: 0, visPct: 100 };
+    }
+
+    const redPct = Math.min(95, Math.max(1, Math.round(((safeBytes - targetBytes) / safeBytes) * 100)));
+    const shouldBlur = redPct >= 75 || safeTargetKb <= 70;
+    if (!shouldBlur) {
+      return { inLimit: false, redPct, shouldBlur: false, blurPx: 0, visPct: 100 };
+    }
+
+    let blurPx = 1.2;
+    if (redPct >= 90 || safeTargetKb <= 50) {
+      blurPx = 2.4;
+    } else if (redPct >= 80 || safeTargetKb <= 70) {
+      blurPx = 1.7;
+    }
+
+    const safePages = Math.max(1, pageCount || 1);
+    const effectiveKb = safeTargetKb / safePages;
+    const compRatio = Math.min(1.0, targetBytes / safeBytes);
+    const kbRatio = Math.min(1.0, effectiveKb / 180);
+    const rawScore = (kbRatio * 0.70) + (compRatio * 0.30);
+    let visPct = Math.round(rawScore * 100);
+
+    if (effectiveKb <= 25) {
+      visPct = Math.max(5, Math.min(10, Math.round((effectiveKb / 25) * 10)));
+    } else if (effectiveKb <= 45) {
+      visPct = Math.max(10, Math.min(20, 10 + Math.round(((effectiveKb - 25) / 20) * 10)));
+    } else if (effectiveKb <= 70) {
+      visPct = Math.max(20, Math.min(35, 20 + Math.round(((effectiveKb - 45) / 25) * 15)));
+    } else if (effectiveKb <= 100) {
+      visPct = Math.max(35, Math.min(50, 35 + Math.round(((effectiveKb - 70) / 30) * 15)));
+    } else {
+      visPct = Math.max(50, Math.min(65, visPct));
+    }
+
+    let borderCls = 'border-amber-500/45';
+    let textCls = 'text-amber-200';
+    let iconCls = 'text-amber-400';
+    let barCls = 'bg-amber-400';
+    if (visPct <= 20) {
+      borderCls = 'border-rose-500/60';
+      textCls = 'text-rose-300';
+      iconCls = 'text-rose-400';
+      barCls = 'bg-rose-500';
+    } else if (visPct <= 35) {
+      borderCls = 'border-orange-500/50';
+      textCls = 'text-orange-300';
+      iconCls = 'text-orange-400';
+      barCls = 'bg-orange-500';
+    }
+
+    return { inLimit: false, redPct, shouldBlur: true, blurPx, visPct, borderCls, textCls, iconCls, barCls };
+  }
+
+  _applyCardCompressionVisuals({ canvas, limitBadge, blurWarning, metrics }) {
+    if (!metrics || metrics.inLimit) {
+      if (limitBadge) limitBadge.classList.remove('hidden');
+      if (blurWarning) blurWarning.classList.add('hidden');
+      if (canvas) canvas.style.filter = 'none';
+      return;
+    }
+
+    if (limitBadge) limitBadge.classList.add('hidden');
+
+    if (metrics.shouldBlur) {
+      if (canvas) {
+        canvas.style.filter = `blur(${metrics.blurPx}px)`;
+        canvas.style.transition = 'filter 0.2s ease';
+      }
+      if (blurWarning) {
+        blurWarning.className = `card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all px-2 py-0.5 rounded-full bg-slate-950/85 border ${metrics.borderCls} shadow-md backdrop-blur-md inline-flex items-center gap-1.5 whitespace-nowrap`;
+        blurWarning.innerHTML = `
+          <span class="material-symbols-outlined text-[12px] ${metrics.iconCls} animate-pulse">warning</span>
+          <span class="font-mono text-[9px] font-bold uppercase tracking-wider text-slate-300">Blur</span>
+          <span class="text-slate-600 text-[10px] leading-none">•</span>
+          <span class="font-mono text-[10px] font-extrabold ${metrics.textCls}">~${metrics.visPct}% Visible</span>
+          <div class="w-4 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/80 inline-flex">
+            <div class="h-full ${metrics.barCls} rounded-full" style="width: ${metrics.visPct}%"></div>
+          </div>
+        `;
+        blurWarning.classList.remove('hidden');
+      }
+    } else {
+      if (canvas) canvas.style.filter = 'none';
+      if (blurWarning) blurWarning.classList.add('hidden');
+    }
+  }
+
   updateStats() {
     const totalFiles = this.files.length;
     const totalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+    const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
     const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+    const isMergeCompress = this.activeTool === 'merge_pdf' && this.mergeAutoCompress;
 
-    // Projected calculation based on targetKb
-    const projectedBytes = this.files.reduce((acc, f) => {
-      const fileTarget = Math.min(f.size || 0, this.targetKb * 1024);
-      return acc + fileTarget;
-    }, 0);
+    // Projected calculation: combined merged total in Merge Compress mode, per-file in Compress PDF
+    const projectedBytes = isMergeCompress
+      ? Math.min(totalBytes, (this.mergeTargetKb || 500) * 1024)
+      : this.files.reduce((acc, f) => acc + Math.min(f.size || 0, this.targetKb * 1024), 0);
     const projectedMB = (projectedBytes / (1024 * 1024)).toFixed(2);
 
     // Reduction percentage
@@ -972,11 +1051,52 @@ export class PdfStudioUIManager {
       }
     }
 
+    // Show/hide top Output chip cleanly when in Compress PDF OR Merge + Compress Output
+    const chipCompress = document.getElementById('chipCompressOutputEstimate');
+    if (chipCompress) {
+      chipCompress.classList.toggle('hidden', !(this.activeTool === 'compress_pdf' || isMergeCompress));
+    }
+
     // Merge Dossier Stats Chip (Merge PDF mode)
     const dossierStatsEl = document.getElementById('summaryMergeDossierStats');
     if (dossierStatsEl) {
-      const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
       dossierStatsEl.textContent = `${totalPages} Pages • ${totalMB} MB`;
+    }
+
+    // Live Merged Dossier Compress Status Pill on Row 2 (#mergeDossierCompressStatus)
+    const mergeStatusEl = document.getElementById('mergeDossierCompressStatus');
+    if (mergeStatusEl) {
+      if (!isMergeCompress || totalFiles === 0) {
+        mergeStatusEl.classList.add('hidden');
+        mergeStatusEl.innerHTML = '';
+      } else {
+        const m = this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages);
+        mergeStatusEl.classList.remove('hidden');
+        if (m.inLimit) {
+          mergeStatusEl.innerHTML = `
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold font-mono inline-flex items-center gap-1 shadow-xs">
+              <span class="material-symbols-outlined text-[13px]">check_circle</span>
+              <span>✓ Already in Limit</span>
+            </span>
+          `;
+        } else if (m.shouldBlur) {
+          mergeStatusEl.innerHTML = `
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950/90 border ${m.borderCls} text-[11px] font-bold font-mono inline-flex items-center gap-1.5 shadow-xs">
+              <span class="material-symbols-outlined text-[13px] ${m.iconCls} animate-pulse">warning</span>
+              <span class="text-slate-200 uppercase text-[10px]">Blur</span>
+              <span class="${m.textCls}">~${m.visPct}% Visible</span>
+              <span class="text-rose-300 text-[10px]">(-${m.redPct}%)</span>
+            </span>
+          `;
+        } else {
+          mergeStatusEl.innerHTML = `
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold font-mono inline-flex items-center gap-1 shadow-2xs">
+              <span class="material-symbols-outlined text-[13px] text-blue-600">verified</span>
+              <span>Sharp • Est -${m.redPct}%</span>
+            </span>
+          `;
+        }
+      }
     }
 
     this._updateProcessButtonLabel();
@@ -1484,17 +1604,11 @@ export class PdfStudioUIManager {
         const rightCluster = document.createElement('div');
         rightCluster.className = 'flex items-center gap-1';
 
-        // Reduction Percentage Badge (Strictly ONLY for Compress PDF!)
-        if (this.activeTool === 'compress_pdf') {
-          const targetBytes = this.targetKb * 1024;
+        // Reduction Percentage Badge (Compress PDF & Merge Compress Output)
+        if (this.activeTool === 'compress_pdf' || (this.activeTool === 'merge_pdf' && this.mergeAutoCompress)) {
           const redBadge = document.createElement('span');
           redBadge.className = 'badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono';
-          if (file.size > targetBytes) {
-            const redPct = Math.min(95, Math.max(1, Math.round(((file.size - targetBytes) / file.size) * 100)));
-            redBadge.textContent = `-${redPct}%`;
-          } else {
-            redBadge.style.display = 'none';
-          }
+          redBadge.style.display = 'none';
           rightCluster.appendChild(redBadge);
         }
 
@@ -1571,8 +1685,8 @@ export class PdfStudioUIManager {
         canvas.className = 'max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none';
         thumbBox.appendChild(canvas);
 
-        // Already in Limit Badge & Blur Warning (Strictly ONLY for Compress PDF!)
-        if (this.activeTool === 'compress_pdf') {
+        // Already in Limit Badge & Blur Warning (Compress PDF & Merge Compress Output)
+        if (this.activeTool === 'compress_pdf' || (this.activeTool === 'merge_pdf' && this.mergeAutoCompress)) {
           const limitBadge = document.createElement('div');
           limitBadge.className = 'card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10';
           limitBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">check_circle</span><span>✓ Already in Limit</span>';
@@ -1597,6 +1711,8 @@ export class PdfStudioUIManager {
           // Pass cloned buffer to protect master bytes from detachment
           window.pdfjsLib.getDocument({ data: file.bytes.slice() }).promise.then(pdf => {
             file.pageCount = pdf.numPages;
+            this.updateStats();
+            this.updateCardsProjectedSize();
             pdf.getPage(1).then(page => {
               const viewport = page.getViewport({ scale: 0.5, rotation: file.rotation || 0 });
               canvas.height = viewport.height;
@@ -1676,6 +1792,13 @@ export class PdfStudioUIManager {
           pillPages.className = 'badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate';
           pillPages.textContent = isImg ? '1 Page (Image)' : `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
           footerPills.appendChild(pillPages);
+
+          if (this.mergeAutoCompress) {
+            const pillComp = document.createElement('span');
+            pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
+            pillComp.textContent = origKb;
+            footerPills.appendChild(pillComp);
+          }
         } else {
           const pillPages = document.createElement('span');
           const pCount = file.pageCount || 1;
@@ -1708,12 +1831,29 @@ export class PdfStudioUIManager {
   }
 
   updateCardsProjectedSize() {
-    if (this.activeTool !== 'compress_pdf') return;
+    const isCompress = this.activeTool === 'compress_pdf';
+    const isMergeCompress = this.activeTool === 'merge_pdf' && this.mergeAutoCompress;
+    if (!isCompress && !isMergeCompress) return;
+
     const cards = document.querySelectorAll('#pdfCardsGrid .docket-card[data-file-id]');
-    const targetBytes = this.targetKb * 1024;
-    const targetStr = this.targetKb >= 1024
-      ? `${(this.targetKb / 1024).toFixed(2)} MB`
-      : `${this.targetKb} KB`;
+    const formatSize = (bytes) => bytes > 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+      : `${Math.round(bytes / 1024)} KB`;
+
+    // Precompute combined merged dossier metrics when Merge + Compress Output is active
+    let mergedMetrics = null;
+    let totalBytes = 0;
+    if (isMergeCompress) {
+      totalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+      const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+      mergedMetrics = this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages);
+    }
+
+    const activeTargetKb = isMergeCompress ? this.mergeTargetKb : this.targetKb;
+    const targetBytes = activeTargetKb * 1024;
+    const targetStr = activeTargetKb >= 1024
+      ? `${(activeTargetKb / 1024).toFixed(2)} MB`
+      : `${activeTargetKb} KB`;
 
     cards.forEach(card => {
       const fileId = card.getAttribute('data-file-id');
@@ -1724,101 +1864,58 @@ export class PdfStudioUIManager {
       const compBadge = card.querySelector('.badge-comp-size');
       const limitBadge = card.querySelector('.card-limit-badge');
       const blurWarning = card.querySelector('.card-blur-warning');
+      const pageBadge = card.querySelector('.badge-page-count');
       const canvas = card.querySelector('canvas');
 
-      const origStr = file.size > 1024 * 1024
-        ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
-        : `${Math.round(file.size / 1024)} KB`;
+      if (pageBadge && isMergeCompress) {
+        const isImg = file.name && /\.(jpe?g|png|webp)$/i.test(file.name);
+        const pCount = file.pageCount || 1;
+        pageBadge.textContent = isImg ? '1 Page (Image)' : `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
+      }
 
-      if (file.size > targetBytes) {
-        const redPct = Math.min(95, Math.max(1, Math.round(((file.size - targetBytes) / file.size) * 100)));
+      const origStr = formatSize(file.size || 0);
+
+      if (isMergeCompress) {
+        // Combined merged PDF metrics drive badge & preview blur; footer shows proportional share estimate
+        const shareBytes = totalBytes > 0
+          ? Math.round(((file.size || 0) / totalBytes) * Math.min(totalBytes, targetBytes))
+          : 0;
+        const shareStr = formatSize(shareBytes);
+
+        if (!mergedMetrics.inLimit) {
+          if (redBadge) {
+            redBadge.textContent = `-${mergedMetrics.redPct}%`;
+            redBadge.style.display = '';
+          }
+          if (compBadge) {
+            compBadge.textContent = `Est ${shareStr}`;
+            compBadge.className = 'badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate';
+          }
+        } else {
+          if (redBadge) {
+            redBadge.style.display = 'none';
+          }
+          if (compBadge) {
+            compBadge.textContent = `Comp ${origStr}`;
+            compBadge.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
+          }
+        }
+        this._applyCardCompressionVisuals({ canvas, limitBadge, blurWarning, metrics: mergedMetrics });
+        return;
+      }
+
+      // Per-document Compress PDF metrics
+      const metrics = this._computeBlurVisibility(file.size || 0, this.targetKb, file.pageCount || 1);
+      if (!metrics.inLimit) {
         if (redBadge) {
-          redBadge.textContent = `-${redPct}%`;
+          redBadge.textContent = `-${metrics.redPct}%`;
           redBadge.style.display = '';
         }
         if (compBadge) {
           compBadge.textContent = `Comp ${targetStr}`;
           compBadge.className = 'badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate';
         }
-        if (limitBadge) {
-          limitBadge.classList.add('hidden');
-        }
-
-        // Live Blur preview & Dynamic Readability / Visibility % calculation
-        if (redPct >= 75 || this.targetKb <= 70) {
-          let blurPx = 1.2;
-          if (redPct >= 90 || this.targetKb <= 50) {
-            blurPx = 2.4;
-          } else if (redPct >= 80 || this.targetKb <= 70) {
-            blurPx = 1.7;
-          }
-          if (canvas) {
-            canvas.style.filter = `blur(${blurPx}px)`;
-            canvas.style.transition = 'filter 0.2s ease';
-          }
-          if (blurWarning) {
-            // Dynamic Visibility % calculation based on target KB, original size, and pages
-            const pageCount = Math.max(1, file.pageCount || 1);
-            const effectiveKb = this.targetKb / pageCount;
-            const targetBytes = this.targetKb * 1024;
-            const compRatio = Math.min(1.0, targetBytes / file.size);
-            const kbRatio = Math.min(1.0, effectiveKb / 180);
-            const rawScore = (kbRatio * 0.70) + (compRatio * 0.30);
-            let visPct = Math.round(rawScore * 100);
-
-            if (effectiveKb <= 25) {
-              visPct = Math.max(5, Math.min(10, Math.round((effectiveKb / 25) * 10)));
-            } else if (effectiveKb <= 45) {
-              visPct = Math.max(10, Math.min(20, 10 + Math.round(((effectiveKb - 25) / 20) * 10)));
-            } else if (effectiveKb <= 70) {
-              visPct = Math.max(20, Math.min(35, 20 + Math.round(((effectiveKb - 45) / 25) * 15)));
-            } else if (effectiveKb <= 100) {
-              visPct = Math.max(35, Math.min(50, 35 + Math.round(((effectiveKb - 70) / 30) * 15)));
-            } else {
-              visPct = Math.max(50, Math.min(65, visPct));
-            }
-
-            // Multi-tier color shift (Rose <=20%, Orange <=35%, Amber >35%)
-            let borderCls, textCls, iconCls, barCls;
-            if (visPct <= 20) {
-              borderCls = 'border-rose-500/60';
-              textCls = 'text-rose-300';
-              iconCls = 'text-rose-400';
-              barCls = 'bg-rose-500';
-            } else if (visPct <= 35) {
-              borderCls = 'border-orange-500/50';
-              textCls = 'text-orange-300';
-              iconCls = 'text-orange-400';
-              barCls = 'bg-orange-500';
-            } else {
-              borderCls = 'border-amber-500/45';
-              textCls = 'text-amber-200';
-              iconCls = 'text-amber-400';
-              barCls = 'bg-amber-400';
-            }
-
-            blurWarning.className = `card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all px-2 py-0.5 rounded-full bg-slate-950/85 border ${borderCls} shadow-md backdrop-blur-md inline-flex items-center gap-1.5 whitespace-nowrap`;
-            blurWarning.innerHTML = `
-              <span class="material-symbols-outlined text-[12px] ${iconCls} animate-pulse">warning</span>
-              <span class="font-mono text-[9px] font-bold uppercase tracking-wider text-slate-300">Blur</span>
-              <span class="text-slate-600 text-[10px] leading-none">•</span>
-              <span class="font-mono text-[10px] font-extrabold ${textCls}">~${visPct}% Visible</span>
-              <div class="w-4 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/80 inline-flex">
-                <div class="h-full ${barCls} rounded-full" style="width: ${visPct}%"></div>
-              </div>
-            `;
-            blurWarning.classList.remove('hidden');
-          }
-        } else {
-          if (canvas) {
-            canvas.style.filter = 'none';
-          }
-          if (blurWarning) {
-            blurWarning.classList.add('hidden');
-          }
-        }
       } else {
-        // Choice 2-A: orig <= target, hide red badge, Comp = Orig, 100% sharp, show Already in Limit badge
         if (redBadge) {
           redBadge.style.display = 'none';
         }
@@ -1826,16 +1923,8 @@ export class PdfStudioUIManager {
           compBadge.textContent = `Comp ${origStr}`;
           compBadge.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
         }
-        if (limitBadge) {
-          limitBadge.classList.remove('hidden');
-        }
-        if (blurWarning) {
-          blurWarning.classList.add('hidden');
-        }
-        if (canvas) {
-          canvas.style.filter = 'none';
-        }
       }
+      this._applyCardCompressionVisuals({ canvas, limitBadge, blurWarning, metrics });
     });
   }
 

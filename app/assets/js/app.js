@@ -8815,9 +8815,9 @@ var K = new class {
 		};
 	}
 }(), kl = {
-	version: "2.0.23",
-	checkpoint: "CP-134",
-	checkpointNumber: 134,
+	version: "2.0.24",
+	checkpoint: "CP-135",
+	checkpointNumber: 135,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Al = "cm_user_productivity_stats_v1", jl = 60, Ml = 240, Nl = 120, Pl = 180;
@@ -18552,8 +18552,8 @@ var tf = class {
 			let e = document.createElement("span");
 			e.className = "active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight", e.textContent = "Active", n.appendChild(e);
 		}
-		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("bentoJpgDpiWrapper"), s = document.getElementById("splitRangeWrapper"), c = document.getElementById("chipCompressOutputEstimate"), l = document.getElementById("chipMergeDossierSummary"), u = document.getElementById("chipCurrentTotalSize");
-		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", e !== "pdf_to_jpg"), s && s.classList.toggle("hidden", e !== "split_pdf"), c && c.classList.toggle("hidden", e !== "compress_pdf"), l && l.classList.toggle("hidden", e !== "merge_pdf"), u && u.classList.toggle("hidden", e === "merge_pdf"), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
+		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("mergeCompressControlBar"), s = document.getElementById("bentoJpgDpiWrapper"), c = document.getElementById("splitRangeWrapper"), l = document.getElementById("chipCompressOutputEstimate"), u = document.getElementById("chipMergeDossierSummary"), d = document.getElementById("chipCurrentTotalSize");
+		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", !(e === "merge_pdf" && this.mergeAutoCompress)), s && s.classList.toggle("hidden", e !== "pdf_to_jpg"), c && c.classList.toggle("hidden", e !== "split_pdf"), l && l.classList.toggle("hidden", !(e === "compress_pdf" || e === "merge_pdf" && this.mergeAutoCompress)), u && u.classList.toggle("hidden", e !== "merge_pdf"), d && d.classList.toggle("hidden", e === "merge_pdf"), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
 	}
 	_getToolDisplayName(e) {
 		switch (e) {
@@ -18605,53 +18605,71 @@ var tf = class {
 		let [n] = this.files.splice(e, 1);
 		n && (this.files.splice(t, 0, n), this.updateSmartMergeFilename(), this.renderQueue(), r.show("Document Reordered", `Moved "${n.name}" to position #${t + 1}.`, "info"));
 	}
-	_bindTargetSizeControls() {
-		let e = document.querySelectorAll("#compressTargetControlBar .target-radio-pill"), t = document.getElementById("sliderTargetKb"), n = document.getElementById("inputManualTargetKb"), i = document.getElementById("inputManualTargetMb"), a = document.getElementById("wrapManualKb"), o = document.getElementById("wrapManualMb"), s = document.getElementById("badgeUnitKb"), c = document.getElementById("badgeUnitMb"), l = (e) => e >= 1024 ? `${Math.round(e / 1024 * 10) / 10} MB` : `${e} KB`, u = Array.from(e).map((e) => parseInt(e.getAttribute("data-kb"), 10)).filter((e) => !isNaN(e) && e > 0), d = (t) => {
-			let n = u.includes(t);
-			e.forEach((e) => {
-				let r = parseInt(e.getAttribute("data-kb"), 10), i = l(r);
-				n && r === t ? (e.className = "target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer", e.innerHTML = `
+	_bindTargetControlGroup({ radioSelector: e, pillBaseClass: t = "target-radio-pill", sliderId: n, inputKbId: i, inputMbId: a, wrapKbId: o, wrapMbId: s, badgeUnitKbId: c, badgeUnitMbId: l, defaultKb: u = 300, toastLabel: d = "Target Size", onTargetChange: f }) {
+		let p = document.querySelectorAll(e), m = document.getElementById(n), h = document.getElementById(i), g = document.getElementById(a), _ = document.getElementById(o), v = document.getElementById(s), y = document.getElementById(c), b = document.getElementById(l), x = (e) => e >= 1024 ? `${Math.round(e / 1024 * 10) / 10} MB` : `${e} KB`, S = Array.from(p).map((e) => parseInt(e.getAttribute("data-kb"), 10)).filter((e) => !isNaN(e) && e > 0), C = (e) => {
+			let n = S.includes(e);
+			p.forEach((r) => {
+				let i = parseInt(r.getAttribute("data-kb"), 10), a = x(i);
+				n && i === e ? (r.className = `${t} relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer`, r.innerHTML = `
             <span class="relative flex h-1.5 w-1.5">
               <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
             </span>
-            <span class="tracking-wide">${i}</span>
-          `) : (e.className = "target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition cursor-pointer", e.textContent = i);
+            <span class="tracking-wide">${a}</span>
+          `) : (r.className = `${t} px-2 py-0.5 text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 rounded-md transition cursor-pointer`, r.textContent = a);
 			});
-		}, f = (e) => {
-			a && s && (e === "mb" ? (a.className = "group flex items-center h-8 bg-white border border-slate-300 focus-within:border-blue-500 rounded-lg px-2 shadow-xs transition-all", s.className = "px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1") : (a.className = "group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all", s.className = "px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1")), o && c && (e === "mb" ? (o.className = "group flex items-center h-8 bg-white border-2 border-indigo-500 rounded-lg px-2 shadow-xs transition-all", c.className = "px-1.5 py-0.5 bg-indigo-100 text-indigo-800 font-mono text-[10px] font-bold rounded ml-1") : (o.className = "group flex items-center h-8 bg-white border border-slate-300 focus-within:border-indigo-500 rounded-lg px-2 shadow-xs transition-all", c.className = "px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1"));
-		}, p = (e, r) => {
-			let a = Math.round(Number(e));
-			if ((isNaN(a) || a < 30) && (a = 30), a > 102400 && (a = 102400), this.targetKb = a, t) {
-				let e = Math.min(Math.max(a, 50), 2048);
-				r !== "slider" && (t.value = e);
-				let n = (e - 50) / 1998 * 100;
-				t.style.setProperty("--slider-pct", `${n}%`), t.style.background = `linear-gradient(to right, #2563eb 0%, #2563eb ${n}%, #cbd5e1 ${n}%, #cbd5e1 100%)`;
+		}, w = (e) => {
+			_ && y && (e === "mb" ? (_.className = "group flex items-center h-8 bg-white border border-slate-300 focus-within:border-blue-500 rounded-lg px-2 shadow-xs transition-all", y.className = "px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1") : (_.className = "group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all", y.className = "px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1")), v && b && (e === "mb" ? (v.className = "group flex items-center h-8 bg-white border-2 border-indigo-500 rounded-lg px-2 shadow-xs transition-all", b.className = "px-1.5 py-0.5 bg-indigo-100 text-indigo-800 font-mono text-[10px] font-bold rounded ml-1") : (v.className = "group flex items-center h-8 bg-white border border-slate-300 focus-within:border-indigo-500 rounded-lg px-2 shadow-xs transition-all", b.className = "px-1.5 py-0.5 bg-slate-100 text-slate-700 font-mono text-[10px] font-bold rounded ml-1"));
+		}, T = (e, t) => {
+			let n = Math.round(Number(e));
+			if ((isNaN(n) || n < 30) && (n = 30), n > 102400 && (n = 102400), f && f(n), m) {
+				let e = Math.min(Math.max(n, 50), 2048);
+				t !== "slider" && (m.value = e);
+				let r = (e - 50) / 1998 * 100;
+				m.style.setProperty("--slider-pct", `${r}%`), m.style.background = `linear-gradient(to right, #2563eb 0%, #2563eb ${r}%, #cbd5e1 ${r}%, #cbd5e1 100%)`;
 			}
-			r !== "inputKb" && n && (n.value = a), r !== "inputMb" && i && (i.value = parseFloat((a / 1024).toFixed(2))), f(r === "inputMb" || a >= 1024 ? "mb" : "kb"), d(a), this.updateStats(), this.updateCardsProjectedSize();
+			t !== "inputKb" && h && (h.value = n), t !== "inputMb" && g && (g.value = parseFloat((n / 1024).toFixed(2))), w(t === "inputMb" || n >= 1024 ? "mb" : "kb"), C(n), this.updateStats(), this.updateCardsProjectedSize();
 		};
-		e.forEach((e) => {
+		return p.forEach((e) => {
 			e.addEventListener("click", (t) => {
 				t.preventDefault();
 				let n = parseInt(e.getAttribute("data-kb"), 10);
-				isNaN(n) || n <= 0 || (p(n, "radio"), r.show("Target Size", `Target set to < ${l(n)}`, "info"));
+				isNaN(n) || n <= 0 || (T(n, "radio"), r.show(d, `Target set to < ${x(n)}`, "info"));
 			});
-		}), t && t.addEventListener("input", (e) => {
+		}), m && m.addEventListener("input", (e) => {
 			let t = parseInt(e.target.value, 10);
-			isNaN(t) || p(t, "slider");
-		}), n && (n.addEventListener("input", (e) => {
+			isNaN(t) || T(t, "slider");
+		}), h && (h.addEventListener("input", (e) => {
 			let t = parseInt(e.target.value, 10);
-			!isNaN(t) && t > 0 && p(t, "inputKb");
-		}), n.addEventListener("change", (e) => {
+			!isNaN(t) && t > 0 && T(t, "inputKb");
+		}), h.addEventListener("change", (e) => {
 			let t = parseInt(e.target.value, 10);
-			(isNaN(t) || t < 30) && (t = 30), t > 102400 && (t = 102400), e.target.value = t, p(t, "inputKb");
-		})), i && (i.addEventListener("input", (e) => {
+			(isNaN(t) || t < 30) && (t = 30), t > 102400 && (t = 102400), e.target.value = t, T(t, "inputKb");
+		})), g && (g.addEventListener("input", (e) => {
 			let t = parseFloat(e.target.value);
-			!isNaN(t) && t > 0 && p(t * 1024, "inputMb");
-		}), i.addEventListener("change", (e) => {
+			!isNaN(t) && t > 0 && T(t * 1024, "inputMb");
+		}), g.addEventListener("change", (e) => {
 			let t = parseFloat(e.target.value);
-			(isNaN(t) || t < .03) && (t = .03), t > 100 && (t = 100), e.target.value = parseFloat(t.toFixed(2)), p(t * 1024, "inputMb");
-		})), p(300, "init");
+			(isNaN(t) || t < .03) && (t = .03), t > 100 && (t = 100), e.target.value = parseFloat(t.toFixed(2)), T(t * 1024, "inputMb");
+		})), T(u, "init"), { applyTargetKb: T };
+	}
+	_bindTargetSizeControls() {
+		this._bindTargetControlGroup({
+			radioSelector: "#compressTargetControlBar .target-radio-pill",
+			pillBaseClass: "target-radio-pill",
+			sliderId: "sliderTargetKb",
+			inputKbId: "inputManualTargetKb",
+			inputMbId: "inputManualTargetMb",
+			wrapKbId: "wrapManualKb",
+			wrapMbId: "wrapManualMb",
+			badgeUnitKbId: "badgeUnitKb",
+			badgeUnitMbId: "badgeUnitMb",
+			defaultKb: this.targetKb || 300,
+			toastLabel: "Target Size",
+			onTargetChange: (e) => {
+				this.targetKb = e;
+			}
+		});
 	}
 	_bindActions() {
 		let e = document.getElementById("btnAddPdfFiles");
@@ -18708,11 +18726,7 @@ var tf = class {
 		}));
 	}
 	_bindMergeControls() {
-		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename"), n = document.getElementById("chkMergeAutoCompress"), i = document.getElementById("mergeTargetSizeSelector"), a = document.getElementById("inputMergeCustomKb"), o = document.getElementById("inputMergeCustomMb"), s = document.querySelectorAll(".merge-preset-btn"), c = (e) => e >= 1024 ? `${(e / 1024).toFixed(1)} MB` : `${e} KB`, l = (e) => {
-			s.forEach((t) => {
-				parseInt(t.dataset.kb, 10) === e ? (t.classList.add("bg-emerald-600", "text-white", "border-emerald-500"), t.classList.remove("bg-slate-100", "text-slate-700", "border-slate-200")) : (t.classList.remove("bg-emerald-600", "text-white", "border-emerald-500"), t.classList.add("bg-slate-100", "text-slate-700", "border-slate-200"));
-			});
-		};
+		let e = document.getElementById("inputMergeOutputFilename"), t = document.getElementById("btnResetMergeFilename"), n = document.getElementById("chkMergeAutoCompress"), i = document.getElementById("mergeCompressControlBar");
 		e && (e.addEventListener("input", (e) => {
 			let t = e.target.value;
 			t = t.replace(/[\\/:*?"<>|]/g, ""), t = t.replace(/_/g, " "), e.target.value = t, this.isCustomMergeFilenameEdited = !0, this.mergeOutputFilename = t.trim() || "Merged Document.pdf";
@@ -18722,33 +18736,28 @@ var tf = class {
 		})), t && t.addEventListener("click", () => {
 			this.isCustomMergeFilenameEdited = !1, this.updateSmartMergeFilename(), r.show("Smart Filename Reset", this.mergeOutputFilename, "info");
 		}), n && n.addEventListener("change", (e) => {
-			if (this.mergeAutoCompress = e.target.checked, i && i.classList.toggle("hidden", !this.mergeAutoCompress), this._updateProcessButtonLabel(), this.mergeAutoCompress) {
-				let e = this.mergeTargetKb >= 1024 ? (this.mergeTargetKb / 1024).toFixed(1) + " MB" : this.mergeTargetKb + " KB";
+			this.mergeAutoCompress = e.target.checked, i && i.classList.toggle("hidden", !(this.activeTool === "merge_pdf" && this.mergeAutoCompress));
+			let t = document.getElementById("chipCompressOutputEstimate");
+			if (t && this.activeTool === "merge_pdf" && t.classList.toggle("hidden", !this.mergeAutoCompress), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), this.mergeAutoCompress) {
+				let e = this.mergeTargetKb >= 1024 ? `${(this.mergeTargetKb / 1024).toFixed(1)} MB` : `${this.mergeTargetKb} KB`;
 				r.show("Auto-Compress ON", `Target: ${e}`, "info");
 			} else r.show("Auto-Compress OFF", "Output will be uncompressed merged PDF.", "info");
-		}), s && s.length && s.forEach((e) => {
-			e.addEventListener("click", () => {
-				let t = parseInt(e.dataset.kb, 10);
-				t && (this.mergeTargetKb = t, l(t), a && (a.value = ""), o && (o.value = ""), r.show("Target Size", c(t), "info"));
-			});
-		}), a && (a.addEventListener("input", (e) => {
-			let t = parseInt(e.target.value, 10);
-			t && t >= 30 && t <= 102400 && (this.mergeTargetKb = t, o && (o.value = parseFloat((t / 1024).toFixed(2))), l(t));
-		}), a.addEventListener("change", (e) => {
-			let t = parseInt(e.target.value, 10);
-			(isNaN(t) || t < 30) && (t = 30), t > 102400 && (t = 102400), e.target.value = t, this.mergeTargetKb = t, o && (o.value = parseFloat((t / 1024).toFixed(2))), l(t);
-		})), o && (o.addEventListener("input", (e) => {
-			let t = parseFloat(e.target.value);
-			if (t && t >= .03 && t <= 100) {
-				let e = Math.round(t * 1024);
-				this.mergeTargetKb = e, a && (a.value = e), l(e);
+		}), this._bindTargetControlGroup({
+			radioSelector: "#mergeCompressControlBar .merge-preset-btn",
+			pillBaseClass: "merge-preset-btn target-radio-pill",
+			sliderId: "sliderMergeTargetKb",
+			inputKbId: "inputMergeCustomKb",
+			inputMbId: "inputMergeCustomMb",
+			wrapKbId: "wrapMergeManualKb",
+			wrapMbId: "wrapMergeManualMb",
+			badgeUnitKbId: "badgeMergeUnitKb",
+			badgeUnitMbId: "badgeMergeUnitMb",
+			defaultKb: this.mergeTargetKb || 500,
+			toastLabel: "Merge Target Size",
+			onTargetChange: (e) => {
+				this.mergeTargetKb = e;
 			}
-		}), o.addEventListener("change", (e) => {
-			let t = parseFloat(e.target.value);
-			(isNaN(t) || t < .03) && (t = .03), t > 100 && (t = 100), e.target.value = parseFloat(t.toFixed(2));
-			let n = Math.round(t * 1024);
-			this.mergeTargetKb = n, a && (a.value = n), l(n);
-		}));
+		});
 	}
 	_bindDropzone() {
 		let e = document.getElementById("view-pdf-studio");
@@ -18892,17 +18901,85 @@ var tf = class {
 		}
 		this.updateSmartMergeFilename(), this.updateStats(), this.renderQueue(), r.show("Files Queued", `${e.length} files added to execution queue.`, "success");
 	}
+	_computeBlurVisibility(e, t, n = 1) {
+		let r = Math.max(0, e || 0), i = Math.max(30, t || 300), a = i * 1024;
+		if (r <= a) return {
+			inLimit: !0,
+			redPct: 0,
+			shouldBlur: !1,
+			blurPx: 0,
+			visPct: 100
+		};
+		let o = Math.min(95, Math.max(1, Math.round((r - a) / r * 100)));
+		if (!(o >= 75 || i <= 70)) return {
+			inLimit: !1,
+			redPct: o,
+			shouldBlur: !1,
+			blurPx: 0,
+			visPct: 100
+		};
+		let s = 1.2;
+		o >= 90 || i <= 50 ? s = 2.4 : (o >= 80 || i <= 70) && (s = 1.7);
+		let c = i / Math.max(1, n || 1), l = Math.min(1, a / r), u = Math.min(1, c / 180) * .7 + l * .3, d = Math.round(u * 100);
+		d = c <= 25 ? Math.max(5, Math.min(10, Math.round(c / 25 * 10))) : c <= 45 ? Math.max(10, Math.min(20, 10 + Math.round((c - 25) / 20 * 10))) : c <= 70 ? Math.max(20, Math.min(35, 20 + Math.round((c - 45) / 25 * 15))) : c <= 100 ? Math.max(35, Math.min(50, 35 + Math.round((c - 70) / 30 * 15))) : Math.max(50, Math.min(65, d));
+		let f = "border-amber-500/45", p = "text-amber-200", m = "text-amber-400", h = "bg-amber-400";
+		return d <= 20 ? (f = "border-rose-500/60", p = "text-rose-300", m = "text-rose-400", h = "bg-rose-500") : d <= 35 && (f = "border-orange-500/50", p = "text-orange-300", m = "text-orange-400", h = "bg-orange-500"), {
+			inLimit: !1,
+			redPct: o,
+			shouldBlur: !0,
+			blurPx: s,
+			visPct: d,
+			borderCls: f,
+			textCls: p,
+			iconCls: m,
+			barCls: h
+		};
+	}
+	_applyCardCompressionVisuals({ canvas: e, limitBadge: t, blurWarning: n, metrics: r }) {
+		!r || r.inLimit ? (t && t.classList.remove("hidden"), n && n.classList.add("hidden"), e && (e.style.filter = "none")) : (t && t.classList.add("hidden"), r.shouldBlur ? (e && (e.style.filter = `blur(${r.blurPx}px)`, e.style.transition = "filter 0.2s ease"), n && (n.className = `card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all px-2 py-0.5 rounded-full bg-slate-950/85 border ${r.borderCls} shadow-md backdrop-blur-md inline-flex items-center gap-1.5 whitespace-nowrap`, n.innerHTML = `
+          <span class="material-symbols-outlined text-[12px] ${r.iconCls} animate-pulse">warning</span>
+          <span class="font-mono text-[9px] font-bold uppercase tracking-wider text-slate-300">Blur</span>
+          <span class="text-slate-600 text-[10px] leading-none">•</span>
+          <span class="font-mono text-[10px] font-extrabold ${r.textCls}">~${r.visPct}% Visible</span>
+          <div class="w-4 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/80 inline-flex">
+            <div class="h-full ${r.barCls} rounded-full" style="width: ${r.visPct}%"></div>
+          </div>
+        `, n.classList.remove("hidden"))) : (e && (e.style.filter = "none"), n && n.classList.add("hidden")));
+	}
 	updateStats() {
-		let e = this.files.length, t = this.files.reduce((e, t) => e + (t.size || 0), 0), n = (t / 1048576).toFixed(2), r = this.files.reduce((e, t) => e + Math.min(t.size || 0, this.targetKb * 1024), 0), i = (r / 1048576).toFixed(2), a = t > 0 && t > r ? Math.max(0, Math.round((t - r) / t * 100)) : 0, o = document.getElementById("summaryPdfCount");
-		o && (o.textContent = `${e} Docs`);
-		let s = document.getElementById("summaryPdfTotalSize");
-		s && (s.textContent = `${n} MB`);
-		let c = document.getElementById("summaryPdfProjected");
-		c && (c.textContent = `~${i} MB`);
-		let l = document.getElementById("summaryPdfReductionBadge");
-		l && (a > 0 ? (l.textContent = `↓ -${a}%`, l.classList.remove("hidden")) : l.classList.add("hidden"));
-		let u = document.getElementById("summaryMergeDossierStats");
-		u && (u.textContent = `${this.files.reduce((e, t) => e + (t.pageCount || 1), 0)} Pages • ${n} MB`), this._updateProcessButtonLabel();
+		let e = this.files.length, t = this.files.reduce((e, t) => e + (t.size || 0), 0), n = this.files.reduce((e, t) => e + (t.pageCount || 1), 0), r = (t / 1048576).toFixed(2), i = this.activeTool === "merge_pdf" && this.mergeAutoCompress, a = i ? Math.min(t, (this.mergeTargetKb || 500) * 1024) : this.files.reduce((e, t) => e + Math.min(t.size || 0, this.targetKb * 1024), 0), o = (a / 1048576).toFixed(2), s = t > 0 && t > a ? Math.max(0, Math.round((t - a) / t * 100)) : 0, c = document.getElementById("summaryPdfCount");
+		c && (c.textContent = `${e} Docs`);
+		let l = document.getElementById("summaryPdfTotalSize");
+		l && (l.textContent = `${r} MB`);
+		let u = document.getElementById("summaryPdfProjected");
+		u && (u.textContent = `~${o} MB`);
+		let d = document.getElementById("summaryPdfReductionBadge");
+		d && (s > 0 ? (d.textContent = `↓ -${s}%`, d.classList.remove("hidden")) : d.classList.add("hidden"));
+		let f = document.getElementById("chipCompressOutputEstimate");
+		f && f.classList.toggle("hidden", !(this.activeTool === "compress_pdf" || i));
+		let p = document.getElementById("summaryMergeDossierStats");
+		p && (p.textContent = `${n} Pages • ${r} MB`);
+		let m = document.getElementById("mergeDossierCompressStatus");
+		if (m) {
+			if (!i || e === 0) m.classList.add("hidden"), m.innerHTML = "";
+			else {
+				let e = this._computeBlurVisibility(t, this.mergeTargetKb, n);
+				m.classList.remove("hidden"), m.innerHTML = e.inLimit ? "\n            <span class=\"px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold font-mono inline-flex items-center gap-1 shadow-xs\">\n              <span class=\"material-symbols-outlined text-[13px]\">check_circle</span>\n              <span>✓ Already in Limit</span>\n            </span>\n          " : e.shouldBlur ? `
+            <span class="px-2.5 py-1 rounded-lg bg-slate-950/90 border ${e.borderCls} text-[11px] font-bold font-mono inline-flex items-center gap-1.5 shadow-xs">
+              <span class="material-symbols-outlined text-[13px] ${e.iconCls} animate-pulse">warning</span>
+              <span class="text-slate-200 uppercase text-[10px]">Blur</span>
+              <span class="${e.textCls}">~${e.visPct}% Visible</span>
+              <span class="text-rose-300 text-[10px]">(-${e.redPct}%)</span>
+            </span>
+          ` : `
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold font-mono inline-flex items-center gap-1 shadow-2xs">
+              <span class="material-symbols-outlined text-[13px] text-blue-600">verified</span>
+              <span>Sharp • Est -${e.redPct}%</span>
+            </span>
+          `;
+			}
+		}
+		this._updateProcessButtonLabel();
 	}
 	renderQueue() {
 		let e = document.getElementById("pdfCardsGrid");
@@ -19119,9 +19196,9 @@ var tf = class {
 					}
 					S.appendChild(x), v.appendChild(S);
 					let C = document.createElement("div");
-					if (C.className = "flex items-center gap-1", this.activeTool === "compress_pdf") {
-						let e = this.targetKb * 1024, n = document.createElement("span");
-						n.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", t.size > e ? n.textContent = `-${Math.min(95, Math.max(1, Math.round((t.size - e) / t.size * 100)))}%` : n.style.display = "none", C.appendChild(n);
+					if (C.className = "flex items-center gap-1", this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf" && this.mergeAutoCompress) {
+						let e = document.createElement("span");
+						e.className = "badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono", e.style.display = "none", C.appendChild(e);
 					}
 					let w = document.createElement("button");
 					w.type = "button", w.className = "w-5 h-5 rounded flex items-center justify-center bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 transition-colors shadow-2xs cursor-pointer opacity-70 group-hover:opacity-100", w.title = "Rotate 90° Clockwise";
@@ -19152,7 +19229,7 @@ var tf = class {
 					let O = document.createElement("div");
 					O.className = "relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors pointer-events-auto";
 					let k = document.createElement("canvas");
-					if (k.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none", O.appendChild(k), this.activeTool === "compress_pdf") {
+					if (k.className = "max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none", O.appendChild(k), this.activeTool === "compress_pdf" || this.activeTool === "merge_pdf" && this.mergeAutoCompress) {
 						let e = document.createElement("div");
 						e.className = "card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10", e.innerHTML = "<span class=\"material-symbols-outlined text-[12px]\">check_circle</span><span>✓ Already in Limit</span>", O.appendChild(e);
 						let t = document.createElement("div");
@@ -19164,7 +19241,7 @@ var tf = class {
 							k.width = e.width, k.height = e.height, k.getContext("2d").drawImage(e, 0, 0);
 						}, e.src = t.thumbUrl;
 					} else if (t.bytes && window.pdfjsLib && !t.name.match(/\.(jpe?g|png|webp)$/i)) window.pdfjsLib.getDocument({ data: t.bytes.slice() }).promise.then((e) => {
-						t.pageCount = e.numPages, e.getPage(1).then((e) => {
+						t.pageCount = e.numPages, this.updateStats(), this.updateCardsProjectedSize(), e.getPage(1).then((e) => {
 							let n = e.getViewport({
 								scale: .5,
 								rotation: t.rotation || 0
@@ -19204,7 +19281,10 @@ var tf = class {
 						r.className = t.size > e ? "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate" : "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", r.textContent = `Comp ${n}`, j.appendChild(r);
 					} else if (this.activeTool === "merge_pdf") {
 						let e = document.createElement("span"), n = t.name && /\.(jpe?g|png|webp)$/i.test(t.name), r = t.pageCount || 1;
-						e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, j.appendChild(e);
+						if (e.className = "badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = n ? "1 Page (Image)" : `${r} ${r === 1 ? "Page" : "Pages"}`, j.appendChild(e), this.mergeAutoCompress) {
+							let e = document.createElement("span");
+							e.className = "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = M, j.appendChild(e);
+						}
 					} else {
 						let e = document.createElement("span"), n = t.pageCount || 1;
 						e.className = "badge-page-count px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate", e.textContent = `${n} ${n === 1 ? "Page" : "Pages"}`, j.appendChild(e);
@@ -19219,32 +19299,41 @@ var tf = class {
 		}
 	}
 	updateCardsProjectedSize() {
-		if (this.activeTool !== "compress_pdf") return;
-		let e = document.querySelectorAll("#pdfCardsGrid .docket-card[data-file-id]"), t = this.targetKb * 1024, n = this.targetKb >= 1024 ? `${(this.targetKb / 1024).toFixed(2)} MB` : `${this.targetKb} KB`;
-		e.forEach((e) => {
-			let r = e.getAttribute("data-file-id"), i = this.files.find((e) => e.id === r);
-			if (!i) return;
-			let a = e.querySelector(".badge-reduction-pct"), o = e.querySelector(".badge-comp-size"), s = e.querySelector(".card-limit-badge"), c = e.querySelector(".card-blur-warning"), l = e.querySelector("canvas"), u = i.size > 1048576 ? `${(i.size / 1048576).toFixed(2)} MB` : `${Math.round(i.size / 1024)} KB`;
-			if (i.size > t) {
-				let e = Math.min(95, Math.max(1, Math.round((i.size - t) / i.size * 100)));
-				if (a && (a.textContent = `-${e}%`, a.style.display = ""), o && (o.textContent = `Comp ${n}`, o.className = "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate"), s && s.classList.add("hidden"), e >= 75 || this.targetKb <= 70) {
-					let t = 1.2;
-					if (e >= 90 || this.targetKb <= 50 ? t = 2.4 : (e >= 80 || this.targetKb <= 70) && (t = 1.7), l && (l.style.filter = `blur(${t}px)`, l.style.transition = "filter 0.2s ease"), c) {
-						let e = Math.max(1, i.pageCount || 1), t = this.targetKb / e, n = this.targetKb * 1024, r = Math.min(1, n / i.size), a = Math.min(1, t / 180) * .7 + r * .3, o = Math.round(a * 100);
-						o = t <= 25 ? Math.max(5, Math.min(10, Math.round(t / 25 * 10))) : t <= 45 ? Math.max(10, Math.min(20, 10 + Math.round((t - 25) / 20 * 10))) : t <= 70 ? Math.max(20, Math.min(35, 20 + Math.round((t - 45) / 25 * 15))) : t <= 100 ? Math.max(35, Math.min(50, 35 + Math.round((t - 70) / 30 * 15))) : Math.max(50, Math.min(65, o));
-						let s, l, u, d;
-						o <= 20 ? (s = "border-rose-500/60", l = "text-rose-300", u = "text-rose-400", d = "bg-rose-500") : o <= 35 ? (s = "border-orange-500/50", l = "text-orange-300", u = "text-orange-400", d = "bg-orange-500") : (s = "border-amber-500/45", l = "text-amber-200", u = "text-amber-400", d = "bg-amber-400"), c.className = `card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all px-2 py-0.5 rounded-full bg-slate-950/85 border ${s} shadow-md backdrop-blur-md inline-flex items-center gap-1.5 whitespace-nowrap`, c.innerHTML = `
-              <span class="material-symbols-outlined text-[12px] ${u} animate-pulse">warning</span>
-              <span class="font-mono text-[9px] font-bold uppercase tracking-wider text-slate-300">Blur</span>
-              <span class="text-slate-600 text-[10px] leading-none">•</span>
-              <span class="font-mono text-[10px] font-extrabold ${l}">~${o}% Visible</span>
-              <div class="w-4 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/80 inline-flex">
-                <div class="h-full ${d} rounded-full" style="width: ${o}%"></div>
-              </div>
-            `, c.classList.remove("hidden");
-					}
-				} else l && (l.style.filter = "none"), c && c.classList.add("hidden");
-			} else a && (a.style.display = "none"), o && (o.textContent = `Comp ${u}`, o.className = "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate"), s && s.classList.remove("hidden"), c && c.classList.add("hidden"), l && (l.style.filter = "none");
+		let e = this.activeTool === "compress_pdf", t = this.activeTool === "merge_pdf" && this.mergeAutoCompress;
+		if (!e && !t) return;
+		let n = document.querySelectorAll("#pdfCardsGrid .docket-card[data-file-id]"), r = (e) => e > 1048576 ? `${(e / 1048576).toFixed(2)} MB` : `${Math.round(e / 1024)} KB`, i = null, a = 0;
+		if (t) {
+			a = this.files.reduce((e, t) => e + (t.size || 0), 0);
+			let e = this.files.reduce((e, t) => e + (t.pageCount || 1), 0);
+			i = this._computeBlurVisibility(a, this.mergeTargetKb, e);
+		}
+		let o = t ? this.mergeTargetKb : this.targetKb, s = o * 1024, c = o >= 1024 ? `${(o / 1024).toFixed(2)} MB` : `${o} KB`;
+		n.forEach((e) => {
+			let n = e.getAttribute("data-file-id"), o = this.files.find((e) => e.id === n);
+			if (!o) return;
+			let l = e.querySelector(".badge-reduction-pct"), u = e.querySelector(".badge-comp-size"), d = e.querySelector(".card-limit-badge"), f = e.querySelector(".card-blur-warning"), p = e.querySelector(".badge-page-count"), m = e.querySelector("canvas");
+			if (p && t) {
+				let e = o.name && /\.(jpe?g|png|webp)$/i.test(o.name), t = o.pageCount || 1;
+				p.textContent = e ? "1 Page (Image)" : `${t} ${t === 1 ? "Page" : "Pages"}`;
+			}
+			let h = r(o.size || 0);
+			if (t) {
+				let e = a > 0 ? Math.round((o.size || 0) / a * Math.min(a, s)) : 0, t = r(e);
+				i.inLimit ? (l && (l.style.display = "none"), u && (u.textContent = `Comp ${h}`, u.className = "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate")) : (l && (l.textContent = `-${i.redPct}%`, l.style.display = ""), u && (u.textContent = `Est ${t}`, u.className = "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate")), this._applyCardCompressionVisuals({
+					canvas: m,
+					limitBadge: d,
+					blurWarning: f,
+					metrics: i
+				});
+				return;
+			}
+			let g = this._computeBlurVisibility(o.size || 0, this.targetKb, o.pageCount || 1);
+			g.inLimit ? (l && (l.style.display = "none"), u && (u.textContent = `Comp ${h}`, u.className = "badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate")) : (l && (l.textContent = `-${g.redPct}%`, l.style.display = ""), u && (u.textContent = `Comp ${c}`, u.className = "badge-comp-size px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200/80 rounded font-mono text-[10px] font-bold truncate")), this._applyCardCompressionVisuals({
+				canvas: m,
+				limitBadge: d,
+				blurWarning: f,
+				metrics: g
+			});
 		});
 	}
 	async rotateSingleFile(e) {

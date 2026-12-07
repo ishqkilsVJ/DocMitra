@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: PDF Studio (`tools/pdf_studio/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED UNDER CHECKPOINT `CP-116`**  
+> **STRICTLY LOCKED & SEALED UNDER CHECKPOINT `CP-135`**  
 > **Status:** **`LOCKED`**  
-> **Milestone Tag:** `CP-116`  
+> **Milestone Tag:** `CP-135`  
 > **Verification Gate:** 100% Dual-MCP Automated QA (Playwright MCP E2E + Chrome DevTools MCP 0 Console Errors)  
 > **Lock Lifecycle:** Enforced under `AGENTS.md` (RULE 3 & RULE 7) and `PDF_TOOL_AGENT.md`.  
 > No edits or modifications may be made to any file in `tools/pdf_studio/` without explicit authorization (`UNLOCK PDF_STUDIO`).

@@ -264,7 +264,7 @@
                 <!-- Divider -->
                 <div class="h-5 w-px bg-slate-200 shrink-0"></div>
 
-                <!-- Choice 1-A: Crisp High-Contrast Auto-Compress Pill Toggle & Compact Target Size Selector -->
+                <!-- Choice 1-A: Crisp High-Contrast Auto-Compress Pill Toggle -->
                 <div class="flex items-center gap-2 shrink-0">
                   <label class="flex items-center gap-2 cursor-pointer select-none group">
                     <input id="chkMergeAutoCompress" type="checkbox" class="sr-only peer">
@@ -280,37 +280,77 @@
                       <span>Compress Output</span>
                     </span>
                   </label>
-
-                  <!-- Compact Target Size Pills (Unified KB + MB support with Compress PDF) -->
-                  <div id="mergeTargetSizeSelector" class="flex flex-wrap items-center gap-1 hidden">
-                    <button type="button" data-kb="200"
-                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">200
-                      KB</button>
-                    <button type="button" data-kb="300"
-                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">300
-                      KB</button>
-                    <button type="button" data-kb="500"
-                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-600 text-white border border-emerald-500 transition-all cursor-pointer">500
-                      KB</button>
-                    <button type="button" data-kb="1024"
-                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">1
-                      MB</button>
-                    <button type="button" data-kb="2048"
-                      class="merge-preset-btn px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 transition-all cursor-pointer">2
-                      MB</button>
-                    <div class="flex items-center bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5">
-                      <input id="inputMergeCustomKb" type="number" min="30" max="102400" placeholder="KB"
-                        class="w-12 text-center font-mono text-[11px] font-bold text-slate-800 bg-transparent border-none outline-none p-0">
-                      <span class="text-[10px] font-mono text-slate-500 font-bold ml-0.5">KB</span>
-                    </div>
-                    <div class="flex items-center bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5">
-                      <input id="inputMergeCustomMb" type="number" min="0.03" max="100" step="0.1" placeholder="MB"
-                        class="w-12 text-center font-mono text-[11px] font-bold text-slate-800 bg-transparent border-none outline-none p-0">
-                      <span class="text-[10px] font-mono text-slate-500 font-bold ml-0.5">MB</span>
-                    </div>
-                  </div>
                 </div>
               </div>
+            </div>
+
+            <!-- Row 2: Expandable Merge Auto-Compress Control Bar (100% Parity with Compress PDF) -->
+            <div id="mergeCompressControlBar"
+              class="bg-white rounded-xl border border-emerald-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
+              <div id="mergeTargetSizeSelector" class="flex items-center flex-wrap gap-2 flex-shrink-0">
+                <span
+                  class="font-mono text-xs font-black uppercase tracking-wider text-slate-700 select-none py-1 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px] text-emerald-600">compress</span>
+                  <span>TARGET SIZE:</span>
+                </span>
+
+                <!-- Unified KB + MB Presets cluster (100% parity: 100KB .. 2MB) -->
+                <div id="mergeTargetRadioGroup"
+                  class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner space-x-1 flex-shrink-0">
+                  <button type="button" data-kb="100"
+                    class="merge-preset-btn target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">100
+                    KB</button>
+                  <button type="button" data-kb="200"
+                    class="merge-preset-btn target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">200
+                    KB</button>
+                  <button type="button" data-kb="300"
+                    class="merge-preset-btn target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">300
+                    KB</button>
+                  <button type="button" data-kb="500"
+                    class="merge-preset-btn target-radio-pill relative px-3 py-0.5 text-xs font-extrabold text-white bg-blue-600 rounded-md shadow-md ring-2 ring-blue-500/50 flex items-center gap-1.5 transition cursor-pointer">500
+                    KB</button>
+                  <button type="button" data-kb="1024"
+                    class="merge-preset-btn target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">1
+                    MB</button>
+                  <button type="button" data-kb="2048"
+                    class="merge-preset-btn target-radio-pill px-2 py-0.5 text-xs font-bold text-slate-700 hover:text-slate-900 rounded-md transition cursor-pointer">2
+                    MB</button>
+                </div>
+
+                <!-- Synchronized Range Slider -->
+                <div class="flex items-center space-x-1.5 pl-1 flex-shrink-0">
+                  <span class="text-[10px] text-slate-500 font-mono font-bold">50 KB</span>
+                  <input id="sliderMergeTargetKb"
+                    class="h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer w-20 sm:w-28 transition-all"
+                    max="2048" min="50" type="range" value="500">
+                  <span class="text-[10px] text-slate-500 font-mono font-bold">2 MB</span>
+                </div>
+
+                <!-- Unlocked Synchronized KB Input -->
+                <div id="wrapMergeManualKb"
+                  class="group flex items-center h-8 bg-white border-2 border-blue-500 rounded-lg px-2 shadow-xs transition-all"
+                  title="Target Size in KB (30 to 102400 KB)">
+                  <input id="inputMergeCustomKb"
+                    class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0"
+                    type="number" min="30" max="102400" placeholder="500" value="500">
+                  <span id="badgeMergeUnitKb"
+                    class="px-1.5 py-0.5 bg-blue-100 text-blue-800 font-mono text-[10px] font-bold rounded ml-1">KB</span>
+                </div>
+
+                <!-- Unlocked Synchronized MB Input -->
+                <div id="wrapMergeManualMb"
+                  class="group flex items-center h-8 bg-white border border-slate-300 focus-within:border-indigo-500 rounded-lg px-2 shadow-xs transition-all"
+                  title="Target Size in MB (up to 100 MB)">
+                  <input id="inputMergeCustomMb"
+                    class="w-14 text-center font-mono text-xs font-black text-slate-900 bg-transparent border-none focus:outline-none p-0"
+                    max="100" min="0.03" step="0.05" type="number" placeholder="0.49" value="0.49">
+                  <span id="badgeMergeUnitMb"
+                    class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 font-mono text-[10px] font-bold rounded ml-1">MB</span>
+                </div>
+              </div>
+
+              <!-- Live Combined Dossier Compression / Readability Status -->
+              <div id="mergeDossierCompressStatus" class="hidden flex items-center gap-1.5 shrink-0"></div>
             </div>
 
             <!-- Other Contextual Controls (DPI for PDF to JPG, Page Range for Split) -->
