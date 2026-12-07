@@ -25,6 +25,11 @@ import {
   formatSizeSuffixFilename,
   renderPdfPagesToJpegs
 } from './pdf_studio_logic.js';
+import {
+  inspectPdfHealth,
+  sanitizeAndRepairPdfBytes,
+  trimPdfHeaderAndTrailer
+} from '../../shared/pdf-repair.js';
 
 /**
  * Feature 9: Smart Tag Cleaner
@@ -284,37 +289,15 @@ export function autoFitA4Canvas(img, targetDpi = 150) {
 }
 
 /**
- * Feature 7: Lossless Bloat & Metadata Stripper (Pass 1)
- * Uses PDFLib so `/Metadata`, `/PieceInfo`, and `/Thumb` entries are stripped
- * cleanly with a valid rebuilt `xref` table (never corrupts byte offsets).
- * @param {Uint8Array} pdfBytes
- * @returns {Promise<Uint8Array>}
+ * Feature 7: Lossless Portal-Safe Bloat, Script, AcroForm & Protection Sanitizer (Pass 1)
  */
 export async function stripPdfBloatLossless(pdfBytes) {
   try {
-    const pdfLib = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
-    if (!pdfLib || !pdfLib.PDFDocument || !pdfLib.PDFName) {
-      return pdfBytes;
+    const res = await sanitizeAndRepairPdfBytes(pdfBytes);
+    if (res?.bytes?.length && !res.needsPassword) {
+      return res.bytes;
     }
-
-    const pdfDoc = await pdfLib.PDFDocument.load(pdfBytes.slice(), { ignoreEncryption: true });
-    const { PDFName } = pdfLib;
-
-    try {
-      pdfDoc.catalog.delete(PDFName.of('Metadata'));
-      pdfDoc.catalog.delete(PDFName.of('PieceInfo'));
-    } catch (_) { }
-
-    for (const page of pdfDoc.getPages()) {
-      try {
-        page.node.delete(PDFName.of('Metadata'));
-        page.node.delete(PDFName.of('PieceInfo'));
-        page.node.delete(PDFName.of('Thumb'));
-      } catch (_) { }
-    }
-
-    const stripped = await pdfDoc.save({ useObjectStreams: true });
-    return stripped.length < pdfBytes.length ? stripped : pdfBytes;
+    return pdfBytes;
   } catch (e) {
     return pdfBytes;
   }
@@ -326,22 +309,7 @@ export async function stripPdfBloatLossless(pdfBytes) {
  * @returns {Uint8Array}
  */
 export function autoRepairPdfBytes(bytes) {
-  if (!bytes || bytes.length < 8) return bytes;
-
-  // Search for '%PDF-' marker if prefixed with junk bytes (common in WhatsApp downloads)
-  let startIndex = -1;
-  const limit = Math.min(bytes.length - 5, 2048);
-  for (let i = 0; i < limit; i++) {
-    if (bytes[i] === 0x25 && bytes[i + 1] === 0x50 && bytes[i + 2] === 0x44 && bytes[i + 3] === 0x46) {
-      startIndex = i;
-      break;
-    }
-  }
-
-  if (startIndex > 0) {
-    return bytes.slice(startIndex);
-  }
-  return bytes;
+  return trimPdfHeaderAndTrailer(bytes);
 }
 
 /**
@@ -519,19 +487,30 @@ export async function compressSingleDocumentPro(file, targetKb = 300) {
         skippedSmaller: true
       };
     } else {
-      // Already <= target, save pristine copy directly with exact size suffix
-      const outName = formatProSizeSuffix(file.name, file.size);
-      const blob = new Blob([file.bytes.slice()], { type: 'application/pdf' });
-      return {
-        success: true,
-        finalBytes: file.bytes.slice(),
-        finalBlob: blob,
-        finalSize: file.size,
-        outName,
-        isAtFloor: false,
-        floorKb: 0,
-        skippedSmaller: true
-      };
+      // Already <= target: STILL inspect & sanitize so encrypted/malicious PDFs never pass through broken
+      let safeBytes = file.bytes.slice();
+      const health = inspectPdfHealth(safeBytes);
+      if (health.needsRepair) {
+        const rep = await sanitizeAndRepairPdfBytes(safeBytes, { maxBytes: targetBytes });
+        if (rep?.bytes?.length && !rep.needsPassword) {
+          safeBytes = rep.bytes;
+        }
+      }
+      if (safeBytes.length <= targetBytes) {
+        const outName = formatProSizeSuffix(file.name, safeBytes.length);
+        const blob = new Blob([safeBytes], { type: 'application/pdf' });
+        return {
+          success: true,
+          finalBytes: safeBytes,
+          finalBlob: blob,
+          finalSize: safeBytes.length,
+          outName,
+          isAtFloor: false,
+          floorKb: 0,
+          skippedSmaller: true
+        };
+      }
+      // If sanitization pushed an image-heavy encrypted PDF above targetBytes, fall through cleanly to adaptive compression!
     }
   }
 

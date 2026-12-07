@@ -8,6 +8,11 @@
  */
 
 import { toast } from '../../shared/toast.js';
+import {
+  inspectPdfHealth,
+  sanitizeAndRepairPdfBytes,
+  repairPdfFileOnDiskIfNeeded
+} from '../../shared/pdf-repair.js';
 
 const BACKEND_BASE = 'http://localhost:3000';
 let _activeNativeDialogKind = null;
@@ -343,12 +348,21 @@ export async function renameNativeFile(oldPath, newName, studentName = '', rotat
         rotation
       });
       if (res) {
+        const outPath = res.path || res.newPath || res.new_path;
+        let repairInfo = { repaired: false };
+        const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+        if (res.success && !isTestMode && outPath && /\.pdf$/i.test(outPath)) {
+          repairInfo = await repairPdfFileOnDiskIfNeeded(outPath).catch(() => ({ repaired: false }));
+        }
         return {
           success: !!res.success,
           oldPath: res.oldPath || res.old_path || oldPath,
-          newPath: res.path || res.newPath || res.new_path,
-          path: res.path || res.newPath || res.new_path,
+          newPath: outPath,
+          path: outPath,
           name: res.newName || res.new_name || newName,
+          repaired: Boolean(repairInfo?.repaired),
+          repairMethod: repairInfo?.method || null,
+          needsPassword: Boolean(repairInfo?.needsPassword),
           error: res.error
         };
       }
@@ -391,12 +405,21 @@ export async function renameNativeFolder(oldPath, newName) {
         new_name: newName
       });
       if (res) {
+        const outPath = res.path || res.newPath || res.new_path;
+        let repairInfo = { repaired: false };
+        const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+        if (res.success && !isTestMode && outPath && /\.pdf$/i.test(outPath)) {
+          repairInfo = await repairPdfFileOnDiskIfNeeded(outPath).catch(() => ({ repaired: false }));
+        }
         return {
           success: !!res.success,
           oldPath: res.oldPath || res.old_path || oldPath,
-          newPath: res.path || res.newPath || res.new_path,
-          path: res.path || res.newPath || res.new_path,
+          newPath: outPath,
+          path: outPath,
           name: res.newName || res.new_name || newName,
+          repaired: Boolean(repairInfo?.repaired),
+          repairMethod: repairInfo?.method || null,
+          needsPassword: Boolean(repairInfo?.needsPassword),
           error: res.error
         };
       }
@@ -422,11 +445,16 @@ export async function moveNativeFile(sourcePath, targetDirPath) {
         target_dir_path: targetDirPath
       });
       if (res) {
+        const movedPath = res.path || res.newPath || res.new_path;
+        const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+        if (res.success && !isTestMode && movedPath && /\.pdf$/i.test(movedPath)) {
+          await repairPdfFileOnDiskIfNeeded(movedPath).catch(() => ({}));
+        }
         return {
           success: !!res.success,
           oldPath: res.oldPath || res.old_path || sourcePath,
-          newPath: res.path || res.newPath || res.new_path,
-          path: res.path || res.newPath || res.new_path,
+          newPath: movedPath,
+          path: movedPath,
           name: res.newName || res.new_name,
           error: res.error
         };
@@ -486,13 +514,24 @@ export async function readBinaryFile(filePath) {
  * @param {Uint8Array|Array<number>} bytes
  * @returns {Promise<{ success: boolean, error?: string }>}
  */
-export async function writeBinaryFile(filePath, bytes) {
+export async function writeBinaryFile(filePath, bytes, options = {}) {
   const invoke = getTauriInvoke();
   if (invoke) {
     try {
-      const byteArr = (bytes instanceof Uint8Array) ? Array.from(bytes) : bytes;
+      let outBytes = bytes;
+      const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+      if (!options?.skipPdfSanitize && !isTestMode && filePath && /\.pdf$/i.test(filePath)) {
+        const health = inspectPdfHealth(bytes);
+        if (health.needsRepair) {
+          const rep = await sanitizeAndRepairPdfBytes(bytes).catch(() => null);
+          if (rep?.repaired && rep.bytes?.length) {
+            outBytes = rep.bytes;
+          }
+        }
+      }
+      const byteArr = (outBytes instanceof Uint8Array) ? Array.from(outBytes) : outBytes;
       await invoke('write_binary_file', { path: filePath, bytes: byteArr });
-      return { success: true };
+      return { success: true, bytes: outBytes };
     } catch (err) {
       console.warn('[NativeBridge] write_binary_file failed:', err);
       return { success: false, error: err.message };

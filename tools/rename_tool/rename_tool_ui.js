@@ -39,6 +39,11 @@ import {
 } from '../../shared/native-bridge.js';
 import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
 import {
+  inspectPdfHealth,
+  sanitizeAndRepairPdfBytes,
+  repairPdfFileOnDiskIfNeeded
+} from '../../shared/pdf-repair.js';
+import {
   matchDocument,
   getMatchingSuggestions,
   evaluateMatch,
@@ -3260,7 +3265,17 @@ export class RenamerUIManager {
         return;
       }
     } else {
-      // Name was not changed or in mock mode, just mark confirmed
+      // Name was not changed or in mock mode — still auto-repair/unprotect PDF on disk if needed
+      if (!isTestMode && oldPath && /\.pdf$/i.test(current.name)) {
+        try {
+          const rep = await repairPdfFileOnDiskIfNeeded(oldPath, current._pdfBytes || null);
+          if (rep?.repaired && rep.bytes) {
+            current._pdfBytes = rep.bytes;
+            current.size = rep.bytes.length;
+            toast.show('PDF Auto-Repaired', `Unlocked & repaired ${cleanName(current.name)}.`, 'success');
+          }
+        } catch (_) { }
+      }
       current.targetName = finalName;
       current.userEditedName = finalBaseWithoutExt;
       current.hasUserEdited = true;
@@ -5415,16 +5430,91 @@ export class RenamerUIManager {
       canvas.id = 'previewPdfCanvas';
       canvas.className = 'w-full h-full object-contain';
 
-      const renderFromBytes = async (bytes) => {
+      const renderPasswordPrompt = (rawBytes) => {
+        const targetStage = getActiveStage();
+        if (!targetStage) return;
+        targetStage.innerHTML = '';
+        const box = document.createElement('div');
+        box.className = 'flex flex-col items-center justify-center gap-3 p-6 max-w-sm mx-auto text-center';
+        box.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[26px]">lock</span>
+          </div>
+          <div class="space-y-1">
+            <h4 class="text-[14px] font-extrabold text-on-surface">Password-Protected PDF</h4>
+            <p class="text-[11.5px] text-secondary">Enter document open password (e.g. e-Aadhaar) to unlock &amp; permanently remove protection on disk.</p>
+          </div>
+          <div class="flex items-center gap-2 w-full">
+            <input type="password" id="renamerPdfUnlockPwd" placeholder="Enter PDF password..." class="flex-1 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-[12px] outline-none focus:border-primary" />
+            <button type="button" id="btnRenamerPdfUnlock" class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-on-primary text-[12px] font-bold cursor-pointer shrink-0">Unlock</button>
+          </div>
+        `;
+        targetStage.appendChild(box);
+        const pwdInput = box.querySelector('#renamerPdfUnlockPwd');
+        const btnUnlock = box.querySelector('#btnRenamerPdfUnlock');
+        const doUnlock = async () => {
+          const pwd = String(pwdInput?.value || '');
+          if (!pwd) return;
+          btnUnlock.disabled = true;
+          btnUnlock.textContent = 'Unlocking...';
+          const res = await sanitizeAndRepairPdfBytes(rawBytes, { password: pwd, forceFlatten: true });
+          if (res.repaired && res.bytes) {
+            file._pdfBytes = res.bytes;
+            file.size = res.bytes.length;
+            if (file.path && isNativeAvailable()) {
+              await repairPdfFileOnDiskIfNeeded(file.path, res.bytes);
+            }
+            toast.show('PDF Unlocked & Repaired', 'Protection permanently removed for portal upload & Preview Pane.', 'success');
+            renderFromBytes(res.bytes, true);
+          } else {
+            btnUnlock.disabled = false;
+            btnUnlock.textContent = 'Unlock';
+            toast.show('Incorrect Password', res.error || 'Could not unlock PDF with that password.', 'error');
+          }
+        };
+        btnUnlock?.addEventListener('click', doUnlock);
+        pwdInput?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); doUnlock(); }
+        });
+      };
+
+      const renderFromBytes = async (bytes, skipRepairRetry = false) => {
         if (!window.pdfjsLib) {
-          this._loadPdfJs(() => renderFromBytes(bytes));
+          this._loadPdfJs(() => renderFromBytes(bytes, skipRepairRetry));
           return;
         }
         try {
+          const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+          let activeBytes = (bytes instanceof Uint8Array) ? bytes : new Uint8Array(bytes);
+
+          if (!skipRepairRetry) {
+            const health = inspectPdfHealth(activeBytes);
+            if (health.needsRepair) {
+              const targetStagePre = getActiveStage();
+              if (targetStagePre) {
+                targetStagePre.innerHTML = '<div class="flex items-center justify-center w-full h-full text-secondary text-[12px]"><span class="material-symbols-outlined text-[20px] animate-spin text-primary mr-2">healing</span><span>Auto-repairing &amp; removing PDF protection...</span></div>';
+              }
+              const repairRes = await sanitizeAndRepairPdfBytes(activeBytes);
+              if (repairRes?.needsPassword) {
+                renderPasswordPrompt(activeBytes);
+                return;
+              }
+              if (repairRes?.repaired && repairRes.bytes?.length) {
+                activeBytes = repairRes.bytes;
+                file._pdfBytes = activeBytes;
+                file.size = activeBytes.length;
+                if (!isTestMode && file.path && isNativeAvailable()) {
+                  await repairPdfFileOnDiskIfNeeded(file.path, activeBytes).catch(() => {});
+                }
+                toast.show('PDF Auto-Repaired & Unlocked', `${cleanName(file.name)} is now clean for portals & Explorer Preview.`, 'success');
+              }
+            }
+          }
+
           const targetStage = getActiveStage();
           targetStage.innerHTML = '';
           targetStage.appendChild(canvas);
-          const bufferCopy = (bytes instanceof Uint8Array) ? bytes.slice(0) : new Uint8Array(bytes);
+          const bufferCopy = activeBytes.slice(0);
           this.state.activePdfDoc = await window.pdfjsLib.getDocument({ data: bufferCopy }).promise;
           this.state.activePdfUrl = file.path || file.name;
           this.state.totalPdfPages = this.state.activePdfDoc.numPages || 1;
@@ -5432,6 +5522,27 @@ export class RenamerUIManager {
           this._updatePdfPageIndicator();
           await this._renderPdfPage(1, canvas);
         } catch (pdfErr) {
+          if (pdfErr?.name === 'PasswordException') {
+            renderPasswordPrompt(bytes);
+            return;
+          }
+          if (!skipRepairRetry) {
+            const fallbackRes = await sanitizeAndRepairPdfBytes(bytes, { forceFlatten: true }).catch(() => null);
+            if (fallbackRes?.needsPassword) {
+              renderPasswordPrompt(bytes);
+              return;
+            }
+            if (fallbackRes?.repaired && fallbackRes.bytes?.length) {
+              file._pdfBytes = fallbackRes.bytes;
+              file.size = fallbackRes.bytes.length;
+              const isTestMode = typeof window !== 'undefined' && (window.location?.search?.includes('test_mode=1') || window.__DOCMITRA_TEST_MODE__);
+              if (!isTestMode && file.path && isNativeAvailable()) {
+                await repairPdfFileOnDiskIfNeeded(file.path, fallbackRes.bytes).catch(() => {});
+              }
+              await renderFromBytes(fallbackRes.bytes, true);
+              return;
+            }
+          }
           console.warn('PDF render error:', pdfErr);
           this._renderDocumentInfoFallback(getActiveStage(), file);
         }

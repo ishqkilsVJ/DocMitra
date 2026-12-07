@@ -6,17 +6,22 @@
  */
 
 import { readBinaryFile, writeBinaryFile } from './native-bridge.js';
+import { sanitizeAndRepairPdfBytes } from './pdf-repair.js';
 
 /**
  * Rotates all pages in a PDF document by 90, 180, or 270 degrees using PDFLib
- * so compressed object streams (/ObjStm) and xref tables remain 100% valid.
+ * after stripping any portal-rejected threats/locks, with flat xref tables (no /ObjStm).
  * @param {Uint8Array} pdfBytes
  * @param {number} [degrees=90]
  * @returns {Promise<Uint8Array>}
  */
 export async function rotatePdfBytes(pdfBytes, degreesDelta = 90) {
   const deg = ((degreesDelta % 360) + 360) % 360;
-  if (deg === 0 || !pdfBytes || !pdfBytes.length) return pdfBytes;
+  if (!pdfBytes || !pdfBytes.length) return pdfBytes;
+
+  const rep = await sanitizeAndRepairPdfBytes(pdfBytes);
+  const cleanBytes = rep?.bytes || pdfBytes;
+  if (deg === 0) return cleanBytes;
 
   const pdfLib = (typeof window !== 'undefined' && window.PDFLib) ? window.PDFLib : null;
   if (!pdfLib || !pdfLib.PDFDocument) {
@@ -24,14 +29,14 @@ export async function rotatePdfBytes(pdfBytes, degreesDelta = 90) {
   }
 
   const { PDFDocument, degrees } = pdfLib;
-  const pdfDoc = await PDFDocument.load(pdfBytes.slice(), { ignoreEncryption: true });
+  const pdfDoc = await PDFDocument.load(cleanBytes.slice(), { ignoreEncryption: true });
   const pages = pdfDoc.getPages();
   for (const page of pages) {
     const currentAngle = page.getRotation().angle || 0;
     const nextAngle = (currentAngle + deg) % 360;
     page.setRotation(degrees(nextAngle));
   }
-  return await pdfDoc.save({ useObjectStreams: true });
+  return await pdfDoc.save({ useObjectStreams: false });
 }
 
 /**

@@ -34,6 +34,7 @@ import {
   renderPdfPagesToJpegs
 } from './pdf_studio_logic.js';
 import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
+import { sanitizeAndRepairPdfBytes } from '../../shared/pdf-repair.js';
 import {
   compressBatchParallel,
   compressSingleDocumentPro,
@@ -2843,11 +2844,13 @@ export class PdfStudioUIManager {
 
     if (window.PDFLib && window.PDFLib.PDFDocument) {
       try {
-        const { PDFDocument, degrees } = window.PDFLib;
+        const { PDFDocument, PDFName, degrees } = window.PDFLib;
         const mergedDoc = await PDFDocument.create();
 
         for (const item of normalizedPdfBuffers) {
-          const srcDoc = await PDFDocument.load(item.bytes.slice());
+          const cleanItem = await sanitizeAndRepairPdfBytes(item.bytes);
+          const srcBytes = cleanItem?.bytes || item.bytes;
+          const srcDoc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
           const pageIndices = srcDoc.getPageIndices();
           const copiedPages = await mergedDoc.copyPages(srcDoc, pageIndices);
 
@@ -2856,10 +2859,18 @@ export class PdfStudioUIManager {
               const currentAngle = page.getRotation().angle || 0;
               page.setRotation(degrees((currentAngle + item.rotation) % 360));
             }
+            try {
+              page.node.delete(PDFName.of('Annots'));
+              page.node.delete(PDFName.of('AA'));
+              page.node.delete(PDFName.of('Metadata'));
+              page.node.delete(PDFName.of('PieceInfo'));
+            } catch (_) { }
             mergedDoc.addPage(page);
           }
         }
-        mergedBytes = await mergedDoc.save();
+        mergedBytes = await mergedDoc.save({ useObjectStreams: false, updateFieldAppearances: false });
+        const finalClean = await sanitizeAndRepairPdfBytes(mergedBytes);
+        if (finalClean?.bytes?.length) mergedBytes = finalClean.bytes;
       } catch (pdfLibErr) {
         console.warn('[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:', pdfLibErr);
       }
@@ -3352,21 +3363,31 @@ export class PdfStudioUIManager {
         for (const f of this.files) {
           if (!f.bytes) continue;
           const rotatedBlob = rotatePdfDocument(f.bytes, f.rotation || 90);
-          await this.saveOutputFile(subfolder, f.name, rotatedBlob);
+          const rawBuf = new Uint8Array(await rotatedBlob.arrayBuffer());
+          const cleanRes = await sanitizeAndRepairPdfBytes(rawBuf);
+          await this.saveOutputFile(subfolder, f.name, cleanRes?.bytes || rotatedBlob);
           savedCount++;
         }
-        toast.show('Rotation Complete!', `Saved ${savedCount} rotated PDFs to ${subfolder}/`, 'success');
+        toast.show('Rotation Complete!', `Saved ${savedCount} rotated & portal-safe PDFs to ${subfolder}/`, 'success');
 
       } else {
-        // Clean & enhance
+        // Universal Clean, Repair & Protection Removal (Chrome Save-as-PDF Equivalent)
         for (const f of this.files) {
           if (!f.bytes) continue;
-          const images = getDocumentImagesFromPdf(f.bytes);
-          const cleanedBlob = createPdfFromJpegs(images, 'fit');
-          await this.saveOutputFile(subfolder, f.name, cleanedBlob);
-          savedCount++;
+          const cleaned = await sanitizeAndRepairPdfBytes(f.bytes, { forceFlatten: true });
+          if (cleaned?.bytes?.length && !cleaned.needsPassword) {
+            await this.saveOutputFile(subfolder, f.name, cleaned.bytes);
+            savedCount++;
+          } else {
+            const images = getDocumentImagesFromPdf(f.bytes);
+            if (images.length > 0) {
+              const cleanedBlob = createPdfFromJpegs(images, 'fit');
+              await this.saveOutputFile(subfolder, f.name, cleanedBlob);
+              savedCount++;
+            }
+          }
         }
-        toast.show('Enhancement Complete!', `Saved ${savedCount} clean PDFs to ${subfolder}/`, 'success');
+        toast.show('Repair & Enhancement Complete!', `Saved ${savedCount} clean portal-ready PDFs to ${subfolder}/`, 'success');
       }
 
     } catch (err) {
