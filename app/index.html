@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.24</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.25</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.24</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.25</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -313,7 +313,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-135 • v2.0.24</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-136 • v2.0.25</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -1091,18 +1091,22 @@
               <div
                 class="px-3 pt-2 pb-1.5 flex items-center justify-between text-outline text-[11px] font-mono-code uppercase tracking-wider font-semibold">
                 <span>PDF Tools</span>
-                <span
-                  class="text-tertiary bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded font-bold">PRO</span>
               </div>
               <!-- Tool Items -->
-              <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl bg-primary-container text-on-primary font-semibold shadow-sm transition-all group cursor-pointer"
+              <a class="tool-ribbon-btn active-tool-card flex items-center justify-between px-3 py-2.5 rounded-xl bg-blue-600 text-white font-semibold shadow-md ring-2 ring-blue-500/45 transition-all group cursor-pointer"
                 data-tool="compress_pdf" href="#">
                 <div class="flex items-center gap-2.5">
-                  <span class="material-symbols-outlined text-[20px]">compress</span>
+                  <span class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">compress</span>
                   <span class="font-label-md text-label-md">Compress PDF</span>
                 </div>
                 <span
-                  class="active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight">Active</span>
+                  class="active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0">
+                  <span class="relative flex h-2 w-2">
+                    <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  </span>
+                  <span>ACTIVE</span>
+                </span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="merge_pdf" href="#">
@@ -1111,7 +1115,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">tab_unselected</span>
                   <span>Merge PDF</span>
                 </div>
-                <span class="text-outline-variant text-[11px] font-mono-code">Alt+M</span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="split_pdf" href="#">
@@ -1120,7 +1123,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">call_split</span>
                   <span>Split PDF</span>
                 </div>
-                <span class="text-outline-variant text-[11px] font-mono-code">Alt+S</span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="pdf_to_jpg" href="#">
@@ -1129,7 +1131,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">image</span>
                   <span>PDF to JPG</span>
                 </div>
-                <span class="text-outline-variant text-[11px] font-mono-code">Alt+J</span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="jpg_to_pdf" href="#">
@@ -1138,7 +1139,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">picture_as_pdf</span>
                   <span>JPG to PDF</span>
                 </div>
-                <span class="text-outline-variant text-[11px] font-mono-code">Alt+P</span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="rotate_pdf" href="#">
@@ -1147,7 +1147,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">rotate_right</span>
                   <span>Rotate PDF</span>
                 </div>
-                <span class="text-outline-variant text-[11px] font-mono-code">Alt+R</span>
               </a>
               <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
                 data-tool="clean_pdf" href="#">
@@ -1156,8 +1155,6 @@
                     class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">auto_fix_high</span>
                   <span>Clean &amp; Enhance</span>
                 </div>
-                <span
-                  class="text-tertiary bg-emerald-50 px-1 py-0.5 rounded text-[10px] font-mono-code font-bold">AI</span>
               </a>
             </div>
           </aside>
@@ -1500,8 +1497,6 @@
               id="startCompressBtn" type="button">
               <span class="material-symbols-outlined text-[18px]">bolt</span>
               <span id="startCompressBtnText">Compress PDF</span>
-              <kbd
-                class="px-1.5 py-0.5 rounded bg-emerald-700/60 font-mono-code text-[10px] text-white font-bold ml-1">F8</kbd>
             </button>
           </div>
         </footer>
@@ -4299,7 +4294,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-3 py-1 bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full font-mono-code text-label-sm font-extrabold">Desktop
-                CP-135 (v2.0.24)</span>
+                CP-136 (v2.0.25)</span>
             </div>
 
             <!-- Luxury Luminous Brand & License Card -->
@@ -4348,7 +4343,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-135 (v2.0.24)</span>
+                    CP-136 (v2.0.25)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"

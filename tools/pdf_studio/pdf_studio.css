@@ -320,6 +320,26 @@
   }
 }
 
+/* ==========================================================================
+   12. Active Sidebar Tool Card & Green Blinking ACTIVE Pill
+   ========================================================================== */
+
+.pdf-studio-scope .tool-ribbon-btn.active-tool-card {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border-left: 4px solid #34d399;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28), 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+.pdf-studio-scope .tool-ribbon-btn.active-tool-card .material-symbols-outlined {
+  color: #ffffff !important;
+}
+
+.pdf-studio-scope .active-tool-badge {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+}
+
 
 
 

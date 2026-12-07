@@ -8815,9 +8815,9 @@ var K = new class {
 		};
 	}
 }(), kl = {
-	version: "2.0.24",
-	checkpoint: "CP-135",
-	checkpointNumber: 135,
+	version: "2.0.25",
+	checkpoint: "CP-136",
+	checkpointNumber: 136,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Al = "cm_user_productivity_stats_v1", jl = 60, Ml = 240, Nl = 120, Pl = 180;
@@ -18543,14 +18543,14 @@ var tf = class {
 	}
 	setTool(e, t = null) {
 		this.activeTool = e, document.querySelectorAll("#view-pdf-studio .tool-ribbon-btn").forEach((e) => {
-			e.classList.remove("bg-primary-container", "text-on-primary", "font-semibold", "shadow-sm"), e.classList.add("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface");
+			e.classList.remove("active-tool-card", "bg-primary-container", "bg-blue-600", "text-on-primary", "text-white", "font-semibold", "shadow-sm", "shadow-md", "ring-2", "ring-blue-500/45"), e.classList.add("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface");
 			let t = e.querySelector(".active-tool-badge");
 			t && t.remove();
 		});
 		let n = t || document.querySelector(`#view-pdf-studio .tool-ribbon-btn[data-tool="${e}"]`);
-		if (n && (n.classList.remove("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface"), n.classList.add("bg-primary-container", "text-on-primary", "font-semibold", "shadow-sm"), !n.querySelector(".active-tool-badge"))) {
+		if (n && (n.classList.remove("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface"), n.classList.add("active-tool-card", "bg-blue-600", "text-white", "font-semibold", "shadow-md", "ring-2", "ring-blue-500/45"), !n.querySelector(".active-tool-badge"))) {
 			let e = document.createElement("span");
-			e.className = "active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight", e.textContent = "Active", n.appendChild(e);
+			e.className = "active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0", e.innerHTML = "\n          <span class=\"relative flex h-2 w-2\">\n            <span class=\"animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90\"></span>\n            <span class=\"relative inline-flex rounded-full h-2 w-2 bg-white\"></span>\n          </span>\n          <span>ACTIVE</span>\n        ", n.appendChild(e);
 		}
 		let i = document.getElementById("compressTargetControlBar"), a = document.getElementById("mergeControlBar"), o = document.getElementById("mergeCompressControlBar"), s = document.getElementById("bentoJpgDpiWrapper"), c = document.getElementById("splitRangeWrapper"), l = document.getElementById("chipCompressOutputEstimate"), u = document.getElementById("chipMergeDossierSummary"), d = document.getElementById("chipCurrentTotalSize");
 		i && i.classList.toggle("hidden", e !== "compress_pdf"), a && a.classList.toggle("hidden", e !== "merge_pdf"), o && o.classList.toggle("hidden", !(e === "merge_pdf" && this.mergeAutoCompress)), s && s.classList.toggle("hidden", e !== "pdf_to_jpg"), c && c.classList.toggle("hidden", e !== "split_pdf"), l && l.classList.toggle("hidden", !(e === "compress_pdf" || e === "merge_pdf" && this.mergeAutoCompress)), u && u.classList.toggle("hidden", e !== "merge_pdf"), d && d.classList.toggle("hidden", e === "merge_pdf"), this._updateProcessButtonLabel(), this.updateStats(), this.renderQueue(), r.show("Tool Selected", this._getToolDisplayName(e), "info");
@@ -18804,12 +18804,6 @@ var tf = class {
 					return;
 				}
 			} else if (e.key === "F2") e.preventDefault(), this.handleAddFiles();
-			else if (e.key === "F8") e.preventDefault(), this.handleStartProcess();
-			else if (e.altKey && (e.key === "m" || e.key === "M")) e.preventDefault(), this.setTool("merge_pdf");
-			else if (e.altKey && (e.key === "s" || e.key === "S")) e.preventDefault(), this.setTool("split_pdf");
-			else if (e.altKey && (e.key === "j" || e.key === "J")) e.preventDefault(), this.setTool("pdf_to_jpg");
-			else if (e.altKey && (e.key === "p" || e.key === "P")) e.preventDefault(), this.setTool("jpg_to_pdf");
-			else if (e.altKey && (e.key === "r" || e.key === "R")) e.preventDefault(), this.setTool("rotate_pdf");
 			else if (e.key === "Escape") {
 				if (this.files.length > 0 && !window.confirm(`Clear all ${this.files.length} queued file(s)?`)) return;
 				this.handleClearQueue();

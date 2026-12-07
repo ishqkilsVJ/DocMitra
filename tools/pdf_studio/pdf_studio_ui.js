@@ -108,10 +108,10 @@ export class PdfStudioUIManager {
   setTool(toolName, activeBtn = null) {
     this.activeTool = toolName;
 
-    // Update ribbon active styling
+    // Update ribbon active styling (Crisp Blue Active Card + Green Blinking ACTIVE Pill)
     const toolBtns = document.querySelectorAll('#view-pdf-studio .tool-ribbon-btn');
     toolBtns.forEach(b => {
-      b.classList.remove('bg-primary-container', 'text-on-primary', 'font-semibold', 'shadow-sm');
+      b.classList.remove('active-tool-card', 'bg-primary-container', 'bg-blue-600', 'text-on-primary', 'text-white', 'font-semibold', 'shadow-sm', 'shadow-md', 'ring-2', 'ring-blue-500/45');
       b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
       const badge = b.querySelector('.active-tool-badge');
       if (badge) badge.remove();
@@ -120,14 +120,20 @@ export class PdfStudioUIManager {
     const targetBtn = activeBtn || document.querySelector(`#view-pdf-studio .tool-ribbon-btn[data-tool="${toolName}"]`);
     if (targetBtn) {
       targetBtn.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
-      targetBtn.classList.add('bg-primary-container', 'text-on-primary', 'font-semibold', 'shadow-sm');
+      targetBtn.classList.add('active-tool-card', 'bg-blue-600', 'text-white', 'font-semibold', 'shadow-md', 'ring-2', 'ring-blue-500/45');
 
-      // Guarantee strictly ONE active badge exists
+      // Guarantee strictly ONE blinking green ACTIVE badge exists
       const existingBadge = targetBtn.querySelector('.active-tool-badge');
       if (!existingBadge) {
         const badge = document.createElement('span');
-        badge.className = 'active-tool-badge bg-primary/60 text-on-primary text-[10px] font-mono-code px-1.5 py-0.5 rounded font-bold uppercase tracking-tight';
-        badge.textContent = 'Active';
+        badge.className = 'active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0';
+        badge.innerHTML = `
+          <span class="relative flex h-2 w-2">
+            <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+          </span>
+          <span>ACTIVE</span>
+        `;
         targetBtn.appendChild(badge);
       }
     }
@@ -709,28 +715,10 @@ export class PdfStudioUIManager {
         return;
       }
 
-      // Main screen shortcuts
+      // Main screen shortcuts (only Add Files [F2] and Escape retained)
       if (e.key === 'F2') {
         e.preventDefault();
         this.handleAddFiles();
-      } else if (e.key === 'F8') {
-        e.preventDefault();
-        this.handleStartProcess();
-      } else if (e.altKey && (e.key === 'm' || e.key === 'M')) {
-        e.preventDefault();
-        this.setTool('merge_pdf');
-      } else if (e.altKey && (e.key === 's' || e.key === 'S')) {
-        e.preventDefault();
-        this.setTool('split_pdf');
-      } else if (e.altKey && (e.key === 'j' || e.key === 'J')) {
-        e.preventDefault();
-        this.setTool('pdf_to_jpg');
-      } else if (e.altKey && (e.key === 'p' || e.key === 'P')) {
-        e.preventDefault();
-        this.setTool('jpg_to_pdf');
-      } else if (e.altKey && (e.key === 'r' || e.key === 'R')) {
-        e.preventDefault();
-        this.setTool('rotate_pdf');
       } else if (e.key === 'Escape') {
         if (this.files.length > 0 && !window.confirm(`Clear all ${this.files.length} queued file(s)?`)) {
           return;
