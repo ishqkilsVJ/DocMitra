@@ -512,6 +512,8 @@ export function getSubfolderName(operation) {
       return 'Rotated_PDF';
     case 'clean_pdf':
       return 'Enhanced_PDF';
+    case 'repair_pdf':
+      return 'Repaired_PDF';
     case 'compress_jpg':
     case 'bulk_compress':
       return 'Compressed_JPG';

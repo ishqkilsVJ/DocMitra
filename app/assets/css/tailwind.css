@@ -1416,6 +1416,9 @@ input:where([type='file']):focus {
 .max-w-\[460px\] {
   max-width: 460px;
 }
+.max-w-\[92\%\] {
+  max-width: 92%;
+}
 .max-w-fit {
   max-width: fit-content;
 }
@@ -2874,11 +2877,18 @@ input:where([type='file']):focus {
   --tw-gradient-to: rgb(248 250 252 / 0)  var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), rgb(248 250 252 / 0.7) var(--tw-gradient-via-position), var(--tw-gradient-to);
 }
+.via-teal-500 {
+  --tw-gradient-to: rgb(20 184 166 / 0)  var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #14b8a6 var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
 .to-amber-500 {
   --tw-gradient-to: #f59e0b var(--tw-gradient-to-position);
 }
 .to-blue-50\/30 {
   --tw-gradient-to: rgb(239 246 255 / 0.3) var(--tw-gradient-to-position);
+}
+.to-blue-500 {
+  --tw-gradient-to: #3b82f6 var(--tw-gradient-to-position);
 }
 .to-blue-600 {
   --tw-gradient-to: #2563eb var(--tw-gradient-to-position);
@@ -4448,6 +4458,9 @@ input:where([type='file']):focus {
   --tw-bg-opacity: 1;
   background-color: rgb(226 232 240 / var(--tw-bg-opacity, 1));
 }
+.hover\:bg-slate-200\/70:hover {
+  background-color: rgb(226 232 240 / 0.7);
+}
 .hover\:bg-slate-300:hover {
   --tw-bg-opacity: 1;
   background-color: rgb(203 213 225 / var(--tw-bg-opacity, 1));
@@ -4620,6 +4633,10 @@ input:where([type='file']):focus {
 .focus\:border-\[\#0037b0\]:focus {
   --tw-border-opacity: 1;
   border-color: rgb(0 55 176 / var(--tw-border-opacity, 1));
+}
+.focus\:border-emerald-500:focus {
+  --tw-border-opacity: 1;
+  border-color: rgb(16 185 129 / var(--tw-border-opacity, 1));
 }
 .focus\:border-primary:focus {
   --tw-border-opacity: 1;

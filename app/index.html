@@ -115,7 +115,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.32</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.33</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +207,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.32</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.33</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -313,7 +313,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-143 • v2.0.32</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-144 • v2.0.33</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -1156,6 +1156,14 @@
                   <span>Clean &amp; Enhance</span>
                 </div>
               </a>
+              <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
+                data-tool="repair_pdf" href="#">
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="material-symbols-outlined text-[20px] text-emerald-600 group-hover:scale-105 transition-transform">healing</span>
+                  <span>Repair PDF</span>
+                </div>
+              </a>
             </div>
           </aside>
 
@@ -1515,6 +1523,79 @@
                     <div id="mergeDossierCompressStatus" class="hidden flex items-center gap-1.5 shrink-0"></div>
                   </div>
 
+                  <!-- Repair PDF Contextual Pro Toolbar (In-Place Replace, Portal Size Guard, DPI, Micro-Sharpen, Selection) -->
+                  <div id="repairControlBar"
+                    class="bg-white rounded-xl border border-emerald-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
+                    <div class="flex items-center flex-wrap gap-2 flex-1 min-w-0">
+                      <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-1 shrink-0"
+                        title="Choose whether repaired files overwrite original files in-place or save copies into Repaired_PDF/">
+                        <button id="btnRepairModeInPlace" type="button" data-repair-save="inplace"
+                          class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-emerald-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer">
+                          <span class="material-symbols-outlined text-[14px]">published_with_changes</span>
+                          <span>In-Place Replace</span>
+                        </button>
+                        <button id="btnRepairModeCopy" type="button" data-repair-save="copy"
+                          class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer">
+                          <span class="material-symbols-outlined text-[14px]">create_new_folder</span>
+                          <span>Copy to Repaired_PDF/</span>
+                        </button>
+                      </div>
+
+                      <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-mono text-[10.5px] font-black uppercase text-slate-600">SIZE CAP:</span>
+                        <div id="repairSizeCapGroup"
+                          class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-0.5">
+                          <button type="button" data-repair-kb="0"
+                            class="repair-size-pill px-2 py-0.5 text-[11px] font-extrabold bg-blue-600 text-white rounded-md shadow-xs cursor-pointer transition-all">Auto</button>
+                          <button type="button" data-repair-kb="250"
+                            class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all"
+                            title="MahaDBT Safe Limit">&lt;= 250 KB</button>
+                          <button type="button" data-repair-kb="300"
+                            class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all"
+                            title="Swayam / MahaOnline Safe Limit">&lt;= 300 KB</button>
+                          <button type="button" data-repair-kb="500"
+                            class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all">&lt;= 500 KB</button>
+                        </div>
+                      </div>
+
+                      <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+
+                      <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-0.5 shrink-0">
+                        <button id="btnRepairDpi180" type="button" data-repair-dpi="180"
+                          class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-white shadow-xs cursor-pointer transition-all">180 DPI</button>
+                        <button id="btnRepairDpi240" type="button" data-repair-dpi="240"
+                          class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer transition-all">240 DPI HD</button>
+                      </div>
+
+                      <label
+                        class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:border-emerald-300 cursor-pointer select-none shrink-0"
+                        title="Sharpen faint stamps, signatures & QR codes during repair">
+                        <input id="chkRepairSharpen" type="checkbox" checked
+                          class="w-3.5 h-3.5 accent-emerald-600 rounded cursor-pointer">
+                        <span class="font-mono text-[11px] font-bold text-slate-700">Micro-Sharpen</span>
+                      </label>
+
+                      <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+
+                      <label
+                        class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 cursor-pointer select-none shrink-0">
+                        <input id="chkRepairSelectAll" type="checkbox" checked
+                          class="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer">
+                        <span class="font-mono text-[11px] font-bold text-slate-700">All</span>
+                        <span id="repairSelectedCountPill"
+                          class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-mono text-[10px] font-extrabold">0/0</span>
+                      </label>
+
+                      <button id="btnRepairSelectFlagged" type="button"
+                        class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-mono text-[10.5px] font-bold cursor-pointer transition-all shrink-0"
+                        title="Select only files needing repair / portal upgrade">
+                        Only Needs Repair
+                      </button>
+                    </div>
+                  </div>
+
                   <!-- Other Contextual Controls (DPI for PDF to JPG, Page Range for Split) -->
                   <div class="flex items-center gap-2">
                     <!-- Unified Global Dropdown: PDF to JPG DPI -->
@@ -1685,6 +1766,42 @@
               class="flex-1 bg-surface-container-high/40 p-4 flex overflow-auto min-h-0 relative cursor-grab custom-pan-scroll">
               <canvas id="pdfModalCanvas"
                 class="m-auto max-w-full max-h-full object-contain shadow-lg rounded bg-white transition-transform select-none"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal: Unlock Password-Protected PDF (e-Aadhaar / Locked Documents) -->
+        <div id="pdfRepairPasswordModal"
+          class="fixed inset-0 z-[1050] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+          <div
+            class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]">lock_open</span>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold text-slate-900 truncate">Password-Protected PDF</h3>
+                  <p id="pdfRepairPwdFileName" class="text-[11px] font-mono text-slate-500 truncate">Document.pdf</p>
+                </div>
+              </div>
+              <button id="btnRepairPwdSkip" type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-200/70 cursor-pointer">Skip File</button>
+            </div>
+            <form class="p-5 space-y-3" onsubmit="return false;">
+              <p class="text-xs text-slate-600 leading-relaxed">Enter the open password (for example, e-Aadhaar DOB/Name password) to unlock and save a permanently unprotected Pure <code>%PDF-1.4</code> copy.</p>
+              <input id="inputRepairPdfPassword" type="password" autocomplete="current-password" placeholder="Enter PDF open password..."
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:border-emerald-500 focus:outline-none">
+              <p id="pdfRepairPwdError" class="hidden text-xs font-bold text-rose-600"></p>
+            </form>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button id="btnRepairPwdCancelAll" type="button"
+                class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">Skip</button>
+              <button id="btnRepairPwdUnlock" type="button"
+                class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5 shadow-xs">
+                <span class="material-symbols-outlined text-[15px]">key</span>
+                <span>Unlock &amp; Repair</span>
+              </button>
             </div>
           </div>
         </div>
@@ -4364,7 +4481,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-3 py-1 bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full font-mono-code text-label-sm font-extrabold">Desktop
-                CP-143 (v2.0.32)</span>
+                CP-144 (v2.0.33)</span>
             </div>
 
             <!-- Luxury Luminous Brand & License Card -->
@@ -4413,7 +4530,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-143 (v2.0.32)</span>
+                    CP-144 (v2.0.33)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"

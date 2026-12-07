@@ -34,7 +34,7 @@ import {
   renderPdfPagesToJpegs
 } from './pdf_studio_logic.js';
 import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
-import { sanitizeAndRepairPdfBytes } from '../../shared/pdf-repair.js';
+import { sanitizeAndRepairPdfBytes, inspectPdfHealth, repairPdfToPure14 } from '../../shared/pdf-repair.js';
 import {
   compressBatchParallel,
   compressSingleDocumentPro,
@@ -70,6 +70,12 @@ export class PdfStudioUIManager {
     this.splitMergeFilename = 'Split Merged Document.pdf';
     this.isCustomSplitMergeFilenameEdited = false;
 
+    // Repair PDF Tool state (Pure %PDF-1.4 In-Place / Copy Engine)
+    this.repairSaveMode = 'inplace'; // 'inplace' | 'copy'
+    this.repairTargetKb = 0; // 0 = Auto | 250 | 300 | 500
+    this.repairDpi = 180; // 180 | 240
+    this.repairSharpen = true;
+
     // Bento Preview Modal state (Choice 3-B)
     this.modalFileIdx = -1;
     this.modalPage = 1;
@@ -92,6 +98,7 @@ export class PdfStudioUIManager {
     this._bindTargetSizeControls();
     this._bindMergeControls();
     this._bindSplitControls();
+    this._bindRepairControls();
     this._bindBentoDropdowns();
     this._bindModalControls();
     this._bindHotkeys();
@@ -148,6 +155,7 @@ export class PdfStudioUIManager {
     const compWrapper = document.getElementById('compressTargetControlBar');
     const mergeWrapper = document.getElementById('mergeControlBar');
     const splitWrapper = document.getElementById('splitControlBar');
+    const repairWrapper = document.getElementById('repairControlBar');
     const mergeCompressBar = document.getElementById('mergeCompressControlBar');
     const dpiWrapper = document.getElementById('bentoJpgDpiWrapper');
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
@@ -161,6 +169,7 @@ export class PdfStudioUIManager {
     if (compWrapper) compWrapper.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (mergeWrapper) mergeWrapper.classList.toggle('hidden', toolName !== 'merge_pdf');
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
+    if (repairWrapper) repairWrapper.classList.toggle('hidden', toolName !== 'repair_pdf');
     if (mergeCompressBar) mergeCompressBar.classList.toggle('hidden', !showSharedCompressBar);
     if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
     if (chipCompress) chipCompress.classList.toggle('hidden', !(toolName === 'compress_pdf' || showSharedCompressBar));
@@ -185,6 +194,7 @@ export class PdfStudioUIManager {
       case 'jpg_to_pdf': return 'JPG to PDF';
       case 'rotate_pdf': return 'Rotate PDF';
       case 'clean_pdf': return 'Clean & Enhance';
+      case 'repair_pdf': return 'Repair PDF';
       default: return 'Compress PDF';
     }
   }
@@ -203,6 +213,8 @@ export class PdfStudioUIManager {
         } else {
           span.textContent = this.splitAutoCompress ? 'Split & Compress' : 'Split PDF';
         }
+      } else if (this.activeTool === 'repair_pdf') {
+        span.textContent = this.repairSaveMode === 'inplace' ? 'Repair In-Place' : 'Repair Copies';
       } else {
         span.textContent = this._getToolDisplayName(this.activeTool);
       }
@@ -773,6 +785,216 @@ export class PdfStudioUIManager {
     });
   }
 
+  /**
+   * Bind Repair PDF toolbar controls: Save Mode, Portal Size Cap, Clarity DPI, Micro-Sharpen, & Selection helpers.
+   */
+  _bindRepairControls() {
+    const btnInPlace = document.getElementById('btnRepairModeInPlace');
+    const btnCopy = document.getElementById('btnRepairModeCopy');
+    const sizeGroup = document.getElementById('repairSizeCapGroup');
+    const btnDpi180 = document.getElementById('btnRepairDpi180');
+    const btnDpi240 = document.getElementById('btnRepairDpi240');
+    const chkSharpen = document.getElementById('chkRepairSharpen');
+    const chkSelectAll = document.getElementById('chkRepairSelectAll');
+    const btnSelectFlagged = document.getElementById('btnRepairSelectFlagged');
+
+    const applySaveModeUI = () => {
+      if (btnInPlace) {
+        btnInPlace.className = this.repairSaveMode === 'inplace'
+          ? 'px-2.5 py-1 rounded-md text-xs font-extrabold bg-emerald-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer';
+      }
+      if (btnCopy) {
+        btnCopy.className = this.repairSaveMode === 'copy'
+          ? 'px-2.5 py-1 rounded-md text-xs font-extrabold bg-emerald-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer';
+      }
+      this._updateProcessButtonLabel();
+    };
+
+    if (btnInPlace) {
+      btnInPlace.addEventListener('click', () => {
+        this.repairSaveMode = 'inplace';
+        applySaveModeUI();
+      });
+    }
+    if (btnCopy) {
+      btnCopy.addEventListener('click', () => {
+        this.repairSaveMode = 'copy';
+        applySaveModeUI();
+      });
+    }
+
+    if (sizeGroup) {
+      sizeGroup.querySelectorAll('button[data-repair-kb]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.repairTargetKb = Number(btn.getAttribute('data-repair-kb')) || 0;
+          sizeGroup.querySelectorAll('button[data-repair-kb]').forEach(b => {
+            const active = Number(b.getAttribute('data-repair-kb')) === this.repairTargetKb;
+            b.className = active
+              ? 'repair-size-pill px-2 py-0.5 text-[11px] font-extrabold bg-blue-600 text-white rounded-md shadow-xs cursor-pointer transition-all'
+              : 'repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all';
+          });
+        });
+      });
+    }
+
+    const applyDpiUI = () => {
+      if (btnDpi180) {
+        btnDpi180.className = this.repairDpi === 180
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-white shadow-xs cursor-pointer transition-all'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer transition-all';
+      }
+      if (btnDpi240) {
+        btnDpi240.className = this.repairDpi === 240
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-white shadow-xs cursor-pointer transition-all'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer transition-all';
+      }
+    };
+
+    if (btnDpi180) {
+      btnDpi180.addEventListener('click', () => {
+        this.repairDpi = 180;
+        applyDpiUI();
+      });
+    }
+    if (btnDpi240) {
+      btnDpi240.addEventListener('click', () => {
+        this.repairDpi = 240;
+        applyDpiUI();
+      });
+    }
+
+    if (chkSharpen) {
+      chkSharpen.addEventListener('change', (e) => {
+        this.repairSharpen = Boolean(e.target.checked);
+      });
+    }
+
+    if (chkSelectAll) {
+      chkSelectAll.addEventListener('change', (e) => {
+        const checked = Boolean(e.target.checked);
+        this.files.forEach(f => { f.selected = checked; });
+        this._syncSplitCardCheckboxesDOM();
+        this.updateStats();
+      });
+    }
+
+    if (btnSelectFlagged) {
+      btnSelectFlagged.addEventListener('click', () => {
+        if (this.files.length === 0) return;
+        let flaggedCount = 0;
+        this.files.forEach(f => {
+          if (!f._repairHealth && f.bytes) {
+            f._repairHealth = inspectPdfHealth(f.bytes);
+          }
+          const needs = !f._repairedDone && (!f._repairHealth || !f._repairHealth.isPureImagePdf14);
+          f.selected = needs;
+          if (needs) flaggedCount++;
+        });
+        this._syncSplitCardCheckboxesDOM();
+        this.updateStats();
+        toast.show(
+          flaggedCount > 0 ? 'Flagged Files Selected' : 'All Files Clean',
+          flaggedCount > 0
+            ? `Selected ${flaggedCount} document(s) needing Pure %PDF-1.4 portal repair.`
+            : 'Every loaded document is already Portal Safe (%PDF-1.4).',
+          flaggedCount > 0 ? 'info' : 'success'
+        );
+      });
+    }
+  }
+
+  /**
+   * Show modal prompting user for open password on encrypted PDFs (e.g. e-Aadhaar).
+   * Returns password string on Unlock, or null when skipped.
+   */
+  _promptRepairPassword(fileName, errorMsg = '') {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('pdfRepairPasswordModal');
+      const nameEl = document.getElementById('pdfRepairPwdFileName');
+      const input = document.getElementById('inputRepairPdfPassword');
+      const errEl = document.getElementById('pdfRepairPwdError');
+      const btnUnlock = document.getElementById('btnRepairPwdUnlock');
+      const btnSkip = document.getElementById('btnRepairPwdSkip');
+      const btnCancel = document.getElementById('btnRepairPwdCancelAll');
+
+      if (!modal || !input || !btnUnlock) {
+        resolve(null);
+        return;
+      }
+
+      if (nameEl) nameEl.textContent = fileName || 'Document.pdf';
+      input.value = '';
+      if (errEl) {
+        errEl.textContent = errorMsg || '';
+        errEl.classList.toggle('hidden', !errorMsg);
+      }
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 40);
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        btnUnlock.removeEventListener('click', onUnlock);
+        if (btnSkip) btnSkip.removeEventListener('click', onSkip);
+        if (btnCancel) btnCancel.removeEventListener('click', onSkip);
+        input.removeEventListener('keydown', onKeyDown);
+      };
+
+      const onUnlock = () => {
+        const pwd = input.value;
+        if (!pwd) {
+          if (errEl) {
+            errEl.textContent = 'Please enter the PDF open password.';
+            errEl.classList.remove('hidden');
+          }
+          input.focus();
+          return;
+        }
+        cleanup();
+        resolve(pwd);
+      };
+
+      const onSkip = () => {
+        cleanup();
+        resolve(null);
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onUnlock();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          onSkip();
+        }
+      };
+
+      btnUnlock.addEventListener('click', onUnlock);
+      if (btnSkip) btnSkip.addEventListener('click', onSkip);
+      if (btnCancel) btnCancel.addEventListener('click', onSkip);
+      input.addEventListener('keydown', onKeyDown);
+    });
+  }
+
+  /**
+   * Persist repaired PDF either in-place over original path or into Repaired_PDF/.
+   */
+  async _saveRepairedFile(file, repairedBytes) {
+    const hasNativePath = Boolean(file.path && (file.path.includes('/') || file.path.includes('\\')));
+    if (this.repairSaveMode === 'inplace' && hasNativePath) {
+      const res = await writeBinaryFile(file.path, repairedBytes, { skipPdfSanitize: true });
+      if (!res?.success) {
+        throw new Error(res?.error || `Failed to overwrite ${file.name} in-place.`);
+      }
+      const parentDir = file.dir || file.path.replace(/[\\/][^\\/]+$/, '');
+      this.lastOutputFolder = parentDir || this.lastOutputFolder;
+      return parentDir;
+    }
+    await this.saveOutputFile('Repaired_PDF', file.name, repairedBytes);
+    return this.lastOutputFolder;
+  }
+
   _bindDropzone() {
     const view = document.getElementById('view-pdf-studio');
     if (!view) return;
@@ -1234,7 +1456,9 @@ export class PdfStudioUIManager {
   updateStats() {
     const totalFiles = this.files.length;
     const isSplit = this.activeTool === 'split_pdf';
-    const selectedFiles = isSplit ? this.files.filter(f => f.selected !== false) : this.files;
+    const isRepair = this.activeTool === 'repair_pdf';
+    const isSelectableTool = isSplit || isRepair;
+    const selectedFiles = isSelectableTool ? this.files.filter(f => f.selected !== false) : this.files;
     const totalBytes = selectedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
     const totalPages = selectedFiles.reduce((acc, f) => acc + (f.pageCount || 1), 0);
     const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
@@ -1263,7 +1487,7 @@ export class PdfStudioUIManager {
     // Summary cards
     const cardCount = document.getElementById('summaryPdfCount');
     if (cardCount) {
-      cardCount.textContent = isSplit ? `${selectedFiles.length}/${totalFiles} Docs` : `${totalFiles} Docs`;
+      cardCount.textContent = isSelectableTool ? `${selectedFiles.length}/${totalFiles} Docs` : `${totalFiles} Docs`;
     }
 
     const cardTotal = document.getElementById('summaryPdfTotalSize');
@@ -1307,6 +1531,19 @@ export class PdfStudioUIManager {
         countPill.textContent = `${selectedFiles.length}/${totalFiles}`;
       }
       const chkSelectAll = document.getElementById('chkSplitSelectAll');
+      if (chkSelectAll) {
+        chkSelectAll.checked = totalFiles > 0 && selectedFiles.length === totalFiles;
+        chkSelectAll.indeterminate = selectedFiles.length > 0 && selectedFiles.length < totalFiles;
+      }
+    }
+
+    // Sync Repair Select-All checkbox & counter pill
+    if (isRepair) {
+      const countPill = document.getElementById('repairSelectedCountPill');
+      if (countPill) {
+        countPill.textContent = `${selectedFiles.length}/${totalFiles}`;
+      }
+      const chkSelectAll = document.getElementById('chkRepairSelectAll');
       if (chkSelectAll) {
         chkSelectAll.checked = totalFiles > 0 && selectedFiles.length === totalFiles;
         chkSelectAll.indeterminate = selectedFiles.length > 0 && selectedFiles.length < totalFiles;
@@ -1447,6 +1684,53 @@ export class PdfStudioUIManager {
             </div>
             `}
           `;
+        } else if (s.tool === 'repair_pdf') {
+          summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
+          const modeLabel = s.saveMode === 'inplace'
+            ? `Replaced ${s.totalFiles} original file(s) in-place with Pure %PDF-1.4 Portal-Safe PDFs.`
+            : `Saved ${s.totalFiles} Pure %PDF-1.4 repaired copies into Repaired_PDF/.`;
+          const skipNote = s.skippedCount > 0 ? ` (${s.skippedCount} skipped)` : '';
+          summaryCard.innerHTML = `
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
+              <span class="material-symbols-outlined text-[36px]">verified_user</span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Documents Repaired Successfully!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">${modeLabel}${skipNote}</p>
+
+            <div class="grid grid-cols-3 gap-3 w-full mb-6">
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Repaired</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${s.totalFiles} Files</div>
+                <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">Pure %PDF-1.4</div>
+              </div>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Cleaned Threats</div>
+                <div class="text-base font-extrabold text-slate-700 mt-1 font-mono">${s.threatsFixedCount || 0} Fixed</div>
+                <div class="text-[10px] text-slate-400 font-medium mt-0.5">0 Fonts / 0 Scripts</div>
+              </div>
+              <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
+                <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Size Change</div>
+                <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${outStr}</div>
+                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">From ${origStr}</div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-100/90 rounded-lg px-3 py-2 border border-slate-200 flex items-center gap-2 mb-6 text-left">
+              <span class="material-symbols-outlined text-emerald-600 text-base flex-shrink-0">folder</span>
+              <span class="text-[11px] font-mono text-slate-600 truncate flex-1" title="${s.outFolderPath}">${s.outFolderPath}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 w-full">
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-slate-50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-emerald-600">add_circle</span>
+                <span>Repair More</span>
+              </button>
+              <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
+                <span>Open Folder</span>
+              </button>
+            </div>
+          `;
         } else {
           summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
           summaryCard.innerHTML = `
@@ -1540,6 +1824,8 @@ export class PdfStudioUIManager {
 
     const isSplitMode = this.activeTool === 'split_pdf';
     const isMergeMode = this.activeTool === 'merge_pdf';
+    const isRepairMode = this.activeTool === 'repair_pdf';
+    const isSelectableCardMode = isSplitMode || isRepairMode;
     const isReorderTool = isMergeMode || isSplitMode;
 
     grid.className = isSplitMode
@@ -1550,7 +1836,7 @@ export class PdfStudioUIManager {
       try {
         const isChecked = file.selected !== false;
         const card = document.createElement('div');
-        card.className = `docket-card relative bg-white rounded-xl border border-slate-200/90 ${isSplitMode ? 'p-2 split-compact-card' : 'p-2.5'} ${isSplitMode && !isChecked ? 'split-card-unchecked' : ''} flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group ${isReorderTool ? 'cursor-grab merge-reorderable' : 'cursor-pointer'} stitch-paper-shadow`;
+        card.className = `docket-card relative bg-white rounded-xl border border-slate-200/90 ${isSplitMode ? 'p-2 split-compact-card' : 'p-2.5'} ${isSelectableCardMode && !isChecked ? 'split-card-unchecked' : ''} flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group ${isReorderTool ? 'cursor-grab merge-reorderable' : 'cursor-pointer'} stitch-paper-shadow`;
         card.setAttribute('data-file-id', file.id);
         card.setAttribute('data-idx', String(idx));
 
@@ -1861,20 +2147,24 @@ export class PdfStudioUIManager {
         const leftHeader = document.createElement('div');
         leftHeader.className = 'flex items-center gap-1 min-w-0';
 
-        // Split PDF Card Selection Checkbox
-        if (isSplitMode) {
+        // Split PDF & Repair PDF Card Selection Checkbox
+        if (isSelectableCardMode) {
           const chkCard = document.createElement('input');
           chkCard.type = 'checkbox';
           chkCard.checked = isChecked;
-          chkCard.title = isChecked ? 'Uncheck to exclude this page' : 'Check to include this page';
+          chkCard.title = isChecked
+            ? (isRepairMode ? 'Uncheck to exclude this file from repair' : 'Uncheck to exclude this page')
+            : (isRepairMode ? 'Check to include this file in repair' : 'Check to include this page');
           chkCard.className = 'chk-split-select w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer shrink-0';
           chkCard.addEventListener('click', (e) => e.stopPropagation());
           chkCard.addEventListener('change', (e) => {
             file.selected = e.target.checked;
             card.classList.toggle('split-card-unchecked', !file.selected);
-            this.updateSmartMergeFilename();
+            if (isSplitMode) {
+              this.updateSmartMergeFilename();
+              this.updateCardsProjectedSize();
+            }
             this.updateStats();
-            this.updateCardsProjectedSize();
           });
           leftHeader.appendChild(chkCard);
         }
@@ -2004,6 +2294,35 @@ export class PdfStudioUIManager {
           const blurWarning = document.createElement('div');
           blurWarning.className = 'card-blur-warning absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none transition-all hidden';
           thumbBox.appendChild(blurWarning);
+        }
+
+        // Repair PDF Live Structural Diagnostic Badge
+        if (isRepairMode && file.bytes) {
+          if (!file._repairHealth) {
+            file._repairHealth = inspectPdfHealth(file.bytes);
+          }
+          const h = file._repairHealth;
+          const diagBadge = document.createElement('div');
+          diagBadge.className = 'repair-status-badge absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 pointer-events-none z-10 max-w-[92%] truncate';
+          if (file._repairedDone) {
+            diagBadge.className += ' bg-emerald-600 text-white';
+            diagBadge.textContent = '✓ Repaired (%PDF-1.4)';
+          } else if (h.spoofedType) {
+            diagBadge.className += ' bg-blue-600 text-white';
+            diagBadge.textContent = `🖼 Spoofed ${h.spoofedType} .pdf`;
+          } else if (h.encrypted) {
+            diagBadge.className += ' bg-rose-600 text-white';
+            diagBadge.textContent = '🔒 Protected / Encrypted';
+          } else if (h.needsRepair || !h.isPureImagePdf14) {
+            const firstTag = (h.threats && h.threats[0]) || (h.structureTags && h.structureTags[0]) || '%PDF';
+            diagBadge.className += ' bg-amber-500 text-slate-950';
+            diagBadge.textContent = `⚠ Needs Repair (${firstTag})`;
+            diagBadge.title = [...(h.reasons || []), ...(h.structureTags || [])].join(' • ');
+          } else {
+            diagBadge.className += ' bg-emerald-600 text-white';
+            diagBadge.textContent = '✓ Portal Safe (%PDF-1.4)';
+          }
+          thumbBox.appendChild(diagBadge);
         }
 
         // Render thumbnail with cache check and buffer cloning (No 1p/2p badges)
@@ -2918,6 +3237,14 @@ export class PdfStudioUIManager {
       }
     }
 
+    if (this.activeTool === 'repair_pdf') {
+      const selected = this.files.filter(f => f.selected !== false);
+      if (selected.length === 0) {
+        toast.show('No Files Selected', 'Select at least 1 PDF checkbox to repair.', 'warning');
+        return;
+      }
+    }
+
     if (this.isProcessing) return;
     this.isProcessing = true;
 
@@ -2933,7 +3260,13 @@ export class PdfStudioUIManager {
       btnStart.disabled = true;
       btnStart.classList.add('opacity-50', 'cursor-not-allowed');
       const labelSpan = document.getElementById('startCompressBtnText') || btnStart.querySelector('span:not(:last-child)');
-      if (labelSpan) labelSpan.textContent = (opName === 'merge_pdf' || (opName === 'split_pdf' && this.splitOutputMode === 'merge')) ? 'Merging...' : (opName === 'split_pdf' ? 'Splitting...' : 'Compressing...');
+      if (labelSpan) {
+        labelSpan.textContent = (opName === 'merge_pdf' || (opName === 'split_pdf' && this.splitOutputMode === 'merge'))
+          ? 'Merging...'
+          : (opName === 'split_pdf'
+            ? 'Splitting...'
+            : (opName === 'repair_pdf' ? 'Repairing...' : 'Compressing...'));
+      }
     }
 
     // Lock Screen Scroll to prevent user scrolling during execution (Choice 2-A)
@@ -2998,6 +3331,63 @@ export class PdfStudioUIManager {
           <div class="flex items-center gap-2 text-[11px] text-slate-400">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Zero-Port Native IPC Engine Active</span>
+          </div>
+        </div>
+      `;
+
+      centerBar = document.getElementById('pdfCenterProgressBar');
+      centerCount = document.getElementById('pdfCenterProgressCount');
+      centerEta = document.getElementById('pdfCenterProgressEta');
+      centerFileName = document.getElementById('pdfCenterProgressFileName');
+      centerPct = document.getElementById('pdfCenterProgressPct');
+    } else if (opName === 'repair_pdf' && grid) {
+      const selectedFiles = this.files.filter(f => f.selected !== false);
+      const totalFiles = selectedFiles.length;
+      const origTotalBytes = selectedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      const origStr = origTotalBytes >= 1024 * 1024
+        ? `${(origTotalBytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.round(origTotalBytes / 1024)} KB`;
+      const capStr = this.repairTargetKb > 0 ? `<= ${this.repairTargetKb} KB` : 'Auto Pure %PDF-1.4';
+
+      grid.className = 'flex items-center justify-center min-h-[380px] w-full';
+      grid.innerHTML = `
+        <div id="pdfCenterProgressCard" class="col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-7 flex flex-col items-center text-center">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-3 shadow-xs">
+            <span class="material-symbols-outlined text-[32px] animate-spin">sync</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 tracking-tight">Repairing PDFs to Pure %PDF-1.4</h3>
+          <p id="pdfCenterProgressFileName" class="text-xs text-emerald-700 font-mono mt-1 mb-5 truncate max-w-sm">Rebuilding safe portal pages...</p>
+
+          <div class="grid grid-cols-3 gap-3 w-full mb-5 text-center font-mono">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Repaired</div>
+              <div id="pdfCenterProgressCount" class="text-sm font-extrabold text-slate-800 mt-0.5">0 / ${totalFiles} Files</div>
+              <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">${this.repairSaveMode === 'inplace' ? 'In-Place Mode' : 'Copy Mode'}</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Input Size</div>
+              <div class="text-sm font-extrabold text-slate-700 mt-0.5">${origStr}</div>
+              <div class="text-[10px] text-slate-400 font-medium mt-0.5">${this.repairDpi} DPI</div>
+            </div>
+            <div class="bg-emerald-50/60 rounded-xl p-2.5 border border-emerald-200">
+              <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Time Left</div>
+              <div id="pdfCenterProgressEta" class="text-sm font-extrabold text-emerald-700 mt-0.5">Estimating...</div>
+              <div class="text-[10px] text-emerald-600 font-bold mt-0.5">${this.repairSharpen ? 'Sharpen ON' : 'Standard'}</div>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-200/80 mb-2">
+            <div id="pdfCenterProgressBar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-blue-500 rounded-full transition-all duration-200 shadow-xs" style="width: 0%;"></div>
+          </div>
+
+          <div class="w-full flex items-center justify-between text-xs font-mono text-slate-500 px-1 mb-4">
+            <span id="pdfCenterProgressPct" class="font-bold text-slate-800">0% Completed</span>
+            <span class="text-slate-400">Limit: ${capStr}</span>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>0 Fonts • 0 /FlateDecode • 0 Threats</span>
           </div>
         </div>
       `;
@@ -3369,6 +3759,158 @@ export class PdfStudioUIManager {
           savedCount++;
         }
         toast.show('Rotation Complete!', `Saved ${savedCount} rotated & portal-safe PDFs to ${subfolder}/`, 'success');
+
+      } else if (opName === 'repair_pdf') {
+        const targetFiles = this.files.filter(f => f.selected !== false && f.bytes);
+        const totalFiles = targetFiles.length;
+        const startTime = Date.now();
+        let completedFiles = 0;
+        let origTotalBytes = 0;
+        let outTotalBytes = 0;
+        let threatsFixedCount = 0;
+        let skippedCount = 0;
+        let resolvedFolderPath = this.activeFolderPath || '';
+        const needsPasswordQueue = [];
+
+        const concurrency = Math.min(3, Math.max(1, targetFiles.length));
+        let cursor = 0;
+
+        const updateProgressUI = (currentName) => {
+          const pct = totalFiles > 0 ? Math.min(100, Math.round((completedFiles / totalFiles) * 100)) : 100;
+          const elapsedSec = Math.max(0.1, (Date.now() - startTime) / 1000);
+          const avgPerFile = completedFiles > 0 ? elapsedSec / completedFiles : 0;
+          const remaining = Math.max(0, totalFiles - completedFiles);
+          const etaSec = Math.max(1, Math.round(avgPerFile * remaining));
+          const etaText = remaining > 0 ? (completedFiles > 0 ? `Est. ~${etaSec}s left` : 'Estimating...') : 'Finalizing...';
+
+          if (centerBar) centerBar.style.width = `${pct}%`;
+          if (centerCount) centerCount.textContent = `${completedFiles} / ${totalFiles} Files`;
+          if (centerEta) centerEta.textContent = etaText;
+          if (centerFileName) centerFileName.textContent = currentName;
+          if (centerPct) centerPct.textContent = `${pct}% Completed`;
+        };
+
+        const applySavedRepair = async (file, repairResult, preHealth) => {
+          const outBytes = repairResult.bytes;
+          const outFolder = await this._saveRepairedFile(file, outBytes);
+          if (outFolder) resolvedFolderPath = outFolder;
+
+          origTotalBytes += (file.size || file.bytes.length || 0);
+          outTotalBytes += outBytes.length;
+          if (!preHealth || !preHealth.isPureImagePdf14 || preHealth.needsRepair) {
+            threatsFixedCount++;
+          }
+          savedCount++;
+
+          file.bytes = outBytes;
+          file.size = outBytes.length;
+          file.thumbUrl = null;
+          file._repairHealth = repairResult.health || inspectPdfHealth(outBytes);
+          file._repairedDone = true;
+        };
+
+        const worker = async () => {
+          while (cursor < targetFiles.length) {
+            const idx = cursor++;
+            const f = targetFiles[idx];
+            if (centerFileName) centerFileName.textContent = f.name;
+            const preHealth = f._repairHealth || inspectPdfHealth(f.bytes);
+            f._repairHealth = preHealth;
+
+            const res = await repairPdfToPure14(f.bytes, {
+              dpi: this.repairDpi,
+              sharpen: this.repairSharpen,
+              targetKb: this.repairTargetKb
+            });
+
+            if (res.needsPassword) {
+              needsPasswordQueue.push({ file: f, preHealth });
+              continue;
+            }
+
+            if (res.success && res.bytes?.length) {
+              await applySavedRepair(f, res, preHealth);
+            } else {
+              skippedCount++;
+              console.warn(`[PDF-STUDIO Repair] Skipped ${f.name}:`, res.error || 'Unknown repair error');
+            }
+
+            completedFiles++;
+            updateProgressUI(f.name);
+          }
+        };
+
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+        // Handle password-protected PDFs sequentially with interactive unlock modal
+        for (const item of needsPasswordQueue) {
+          let errMsg = '';
+          let unlocked = false;
+          while (true) {
+            const pwd = await this._promptRepairPassword(item.file.name, errMsg);
+            if (pwd === null) {
+              skippedCount++;
+              break;
+            }
+            if (centerFileName) centerFileName.textContent = `Unlocking ${item.file.name}...`;
+            const retryRes = await repairPdfToPure14(item.file.bytes, {
+              dpi: this.repairDpi,
+              sharpen: this.repairSharpen,
+              targetKb: this.repairTargetKb,
+              password: pwd
+            });
+            if (retryRes.needsPassword) {
+              errMsg = 'Incorrect password. Please try again.';
+              continue;
+            }
+            if (retryRes.success && retryRes.bytes?.length) {
+              await applySavedRepair(item.file, retryRes, item.preHealth);
+              unlocked = true;
+            } else {
+              skippedCount++;
+            }
+            break;
+          }
+          completedFiles++;
+          updateProgressUI(unlocked ? item.file.name : `${item.file.name} (Skipped)`);
+        }
+
+        const fallbackFolder = this.repairSaveMode === 'inplace'
+          ? (resolvedFolderPath || this.activeFolderPath || 'Original Source Folder')
+          : (resolvedFolderPath || this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`));
+
+        if (gridContainer) gridContainer.style.overflow = '';
+
+        if (savedCount > 0) {
+          this.completionSummary = {
+            tool: 'repair_pdf',
+            saveMode: this.repairSaveMode,
+            totalFiles: savedCount,
+            skippedCount,
+            threatsFixedCount,
+            origTotalBytes,
+            outTotalBytes,
+            outFolderPath: fallbackFolder
+          };
+          this.files = [];
+          this.updateStats();
+          this.renderQueue();
+
+          toast.show(
+            'PDF Repair Complete!',
+            this.repairSaveMode === 'inplace'
+              ? `Replaced ${savedCount} file(s) in-place with Pure %PDF-1.4 portal-safe PDFs.`
+              : `Saved ${savedCount} repaired Pure %PDF-1.4 copies to ${subfolder}/`,
+            'success'
+          );
+          if (fallbackFolder && (fallbackFolder.includes('/') || fallbackFolder.includes('\\'))) {
+            openFolderInExplorer(fallbackFolder);
+          }
+        } else {
+          this.updateStats();
+          this.renderQueue();
+          toast.show('No Files Repaired', 'Selected PDFs could not be repaired or were skipped.', 'warning');
+        }
 
       } else {
         // Universal Clean, Repair & Protection Removal (Chrome Save-as-PDF Equivalent)

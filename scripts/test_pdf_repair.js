@@ -15,7 +15,8 @@ import {
   inspectPdfHealth,
   trimPdfHeaderAndTrailer,
   buildCleanIsoPdfFromJpegs,
-  sanitizeAndRepairPdfBytes
+  sanitizeAndRepairPdfBytes,
+  repairPdfToPure14
 } from '../shared/pdf-repair.js';
 import {
   renameNativeFile,
@@ -138,4 +139,44 @@ const pdfStudioUi = fs.readFileSync(path.join(ROOT, 'tools/pdf_studio/pdf_studio
 assert(pdfStudioUi.includes('sanitizeAndRepairPdfBytes'), 'PDF Studio merge, rotate & clean tools must sanitize output');
 console.log('  ✓ Bulk Renamer & PDF Studio integration contracts verified.');
 
-console.log('\n🎉 ALL 5 UNIVERSAL PDF REPAIR TEST SUITES PASSED 100%!\n');
+// Test 6: Dedicated Repair PDF Tool & Pure %PDF-1.4 Certification (CP-144)
+console.log('\nTest 6: Dedicated Repair PDF Tool, isPureImagePdf14 & HTML Parity');
+assert.strictEqual(typeof repairPdfToPure14, 'function', 'repairPdfToPure14 must be exported from shared/pdf-repair.js');
+assert.strictEqual(cleanHealth.isPureImagePdf14, true, 'buildCleanIsoPdfFromJpegs output MUST satisfy isPureImagePdf14 === true');
+
+// Chrome Save-as-PDF / PDF-1.7 with /Font & /FlateDecode must NOT be marked isPureImagePdf14
+const complexPdf17 = enc.encode(
+  '%PDF-1.7\n1 0 obj\n<< /Type /Catalog /StructTreeRoot 2 0 R >>\nendobj\n' +
+  '2 0 obj\n<< /Type /Font /Subtype /Type0 /Filter /FlateDecode /ColorSpace /ICCBased >>\nendobj\n%%EOF'
+);
+const hComplex = inspectPdfHealth(complexPdf17);
+assert.strictEqual(hComplex.pdfVersion, '1.7');
+assert.strictEqual(hComplex.isPureImagePdf14, false, '%PDF-1.7 with /Font and /FlateDecode must fail isPureImagePdf14 check');
+assert(hComplex.structureTags.includes('%PDF-1.7') && hComplex.structureTags.includes('/Font') && hComplex.structureTags.includes('/FlateDecode'));
+
+// HTML Parity & UI Contracts
+const appHtml = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
+const studioHtml = fs.readFileSync(path.join(ROOT, 'tools/pdf_studio/pdf_studio.html'), 'utf8');
+for (const token of [
+  'data-tool="repair_pdf"',
+  'id="repairControlBar"',
+  'id="btnRepairModeInPlace"',
+  'id="btnRepairModeCopy"',
+  'id="repairSizeCapGroup"',
+  'id="btnRepairDpi180"',
+  'id="btnRepairDpi240"',
+  'id="chkRepairSharpen"',
+  'id="chkRepairSelectAll"',
+  'id="btnRepairSelectFlagged"',
+  'id="pdfRepairPasswordModal"',
+  'id="inputRepairPdfPassword"'
+]) {
+  assert(studioHtml.includes(token), `tools/pdf_studio/pdf_studio.html missing ${token}`);
+  assert(appHtml.includes(token), `app/index.html missing ${token}`);
+}
+
+assert(pdfStudioUi.includes('repairPdfToPure14') && pdfStudioUi.includes('_saveRepairedFile'), 'PDF Studio UI must wire repairPdfToPure14 and _saveRepairedFile');
+assert(pdfStudioUi.includes("skipPdfSanitize: true"), 'In-place Pure %PDF-1.4 save should avoid redundant double sanitization');
+console.log('  ✓ Dedicated Repair PDF Tool, isPureImagePdf14 diagnostics & HTML parity verified.');
+
+console.log('\n🎉 ALL 6 UNIVERSAL PDF REPAIR TEST SUITES PASSED 100%!\n');

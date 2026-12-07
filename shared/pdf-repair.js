@@ -152,6 +152,12 @@ export function inspectPdfHealth(rawInput) {
 
   const headerOffset = findPdfHeaderOffset(bytes);
   const validPdfHeader = headerOffset === 0;
+  let pdfVersion = null;
+  if (headerOffset >= 0 && headerOffset + 8 <= bytes.length) {
+    const verStr = bytesToLatin1String(bytes.subarray(headerOffset, headerOffset + 8));
+    const mVer = verStr.match(/^%PDF-(\d\.\d)/);
+    if (mVer) pdfVersion = mVer[1];
+  }
   if (headerOffset < 0) {
     reasons.push('missing-pdf-header');
   } else if (headerOffset > 0) {
@@ -173,6 +179,15 @@ export function inspectPdfHealth(rawInput) {
     reasons.push(`threats:${threats.join(',')}`);
   }
 
+  const structureTags = [];
+  if (pdfVersion && pdfVersion !== '1.3' && pdfVersion !== '1.4') {
+    structureTags.push(`%PDF-${pdfVersion}`);
+  }
+  if (/\/Font\b|\/FontDescriptor\b|\/ToUnicode\b/.test(dictText)) structureTags.push('/Font');
+  if (/\/FlateDecode\b/.test(dictText)) structureTags.push('/FlateDecode');
+  if (/\/ICCBased\b/.test(dictText)) structureTags.push('/ICCBased');
+  if (/\/StructTreeRoot\b/.test(dictText)) structureTags.push('/StructTreeRoot');
+
   const eofMatches = latin.match(/%%EOF/g);
   const eofCount = eofMatches ? eofMatches.length : 0;
   if (eofCount === 0) {
@@ -187,16 +202,20 @@ export function inspectPdfHealth(rawInput) {
   }
 
   const needsRepair = !validPdfHeader || threats.length > 0 || eofCount !== 1 || reasons.includes('trailing-junk-after-eof');
+  const isPureImagePdf14 = !needsRepair && (pdfVersion === '1.3' || pdfVersion === '1.4') && structureTags.length === 0;
 
   return {
     validPdfHeader,
+    pdfVersion,
     headerOffset,
     spoofedType: null,
     encrypted,
     threats,
+    structureTags,
     eofCount,
     reasons,
-    needsRepair
+    needsRepair,
+    isPureImagePdf14
   };
 }
 
@@ -723,4 +742,214 @@ export async function repairPdfFileOnDiskIfNeeded(filePath, knownBytes = null, o
 
   activeDiskRepairs.set(key, job);
   return job;
+}
+
+function detectCanvasQrLikeDensity(ctx, width, height) {
+  try {
+    const sampleSize = Math.min(260, width, height);
+    if (sampleSize < 48) return false;
+    const x0 = Math.max(0, Math.floor((width - sampleSize) / 2));
+    const y0 = Math.max(0, Math.floor((height - sampleSize) / 2));
+    const data = ctx.getImageData(x0, y0, sampleSize, sampleSize).data;
+    let transitions = 0;
+    for (let i = 0; i < data.length - 8; i += 8) {
+      const l1 = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+      const l2 = data[i + 4] * 0.3 + data[i + 5] * 0.59 + data[i + 6] * 0.11;
+      if ((l1 < 110 && l2 > 180) || (l1 > 180 && l2 < 110)) transitions++;
+    }
+    return transitions > sampleSize * 1.4;
+  } catch (_) {
+    return false;
+  }
+}
+
+function applyMicroSharpenCanvas(ctx, width, height) {
+  try {
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const d = imgData.data;
+    const blackFloor = 10;
+    const whiteCeil = 247;
+    const mult = 255 / (whiteCeil - blackFloor);
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] = Math.min(255, Math.max(0, (d[i] - blackFloor) * mult));
+      d[i + 1] = Math.min(255, Math.max(0, (d[i + 1] - blackFloor) * mult));
+      d[i + 2] = Math.min(255, Math.max(0, (d[i + 2] - blackFloor) * mult));
+    }
+    ctx.putImageData(imgData, 0, 0);
+  } catch (_) { }
+}
+
+function scaleCanvasDown(srcCanvas, factor) {
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(srcCanvas.width * factor));
+  out.height = Math.max(1, Math.round(srcCanvas.height * factor));
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, 0, 0, out.width, out.height);
+  return out;
+}
+
+/**
+ * Dedicated Pure %PDF-1.4 Repair & Portal-Safe Distiller Engine (for PDF Studio Repair Tool).
+ * Converts any PDF (or spoofed image .pdf) into Compress-Tool-grade Pure %PDF-1.4:
+ *   0 Fonts, 0 FlateDecode, 0 JavaScript, 0 Encrypt, 0 AcroForm, 0 XFA, 0 URI, 1 %%EOF.
+ * Supports 180/240 DPI, Micro-Sharpen, Optional Portal Size Ceiling (250/300/500 KB), and Password Unlock.
+ */
+export async function repairPdfToPure14(rawInput, options = {}) {
+  const original = toUint8(rawInput);
+  if (!original.length) {
+    return { success: false, bytes: original, error: 'Empty PDF buffer' };
+  }
+
+  const targetKb = Number(options.targetKb || 0);
+  const targetBytes = targetKb > 0 ? targetKb * 1024 : 0;
+  const dpi = Number(options.dpi || 180);
+  const sharpen = options.sharpen !== false;
+  const health = inspectPdfHealth(original);
+
+  if (options.skipIfPure14 && health.isPureImagePdf14 && (!targetBytes || original.length <= targetBytes)) {
+    return {
+      success: true,
+      repaired: false,
+      bytes: original,
+      size: original.length,
+      method: 'already-pure-14',
+      health
+    };
+  }
+
+  if (health.spoofedType) {
+    try {
+      const converted = await convertSpoofedImageToCleanPdf(original, health.spoofedType);
+      if (converted && (!targetBytes || converted.length <= targetBytes)) {
+        return {
+          success: true,
+          repaired: true,
+          bytes: converted,
+          size: converted.length,
+          pageCount: 1,
+          method: 'spoofed-image-to-pure-14',
+          health: inspectPdfHealth(converted)
+        };
+      }
+    } catch (_) { }
+  }
+
+  const trimmed = trimPdfHeaderAndTrailer(original);
+  const pdfjsLib = await ensurePdfJsReady();
+  if (!pdfjsLib) {
+    return { success: false, bytes: original, error: 'PDF.js engine unavailable' };
+  }
+
+  let pdf;
+  try {
+    const loadParams = { data: trimmed.slice() };
+    if (options.password) loadParams.password = options.password;
+    pdf = await pdfjsLib.getDocument(loadParams).promise;
+  } catch (err) {
+    if (err?.name === 'PasswordException') {
+      return {
+        success: false,
+        repaired: false,
+        needsPassword: true,
+        passwordCode: err.code || 1,
+        bytes: original,
+        error: err.message || 'Open password required'
+      };
+    }
+    return { success: false, bytes: original, error: err?.message || String(err) };
+  }
+
+  const numPages = pdf.numPages || 1;
+  const canvases = [];
+  const pagePts = [];
+  let hasQr = false;
+  const scale = dpi / 72;
+
+  for (let p = 1; p <= numPages; p++) {
+    const page = await pdf.getPage(p);
+    const vp72 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale });
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.floor(vp.width));
+    cv.height = Math.max(1, Math.floor(vp.height));
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    if (sharpen) {
+      if (!hasQr) hasQr = detectCanvasQrLikeDensity(ctx, cv.width, cv.height);
+      applyMicroSharpenCanvas(ctx, cv.width, cv.height);
+    }
+    canvases.push(cv);
+    pagePts.push({ w: vp72.width, h: vp72.height });
+  }
+  try { await pdf.destroy?.(); } catch (_) { }
+
+  const compileWithQuality = async (cvs, quality) => {
+    const entries = [];
+    for (let i = 0; i < cvs.length; i++) {
+      const jpg = await canvasToJpegUint8(cvs[i], quality);
+      entries.push({
+        bytes: jpg,
+        width: cvs[i].width,
+        height: cvs[i].height,
+        pageWidthPt: pagePts[i].w,
+        pageHeightPt: pagePts[i].h
+      });
+    }
+    return buildCleanIsoPdfFromJpegs(entries);
+  };
+
+  let bestBytes = null;
+  if (!targetBytes) {
+    bestBytes = await compileWithQuality(canvases, 0.88);
+  } else {
+    let qLow = hasQr ? 0.45 : 0.28;
+    let qHigh = 0.92;
+    const lowerBand = targetBytes * 0.90;
+    for (let pass = 0; pass < 4; pass++) {
+      const qMid = (qLow + qHigh) / 2;
+      const candidate = await compileWithQuality(canvases, qMid);
+      if (!bestBytes || candidate.length <= targetBytes || (candidate.length < bestBytes.length && bestBytes.length > targetBytes)) {
+        bestBytes = candidate;
+      }
+      if (candidate.length >= lowerBand && candidate.length <= targetBytes) break;
+      if (candidate.length > targetBytes) qHigh = qMid;
+      else qLow = qMid;
+    }
+
+    if (bestBytes && bestBytes.length > targetBytes) {
+      const extraQuals = hasQr ? [0.38] : [0.22, 0.16];
+      for (const q of extraQuals) {
+        const candidate = await compileWithQuality(canvases, q);
+        if (candidate.length < bestBytes.length) bestBytes = candidate;
+        if (candidate.length <= targetBytes) break;
+      }
+    }
+
+    if (bestBytes && bestBytes.length > targetBytes) {
+      for (const factor of [0.80, 0.65, 0.50]) {
+        const scaledCvs = canvases.map(c => scaleCanvasDown(c, factor));
+        const candidate = await compileWithQuality(scaledCvs, 0.58);
+        if (candidate.length < bestBytes.length) bestBytes = candidate;
+        if (candidate.length <= targetBytes) break;
+      }
+    }
+  }
+
+  return {
+    success: true,
+    repaired: true,
+    bytes: bestBytes,
+    size: bestBytes.length,
+    pageCount: numPages,
+    method: 'pure-14-distill',
+    health: inspectPdfHealth(bestBytes),
+    needsPassword: false
+  };
 }
