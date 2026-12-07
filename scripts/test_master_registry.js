@@ -430,7 +430,82 @@ async function runTests() {
   assert.strictEqual(syncedDr.fieldColumnLabels?.admissionNo, 'ADMISSION NO VIJAY');
   console.log('  ✓ Column Recycle Bin (restore/purge) & 2-way DocReg label/delete sync verified.');
 
-  console.log('\n🎉 ALL 13 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
+  // Test 14: Polluted Preset & Master Doc Self-Heal + Clean Upsert Guard
+  console.log('\nTest 14: Polluted Preset, Master Doc Self-Heal & Student-Free Upsert');
+  guardReg.setStudents([
+    { id: 'stu_priti', name: 'KOKANI PRITI JALAMSING', admissionNo: 'ADM-901' }
+  ], false);
+
+  // Inject polluted legacy data directly into localStorage (simulating older buggy save)
+  const pollutedDocs = [
+    ...guardReg.getDocuments(),
+    { id: 'bogus-adhar', officialName: 'ADHAR PRITI JALAMSING KOKANI', shortCode: '', keywords: ['adhar priti jalamsing kokani'], aliases: [] },
+    { id: 'bogus-11th', officialName: '11TH MARKSHEET PRITI JALAMSING KOKANI', shortCode: '', keywords: ['11th marksheet priti jalamsing kokani'], aliases: [] },
+    { id: 'bogus-cast', officialName: 'CAST KOKANI PRITI JALAMSING', shortCode: '', keywords: ['cast kokani priti jalamsing'], aliases: [] }
+  ];
+  global.localStorage.setItem('docmitra_master_docs', JSON.stringify(pollutedDocs));
+
+  const storedPresetsNow = JSON.parse(global.localStorage.getItem('docmitra_master_presets') || '{}');
+  storedPresetsNow['SWAYAM ONLINE'] = [
+    'ADHAR PRITI JALAMSING KOKANI',
+    '10TH MARKSHEET PRITI JALAMSING KOKANI',
+    '11TH MARKSHEET PRITI JALAMSING KOKANI',
+    '12TH MARKSHEET PRITI JALAMSING KOKANI',
+    '12TH LC PRITI JALAMSING KOKANI',
+    'CAST KOKANI PRITI JALAMSING',
+    'VALIDITY KOKANI PRITI JALAMSING'
+  ];
+  global.localStorage.setItem('docmitra_master_presets', JSON.stringify(storedPresetsNow));
+
+  global.localStorage.setItem('docmitra_print_set_configs', JSON.stringify({
+    'SWAYAM ONLINE': {
+      setCount: 2,
+      insertSeparator: true,
+      sets: [
+        { label: 'Set 1', excludedDocs: [] },
+        { label: 'Set 2', excludedDocs: ['ADHAR PRITI JALAMSING KOKANI', '11TH MARKSHEET PRITI JALAMSING KOKANI'] }
+      ]
+    }
+  }));
+
+  const healedReg = new DocMitraMasterRegistry().init(true);
+  const healedSwayam = healedReg.getPresetsMap()['SWAYAM ONLINE'];
+  assert.deepStrictEqual(healedSwayam, [
+    'AADHAAR CARD',
+    '10TH MARKSHEET CERTIFICATE',
+    '11TH MARKSHEET',
+    '12TH MARKSHEET CERTIFICATE',
+    '12TH LEAVING CERTIFICATE',
+    'CASTE CERTIFICATE',
+    'VALIDITY CERTIFICATE'
+  ], 'Polluted SWAYAM ONLINE preset must auto-heal to clean canonical/stripped doc titles');
+
+  const healedDocNames = healedReg.getDocuments().map(d => d.officialName);
+  assert.ok(!healedDocNames.some(n => /PRITI|JALAMSING|KOKANI/.test(n)), 'Zero student names may remain in Master Document List');
+  assert.ok(healedDocNames.includes('11TH MARKSHEET'), 'Clean stripped custom doc 11TH MARKSHEET must replace polluted entry');
+
+  const healedSetCfg = JSON.parse(global.localStorage.getItem('docmitra_print_set_configs') || '{}');
+  assert.deepStrictEqual(
+    healedSetCfg['SWAYAM ONLINE'].sets[1].excludedDocs,
+    ['AADHAAR CARD', '11TH MARKSHEET'],
+    'Print Set excludedDocs must also auto-heal cleanly'
+  );
+
+  // Also test fresh upsertPreset with unknown student (cross-file frequency stripping)
+  assert.strictEqual(healedReg.upsertPreset('NEW SCHOLARSHIP', [
+    '01_ADHAR_SNEHA_RAMESH_PATIL.pdf',
+    '02_11TH_MARKSHEET_SNEHA_RAMESH_PATIL.pdf',
+    '03_INCOME_SNEHA_RAMESH_PATIL.pdf'
+  ], false), true);
+  assert.deepStrictEqual(healedReg.getPresetsMap()['NEW SCHOLARSHIP'], [
+    'AADHAAR CARD',
+    '11TH MARKSHEET',
+    'INCOME CERTIFICATE'
+  ], 'Fresh upsertPreset must strip repeating cross-file student names even for unknown students');
+  assert.ok(!healedReg.getDocuments().some(d => /SNEHA|RAMESH|PATIL/.test(d.officialName)), 'Master Document List must never absorb student tokens');
+  console.log('  ✓ Polluted Preset, Master Docs, Print Sets self-heal & clean upsert verified.');
+
+  console.log('\n🎉 ALL 14 MASTER REGISTRY INTEGRATION TESTS PASSED 100%!\n');
 }
 
 runTests().catch(err => { console.error(err); process.exit(1); });

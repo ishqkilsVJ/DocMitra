@@ -5,7 +5,7 @@
 
 import { DEFAULT_SPELLING_RULES } from '../../src/core/constants.js';
 import { evaluateMatch } from '../../src/libraries/document-matcher.js';
-import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME } from '../../src/core/master-registry.js';
+import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME, collectStudentTokens } from '../../src/core/master-registry.js';
 
 export const PRINT_STORAGE_KEYS = {
   PRESETS: 'docmitra_print_presets',
@@ -186,12 +186,14 @@ export function isPresetRuleMatch(presetDocName, candidateDocName) {
   const stripCert = (s) => s.replace(/\s+CERTIFICATE$/i, '').trim();
   if (stripCert(canonRule) === stripCert(canonCand)) return true;
 
-  // Never allow 10th to match 12th
+  // Never allow 10th / 11th / 12th to cross-match
   const r10 = /\b10TH\b/.test(canonRule);
+  const r11 = /\b11TH\b/.test(canonRule);
   const r12 = /\b12TH\b/.test(canonRule);
   const c10 = /\b10TH\b/.test(canonCand);
+  const c11 = /\b11TH\b/.test(canonCand);
   const c12 = /\b12TH\b/.test(canonCand);
-  if (r10 !== c10 || r12 !== c12) return false;
+  if (r10 !== c10 || r11 !== c11 || r12 !== c12) return false;
 
   return false;
 }
@@ -342,10 +344,60 @@ export class PrintStudioEngine {
     return true;
   }
 
+  sanitizeDocTitle(rawInput, extraStudentTokens = null) {
+    const raw = typeof rawInput === 'string'
+      ? rawInput
+      : (rawInput?.docType || rawInput?.name || rawInput?.officialName || '');
+    const sourceForMatch = (typeof rawInput === 'object' && rawInput?.name) ? rawInput.name : raw;
+    const match = sourceForMatch ? this.resolveDocumentMatch(sourceForMatch) : null;
+    if (match?.matchedDocType) {
+      return masterRegistry.resolveDocTitleForPreset(match.matchedDocType, extraStudentTokens);
+    }
+    if (raw && raw !== sourceForMatch) {
+      const altMatch = this.resolveDocumentMatch(raw);
+      if (altMatch?.matchedDocType) {
+        return masterRegistry.resolveDocTitleForPreset(altMatch.matchedDocType, extraStudentTokens);
+      }
+    }
+    return masterRegistry.resolveDocTitleForPreset(raw, extraStudentTokens);
+  }
+
+  sanitizeDocsForPreset(items = [], extraHints = []) {
+    const list = Array.isArray(items) ? items : [];
+    const batchStrings = [];
+    const extractedStudents = [...(Array.isArray(extraHints) ? extraHints : [])];
+
+    list.forEach(item => {
+      if (typeof item === 'string') {
+        if (item.trim()) batchStrings.push(item);
+        const m = this.resolveDocumentMatch(item);
+        if (m?.studentName) extractedStudents.push(m.studentName);
+      } else if (item && typeof item === 'object') {
+        const rawLabel = item.docType || item.officialName || item.name || '';
+        const rawFile = item.name || rawLabel;
+        if (rawFile) batchStrings.push(rawFile);
+        if (rawLabel && rawLabel !== rawFile) batchStrings.push(rawLabel);
+        if (item.studentName) extractedStudents.push(item.studentName);
+        if (rawFile) {
+          const m = this.resolveDocumentMatch(rawFile);
+          if (m?.studentName) extractedStudents.push(m.studentName);
+        }
+      }
+    });
+
+    const studentTokens = collectStudentTokens({
+      students: masterRegistry.getStudents(),
+      batchStrings,
+      extraTokens: extractedStudents
+    });
+
+    return list.map(item => this.sanitizeDocTitle(item, studentTokens)).filter(Boolean);
+  }
+
   createPreset(name, docs = []) {
     const clean = String(name || '').toUpperCase().trim();
     if (!clean || this.presets[clean]) return false;
-    const uniqueDocs = Array.from(new Set(docs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(docs)));
     masterRegistry.upsertPreset(clean, uniqueDocs, true);
     this.presets = masterRegistry.getPresetsMap();
     this.activePreset = clean;
@@ -357,7 +409,7 @@ export class PrintStudioEngine {
   updatePresetDocs(presetName = this.activePreset, docs = []) {
     const cleanName = String(presetName || '').toUpperCase().trim();
     if (!cleanName) return false;
-    const uniqueDocs = Array.from(new Set((docs || []).map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(docs)));
     masterRegistry.upsertPreset(cleanName, uniqueDocs, true);
     this.presets = masterRegistry.getPresetsMap();
     this.activePreset = cleanName;
@@ -368,11 +420,9 @@ export class PrintStudioEngine {
 
   mergeQueueIntoPresetDocs(presetName = this.activePreset, queueDocs = []) {
     const existing = this.getPresetDocs(presetName)
-      .map(d => masterRegistry.resolveCanonicalDocName(d))
+      .map(d => masterRegistry.resolveDocTitleForPreset(d))
       .filter(Boolean);
-    const cleanQueue = Array.from(new Set(
-      (queueDocs || []).map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)
-    ));
+    const cleanQueue = Array.from(new Set(this.sanitizeDocsForPreset(queueDocs)));
     if (existing.length === 0) return cleanQueue;
     if (cleanQueue.length === 0) return existing;
 
@@ -428,7 +478,7 @@ export class PrintStudioEngine {
     const fallbackDocs = (Array.isArray(docs) && docs.length > 0)
       ? docs
       : (this.presets[rawBase] || []);
-    const uniqueDocs = Array.from(new Set(fallbackDocs.map(d => masterRegistry.resolveCanonicalDocName(d)).filter(Boolean)));
+    const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(fallbackDocs)));
 
     masterRegistry.upsertPreset(candidate, uniqueDocs, true);
     this.presets = masterRegistry.getPresetsMap();
@@ -739,11 +789,20 @@ export class PrintStudioEngine {
     const safeCount = Math.max(1, Math.min(10, parseInt(config?.setCount, 10) || 1));
     const insertSeparator = config?.insertSeparator !== false;
     const rawSets = Array.isArray(config?.sets) ? config.sets : [];
+    const allExcluded = rawSets.flatMap(s => (Array.isArray(s?.excludedDocs) ? s.excludedDocs : []));
+    const exStudentTokens = collectStudentTokens({
+      students: masterRegistry.getStudents(),
+      batchStrings: allExcluded
+    });
     const sets = [];
     for (let i = 0; i < safeCount; i++) {
       const existing = rawSets[i] || {};
       const excludedDocs = Array.isArray(existing.excludedDocs)
-        ? Array.from(new Set(existing.excludedDocs.map(d => String(d || '').toUpperCase().trim()).filter(Boolean)))
+        ? Array.from(new Set(
+          existing.excludedDocs
+            .map(d => this.sanitizeDocTitle(d, exStudentTokens))
+            .filter(Boolean)
+        ))
         : [];
       sets.push({ label: `Set ${i + 1}`, excludedDocs });
     }

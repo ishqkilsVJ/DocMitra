@@ -5,9 +5,9 @@
  */
 
 export const DOCMITRA_BUILD_INFO = {
-  version: '2.0.27',
-  checkpoint: 'CP-138',
-  checkpointNumber: 138,
+  version: '2.0.28',
+  checkpoint: 'CP-139',
+  checkpointNumber: 139,
   repo: 'ishqkilsVJ/DocMitra',
   assetName: 'DocMitra-app.exe'
 };

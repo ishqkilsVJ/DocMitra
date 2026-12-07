@@ -164,6 +164,56 @@ function runStressTests() {
   engine.deletePreset('TEST_COMBINED_12TH');
   console.log('  ✓ Linked Document fulfillment, partial combined green-marking & missing part resolution verified.');
 
+  // 7. Test Clean Preset Creation from Student Queue (Preset Mode OFF simulation) & Cross-Student 2-Set Matching
+  const sanitizedDocs = engine.sanitizeDocsForPreset([
+    { name: '01_ADHAR_PRITI_JALAMSING_KOKANI.pdf', docType: 'ADHAR PRITI JALAMSING KOKANI' },
+    { name: '02_10TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', docType: '10TH MARKSHEET PRITI JALAMSING KOKANI' },
+    { name: '03_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', docType: '11TH MARKSHEET PRITI JALAMSING KOKANI' },
+    { name: '04_CAST_KOKANI_PRITI_JALAMSING.pdf', docType: 'CAST KOKANI PRITI JALAMSING' },
+    { name: '05_VALIDITY_KOKANI_PRITI_JALAMSING.pdf', docType: 'VALIDITY KOKANI PRITI JALAMSING' }
+  ]);
+  assert.deepStrictEqual(sanitizedDocs, [
+    'AADHAAR CARD',
+    '10TH MARKSHEET CERTIFICATE',
+    '11TH MARKSHEET',
+    'CASTE CERTIFICATE',
+    'VALIDITY CERTIFICATE'
+  ], 'sanitizeDocsForPreset must strip student names and resolve canonical doc titles cleanly');
+
+  const savedPresetName = engine.createPreset('SWAYAM ONLINE QA', sanitizedDocs);
+  assert.strictEqual(savedPresetName, 'SWAYAM ONLINE QA');
+  assert.deepStrictEqual(engine.getPresetDocs('SWAYAM ONLINE QA'), [
+    'AADHAAR CARD',
+    '10TH MARKSHEET CERTIFICATE',
+    '11TH MARKSHEET',
+    'CASTE CERTIFICATE',
+    'VALIDITY CERTIFICATE'
+  ]);
+
+  const savedSwayamSets = engine.savePresetSetConfig('SWAYAM ONLINE QA', {
+    setCount: 2,
+    insertSeparator: true,
+    sets: [
+      { label: 'Set 1', excludedDocs: [] },
+      { label: 'Set 2', excludedDocs: ['03_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', 'CAST KOKANI PRITI JALAMSING'] }
+    ]
+  });
+  assert.deepStrictEqual(savedSwayamSets.sets[1].excludedDocs, ['11TH MARKSHEET', 'CASTE CERTIFICATE']);
+
+  // Now simulate loading Student #2's folder files against SWAYAM ONLINE QA
+  const student2Files = [
+    { name: 'Aadhar_Valvi_Rohan_Suresh.pdf', path: 'C:/Docs/Valvi/Aadhar_Valvi_Rohan_Suresh.pdf' },
+    { name: '10th_Marksheet_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/10th_Marksheet_Rohan_Valvi.pdf' },
+    { name: '11th_Marksheet_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/11th_Marksheet_Rohan_Valvi.pdf' },
+    { name: 'Caste_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/Caste_Rohan_Valvi.pdf' },
+    { name: 'Validity_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/Validity_Rohan_Valvi.pdf' }
+  ];
+  const student2Filtered = engine.filterAndSequenceFiles(student2Files, 'SWAYAM ONLINE QA');
+  assert.strictEqual(student2Filtered.matchedEntries.length, 5, '100% of Student #2 files (including 11TH MARKSHEET) must match SWAYAM ONLINE QA');
+  assert.strictEqual(student2Filtered.skippedFiles.length, 0, 'Zero files may be skipped for Student #2');
+  engine.deletePreset('SWAYAM ONLINE QA');
+  console.log('  ✓ Student-free Preset saving, 2-Set exclusion sanitization & Cross-Student 100% matching verified.');
+
   console.log('\n🎉 ALL PRINT STUDIO 100-PRESET & 10-SET STRESS TESTS PASSED!');
 }
 

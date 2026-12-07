@@ -375,10 +375,13 @@ export class PrintStudioUIManager {
       const appended = [];
       let skippedDuplicates = 0;
 
+      const sanitizedBatch = this.engine.sanitizeDocsForPreset([...this.documents, ...files]);
+      const existingOffset = this.documents.length;
+
       files.forEach((file, i) => {
         const fileSig = String(file.path || file.name || '').toLowerCase().trim();
         const match = this.engine.resolveDocumentMatch(file.name);
-        const resolvedDocType = match.matchedDocType || '';
+        const resolvedDocType = match.matchedDocType || sanitizedBatch[existingOffset + i] || '';
         const canonType = resolvedDocType ? canonicalizeDocKey(resolvedDocType) : '';
 
         if ((fileSig && seenFileSig.has(fileSig)) || (this.presetModeEnabled && canonType && seenCanonDoc.has(canonType))) {
@@ -390,9 +393,9 @@ export class PrintStudioUIManager {
         if (this.presetModeEnabled && canonType) seenCanonDoc.add(canonType);
 
         appended.push(this._buildDocEntry(file, startLen + appended.length + i, {
-          docType: (this.presetModeEnabled && resolvedDocType) || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
+          docType: canonicalizeDocKey(resolvedDocType) || sanitizedBatch[existingOffset + i] || file.name.replace(/\.[^/.]+$/, '').toUpperCase(),
           studentName: match.studentName || '',
-          matchedType: this.presetModeEnabled ? Boolean(resolvedDocType) : false
+          matchedType: this.presetModeEnabled ? Boolean(match.matchedDocType) : false
         }));
       });
 
@@ -569,7 +572,7 @@ export class PrintStudioUIManager {
       return;
     }
     const activeName = String(this.engine.activePreset || 'ADMISSION').trim();
-    const queueDocs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
+    const queueDocs = Array.from(new Set(this.engine.sanitizeDocsForPreset(this.documents)));
     if (queueDocs.length === 0) {
       toast.show('No Mapped Docs', 'At least one mapped document is required to save a Preset.', 'warning');
       return;
@@ -595,7 +598,7 @@ export class PrintStudioUIManager {
       toast.show('Multi-Copy Active', 'Set all document copies back to 1 before saving a Preset.', 'warning');
       return;
     }
-    const queueDocs = Array.from(new Set(this.documents.map(d => d.docType).filter(Boolean)));
+    const queueDocs = Array.from(new Set(this.engine.sanitizeDocsForPreset(this.documents)));
     if (queueDocs.length === 0) {
       toast.show('No Mapped Docs', 'At least one mapped document is required to save a Preset.', 'warning');
       return;
@@ -1780,7 +1783,7 @@ export class PrintStudioUIManager {
       return this.engine.getPresetDocs(this.matrixEditContext.basePreset);
     }
     if (this.documents.length > 0) {
-      return Array.from(new Set(this.documents.map(d => String(d.docType || d.name || '').toUpperCase().trim()).filter(Boolean)));
+      return Array.from(new Set(this.engine.sanitizeDocsForPreset(this.documents)));
     }
     return this.engine.getPresetDocs(this.engine.activePreset);
   }

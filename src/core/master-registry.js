@@ -228,6 +228,103 @@ export function cleanDocUpper(val) {
   return String(val || '').trim().toUpperCase().replace(/\s+/g, ' ');
 }
 
+export const PROTECTED_DOC_WORDS = new Set([
+  'AADHAAR', 'AADHAR', 'ADHAR', 'AADHHAR', 'UID', 'ADR', 'ADH',
+  'MARKSHEET', 'MARK', 'CERTIFICATE', 'CERT', 'PASSING', 'PASING', 'PASS',
+  'LEAVING', 'SCHOOL', 'COLLEGE', 'TRANSFER', 'CASTE', 'CAST', 'JATI', 'TRIBE',
+  'VALIDITY', 'CVC', 'VLD', 'VAL', 'NATIONALITY', 'DOMICILE', 'DOMNAT', 'NATDOM',
+  'INCOME', 'UTPANN', 'TAHSILDAR', 'CET', 'CAP', 'ALLOTMENT', 'APPLICATION',
+  'CONFIRMATION', 'ADMIT', 'HALL', 'TICKET', 'APAAR', 'ABC', 'ACADEMIC', 'CREDITS',
+  'FORM', 'CARD', 'ID', 'BANK', 'PASSBOOK', 'ACCOUNT', 'NPCI', 'SEEDED',
+  'BONAFIDE', 'GAP', 'AFFIDAVIT', 'MEDICAL', 'FITNESS', 'HEALTH', 'DEGREE',
+  'CONVOCATION', 'DIPLOMA', 'PROVISIONAL', 'ATTEMPT', 'REGISTRATION', 'COUNCIL',
+  'NURSING', 'MNC', 'MSBTE', 'MSBNPE', 'DECLARATION', 'PARENT', 'FATHER', 'MOTHER',
+  'SELF', 'PHOTO', 'PIC', 'PASSPORT', 'PHOTOGRAPH', 'RECEIPT', 'FEES', 'FEE',
+  'HOSTEL', 'SWAYAM', 'DEENDAYAL', 'DEEN', 'DAYAL', 'YOJANA', 'SCHEME', 'ONLINE',
+  'MAHADBT', 'MAHA', 'DBT', 'SCHOLARSHIP', 'RATION', 'EWS', 'NCL', 'CREAMY',
+  'LAYER', 'NON', 'AND', 'CUM', 'OF', 'FOR', 'IN', 'AT', 'BY', 'THE', 'TO',
+  'YEAR', 'ANNUAL', 'SEMESTER', 'EXAM', 'FINAL', 'FIRST', 'SECOND', 'THIRD', 'FOURTH',
+  'COPY', 'FRONT', 'BACK', 'PAGE', 'DOC', 'DOCUMENT', 'DOCUMENTS', 'FILE', 'SLIP',
+  'LETTER', 'PROFILE', 'PRINT', 'SET', '1ST', '2ND', '3RD', '4TH', '10TH', '11TH', '12TH',
+  'LC', 'TC', 'SSC', 'HSC', 'FY', 'SY', 'TY', '10M', '12M', '10P', '12P', '12L',
+  '10MC', '12MC', '10MP', '12MP', '1Y', '2Y', '3Y', '4Y', 'BIRTH', 'DEATH',
+  'MARRIAGE', 'VOTER', 'PAN', 'ELECTION', 'DRIVING', 'LICENSE', 'LICENCE', 'RESIDENCE'
+]);
+
+const GENERIC_STUB_WORDS = new Set([
+  'CERTIFICATE', 'CERT', 'CARD', 'FORM', 'LETTER', 'ID', 'DOCUMENT', 'DOC', 'PAGE', 'COPY', 'PDF'
+]);
+
+/**
+ * Normalizes a raw filename or title into uppercase space-separated words,
+ * stripping file extensions and leading serial numbers (e.g., "01_") while
+ * strictly preserving academic standards (10TH, 11TH, 12TH, 1ST..4TH).
+ */
+export function sanitizeDocBaseString(input) {
+  let s = String(input || '').trim();
+  if (!s) return '';
+  s = s.replace(/\.(pdf|jpe?g|png|webp|tiff?|bmp)$/i, '');
+  s = s.replace(/[_\-]+/g, ' ').replace(/[.]+/g, ' ');
+  s = s.replace(/^\s*(?:0?\d{1,3})\s+(?!TH\b|ST\b|ND\b|RD\b|YEAR\b|YR\b|MARKSHEET\b|PASSING\b|LC\b|TC\b)/i, '');
+  return cleanDocUpper(s);
+}
+
+/**
+ * Collects likely student name tokens from Master Student records, explicit hints,
+ * and non-document alphabetic words repeating across >= 2 titles in a batch.
+ */
+export function collectStudentTokens({ students = [], batchStrings = [], extraTokens = [] } = {}) {
+  const tokenSet = new Set();
+  const addNameTokens = (str) => {
+    const clean = sanitizeDocBaseString(str);
+    if (!clean) return;
+    clean.split(' ').forEach(tok => {
+      if (tok.length >= 3 && /^[A-Z]+$/.test(tok) && !PROTECTED_DOC_WORDS.has(tok)) {
+        tokenSet.add(tok);
+      }
+    });
+  };
+
+  (Array.isArray(students) ? students : []).forEach(st => {
+    if (st && st.name) addNameTokens(st.name);
+  });
+  (Array.isArray(extraTokens) ? extraTokens : []).forEach(addNameTokens);
+
+  // Batch frequency analysis: words appearing in >= 2 different batch items that are not document words
+  const freq = new Map();
+  (Array.isArray(batchStrings) ? batchStrings : []).forEach(raw => {
+    const clean = sanitizeDocBaseString(raw);
+    if (!clean) return;
+    const uniqueWords = new Set(clean.split(' ').filter(w => w.length >= 3 && /^[A-Z]+$/.test(w) && !PROTECTED_DOC_WORDS.has(w)));
+    uniqueWords.forEach(w => freq.set(w, (freq.get(w) || 0) + 1));
+  });
+  freq.forEach((count, word) => {
+    if (count >= 2) tokenSet.add(word);
+  });
+
+  return tokenSet;
+}
+
+/**
+ * Strips known student name tokens from a normalized doc title while protecting
+ * document structure so titles never collapse into empty or stub strings.
+ */
+export function stripStudentTokensFromDocTitle(rawTitle, studentTokens) {
+  const clean = sanitizeDocBaseString(rawTitle);
+  if (!clean || !studentTokens || studentTokens.size === 0) return clean;
+  const words = clean.split(' ').filter(Boolean);
+  const remaining = words.filter(w => !studentTokens.has(w));
+  if (remaining.length === 0) return clean;
+  if (remaining.length === 1 && GENERIC_STUB_WORDS.has(remaining[0]) && words.length > 1) {
+    return clean;
+  }
+  return cleanDocUpper(remaining.join(' '));
+}
+
+function escapeRegExpSafe(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export class DocMitraMasterRegistry {
   constructor() {
     this.docs = [];
@@ -268,29 +365,80 @@ export class DocMitraMasterRegistry {
     const storedActiveStudent = readStorageStr(MASTER_STORAGE_KEYS.ACTIVE_STUDENT_ID, '');
     const isLegacyMasterUpgrade = Boolean(storedVer && !storedVer.startsWith('v1.8') && !storedVer.startsWith('v2.'));
 
+    // 0. Load Master Students FIRST so student names are available for startup cleanup
+    if (Array.isArray(storedStudents)) {
+      this.students = storedStudents;
+    } else {
+      const legacyStudents = readStorageJson('docmitra_docreg_students', []);
+      this.students = Array.isArray(legacyStudents) ? legacyStudents : [];
+      if (this.students.length > 0) {
+        writeStorageJson(MASTER_STORAGE_KEYS.STUDENTS, this.students);
+      }
+    }
+
     // 1. Master Documents
+    let docsHealed = false;
     if (!isLegacyMasterUpgrade && Array.isArray(storedDocs) && storedDocs.length > 0) {
       const normalized = storedDocs.map(d => this._normalizeDocEntry(d)).filter(Boolean);
-      const { docs: healedDocs, changed: docsHealed } = this._healCanonicalDocs(normalized);
-      this.docs = healedDocs;
-      if (docsHealed) {
-        this._persistDocsAndMirror();
-      }
+      const healedRes = this._healCanonicalDocs(normalized);
+      this.docs = healedRes.docs;
+      docsHealed = healedRes.changed;
     } else {
       const baseDocs = isLegacyMasterUpgrade
         ? DEFAULT_MASTER_DOCS.map(d => this._normalizeDocEntry(d)).filter(Boolean)
         : this._migrateLegacyDocuments();
       this.docs = this._healCanonicalDocs(baseDocs).docs;
+      docsHealed = true;
+    }
+
+    // Collect known + cross-preset repeating student tokens to heal polluted docs & presets (e.g. SWAYAM ONLINE)
+    const presetFlatStrings = [];
+    if (storedPresets && typeof storedPresets === 'object') {
+      Object.values(storedPresets).forEach(list => {
+        if (Array.isArray(list)) list.forEach(item => presetFlatStrings.push(String(item || '')));
+      });
+    }
+    const startupStudentTokens = collectStudentTokens({
+      students: this.students,
+      batchStrings: presetFlatStrings
+    });
+
+    const healPollutedRes = this._healPollutedDocs(this.docs, startupStudentTokens);
+    this.docs = healPollutedRes.docs;
+    const pollutedRenameMap = healPollutedRes.renameMap;
+    if (docsHealed || healPollutedRes.changed) {
       this._persistDocsAndMirror();
     }
 
     // 2. Master Presets (strictly ADMISSION + EXTRA defaults on fresh or v1.8.0 upgrade)
+    let presetsHealed = false;
     if (!isLegacyMasterUpgrade && storedPresets && typeof storedPresets === 'object' && Object.keys(storedPresets).length > 0) {
       const clean = {};
       Object.entries(storedPresets).forEach(([k, list]) => {
         const name = cleanDocUpper(k);
         if (!name || !Array.isArray(list)) return;
-        clean[name] = Array.from(new Set(list.map(item => this._resolveDocFromList(item)).filter(Boolean)));
+        const perPresetTokens = collectStudentTokens({
+          students: this.students,
+          batchStrings: list,
+          extraTokens: Array.from(startupStudentTokens)
+        });
+        const resolvedList = Array.from(new Set(
+          list.map(item => {
+            const raw = cleanDocUpper(item);
+            const mapped = pollutedRenameMap.get(raw) || raw;
+            const resolved = this.resolveDocTitleForPreset(mapped, perPresetTokens);
+            if (resolved !== raw) presetsHealed = true;
+            return resolved;
+          }).filter(Boolean)
+        ));
+        // Ensure clean newly stripped custom titles exist once in Master Docs (never student-named)
+        resolvedList.forEach(docTitle => {
+          if (!this.docs.some(d => d.officialName === docTitle)) {
+            this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
+            presetsHealed = true;
+          }
+        });
+        clean[name] = resolvedList;
       });
       if (!clean[DEFAULT_MASTER_PRESET_NAME] || clean[DEFAULT_MASTER_PRESET_NAME].length === 0) {
         clean[DEFAULT_MASTER_PRESET_NAME] = [...DEFAULT_MASTER_PRESETS[DEFAULT_MASTER_PRESET_NAME]];
@@ -299,6 +447,10 @@ export class DocMitraMasterRegistry {
         clean[EXTRA_MASTER_PRESET_NAME] = [...DEFAULT_MASTER_PRESETS[EXTRA_MASTER_PRESET_NAME]];
       }
       this.presets = clean;
+      if (presetsHealed) {
+        this._persistDocsAndMirror();
+        this._persistPresetsAndMirror();
+      }
     } else {
       this.presets = isLegacyMasterUpgrade
         ? {
@@ -325,16 +477,7 @@ export class DocMitraMasterRegistry {
       writeStorageStr('docmitra_docreg_active_preset', this.activePreset);
     }
 
-    // 4. Master Students & Custom Columns (synced with Document Register storage)
-    if (Array.isArray(storedStudents)) {
-      this.students = storedStudents;
-    } else {
-      const legacyStudents = readStorageJson('docmitra_docreg_students', []);
-      this.students = Array.isArray(legacyStudents) ? legacyStudents : [];
-      if (this.students.length > 0) {
-        writeStorageJson(MASTER_STORAGE_KEYS.STUDENTS, this.students);
-      }
-    }
+    // 4. Custom Student Columns (synced with Document Register storage)
 
     if (Array.isArray(storedCols)) {
       this.customColumns = storedCols.map(c => ({ ...c, type: VALID_STUDENT_COL_TYPES.includes(c.type) ? c.type : 'text' }));
@@ -390,8 +533,12 @@ export class DocMitraMasterRegistry {
 
     // 6. Named Print Sets (Print Studio Only — isolated from Master Presets)
     const storedNamedSets = readStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, null);
+    let namedSetsHealed = false;
     if (Array.isArray(storedNamedSets)) {
       this.namedPrintSets = storedNamedSets.map(s => this._normalizeNamedPrintSet(s)).filter(Boolean);
+      if (this.namedPrintSets.length === storedNamedSets.length) {
+        namedSetsHealed = JSON.stringify(this.namedPrintSets) !== JSON.stringify(storedNamedSets);
+      }
     } else {
       const legacySetCfg = readStorageJson('docmitra_print_set_configs', {}) || {};
       const migrated = [];
@@ -412,7 +559,36 @@ export class DocMitraMasterRegistry {
       });
       this.namedPrintSets = migrated;
       if (migrated.length > 0) {
-        writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+        namedSetsHealed = true;
+      }
+    }
+    if (namedSetsHealed) {
+      writeStorageJson(MASTER_STORAGE_KEYS.NAMED_PRINT_SETS, this.namedPrintSets);
+    }
+
+    // Heal Print Studio legacy print-set excludedDocs in docmitra_print_set_configs as well
+    const rawSetCfg = readStorageJson('docmitra_print_set_configs', null);
+    if (rawSetCfg && typeof rawSetCfg === 'object') {
+      let setCfgChanged = false;
+      Object.values(rawSetCfg).forEach(cfg => {
+        if (!cfg || !Array.isArray(cfg.sets)) return;
+        cfg.sets.forEach(s => {
+          if (!Array.isArray(s?.excludedDocs)) return;
+          const nextEx = Array.from(new Set(
+            s.excludedDocs.map(ex => {
+              const rawEx = cleanDocUpper(ex);
+              const mapped = pollutedRenameMap.get(rawEx) || rawEx;
+              return this.resolveDocTitleForPreset(mapped, startupStudentTokens);
+            }).filter(Boolean)
+          ));
+          if (JSON.stringify(nextEx) !== JSON.stringify(s.excludedDocs)) {
+            s.excludedDocs = nextEx;
+            setCfgChanged = true;
+          }
+        });
+      });
+      if (setCfgChanged) {
+        writeStorageJson('docmitra_print_set_configs', rawSetCfg);
       }
     }
 
@@ -649,6 +825,151 @@ export class DocMitraMasterRegistry {
   resolveCanonicalDocName(input) {
     this.init();
     return this._resolveDocFromList(input);
+  }
+
+  _hasStandardMismatch(cleanUpper, candidateUpper) {
+    const numMatchA = cleanUpper.match(/\b(10|11|12)(?:TH)?\b/);
+    const numMatchB = candidateUpper.match(/\b(10|11|12)(?:TH)?\b/);
+    if (numMatchA && numMatchB && numMatchA[1] !== numMatchB[1]) return true;
+    const yrMatchA = cleanUpper.match(/\b([1-4])(?:ST|ND|RD|TH)?\s*YEAR\b/);
+    const yrMatchB = candidateUpper.match(/\b([1-4])(?:ST|ND|RD|TH)?\s*YEAR\b/);
+    if (yrMatchA && yrMatchB && yrMatchA[1] !== yrMatchB[1]) return true;
+    return false;
+  }
+
+  _resolveByDocKeywords(cleanUpper, docsList = this.docs) {
+    const clean = cleanDocUpper(cleanUpper);
+    if (!clean || !Array.isArray(docsList) || docsList.length === 0) return '';
+
+    const candidates = [];
+    docsList.forEach(d => {
+      if (!d || !d.officialName) return;
+      const phrases = [
+        d.officialName,
+        d.shortCode,
+        ...(Array.isArray(d.aliases) ? d.aliases : []),
+        ...(Array.isArray(d.keywords) ? d.keywords : [])
+      ];
+      phrases.forEach(rawKw => {
+        const kwUp = cleanDocUpper(rawKw);
+        if (!kwUp || kwUp.length < 2) return;
+        if (GENERIC_AUTO_KW_BLOCKLIST.has(kwUp.toLowerCase())) return;
+        candidates.push({ officialName: d.officialName, kwUp });
+      });
+    });
+
+    candidates.sort((a, b) => b.kwUp.length - a.kwUp.length);
+    for (const c of candidates) {
+      if (this._hasStandardMismatch(clean, c.officialName)) continue;
+      if (this._hasStandardMismatch(clean, c.kwUp)) continue;
+      const re = new RegExp(`(?:^|\\b)${escapeRegExpSafe(c.kwUp)}(?:$|\\b)`, 'i');
+      if (re.test(clean)) {
+        return c.officialName;
+      }
+    }
+    return '';
+  }
+
+  _healPollutedDocs(docs = [], studentTokens = new Set()) {
+    const defaultIds = new Set(DEFAULT_MASTER_DOCS.map(d => d.id));
+    const list = Array.isArray(docs) ? docs : [];
+    const cleanPool = list.filter(d => {
+      if (!d || !d.officialName) return false;
+      if (defaultIds.has(d.id)) return true;
+      const words = cleanDocUpper(d.officialName).split(' ').filter(Boolean);
+      return !words.some(w => studentTokens && studentTokens.has(w));
+    });
+
+    const renameMap = new Map();
+    const out = [];
+    const seenNames = new Set();
+    let changed = false;
+
+    // Preserve canonical/clean docs first so polluted duplicates always merge into canonical ones
+    list.forEach(d => {
+      if (!d || !d.officialName) return;
+      if (defaultIds.has(d.id)) {
+        if (!seenNames.has(d.officialName)) {
+          seenNames.add(d.officialName);
+          out.push(d);
+        }
+        return;
+      }
+
+      const words = cleanDocUpper(d.officialName).split(' ').filter(Boolean);
+      const hasStudentToken = Boolean(studentTokens && words.some(w => studentTokens.has(w)));
+      const kwMatch = this._resolveByDocKeywords(sanitizeDocBaseString(d.officialName), cleanPool);
+
+      if (!hasStudentToken && !kwMatch) {
+        if (!seenNames.has(d.officialName)) {
+          seenNames.add(d.officialName);
+          out.push(d);
+        } else {
+          changed = true;
+        }
+        return;
+      }
+
+      changed = true;
+      if (kwMatch && kwMatch !== d.officialName) {
+        renameMap.set(d.officialName, kwMatch);
+        return;
+      }
+
+      const stripped = stripStudentTokensFromDocTitle(d.officialName, studentTokens);
+      const finalTitle = this._resolveByDocKeywords(stripped, cleanPool) || stripped;
+      if (finalTitle && finalTitle !== d.officialName) {
+        renameMap.set(d.officialName, finalTitle);
+        if (!seenNames.has(finalTitle)) {
+          seenNames.add(finalTitle);
+          out.push(this._normalizeDocEntry({
+            ...d,
+            officialName: finalTitle,
+            keywords: generateKeywordsForDoc(finalTitle, d.shortCode)
+          }));
+        }
+      } else if (!seenNames.has(d.officialName)) {
+        seenNames.add(d.officialName);
+        out.push(d);
+      }
+    });
+
+    return { docs: out, renameMap, changed };
+  }
+
+  resolveDocTitleForPreset(rawInput, extraStudentTokens = null) {
+    if (!this._initialized) this.init();
+    const clean = sanitizeDocBaseString(rawInput);
+    if (!clean) return '';
+
+    const exact = this._resolveDocFromList(clean);
+    if (exact !== clean) return exact;
+    if (this.docs.some(d => d.officialName === exact)) return exact;
+
+    const mergedTokens = collectStudentTokens({ students: this.students });
+    if (extraStudentTokens) {
+      if (extraStudentTokens instanceof Set) {
+        extraStudentTokens.forEach(t => mergedTokens.add(cleanDocUpper(t)));
+      } else if (Array.isArray(extraStudentTokens)) {
+        extraStudentTokens.forEach(t => mergedTokens.add(cleanDocUpper(t)));
+      }
+    }
+
+    const kwMatch = this._resolveByDocKeywords(clean, this.docs);
+    if (kwMatch) return kwMatch;
+
+    const stripped = stripStudentTokensFromDocTitle(clean, mergedTokens);
+    if (stripped && stripped !== clean) {
+      const strippedExact = this._resolveDocFromList(stripped);
+      if (strippedExact !== stripped || this.docs.some(d => d.officialName === strippedExact)) {
+        return strippedExact;
+      }
+      const strippedKwMatch = this._resolveByDocKeywords(stripped, this.docs);
+      if (strippedKwMatch) return strippedKwMatch;
+      return stripped;
+    }
+
+    return clean;
   }
 
   getDocumentBadgeMap() {
@@ -1121,12 +1442,19 @@ export class DocMitraMasterRegistry {
     this.init();
     const clean = cleanDocUpper(presetName);
     if (!clean) return false;
+    const rawInputs = (Array.isArray(docNames) ? docNames : [])
+      .map(d => (typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+      .filter(Boolean);
+    const batchStudentTokens = collectStudentTokens({
+      students: this.students,
+      batchStrings: rawInputs
+    });
     const normalizedDocs = Array.from(new Set(
-      (Array.isArray(docNames) ? docNames : [])
-        .map(d => this.resolveCanonicalDocName(typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+      rawInputs
+        .map(d => this.resolveDocTitleForPreset(d, batchStudentTokens))
         .filter(Boolean)
     ));
-    // Auto-register any unknown doc into Master Pool
+    // Auto-register any clean unknown doc into Master Pool (never polluted student names)
     let docsAdded = false;
     normalizedDocs.forEach(docTitle => {
       if (!this.docs.some(d => d.officialName === docTitle)) {
@@ -1243,12 +1571,31 @@ export class DocMitraMasterRegistry {
     let docsAdded = false;
     let changed = false;
 
+    const allBatchStrings = [];
+    Object.values(presetsMap).forEach(docNames => {
+      if (Array.isArray(docNames)) {
+        docNames.forEach(d => allBatchStrings.push(typeof d === 'string' ? d : (d?.name || d?.officialName || '')));
+      }
+    });
+    const globalBatchTokens = collectStudentTokens({
+      students: this.students,
+      batchStrings: allBatchStrings
+    });
+
     Object.entries(presetsMap).forEach(([rawName, docNames]) => {
       const clean = cleanDocUpper(rawName);
       if (!clean || !Array.isArray(docNames)) return;
+      const rawInputs = docNames
+        .map(d => (typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+        .filter(Boolean);
+      const localTokens = collectStudentTokens({
+        students: this.students,
+        batchStrings: rawInputs,
+        extraTokens: Array.from(globalBatchTokens)
+      });
       const normalizedDocs = Array.from(new Set(
-        docNames
-          .map(d => this.resolveCanonicalDocName(typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
+        rawInputs
+          .map(d => this.resolveDocTitleForPreset(d, localTokens))
           .filter(Boolean)
       ));
       normalizedDocs.forEach(docTitle => {
@@ -1281,11 +1628,20 @@ export class DocMitraMasterRegistry {
     const safeCount = Math.max(1, Math.min(10, parseInt(raw.setCount, 10) || 1));
     const insertSeparator = raw.insertSeparator !== false;
     const rawSets = Array.isArray(raw.sets) ? raw.sets : [];
+    const allExcluded = rawSets.flatMap(ex => (Array.isArray(ex?.excludedDocs) ? ex.excludedDocs : []));
+    const exStudentTokens = collectStudentTokens({
+      students: this.students,
+      batchStrings: allExcluded
+    });
     const sets = [];
     for (let i = 0; i < safeCount; i++) {
       const ex = rawSets[i] || {};
       const excludedDocs = Array.isArray(ex.excludedDocs)
-        ? Array.from(new Set(ex.excludedDocs.map(cleanDocUpper).filter(Boolean)))
+        ? Array.from(new Set(
+          ex.excludedDocs
+            .map(d => this.resolveDocTitleForPreset(d, exStudentTokens))
+            .filter(Boolean)
+        ))
         : [];
       sets.push({ label: `Set ${i + 1}`, excludedDocs });
     }
