@@ -228,6 +228,13 @@ function runStressTests() {
   engine.deletePreset('SWAYAM ONLINE QA');
   console.log('  ✓ Document-List-First priority, PDF Studio extra-tag cleanup, Zero Master Pool pollution & Cross-Student 100% matching verified.');
 
+  // 8. Test Default Separator OFF (false) unless explicitly enabled
+  const defaultSetCfg = engine.normalizeSetConfig({ setCount: 2 });
+  assert.strictEqual(defaultSetCfg.insertSeparator, false, 'Multi-Set config must default insertSeparator to OFF (false)');
+  const explicitOnSetCfg = engine.normalizeSetConfig({ setCount: 2, insertSeparator: true });
+  assert.strictEqual(explicitOnSetCfg.insertSeparator, true, 'Explicitly checked Separator must remain true');
+  console.log('  ✓ Default Separator Page OFF (false) & explicit opt-in verified.');
+
   console.log('\n🎉 ALL PRINT STUDIO 100-PRESET & 10-SET STRESS TESTS PASSED!');
 }
 

@@ -26,7 +26,8 @@ import printStudioMarkup from './print_studio.html?raw';
 import {
   PrintStudioEngine,
   isPrintableFile,
-  canonicalizeDocKey
+  canonicalizeDocKey,
+  isPresetRuleMatch
 } from './print_studio_logic.js';
 
 function createEl(tag, className = '', text = null) {
@@ -34,6 +35,12 @@ function createEl(tag, className = '', text = null) {
   if (className) el.className = className;
   if (text !== null && text !== undefined) el.textContent = text;
   return el;
+}
+
+function restoreScrollPosition(el, savedTop) {
+  if (!el) return;
+  const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+  el.scrollTop = Math.min(Math.max(0, savedTop || 0), maxScroll);
 }
 
 export class PrintStudioUIManager {
@@ -61,7 +68,7 @@ export class PrintStudioUIManager {
     this.settingsEditPresetName = this.engine.activePreset;
     this.setsEnabled = false;
     this.activeNamedSetId = '';
-    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] });
     this.previewZoomScale = 0.72;
     this._bindControls();
     this._bindMultiSetModal();
@@ -86,7 +93,7 @@ export class PrintStudioUIManager {
         } else {
           this.activeNamedSetId = '';
           this.setsEnabled = false;
-          this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+          this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] });
         }
       }
       this.renderPresetSelector();
@@ -109,7 +116,7 @@ export class PrintStudioUIManager {
         this.settingsEditPresetName = chosen;
         this.setsEnabled = false;
         this.activeNamedSetId = '';
-        this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+        this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] });
         this._updateMultiSetButtonBadge();
 
         if (this.lastLoadedRawFiles.length > 0) {
@@ -131,7 +138,6 @@ export class PrintStudioUIManager {
     document.getElementById('printMissingRescanBtn')?.addEventListener('click', () => {
       if (this.presetModeEnabled) this.handleSmartPresetLoad();
     });
-    document.getElementById('printMissingAddBtn')?.addEventListener('click', () => this.handleManualAddFiles());
     document.getElementById('btnSavePreset')?.addEventListener('click', () => this.handleSaveExistingPreset());
     document.getElementById('btnSaveNewPreset')?.addEventListener('click', () => this.handleSaveCurrentQueueAsPreset());
 
@@ -200,7 +206,7 @@ export class PrintStudioUIManager {
     document.getElementById('printMultiSetToggleOffBtn')?.addEventListener('click', () => {
       this.setsEnabled = false;
       this.activeNamedSetId = '';
-      this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+      this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] });
       this._updateMultiSetButtonBadge();
       toast.show('Sets OFF', 'Multi-Set printing turned OFF (standard 1x queue).', 'info');
     });
@@ -326,18 +332,29 @@ export class PrintStudioUIManager {
     );
   }
 
-  resequenceCurrentQueueByPreset() {
+  _sortDocumentsByActivePreset(preserveActiveId = true) {
     if (this.documents.length === 0) return;
     const rules = this.engine.getPresetDocs(this.engine.activePreset);
+    const activeId = preserveActiveId ? this.documents[this.activeDocIndex]?.id : '';
     const resolveIdx = (docType) => {
-      const direct = rules.findIndex(r => canonicalizeDocKey(r) === canonicalizeDocKey(docType));
+      const direct = rules.findIndex(r => isPresetRuleMatch(r, docType) || canonicalizeDocKey(r) === canonicalizeDocKey(docType));
       if (direct !== -1) return direct;
       const linked = masterRegistry.findLinkedPresetRuleIndex(docType, rules);
       return linked.ruleIndex !== -1 ? linked.ruleIndex : 9999;
     };
     this.documents.sort((a, b) => resolveIdx(a.docType) - resolveIdx(b.docType));
-    this.activeDocIndex = 0;
+    if (preserveActiveId && activeId) {
+      const nextIdx = this.documents.findIndex(d => d.id === activeId);
+      this.activeDocIndex = nextIdx !== -1 ? nextIdx : 0;
+    } else {
+      this.activeDocIndex = 0;
+    }
     this.activePdfInnerPage = 1;
+  }
+
+  resequenceCurrentQueueByPreset() {
+    if (this.documents.length === 0) return;
+    this._sortDocumentsByActivePreset(false);
     this.renderDocumentList();
     this.renderActivePreview();
     this.renderThumbnails();
@@ -407,14 +424,18 @@ export class PrintStudioUIManager {
       }
 
       this.documents.push(...appended);
-      if (startLen === 0) {
+      if (this.presetModeEnabled) {
+        this._sortDocumentsByActivePreset(startLen > 0);
+      } else if (startLen === 0) {
         this.activeDocIndex = 0;
         this.activePdfInnerPage = 1;
       }
       await this._hydrateAllQueueMedia();
       toast.show(
         'Files Added',
-        `Added ${appended.length} file(s)${skippedDuplicates > 0 ? ` (skipped ${skippedDuplicates} duplicate)` : ''}.`,
+        this.presetModeEnabled
+          ? `Added & auto-sequenced ${appended.length} file(s) by "${this.engine.activePreset}"${skippedDuplicates > 0 ? ` (skipped ${skippedDuplicates} duplicate)` : ''}.`
+          : `Added ${appended.length} file(s)${skippedDuplicates > 0 ? ` (skipped ${skippedDuplicates} duplicate)` : ''}.`,
         'success'
       );
     } catch (err) {
@@ -453,7 +474,7 @@ export class PrintStudioUIManager {
     this.activePdfInnerPage = 1;
     this.setsEnabled = false;
     this.activeNamedSetId = '';
-    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: true, sets: [{ label: 'Set 1', excludedDocs: [] }] });
+    this.activeSetConfig = this.engine.normalizeSetConfig({ setCount: 1, insertSeparator: false, sets: [{ label: 'Set 1', excludedDocs: [] }] });
     this.draftSetConfig = null;
     this._updateMultiSetButtonBadge();
     this.renderDocumentList();
@@ -517,7 +538,6 @@ export class PrintStudioUIManager {
     setMutedDisabled(document.getElementById('printRightMissingCard'), !isOn);
     setMutedDisabled(document.getElementById('printRightMissingWatchPod'), !isOn);
     setMutedDisabled(null, !isOn, document.getElementById('printMissingRescanBtn'));
-    setMutedDisabled(null, !isOn, document.getElementById('printMissingAddBtn'));
 
     this._updateSavePresetLockState();
   }
@@ -1008,6 +1028,7 @@ export class PrintStudioUIManager {
     this.renderMissingDocsPanel(analysis);
 
     if (!list) return;
+    const prevScrollTop = list.scrollTop;
     while (list.firstChild) list.removeChild(list.firstChild);
 
     if (this.documents.length === 0) {
@@ -1038,6 +1059,7 @@ export class PrintStudioUIManager {
           showExtraBadge: false
         });
       });
+      restoreScrollPosition(list, prevScrollTop);
       this._updateSavePresetLockState();
       return;
     }
@@ -1076,19 +1098,6 @@ export class PrintStudioUIManager {
         dummyLeft.appendChild(createEl('span', 'text-[11px] font-bold text-rose-900 truncate', slot.docType));
         dummyRow.appendChild(dummyLeft);
 
-        const addMissingBtn = createEl(
-          'button',
-          'px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-[10px] shrink-0 cursor-pointer transition-colors',
-          '+ Add'
-        );
-        addMissingBtn.type = 'button';
-        addMissingBtn.title = `Select missing file for ${slot.docType}`;
-        addMissingBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.handleManualAddFiles();
-        });
-        dummyRow.appendChild(addMissingBtn);
-
         list.appendChild(dummyRow);
         return;
       }
@@ -1109,6 +1118,7 @@ export class PrintStudioUIManager {
       });
     });
 
+    restoreScrollPosition(list, prevScrollTop);
     this._updateSavePresetLockState();
   }
 
@@ -1240,7 +1250,9 @@ export class PrintStudioUIManager {
     actions.appendChild(mkBtn('close', 'Remove from Queue', 'text-secondary hover:text-error hover:bg-error-container/40', () => {
       this._invalidateDocRenderCache(doc);
       this.documents.splice(idx, 1);
-      if (this.activeDocIndex >= this.documents.length) {
+      if (idx < this.activeDocIndex) {
+        this.activeDocIndex = Math.max(0, this.activeDocIndex - 1);
+      } else if (this.activeDocIndex >= this.documents.length) {
         this.activeDocIndex = Math.max(0, this.documents.length - 1);
       }
       this.activePdfInnerPage = 1;
@@ -1291,6 +1303,7 @@ export class PrintStudioUIManager {
     if (pulseDot) pulseDot.classList.toggle('hidden', missingCount === 0);
     if (!host) return;
 
+    const prevMissingScroll = host.scrollTop;
     while (host.firstChild) host.removeChild(host.firstChild);
 
     if (loadedCount === 0) {
@@ -1349,18 +1362,10 @@ export class PrintStudioUIManager {
       left.appendChild(col);
       item.appendChild(left);
 
-      const addBtn = createEl(
-        'button',
-        'px-2 py-0.5 rounded bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-bold shrink-0 cursor-pointer',
-        '+ Add'
-      );
-      addBtn.type = 'button';
-      addBtn.title = `Add missing ${m.ruleName}`;
-      addBtn.addEventListener('click', () => this.handleManualAddFiles());
-      item.appendChild(addBtn);
-
       host.appendChild(item);
     });
+
+    restoreScrollPosition(host, prevMissingScroll);
   }
 
   _applyZoomTransform() {
@@ -1579,7 +1584,7 @@ export class PrintStudioUIManager {
       const docTitles = this._getMultiSetTargetDocTitles();
       this.draftSetConfig = this.engine.normalizeSetConfig({
         setCount: 2,
-        insertSeparator: true,
+        insertSeparator: false,
         sets: [
           { label: 'Set 1', excludedDocs: [] },
           { label: 'Set 2', excludedDocs: [...docTitles] }
@@ -1595,7 +1600,7 @@ export class PrintStudioUIManager {
         this.draftNamedSetId = '';
         this.draftSetConfig = this.engine.normalizeSetConfig({
           setCount: 2,
-          insertSeparator: true,
+          insertSeparator: false,
           sets: [
             { label: 'Set 1', excludedDocs: [] },
             { label: 'Set 2', excludedDocs: [...docTitles] }
@@ -1734,7 +1739,7 @@ export class PrintStudioUIManager {
       const docTitles = this._getMultiSetTargetDocTitles();
       this.draftSetConfig = this.engine.normalizeSetConfig({
         setCount: 2,
-        insertSeparator: true,
+        insertSeparator: false,
         sets: [
           { label: 'Set 1', excludedDocs: [] },
           { label: 'Set 2', excludedDocs: [...docTitles] }
@@ -1755,7 +1760,7 @@ export class PrintStudioUIManager {
         this.draftNamedSetId = '';
         this.draftSetConfig = this.engine.normalizeSetConfig({
           setCount: 2,
-          insertSeparator: true,
+          insertSeparator: false,
           sets: [
             { label: 'Set 1', excludedDocs: [] },
             { label: 'Set 2', excludedDocs: [...docTitles] }
@@ -1861,7 +1866,7 @@ export class PrintStudioUIManager {
     }
 
     const chkSep = document.getElementById('chkPrintSeparatorPage');
-    if (chkSep) chkSep.checked = cfg.insertSeparator !== false;
+    if (chkSep) chkSep.checked = Boolean(cfg.insertSeparator);
 
     const thead = document.getElementById('printMultiSetMatrixHead');
     const tbody = document.getElementById('printMultiSetMatrixBody');

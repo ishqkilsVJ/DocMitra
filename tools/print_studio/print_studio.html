@@ -242,14 +242,6 @@
               <div id="printMissingDocsList" class="flex-1 min-h-0 overflow-y-auto p-1.5 flex flex-col gap-1.5">
                 <!-- Dynamically populated blinking missing doc cards -->
               </div>
-
-              <div class="p-2 bg-surface-container-low border-t border-outline-variant/30 shrink-0">
-                <button id="printMissingAddBtn" type="button"
-                  class="w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer transition-colors">
-                  <span class="material-symbols-outlined text-[14px]">add_circle</span>
-                  <span>Add Missing File</span>
-                </button>
-              </div>
             </div>
           </div>
 
@@ -425,11 +417,17 @@
                   <select id="printMatrixSavedSetSelect"
                     class="px-2.5 py-1 rounded-lg bg-surface border border-outline-variant/50 text-[11.5px] font-bold min-w-[175px]"></select>
                 </div>
+                <button id="printBtnSaveMultiSetPreset" type="button"
+                  title="Save this Print Set configuration under a custom name without modifying Master Presets"
+                  class="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[11.5px] font-extrabold shadow-xs cursor-pointer flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[15px]">save</span>
+                  <span>Save Print Set</span>
+                </button>
               </div>
 
               <label
                 class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-outline-variant/50 cursor-pointer">
-                <input id="chkPrintSeparatorPage" type="checkbox" checked class="w-4 h-4 rounded accent-primary">
+                <input id="chkPrintSeparatorPage" type="checkbox" class="w-4 h-4 rounded accent-primary">
                 <span class="text-[11.5px] font-bold text-on-surface">Separator Page Between Sets</span>
                 <span
                   class="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-300 font-mono-code text-[9.5px] font-bold text-slate-600">Bottom
@@ -452,22 +450,18 @@
               </div>
             </div>
 
-            <!-- Footer Summary & Save/Apply Actions -->
+            <!-- Footer Summary & Apply/Cancel Actions -->
             <div
               class="px-5 py-3 border-t border-outline-variant/30 bg-surface-container-low flex flex-wrap items-center justify-between gap-3 shrink-0">
               <span id="printMultiSetSummaryText" class="text-[11.5px] font-mono-code font-bold text-primary">
                 Set 1 (0 Docs) = 0 Sheets
               </span>
               <div class="flex items-center gap-2">
+                <button id="printBtnApplyMultiSetTemp" type="button"
+                  class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold shadow-xs cursor-pointer">Apply
+                  Sets (This Print)</button>
                 <button id="printBtnMultiSetCancel" type="button"
                   class="px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface hover:bg-surface-container text-[12px] font-semibold cursor-pointer">Cancel</button>
-                <button id="printBtnApplyMultiSetTemp" type="button"
-                  class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[12px] font-bold cursor-pointer">Apply
-                  Sets (This Print)</button>
-                <button id="printBtnSaveMultiSetPreset" type="button"
-                  title="Save this Print Set configuration under a custom name without modifying Master Presets"
-                  class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-[12px] font-extrabold shadow-sm cursor-pointer">Save
-                  Print Set</button>
               </div>
             </div>
           </div>

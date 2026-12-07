@@ -860,7 +860,7 @@ export class PrintStudioEngine {
 
   normalizeSetConfig(config = null) {
     const safeCount = Math.max(1, Math.min(10, parseInt(config?.setCount, 10) || 1));
-    const insertSeparator = config?.insertSeparator !== false;
+    const insertSeparator = Boolean(config?.insertSeparator);
     const rawSets = Array.isArray(config?.sets) ? config.sets : [];
     const allExcluded = rawSets.flatMap(s => (Array.isArray(s?.excludedDocs) ? s.excludedDocs : []));
     const exStudentTokens = collectStudentTokens({
@@ -895,7 +895,7 @@ export class PrintStudioEngine {
   }
 
   savePresetSetConfig(presetName = this.activePreset, config = {}) {
-    if (!presetName) return this.normalizeSetConfig({ setCount: 1, insertSeparator: true });
+    if (!presetName) return this.normalizeSetConfig({ setCount: 1, insertSeparator: false });
     const clean = this.normalizeSetConfig(config);
     this.setConfigs[presetName] = clean;
     this.saveSetConfigs();
