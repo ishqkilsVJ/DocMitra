@@ -1062,6 +1062,9 @@ input:where([type='file']):focus {
 .h-32 {
   height: 8rem;
 }
+.h-36 {
+  height: 9rem;
+}
 .h-4 {
   height: 1rem;
 }
@@ -2173,10 +2176,6 @@ input:where([type='file']):focus {
 .border-slate-800 {
   --tw-border-opacity: 1;
   border-color: rgb(30 41 59 / var(--tw-border-opacity, 1));
-}
-.border-surface-container-high {
-  --tw-border-opacity: 1;
-  border-color: rgb(220 233 255 / var(--tw-border-opacity, 1));
 }
 .border-surface-container-high\/50 {
   border-color: rgb(220 233 255 / 0.5);
@@ -3863,6 +3862,9 @@ input:where([type='file']):focus {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+.accent-blue-600 {
+  accent-color: #2563eb;
+}
 .accent-emerald-600 {
   accent-color: #059669;
 }
@@ -5260,6 +5262,10 @@ input:where([type='file']):focus {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .md\:grid-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
   .md\:flex-row {
     flex-direction: row;
   }
@@ -5343,6 +5349,10 @@ input:where([type='file']):focus {
 
   .xl\:grid-cols-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .xl\:grid-cols-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .xl\:flex-row {

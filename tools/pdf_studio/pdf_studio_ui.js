@@ -64,6 +64,10 @@ export class PdfStudioUIManager {
     this.isCustomMergeFilenameEdited = false;
     this.mergeAutoCompress = false; // Choice 1-A: Pre-merge auto-compress toggle (default: OFF)
     this.mergeTargetKb = 500; // Default target size when auto-compress is ON
+    this.splitOutputMode = 'split'; // 'split' (individual PDFs) | 'merge' (combine selected)
+    this.splitAutoCompress = false; // OFF by default for Split PDF
+    this.splitMergeFilename = 'Split Merged Document.pdf';
+    this.isCustomSplitMergeFilenameEdited = false;
 
     // Bento Preview Modal state (Choice 3-B)
     this.modalFileIdx = -1;
@@ -86,6 +90,7 @@ export class PdfStudioUIManager {
     this._bindGridDragReorder();
     this._bindTargetSizeControls();
     this._bindMergeControls();
+    this._bindSplitControls();
     this._bindBentoDropdowns();
     this._bindModalControls();
     this._bindHotkeys();
@@ -141,25 +146,32 @@ export class PdfStudioUIManager {
     // Toggle contextual controls visibility
     const compWrapper = document.getElementById('compressTargetControlBar');
     const mergeWrapper = document.getElementById('mergeControlBar');
+    const splitWrapper = document.getElementById('splitControlBar');
     const mergeCompressBar = document.getElementById('mergeCompressControlBar');
     const dpiWrapper = document.getElementById('bentoJpgDpiWrapper');
-    const splitWrapper = document.getElementById('splitRangeWrapper');
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
     const chipMerge = document.getElementById('chipMergeDossierSummary');
     const chipCurrent = document.getElementById('chipCurrentTotalSize');
 
+    const showSharedCompressBar =
+      (toolName === 'merge_pdf' && this.mergeAutoCompress) ||
+      (toolName === 'split_pdf' && this.splitAutoCompress);
+
     if (compWrapper) compWrapper.classList.toggle('hidden', toolName !== 'compress_pdf');
     if (mergeWrapper) mergeWrapper.classList.toggle('hidden', toolName !== 'merge_pdf');
-    if (mergeCompressBar) mergeCompressBar.classList.toggle('hidden', !(toolName === 'merge_pdf' && this.mergeAutoCompress));
-    if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
-    if (chipCompress) chipCompress.classList.toggle('hidden', !(toolName === 'compress_pdf' || (toolName === 'merge_pdf' && this.mergeAutoCompress)));
-    if (chipMerge) chipMerge.classList.toggle('hidden', toolName !== 'merge_pdf');
-    if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf');
+    if (mergeCompressBar) mergeCompressBar.classList.toggle('hidden', !showSharedCompressBar);
+    if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
+    if (chipCompress) chipCompress.classList.toggle('hidden', !(toolName === 'compress_pdf' || showSharedCompressBar));
+    if (chipMerge) chipMerge.classList.toggle('hidden', !(toolName === 'merge_pdf' || toolName === 'split_pdf'));
+    if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf' || toolName === 'split_pdf');
 
     this._updateProcessButtonLabel();
     this.updateStats();
     this.renderQueue();
+    if (toolName === 'split_pdf' && this.files.length > 0) {
+      this._ensureSplitPagesExtracted();
+    }
     toast.show('Tool Selected', this._getToolDisplayName(toolName), 'info');
   }
 
@@ -180,11 +192,16 @@ export class PdfStudioUIManager {
     const btn = document.getElementById('startCompressBtn');
     if (!btn) return;
 
-    // Label matches the exact active tool title, or 'Merge & Compress' if auto-compress is ON
     const span = btn.querySelector('span:nth-of-type(2)') || btn.querySelector('span:last-of-type');
     if (span) {
       if (this.activeTool === 'merge_pdf' && this.mergeAutoCompress) {
         span.textContent = 'Merge & Compress';
+      } else if (this.activeTool === 'split_pdf') {
+        if (this.splitOutputMode === 'merge') {
+          span.textContent = this.splitAutoCompress ? 'Split, Merge & Compress' : 'Split & Merge';
+        } else {
+          span.textContent = this.splitAutoCompress ? 'Split & Compress' : 'Split PDF';
+        }
       } else {
         span.textContent = this._getToolDisplayName(this.activeTool);
       }
@@ -242,13 +259,22 @@ export class PdfStudioUIManager {
   }
 
   updateSmartMergeFilename() {
-    if (this.activeTool !== 'merge_pdf') return;
-    if (this.isCustomMergeFilenameEdited) return;
-
-    this.mergeOutputFilename = this.generateSmartMergeFilename(this.files);
-    const input = document.getElementById('inputMergeOutputFilename');
-    if (input) {
-      input.value = this.mergeOutputFilename;
+    if (this.activeTool === 'merge_pdf') {
+      if (this.isCustomMergeFilenameEdited) return;
+      this.mergeOutputFilename = this.generateSmartMergeFilename(this.files);
+      const input = document.getElementById('inputMergeOutputFilename');
+      if (input) {
+        input.value = this.mergeOutputFilename;
+      }
+    } else if (this.activeTool === 'split_pdf') {
+      if (this.isCustomSplitMergeFilenameEdited) return;
+      const selected = this.files.filter(f => f.selected !== false);
+      const rawName = this.generateSmartMergeFilename(selected);
+      this.splitMergeFilename = rawName === 'Merged Document.pdf' ? 'Split Merged Document.pdf' : rawName;
+      const input = document.getElementById('inputSplitMergeFilename');
+      if (input) {
+        input.value = this.splitMergeFilename;
+      }
     }
   }
 
@@ -264,6 +290,7 @@ export class PdfStudioUIManager {
     this.files.splice(targetIdx, 0, moved);
 
     this.updateSmartMergeFilename();
+    this.updateStats();
     this.renderQueue();
     toast.show('Document Reordered', `Moved "${moved.name}" to position #${targetIdx + 1}.`, 'info');
   }
@@ -452,14 +479,6 @@ export class PdfStudioUIManager {
       btnClear.addEventListener('click', () => this.handleClearQueue());
     }
 
-    // Split Page Range input listener
-    const inputSplitRange = document.getElementById('inputSplitPageRange');
-    if (inputSplitRange) {
-      inputSplitRange.addEventListener('input', (e) => {
-        this.splitPageRange = e.target.value.trim();
-      });
-    }
-
     // Start Process Button
     const btnStart = document.getElementById('startCompressBtn');
     if (btnStart) {
@@ -472,8 +491,10 @@ export class PdfStudioUIManager {
     if (!gridContainer || gridContainer._hasGridDragBound) return;
     gridContainer._hasGridDragBound = true;
 
+    const isReorderTool = () => this.activeTool === 'merge_pdf' || this.activeTool === 'split_pdf';
+
     gridContainer.addEventListener('dragover', (e) => {
-      if (this.isDraggingCard && this.activeTool === 'merge_pdf') {
+      if (this.isDraggingCard && isReorderTool()) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
 
@@ -489,7 +510,7 @@ export class PdfStudioUIManager {
     });
 
     gridContainer.addEventListener('drop', (e) => {
-      if (this.isDraggingCard && this.activeTool === 'merge_pdf' && this.draggedIndex !== null) {
+      if (this.isDraggingCard && isReorderTool() && this.draggedIndex !== null) {
         // If drop was NOT already handled by a docket-card
         if (!e.target.closest('.docket-card')) {
           e.preventDefault();
@@ -545,39 +566,46 @@ export class PdfStudioUIManager {
     }
   }
 
+  _bindFilenameInput(inputEl, defaultName, onUpdate, onEmptyBlur) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', (e) => {
+      let val = e.target.value;
+      val = val.replace(/[\\/:*?"<>|]/g, '').replace(/_/g, ' ');
+      e.target.value = val;
+      onUpdate(val.trim() || defaultName);
+    });
+    inputEl.addEventListener('blur', (e) => {
+      let val = e.target.value.trim().replace(/_/g, ' ');
+      if (!val) {
+        onEmptyBlur();
+        return;
+      }
+      if (!val.toLowerCase().endsWith('.pdf')) {
+        val = `${val}.pdf`;
+      }
+      e.target.value = val;
+      onUpdate(val);
+    });
+  }
+
   _bindMergeControls() {
     const inputFilename = document.getElementById('inputMergeOutputFilename');
     const btnReset = document.getElementById('btnResetMergeFilename');
     const chkAutoCompress = document.getElementById('chkMergeAutoCompress');
     const mergeCompressBar = document.getElementById('mergeCompressControlBar');
 
-    if (inputFilename) {
-      inputFilename.addEventListener('input', (e) => {
-        let val = e.target.value;
-        // Block Windows reserved filename characters: \ / : * ? " < > |
-        val = val.replace(/[\\/:*?"<>|]/g, '');
-        // Replace underscores with space per user directive
-        val = val.replace(/_/g, ' ');
-        e.target.value = val;
+    this._bindFilenameInput(
+      inputFilename,
+      'Merged Document.pdf',
+      (name) => {
         this.isCustomMergeFilenameEdited = true;
-        this.mergeOutputFilename = val.trim() || 'Merged Document.pdf';
-      });
-
-      inputFilename.addEventListener('blur', (e) => {
-        let val = e.target.value.trim();
-        if (!val) {
-          this.isCustomMergeFilenameEdited = false;
-          this.updateSmartMergeFilename();
-          return;
-        }
-        val = val.replace(/_/g, ' ');
-        if (!val.toLowerCase().endsWith('.pdf')) {
-          val = `${val}.pdf`;
-        }
-        e.target.value = val;
-        this.mergeOutputFilename = val;
-      });
-    }
+        this.mergeOutputFilename = name;
+      },
+      () => {
+        this.isCustomMergeFilenameEdited = false;
+        this.updateSmartMergeFilename();
+      }
+    );
 
     if (btnReset) {
       btnReset.addEventListener('click', () => {
@@ -611,7 +639,7 @@ export class PdfStudioUIManager {
       });
     }
 
-    // Bind Row 2 Merge Target Size Controls with 100% Compress PDF parity
+    // Bind Row 2 Target Size Controls with 100% Compress PDF parity (shared across Merge & Split)
     this._bindTargetControlGroup({
       radioSelector: '#mergeCompressControlBar .merge-preset-btn',
       pillBaseClass: 'merge-preset-btn target-radio-pill',
@@ -623,8 +651,124 @@ export class PdfStudioUIManager {
       badgeUnitKbId: 'badgeMergeUnitKb',
       badgeUnitMbId: 'badgeMergeUnitMb',
       defaultKb: this.mergeTargetKb || 500,
-      toastLabel: 'Merge Target Size',
+      toastLabel: 'Target Size',
       onTargetChange: (kb) => { this.mergeTargetKb = kb; }
+    });
+  }
+
+  _bindSplitControls() {
+    const btnModeEach = document.getElementById('btnSplitModeEach');
+    const btnModeMerge = document.getElementById('btnSplitModeMerge');
+    const filenameWrap = document.getElementById('splitMergeFilenameWrap');
+    const inputMergeName = document.getElementById('inputSplitMergeFilename');
+    const btnResetMergeName = document.getElementById('btnResetSplitMergeFilename');
+    const chkSelectAll = document.getElementById('chkSplitSelectAll');
+    const inputRange = document.getElementById('inputSplitPageRange');
+    const chkAutoCompress = document.getElementById('chkSplitAutoCompress');
+    const mergeCompressBar = document.getElementById('mergeCompressControlBar');
+
+    const applySplitMode = (mode) => {
+      this.splitOutputMode = mode === 'merge' ? 'merge' : 'split';
+      const isMerge = this.splitOutputMode === 'merge';
+      if (btnModeEach && btnModeMerge) {
+        btnModeEach.className = !isMerge
+          ? 'px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer';
+        btnModeMerge.className = isMerge
+          ? 'px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-700 hover:bg-white hover:text-slate-900 flex items-center gap-1 transition-all cursor-pointer';
+      }
+      if (filenameWrap) {
+        filenameWrap.classList.toggle('hidden', !isMerge);
+      }
+      if (isMerge) {
+        this.updateSmartMergeFilename();
+      }
+      this._updateProcessButtonLabel();
+      this.updateStats();
+      this.renderQueue();
+    };
+
+    if (btnModeEach) btnModeEach.addEventListener('click', () => applySplitMode('split'));
+    if (btnModeMerge) btnModeMerge.addEventListener('click', () => applySplitMode('merge'));
+
+    this._bindFilenameInput(
+      inputMergeName,
+      'Split Merged Document.pdf',
+      (name) => {
+        this.isCustomSplitMergeFilenameEdited = true;
+        this.splitMergeFilename = name;
+      },
+      () => {
+        this.isCustomSplitMergeFilenameEdited = false;
+        this.updateSmartMergeFilename();
+      }
+    );
+
+    if (btnResetMergeName) {
+      btnResetMergeName.addEventListener('click', () => {
+        this.isCustomSplitMergeFilenameEdited = false;
+        this.updateSmartMergeFilename();
+        toast.show('Smart Filename Reset', this.splitMergeFilename, 'info');
+      });
+    }
+
+    if (chkSelectAll) {
+      chkSelectAll.addEventListener('change', (e) => {
+        const checked = Boolean(e.target.checked);
+        this.files.forEach(f => { f.selected = checked; });
+        if (inputRange) {
+          inputRange.value = '';
+          this.splitPageRange = '';
+        }
+        this._syncSplitCardCheckboxesDOM();
+        this.updateStats();
+        this.updateCardsProjectedSize();
+      });
+    }
+
+    if (inputRange) {
+      inputRange.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        this.splitPageRange = val;
+        if (!val) {
+          this.files.forEach(f => { f.selected = true; });
+        } else {
+          const allowed = new Set(parsePageRanges(val, this.files.length));
+          this.files.forEach((f, i) => { f.selected = allowed.has(i); });
+        }
+        this._syncSplitCardCheckboxesDOM();
+        this.updateStats();
+        this.updateCardsProjectedSize();
+      });
+    }
+
+    if (chkAutoCompress) {
+      chkAutoCompress.addEventListener('change', (e) => {
+        this.splitAutoCompress = e.target.checked;
+        if (mergeCompressBar && this.activeTool === 'split_pdf') {
+          mergeCompressBar.classList.toggle('hidden', !this.splitAutoCompress);
+        }
+        const chipCompress = document.getElementById('chipCompressOutputEstimate');
+        if (chipCompress && this.activeTool === 'split_pdf') {
+          chipCompress.classList.toggle('hidden', !this.splitAutoCompress);
+        }
+        this._updateProcessButtonLabel();
+        this.updateStats();
+        this.renderQueue();
+      });
+    }
+  }
+
+  _syncSplitCardCheckboxesDOM() {
+    document.querySelectorAll('#pdfCardsGrid .docket-card[data-file-id]').forEach(card => {
+      const fid = card.getAttribute('data-file-id');
+      const file = this.files.find(f => f.id === fid);
+      if (!file) return;
+      const isChecked = file.selected !== false;
+      const cb = card.querySelector('.chk-split-select');
+      if (cb) cb.checked = isChecked;
+      card.classList.toggle('split-card-unchecked', !isChecked);
     });
   }
 
@@ -742,7 +886,7 @@ export class PdfStudioUIManager {
       this.activeFolderPath = res.path || '';
       this.activeFolderName = res.name || (res.path ? res.path.split(/[\/\\]/).pop() : 'Selected Folder');
 
-      const isMixedMode = this.activeTool === 'compress_pdf';
+      const isMixedMode = ['compress_pdf', 'merge_pdf', 'split_pdf'].includes(this.activeTool);
       const isJpgMode = this.activeTool === 'jpg_to_pdf';
       const targetFiles = (res.files || []).filter(f => {
         if (isMixedMode) return /\.(pdf|jpe?g|png|webp)$/i.test(f.name);
@@ -762,18 +906,128 @@ export class PdfStudioUIManager {
     }
   }
 
-  async handleAddFiles() {
-    try {
-      const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
-      const isJpgMode = this.activeTool === 'jpg_to_pdf';
-      const filter = isMixedMode
-        ? 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png'
-        : (isJpgMode ? 'Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png' : 'PDF Documents (*.pdf)|*.pdf');
-      const title = isMixedMode
+  _getToolIntakeSpec() {
+    const isMixedMode = ['compress_pdf', 'merge_pdf', 'split_pdf'].includes(this.activeTool);
+    const isJpgMode = this.activeTool === 'jpg_to_pdf';
+    return {
+      isMixedMode,
+      isJpgMode,
+      nativeFilter: isMixedMode
+        ? 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png;*.webp)|*.pdf;*.jpg;*.jpeg;*.png;*.webp'
+        : (isJpgMode ? 'Images (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp' : 'PDF Documents (*.pdf)|*.pdf'),
+      nativeTitle: isMixedMode
         ? 'Select Documents (PDF, JPG, PNG) - DocMitra'
-        : (isJpgMode ? 'Select Images for PDF - DocMitra' : 'Select PDF Files - DocMitra');
+        : (isJpgMode ? 'Select Images for PDF - DocMitra' : 'Select PDF Files - DocMitra'),
+      acceptAttr: (isMixedMode || isJpgMode)
+        ? '.pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf'
+        : '.pdf,application/pdf',
+      filterRegex: (isMixedMode || isJpgMode)
+        ? (isJpgMode ? /\.(jpe?g|png|webp)$/i : /\.(pdf|jpe?g|png|webp)$/i)
+        : /\.pdf$/i
+    };
+  }
 
-      const res = await selectNativeFiles(filter, title);
+  async _extractPdfToSplitItems({ name, path, dir, size, bytes }) {
+    const isImage = /\.(jpe?g|png|webp)$/i.test(name);
+    if (!isImage && bytes && window.PDFLib && window.PDFLib.PDFDocument) {
+      try {
+        const { PDFDocument } = window.PDFLib;
+        const srcDoc = await PDFDocument.load(bytes.slice());
+        const numPages = srcDoc.getPageCount();
+        const baseName = name.replace(/\.pdf$/i, '').replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Document';
+        const items = [];
+        for (let p = 0; p < numPages; p++) {
+          const singleDoc = await PDFDocument.create();
+          const [copiedPage] = await singleDoc.copyPages(srcDoc, [p]);
+          singleDoc.addPage(copiedPage);
+          const pageBytes = await singleDoc.save();
+          const itemLabel = numPages > 1 ? `${baseName} Page ${p + 1}.pdf` : `${baseName}.pdf`;
+          items.push({
+            id: `pdf_${Date.now()}_${p}_${Math.random().toString(36).substr(2, 6)}`,
+            name: itemLabel,
+            sourceDocName: name,
+            sourcePageNum: p + 1,
+            path: path || name,
+            dir: dir || this.activeFolderPath || '',
+            size: pageBytes.length,
+            bytes: pageBytes,
+            pageCount: 1,
+            rotation: 0,
+            selected: true,
+            status: 'ready'
+          });
+        }
+        return items;
+      } catch (err) {
+        console.warn(`[PDF-STUDIO] Auto-extract fallback for ${name}:`, err);
+      }
+    }
+
+    return [{
+      id: `pdf_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      name,
+      sourceDocName: name,
+      sourcePageNum: 1,
+      path: path || name,
+      dir: dir || this.activeFolderPath || '',
+      size: size || (bytes ? bytes.length : 0),
+      bytes,
+      pageCount: 1,
+      rotation: 0,
+      selected: true,
+      status: 'ready'
+    }];
+  }
+
+  async _appendQueueItemFromBytes({ name, path, dir, size, bytes }) {
+    if (this.activeTool === 'split_pdf') {
+      const extracted = await this._extractPdfToSplitItems({ name, path, dir, size, bytes });
+      this.files.push(...extracted);
+      return extracted.length;
+    }
+    this.files.push({
+      id: `pdf_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      name,
+      path: path || name,
+      dir: dir || this.activeFolderPath || '',
+      size: size || (bytes ? bytes.length : 0),
+      bytes,
+      pageCount: 1,
+      rotation: 0,
+      selected: true,
+      status: 'ready'
+    });
+    return 1;
+  }
+
+  async _ensureSplitPagesExtracted() {
+    if (this.activeTool !== 'split_pdf' || this.files.length === 0) return;
+    let changed = false;
+    const nextFiles = [];
+    for (const f of this.files) {
+      if (f.sourcePageNum) {
+        if (f.selected === undefined) f.selected = true;
+        nextFiles.push(f);
+        continue;
+      }
+      const extracted = await this._extractPdfToSplitItems(f);
+      if (extracted.length > 1 || (extracted[0] && extracted[0].sourcePageNum)) {
+        changed = true;
+      }
+      nextFiles.push(...extracted);
+    }
+    if (changed) {
+      this.files = nextFiles;
+      this.updateSmartMergeFilename();
+      this.updateStats();
+      this.renderQueue();
+    }
+  }
+
+  async handleAddFiles() {
+    const spec = this._getToolIntakeSpec();
+    try {
+      const res = await selectNativeFiles(spec.nativeFilter, spec.nativeTitle);
       if (res && res.success && res.files && res.files.length) {
         if (res.files[0].path) {
           const parts = res.files[0].path.replace(/\\/g, '/').split('/');
@@ -783,7 +1037,7 @@ export class PdfStudioUIManager {
         }
         this.completionSummary = null;
         await this.loadNativeFiles(res.files);
-        toast.show('Files Added', `${res.files.length} files added to execution queue.`, 'success');
+        toast.show('Files Added', `${this.files.length} item(s) ready in queue.`, 'success');
         return;
       }
     } catch (e) {
@@ -793,20 +1047,14 @@ export class PdfStudioUIManager {
     // HTML input fallback
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = (this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf' || this.activeTool === 'jpg_to_pdf')
-      ? '.pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf'
-      : '.pdf,application/pdf';
+    input.accept = spec.acceptAttr;
     input.multiple = true;
     input.style.display = 'none';
 
     input.addEventListener('change', async (e) => {
       const fileList = Array.from(e.target.files || []);
-      const isMixed = (this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf');
-      const filterRegex = (isMixed || this.activeTool === 'jpg_to_pdf')
-        ? (this.activeTool === 'jpg_to_pdf' ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
-        : /\.pdf$/i;
-      const validFiles = fileList.filter(f => filterRegex.test(f.name));
-      const invalidFiles = fileList.filter(f => !filterRegex.test(f.name));
+      const validFiles = fileList.filter(f => spec.filterRegex.test(f.name));
+      const invalidFiles = fileList.filter(f => !spec.filterRegex.test(f.name));
       if (invalidFiles.length > 0) {
         toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, 'warning');
       }
@@ -822,14 +1070,9 @@ export class PdfStudioUIManager {
   }
 
   async loadNativeFiles(fileList) {
-    const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
-    const isJpgMode = this.activeTool === 'jpg_to_pdf';
-    const filterRegex = (isMixedMode || isJpgMode)
-      ? (isJpgMode ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
-      : /\.pdf$/i;
-
-    const validFiles = fileList.filter(f => filterRegex.test(f.name));
-    const invalidFiles = fileList.filter(f => !filterRegex.test(f.name));
+    const spec = this._getToolIntakeSpec();
+    const validFiles = fileList.filter(f => spec.filterRegex.test(f.name));
+    const invalidFiles = fileList.filter(f => !spec.filterRegex.test(f.name));
     if (invalidFiles.length > 0) {
       toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, 'warning');
     }
@@ -852,16 +1095,12 @@ export class PdfStudioUIManager {
           this.activeFolderName = this.activeFolderPath.split('/').pop() || 'Folder';
         }
 
-        this.files.push({
-          id: `pdf_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+        await this._appendQueueItemFromBytes({
           name: f.name,
           path: f.path || f.name,
-          dir: dir,
+          dir,
           size: f.size || (bytes ? bytes.length : 0),
-          bytes: bytes,
-          pageCount: 1,
-          rotation: 0,
-          status: 'ready'
+          bytes
         });
       } catch (err) {
         console.warn(`[PDF-STUDIO] Failed to read bytes for ${f.name} via Native IPC:`, err);
@@ -879,23 +1118,19 @@ export class PdfStudioUIManager {
       const buf = await f.arrayBuffer();
       const bytes = new Uint8Array(buf);
 
-      this.files.push({
-        id: `pdf_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      await this._appendQueueItemFromBytes({
         name: f.name,
         path: f.name,
         dir: this.activeFolderPath || '',
         size: f.size,
-        bytes: bytes,
-        pageCount: 1,
-        rotation: 0,
-        status: 'ready'
+        bytes
       });
     }
 
     this.updateSmartMergeFilename();
     this.updateStats();
     this.renderQueue();
-    toast.show('Files Queued', `${fileList.length} files added to execution queue.`, 'success');
+    toast.show('Files Queued', `${this.files.length} page(s)/file(s) ready in queue.`, 'success');
   }
 
   /**
@@ -997,15 +1232,26 @@ export class PdfStudioUIManager {
 
   updateStats() {
     const totalFiles = this.files.length;
-    const totalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
-    const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+    const isSplit = this.activeTool === 'split_pdf';
+    const selectedFiles = isSplit ? this.files.filter(f => f.selected !== false) : this.files;
+    const totalBytes = selectedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+    const totalPages = selectedFiles.reduce((acc, f) => acc + (f.pageCount || 1), 0);
     const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
-    const isMergeCompress = this.activeTool === 'merge_pdf' && this.mergeAutoCompress;
 
-    // Projected calculation: combined merged total in Merge Compress mode, per-file in Compress PDF
-    const projectedBytes = isMergeCompress
-      ? Math.min(totalBytes, (this.mergeTargetKb || 500) * 1024)
-      : this.files.reduce((acc, f) => acc + Math.min(f.size || 0, this.targetKb * 1024), 0);
+    const isMergeCompress = this.activeTool === 'merge_pdf' && this.mergeAutoCompress;
+    const isSplitCompress = isSplit && this.splitAutoCompress;
+    const isSplitMergeCompress = isSplitCompress && this.splitOutputMode === 'merge';
+    const isSharedCompress = isMergeCompress || isSplitCompress;
+
+    // Projected calculation: combined total in Merge/Split-Merge, per-item in Compress/Split-Each
+    let projectedBytes = 0;
+    if (isMergeCompress || isSplitMergeCompress) {
+      projectedBytes = Math.min(totalBytes, (this.mergeTargetKb || 500) * 1024);
+    } else if (isSplitCompress) {
+      projectedBytes = selectedFiles.reduce((acc, f) => acc + Math.min(f.size || 0, (this.mergeTargetKb || 500) * 1024), 0);
+    } else {
+      projectedBytes = selectedFiles.reduce((acc, f) => acc + Math.min(f.size || 0, this.targetKb * 1024), 0);
+    }
     const projectedMB = (projectedBytes / (1024 * 1024)).toFixed(2);
 
     // Reduction percentage
@@ -1016,7 +1262,7 @@ export class PdfStudioUIManager {
     // Summary cards
     const cardCount = document.getElementById('summaryPdfCount');
     if (cardCount) {
-      cardCount.textContent = `${totalFiles} Docs`;
+      cardCount.textContent = isSplit ? `${selectedFiles.length}/${totalFiles} Docs` : `${totalFiles} Docs`;
     }
 
     const cardTotal = document.getElementById('summaryPdfTotalSize');
@@ -1039,26 +1285,53 @@ export class PdfStudioUIManager {
       }
     }
 
-    // Show/hide top Output chip cleanly when in Compress PDF OR Merge + Compress Output
+    // Show/hide top Output chip cleanly when in Compress PDF OR Merge/Split Compress Output
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
     if (chipCompress) {
-      chipCompress.classList.toggle('hidden', !(this.activeTool === 'compress_pdf' || isMergeCompress));
+      chipCompress.classList.toggle('hidden', !(this.activeTool === 'compress_pdf' || isSharedCompress));
     }
 
-    // Merge Dossier Stats Chip (Merge PDF mode)
+    // Merge / Split Summary Stats Chip
     const dossierStatsEl = document.getElementById('summaryMergeDossierStats');
     if (dossierStatsEl) {
-      dossierStatsEl.textContent = `${totalPages} Pages • ${totalMB} MB`;
+      dossierStatsEl.textContent = isSplit
+        ? `${selectedFiles.length}/${totalFiles} Selected • ${totalMB} MB`
+        : `${totalPages} Pages • ${totalMB} MB`;
     }
 
-    // Live Merged Dossier Compress Status Pill on Row 2 (#mergeDossierCompressStatus)
+    // Sync Split Select-All checkbox & counter pill
+    if (isSplit) {
+      const countPill = document.getElementById('splitSelectedCountPill');
+      if (countPill) {
+        countPill.textContent = `${selectedFiles.length}/${totalFiles}`;
+      }
+      const chkSelectAll = document.getElementById('chkSplitSelectAll');
+      if (chkSelectAll) {
+        chkSelectAll.checked = totalFiles > 0 && selectedFiles.length === totalFiles;
+        chkSelectAll.indeterminate = selectedFiles.length > 0 && selectedFiles.length < totalFiles;
+      }
+    }
+
+    // Live Compression / Readability Status Pill on Row 2 (#mergeDossierCompressStatus)
     const mergeStatusEl = document.getElementById('mergeDossierCompressStatus');
     if (mergeStatusEl) {
-      if (!isMergeCompress || totalFiles === 0) {
+      if (!isSharedCompress || selectedFiles.length === 0) {
         mergeStatusEl.classList.add('hidden');
         mergeStatusEl.innerHTML = '';
       } else {
-        const m = this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages);
+        const m = (isMergeCompress || isSplitMergeCompress)
+          ? this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages)
+          : (() => {
+              // Split-Each: worst-case selected page determines readability alert cleanly
+              let worst = null;
+              for (const sf of selectedFiles) {
+                const sm = this._computeBlurVisibility(sf.size || 0, this.mergeTargetKb, 1);
+                if (!worst || sm.visPct < worst.visPct || (!worst.shouldBlur && sm.shouldBlur) || (worst.inLimit && !sm.inLimit)) {
+                  worst = sm;
+                }
+              }
+              return worst || this._computeBlurVisibility(0, this.mergeTargetKb, 1);
+            })();
         mergeStatusEl.classList.remove('hidden');
         if (m.inLimit) {
           mergeStatusEl.innerHTML = `
@@ -1264,26 +1537,55 @@ export class PdfStudioUIManager {
       return;
     }
 
-    grid.className = 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 min-h-[300px]';
+    const isSplitMode = this.activeTool === 'split_pdf';
+    const isMergeMode = this.activeTool === 'merge_pdf';
+    const isReorderTool = isMergeMode || isSplitMode;
+
+    grid.className = isSplitMode
+      ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-6 gap-2.5 min-h-[300px]'
+      : 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 min-h-[300px]';
 
     this.files.forEach((file, idx) => {
       try {
+        const isChecked = file.selected !== false;
         const card = document.createElement('div');
-        card.className = `docket-card relative bg-white rounded-xl border border-slate-200/90 p-2.5 flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group ${this.activeTool === 'merge_pdf' ? 'cursor-grab merge-reorderable' : 'cursor-pointer'} stitch-paper-shadow`;
+        card.className = `docket-card relative bg-white rounded-xl border border-slate-200/90 ${isSplitMode ? 'p-2 split-compact-card' : 'p-2.5'} ${isSplitMode && !isChecked ? 'split-card-unchecked' : ''} flex flex-col justify-between hover:border-blue-400 hover:shadow-lg transition-all group ${isReorderTool ? 'cursor-grab merge-reorderable' : 'cursor-pointer'} stitch-paper-shadow`;
         card.setAttribute('data-file-id', file.id);
         card.setAttribute('data-idx', String(idx));
 
-        // Choice 1-A & 2-A: Bulletproof Window-Level Pointer/Mouse Drag Reordering
+        // Choice 1-A & 2-A: Bulletproof Window-Level Pointer/Mouse Drag Reordering + Continuous Edge Auto-Scroll
         let ptrStartX = 0;
         let ptrStartY = 0;
         let grabOffsetX = 0;
         let grabOffsetY = 0;
         let lastMoveX = -1;
         let lastMoveY = -1;
+        let latestClientY = 0;
+        let scrollRafId = null;
         let ptrHasMoved = false;
         let pointerDragActive = false;
         let ghostEl = null;
         let currentTargetSlot = null;
+
+        const runEdgeAutoScroll = () => {
+          if (!pointerDragActive) {
+            scrollRafId = null;
+            return;
+          }
+          const gridContainer = document.getElementById('pdfCardsGridContainer');
+          if (gridContainer) {
+            const gRect = gridContainer.getBoundingClientRect();
+            const edgeZone = 80;
+            if (latestClientY >= gRect.top - 40 && latestClientY < gRect.top + edgeZone) {
+              const intensity = Math.min(1, Math.max(0.15, (gRect.top + edgeZone - latestClientY) / edgeZone));
+              gridContainer.scrollTop -= Math.round(intensity * 16) + 2;
+            } else if (latestClientY <= gRect.bottom + 40 && latestClientY > gRect.bottom - edgeZone) {
+              const intensity = Math.min(1, Math.max(0.15, (latestClientY - (gRect.bottom - edgeZone)) / edgeZone));
+              gridContainer.scrollTop += Math.round(intensity * 16) + 2;
+            }
+          }
+          scrollRafId = requestAnimationFrame(runEdgeAutoScroll);
+        };
 
         const handleDragMove = (e) => {
           if (ptrStartX === 0 && ptrStartY === 0) return;
@@ -1291,13 +1593,14 @@ export class PdfStudioUIManager {
           if (e.clientX === lastMoveX && e.clientY === lastMoveY) return;
           lastMoveX = e.clientX;
           lastMoveY = e.clientY;
+          latestClientY = e.clientY;
 
           const dist = Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY);
-          if (Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 5) {
+          if (dist > 5) {
             ptrHasMoved = true;
           }
 
-          if (this.activeTool === 'merge_pdf' && dist > 8 && !pointerDragActive) {
+          if (isReorderTool && dist > 8 && !pointerDragActive) {
             pointerDragActive = true;
             this.isDraggingCard = true;
             this.cardDragMoved = true;
@@ -1332,26 +1635,15 @@ export class PdfStudioUIManager {
             document.body.appendChild(ghostEl);
             document.body.style.userSelect = 'none';
             document.body.style.cursor = 'grabbing';
+            if (!scrollRafId) {
+              scrollRafId = requestAnimationFrame(runEdgeAutoScroll);
+            }
           }
 
           if (pointerDragActive) {
             if (ghostEl) {
               ghostEl.style.left = `${e.clientX - grabOffsetX}px`;
               ghostEl.style.top = `${e.clientY - grabOffsetY}px`;
-            }
-
-            // Smooth vertical auto-scroll when dragging near viewport boundaries
-            const gridContainer = document.getElementById('pdfCardsGridContainer');
-            if (gridContainer) {
-              const gRect = gridContainer.getBoundingClientRect();
-              const edgeZone = 70;
-              if (e.clientY >= gRect.top && e.clientY < gRect.top + edgeZone) {
-                const intensity = (gRect.top + edgeZone - e.clientY) / edgeZone;
-                gridContainer.scrollTop -= Math.round(intensity * 14) + 2;
-              } else if (e.clientY <= gRect.bottom && e.clientY > gRect.bottom - edgeZone) {
-                const intensity = (e.clientY - (gRect.bottom - edgeZone)) / edgeZone;
-                gridContainer.scrollTop += Math.round(intensity * 14) + 2;
-              }
             }
 
             // Penetrating element inspection using document.elementFromPoint
@@ -1477,6 +1769,11 @@ export class PdfStudioUIManager {
             }
           }
 
+          if (scrollRafId) {
+            cancelAnimationFrame(scrollRafId);
+            scrollRafId = null;
+          }
+
           ptrStartX = 0;
           ptrStartY = 0;
           lastMoveX = -1;
@@ -1523,7 +1820,7 @@ export class PdfStudioUIManager {
         card.addEventListener('mousedown', handleDragStart);
 
         // Native Drag Event Compatibility Shim for HTML5 Test Assertion Pass
-        if (this.activeTool === 'merge_pdf') {
+        if (isReorderTool) {
           card.setAttribute('draggable', 'false');
           card.addEventListener('dragstart', (e) => {
             if (e.dataTransfer) {
@@ -1561,21 +1858,39 @@ export class PdfStudioUIManager {
         }
 
         const leftHeader = document.createElement('div');
-        leftHeader.className = 'flex items-center gap-1.5 min-w-0';
+        leftHeader.className = 'flex items-center gap-1 min-w-0';
 
-        // Choice 2-A: Top-Left Vibrant Pill for Merge PDF (#1, #2, #3...) - Clickable to make #1 + Drag Grip Indicator
-        if (this.activeTool === 'merge_pdf') {
+        // Split PDF Card Selection Checkbox
+        if (isSplitMode) {
+          const chkCard = document.createElement('input');
+          chkCard.type = 'checkbox';
+          chkCard.checked = isChecked;
+          chkCard.title = isChecked ? 'Uncheck to exclude this page' : 'Check to include this page';
+          chkCard.className = 'chk-split-select w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer shrink-0';
+          chkCard.addEventListener('click', (e) => e.stopPropagation());
+          chkCard.addEventListener('change', (e) => {
+            file.selected = e.target.checked;
+            card.classList.toggle('split-card-unchecked', !file.selected);
+            this.updateSmartMergeFilename();
+            this.updateStats();
+            this.updateCardsProjectedSize();
+          });
+          leftHeader.appendChild(chkCard);
+        }
+
+        // Top-Left Drag Grip & Vibrant Clickable #N Pill (Merge PDF & Split PDF)
+        if (isReorderTool) {
           const dragGrip = document.createElement('span');
-          dragGrip.className = 'material-symbols-outlined text-[15px] text-slate-400 group-hover:text-blue-500 cursor-grab select-none transition-colors shrink-0';
+          dragGrip.className = 'material-symbols-outlined text-[14px] text-slate-400 group-hover:text-blue-500 cursor-grab select-none transition-colors shrink-0';
           dragGrip.textContent = 'drag_indicator';
           dragGrip.title = 'Click and drag to reorder';
           leftHeader.appendChild(dragGrip);
 
           const seqBadge = document.createElement('button');
           seqBadge.type = 'button';
-          seqBadge.className = 'badge-merge-seq px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-600 hover:bg-blue-700 text-white font-mono shadow-xs border border-blue-500 shrink-0 cursor-pointer transition-all flex items-center gap-1';
+          seqBadge.className = 'badge-merge-seq px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-600 hover:bg-blue-700 text-white font-mono shadow-xs border border-blue-500 shrink-0 cursor-pointer transition-all flex items-center gap-0.5';
           seqBadge.textContent = `#${idx + 1}`;
-          seqBadge.title = idx === 0 ? `Document #1 (First in merge queue)` : `Click to make Document #1 (Move to First)`;
+          seqBadge.title = idx === 0 ? `Item #1 (First in sequence)` : `Click to move #${idx + 1} to Position #1`;
           seqBadge.addEventListener('click', (e) => {
             e.stopPropagation();
             if (idx !== 0) {
@@ -1592,8 +1907,13 @@ export class PdfStudioUIManager {
         const rightCluster = document.createElement('div');
         rightCluster.className = 'flex items-center gap-1';
 
-        // Reduction Percentage Badge (Compress PDF & Merge Compress Output)
-        if (this.activeTool === 'compress_pdf' || (this.activeTool === 'merge_pdf' && this.mergeAutoCompress)) {
+        const showCompressBadges =
+          this.activeTool === 'compress_pdf' ||
+          (isMergeMode && this.mergeAutoCompress) ||
+          (isSplitMode && this.splitAutoCompress);
+
+        // Reduction Percentage Badge
+        if (showCompressBadges) {
           const redBadge = document.createElement('span');
           redBadge.className = 'badge-reduction-pct bg-rose-50 border border-rose-200 text-rose-600 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono';
           redBadge.style.display = 'none';
@@ -1665,16 +1985,16 @@ export class PdfStudioUIManager {
         cardHeader.appendChild(rightCluster);
         card.appendChild(cardHeader);
 
-        // Card Paper Thumbnail Preview Area (h-56 portrait paper container matching Stitch)
+        // Card Paper Thumbnail Preview Area (compact h-36 for Split PDF 30-40 pages, h-56 for standard)
         const thumbBox = document.createElement('div');
-        thumbBox.className = 'relative w-full h-56 rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden mb-2 p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors pointer-events-auto';
+        thumbBox.className = `relative w-full ${isSplitMode ? 'h-36 mb-1.5' : 'h-56 mb-2'} rounded-lg bg-slate-50 border border-slate-200/80 overflow-hidden p-1.5 flex items-center justify-center group-hover:bg-blue-50/20 transition-colors pointer-events-auto`;
 
         const canvas = document.createElement('canvas');
         canvas.className = 'max-w-full max-h-full object-contain shadow-xs rounded bg-white transition-all pointer-events-none select-none';
         thumbBox.appendChild(canvas);
 
-        // Already in Limit Badge & Blur Warning (Compress PDF & Merge Compress Output)
-        if (this.activeTool === 'compress_pdf' || (this.activeTool === 'merge_pdf' && this.mergeAutoCompress)) {
+        // Already in Limit Badge & Blur Warning (Compress, Merge+Compress, Split+Compress)
+        if (showCompressBadges) {
           const limitBadge = document.createElement('div');
           limitBadge.className = 'card-limit-badge absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm flex items-center gap-1 hidden pointer-events-none z-10';
           limitBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">check_circle</span><span>✓ Already in Limit</span>';
@@ -1773,15 +2093,17 @@ export class PdfStudioUIManager {
           }
           pillComp.textContent = `Comp ${compKb}`;
           footerPills.appendChild(pillComp);
-        } else if (this.activeTool === 'merge_pdf') {
+        } else if (isMergeMode || isSplitMode) {
           const pillPages = document.createElement('span');
           const isImg = file.name && /\.(jpe?g|png|webp)$/i.test(file.name);
           const pCount = file.pageCount || 1;
           pillPages.className = 'badge-page-count px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/80 rounded font-mono text-[10px] font-bold truncate';
-          pillPages.textContent = isImg ? '1 Page (Image)' : `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`;
+          pillPages.textContent = isSplitMode
+            ? (isImg ? 'Image Page' : (file.sourcePageNum ? `Src p.${file.sourcePageNum}` : `${pCount} Page`))
+            : (isImg ? '1 Page (Image)' : `${pCount} ${pCount === 1 ? 'Page' : 'Pages'}`);
           footerPills.appendChild(pillPages);
 
-          if (this.mergeAutoCompress) {
+          if ((isMergeMode && this.mergeAutoCompress) || (isSplitMode && this.splitAutoCompress)) {
             const pillComp = document.createElement('span');
             pillComp.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-50 text-slate-600 border border-slate-200/80 rounded font-mono text-[10px] font-bold truncate';
             pillComp.textContent = origKb;
@@ -1797,9 +2119,9 @@ export class PdfStudioUIManager {
 
         card.appendChild(footerPills);
 
-        // Click card opens Bento Preview Modal (suppressed if card was dragged or moved > 5px)
+        // Click card opens Bento Preview Modal (suppressed on button/checkbox clicks or drag)
         card.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button, input, label')) return;
           if (this.isDraggingCard || ptrHasMoved || this.cardDragMoved) {
             e.preventDefault();
             e.stopPropagation();
@@ -1821,23 +2143,28 @@ export class PdfStudioUIManager {
   updateCardsProjectedSize() {
     const isCompress = this.activeTool === 'compress_pdf';
     const isMergeCompress = this.activeTool === 'merge_pdf' && this.mergeAutoCompress;
-    if (!isCompress && !isMergeCompress) return;
+    const isSplitCompress = this.activeTool === 'split_pdf' && this.splitAutoCompress;
+    const isCombinedMergeMode = isMergeCompress || (isSplitCompress && this.splitOutputMode === 'merge');
+    if (!isCompress && !isMergeCompress && !isSplitCompress) return;
 
     const cards = document.querySelectorAll('#pdfCardsGrid .docket-card[data-file-id]');
     const formatSize = (bytes) => bytes > 1024 * 1024
       ? `${(bytes / (1024 * 1024)).toFixed(2)} MB`
       : `${Math.round(bytes / 1024)} KB`;
 
-    // Precompute combined merged dossier metrics when Merge + Compress Output is active
+    // Precompute combined merged dossier metrics when Merge/Split-Merge + Compress Output is active
     let mergedMetrics = null;
     let totalBytes = 0;
-    if (isMergeCompress) {
-      totalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
-      const totalPages = this.files.reduce((acc, f) => acc + (f.pageCount || 1), 0);
+    if (isCombinedMergeMode) {
+      const checkedFiles = this.activeTool === 'split_pdf'
+        ? this.files.filter(f => f.selected !== false)
+        : this.files;
+      totalBytes = checkedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      const totalPages = checkedFiles.reduce((acc, f) => acc + (f.pageCount || 1), 0);
       mergedMetrics = this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages);
     }
 
-    const activeTargetKb = isMergeCompress ? this.mergeTargetKb : this.targetKb;
+    const activeTargetKb = (isMergeCompress || isSplitCompress) ? this.mergeTargetKb : this.targetKb;
     const targetBytes = activeTargetKb * 1024;
     const targetStr = activeTargetKb >= 1024
       ? `${(activeTargetKb / 1024).toFixed(2)} MB`
@@ -1855,6 +2182,19 @@ export class PdfStudioUIManager {
       const pageBadge = card.querySelector('.badge-page-count');
       const canvas = card.querySelector('canvas');
 
+      // Reset visual badges on unchecked Split cards
+      if (this.activeTool === 'split_pdf' && file.selected === false) {
+        if (redBadge) redBadge.style.display = 'none';
+        if (compBadge) {
+          compBadge.textContent = 'Skipped';
+          compBadge.className = 'badge-comp-size px-1.5 py-0.5 bg-slate-100 text-slate-400 border border-slate-200 rounded font-mono text-[10px] font-bold truncate';
+        }
+        if (limitBadge) limitBadge.classList.add('hidden');
+        if (blurWarning) blurWarning.classList.add('hidden');
+        if (canvas) canvas.style.filter = 'none';
+        return;
+      }
+
       if (pageBadge && isMergeCompress) {
         const isImg = file.name && /\.(jpe?g|png|webp)$/i.test(file.name);
         const pCount = file.pageCount || 1;
@@ -1863,7 +2203,7 @@ export class PdfStudioUIManager {
 
       const origStr = formatSize(file.size || 0);
 
-      if (isMergeCompress) {
+      if (isCombinedMergeMode) {
         // Combined merged PDF metrics drive badge & preview blur; footer shows proportional share estimate
         const shareBytes = totalBytes > 0
           ? Math.round(((file.size || 0) / totalBytes) * Math.min(totalBytes, targetBytes))
@@ -1892,8 +2232,8 @@ export class PdfStudioUIManager {
         return;
       }
 
-      // Per-document Compress PDF metrics
-      const metrics = this._computeBlurVisibility(file.size || 0, this.targetKb, file.pageCount || 1);
+      // Per-document metrics (Compress PDF OR Split Each Page + Compress Output)
+      const metrics = this._computeBlurVisibility(file.size || 0, activeTargetKb, file.pageCount || 1);
       if (!metrics.inLimit) {
         if (redBadge) {
           redBadge.textContent = `-${metrics.redPct}%`;
@@ -2465,10 +2805,106 @@ export class PdfStudioUIManager {
     return destPath;
   }
 
+  async _normalizeSingleFileToPdfBytes(file, centerFileName = null) {
+    const isImage = /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (isImage) {
+      if (centerFileName) centerFileName.textContent = `Converting ${file.name} to A4 PDF...`;
+      const blob = new Blob([file.bytes.slice()], { type: file.name.match(/\.png$/i) ? 'image/png' : 'image/jpeg' });
+      const imgBitmap = await loadImageToBitmap(blob);
+      const a4Cv = autoFitA4Canvas(imgBitmap, 150);
+      const jpegBytes = await canvasToJpegBytes(a4Cv, 0.94);
+      const isCvLandscape = a4Cv.width > a4Cv.height;
+      const pdfBlob = createPdfFromJpegs([jpegBytes], isCvLandscape ? 'landscape' : 'portrait', file.rotation || 0, { margin: 0 });
+      const buf = await pdfBlob.arrayBuffer();
+      return { bytes: new Uint8Array(buf), rotation: 0, pageCount: 1 };
+    }
+    return { bytes: file.bytes, rotation: file.rotation || 0, pageCount: file.pageCount || 1 };
+  }
+
+  async _mergeFileItems(fileItems, dossierName, autoCompress, targetKb, centerBar = null, centerPct = null, centerFileName = null) {
+    if (centerBar) centerBar.style.width = '25%';
+    if (centerPct) centerPct.textContent = 'Normalizing document buffers...';
+
+    const normalizedPdfBuffers = [];
+    let totalPages = 0;
+
+    for (const file of fileItems) {
+      if (!file.bytes || !file.bytes.length) continue;
+      const norm = await this._normalizeSingleFileToPdfBytes(file, centerFileName);
+      normalizedPdfBuffers.push(norm);
+      totalPages += norm.pageCount;
+    }
+
+    if (centerBar) centerBar.style.width = '60%';
+    if (centerPct) centerPct.textContent = `Assembling ${totalPages} pages in visual order...`;
+    if (centerFileName) centerFileName.textContent = `Merging into ${dossierName}...`;
+
+    let mergedBytes = null;
+
+    if (window.PDFLib && window.PDFLib.PDFDocument) {
+      try {
+        const { PDFDocument, degrees } = window.PDFLib;
+        const mergedDoc = await PDFDocument.create();
+
+        for (const item of normalizedPdfBuffers) {
+          const srcDoc = await PDFDocument.load(item.bytes.slice());
+          const pageIndices = srcDoc.getPageIndices();
+          const copiedPages = await mergedDoc.copyPages(srcDoc, pageIndices);
+
+          for (const page of copiedPages) {
+            if (item.rotation) {
+              const currentAngle = page.getRotation().angle || 0;
+              page.setRotation(degrees((currentAngle + item.rotation) % 360));
+            }
+            mergedDoc.addPage(page);
+          }
+        }
+        mergedBytes = await mergedDoc.save();
+      } catch (pdfLibErr) {
+        console.warn('[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:', pdfLibErr);
+      }
+    }
+
+    if (!mergedBytes) {
+      const byteList = normalizedPdfBuffers.map(item => item.bytes);
+      const fallbackBlob = mergePdfDocuments(byteList, 'portrait');
+      const buf = await fallbackBlob.arrayBuffer();
+      mergedBytes = new Uint8Array(buf);
+    }
+
+    let finalBytes = mergedBytes;
+    if (autoCompress) {
+      if (centerBar) centerBar.style.width = '80%';
+      if (centerPct) centerPct.textContent = `Auto-compressing to target ${targetKb} KB...`;
+      if (centerFileName) centerFileName.textContent = `Compressing ${dossierName}...`;
+      try {
+        const compRes = await compressSingleDocumentPro(
+          { id: `merged_${Date.now()}`, name: dossierName, path: '', bytes: mergedBytes, size: mergedBytes.length, rotation: 0 },
+          targetKb
+        );
+        if (compRes && compRes.success && compRes.finalBytes) {
+          finalBytes = compRes.finalBytes;
+        }
+      } catch (compErr) {
+        console.warn('[PDF-STUDIO] Auto-compress error, keeping uncompressed merged PDF:', compErr);
+      }
+    }
+
+    return { finalBytes, totalPages };
+  }
+
   async handleStartProcess() {
     if (this.files.length === 0) {
       toast.show('No Files', 'Please add files to process.', 'warning');
       return;
+    }
+
+    if (this.activeTool === 'split_pdf') {
+      const selected = this.files.filter(f => f.selected !== false);
+      if (selected.length === 0) {
+        toast.show('No Pages Selected', 'Select at least 1 page checkbox to split or merge.', 'warning');
+        return;
+      }
     }
 
     if (this.isProcessing) return;
@@ -2486,7 +2922,7 @@ export class PdfStudioUIManager {
       btnStart.disabled = true;
       btnStart.classList.add('opacity-50', 'cursor-not-allowed');
       const labelSpan = document.getElementById('startCompressBtnText') || btnStart.querySelector('span:not(:last-child)');
-      if (labelSpan) labelSpan.textContent = opName === 'merge_pdf' ? 'Merging...' : 'Compressing...';
+      if (labelSpan) labelSpan.textContent = (opName === 'merge_pdf' || (opName === 'split_pdf' && this.splitOutputMode === 'merge')) ? 'Merging...' : (opName === 'split_pdf' ? 'Splitting...' : 'Compressing...');
     }
 
     // Lock Screen Scroll to prevent user scrolling during execution (Choice 2-A)
@@ -2719,117 +3155,22 @@ export class PdfStudioUIManager {
 
         let dossierName = (this.mergeOutputFilename || 'Merged Document.pdf').trim();
         if (!dossierName) dossierName = 'Merged Document.pdf';
-        // Strip duplicate or accidental underscores and sanitize spaces
         dossierName = dossierName.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
         if (!dossierName.toLowerCase().endsWith('.pdf')) {
           dossierName = `${dossierName}.pdf`;
         }
 
-        // Stage 1: Image Normalization (Convert any JPG/PNG into standard A4 PDF pages)
-        if (centerBar) centerBar.style.width = '25%';
-        if (centerPct) centerPct.textContent = 'Normalizing document buffers...';
+        const { finalBytes, totalPages } = await this._mergeFileItems(
+          this.files,
+          dossierName,
+          this.mergeAutoCompress,
+          this.mergeTargetKb,
+          centerBar,
+          centerPct,
+          centerFileName
+        );
 
-        const normalizedPdfBuffers = [];
-        let totalPages = 0;
-
-        for (let i = 0; i < this.files.length; i++) {
-          const file = this.files[i];
-          if (!file.bytes || !file.bytes.length) continue;
-
-          const isImage = /\.(jpe?g|png|webp)$/i.test(file.name);
-          if (isImage) {
-            if (centerFileName) centerFileName.textContent = `Converting ${file.name} to A4 PDF...`;
-            const blob = new Blob([file.bytes.slice()], { type: file.name.match(/\.png$/i) ? 'image/png' : 'image/jpeg' });
-            const imgBitmap = await loadImageToBitmap(blob);
-            const a4Cv = autoFitA4Canvas(imgBitmap, 150);
-            const jpegBytes = await canvasToJpegBytes(a4Cv, 0.94);
-            const isCvLandscape = a4Cv.width > a4Cv.height;
-            const pdfBlob = createPdfFromJpegs([jpegBytes], isCvLandscape ? 'landscape' : 'portrait', file.rotation || 0, { margin: 0 });
-            const buf = await pdfBlob.arrayBuffer();
-            normalizedPdfBuffers.push({
-              bytes: new Uint8Array(buf),
-              rotation: 0,
-              isImage: true
-            });
-            totalPages += 1;
-          } else {
-            normalizedPdfBuffers.push({
-              bytes: file.bytes,
-              rotation: file.rotation || 0,
-              isImage: false
-            });
-            totalPages += (file.pageCount || 1);
-          }
-        }
-
-        // Stage 2: Unified Multi-Page Assembly (with window.PDFLib or fallback)
-        if (centerBar) centerBar.style.width = '60%';
-        if (centerPct) centerPct.textContent = `Assembling ${totalPages} pages in visual order...`;
-        if (centerFileName) centerFileName.textContent = `Merging into ${dossierName}...`;
-
-        let mergedBytes = null;
-
-        if (window.PDFLib && window.PDFLib.PDFDocument) {
-          try {
-            const { PDFDocument, degrees } = window.PDFLib;
-            const mergedDoc = await PDFDocument.create();
-
-            for (const item of normalizedPdfBuffers) {
-              const srcDoc = await PDFDocument.load(item.bytes.slice());
-              const pageIndices = srcDoc.getPageIndices();
-              const copiedPages = await mergedDoc.copyPages(srcDoc, pageIndices);
-
-              for (const page of copiedPages) {
-                if (item.rotation) {
-                  const currentAngle = page.getRotation().angle || 0;
-                  page.setRotation(degrees((currentAngle + item.rotation) % 360));
-                }
-                mergedDoc.addPage(page);
-              }
-            }
-            mergedBytes = await mergedDoc.save();
-          } catch (pdfLibErr) {
-            console.warn('[PDF-STUDIO] PDFLib merge error, using canvas/image fallback:', pdfLibErr);
-          }
-        }
-
-        if (!mergedBytes) {
-          // Fallback to mergePdfDocuments
-          const byteList = normalizedPdfBuffers.map(item => item.bytes);
-          const fallbackBlob = mergePdfDocuments(byteList, 'portrait');
-          const buf = await fallbackBlob.arrayBuffer();
-          mergedBytes = new Uint8Array(buf);
-        }
-
-        let finalBytes = mergedBytes;
-
-        // Stage 3: Pre-Merge Auto-Compress (Choice 1-A)
-        if (this.mergeAutoCompress) {
-          if (centerBar) centerBar.style.width = '80%';
-          if (centerPct) centerPct.textContent = `Auto-compressing to target ${this.mergeTargetKb} KB...`;
-          if (centerFileName) centerFileName.textContent = `Compressing ${dossierName}...`;
-
-          try {
-            const compRes = await compressSingleDocumentPro(
-              {
-                id: `merged_${Date.now()}`,
-                name: dossierName,
-                path: '',
-                bytes: mergedBytes,
-                size: mergedBytes.length,
-                rotation: 0
-              },
-              this.mergeTargetKb
-            );
-            if (compRes && compRes.success && compRes.finalBytes) {
-              finalBytes = compRes.finalBytes;
-            }
-          } catch (compErr) {
-            console.warn('[PDF-STUDIO] Auto-compress error, keeping uncompressed merged PDF:', compErr);
-          }
-        }
-
-        // Stage 4: Native Disk Save
+        // Native Disk Save
         if (centerBar) centerBar.style.width = '95%';
         if (centerPct) centerPct.textContent = 'Writing dossier to disk...';
 
@@ -2854,7 +3195,6 @@ export class PdfStudioUIManager {
           destPath: `${outFolderPath}/${dossierName}`
         };
 
-        // Unlock Screen Scroll & seamlessly transform in-place to Batch Complete Bento Card
         if (gridContainer) gridContainer.style.overflow = '';
         this.files = [];
         this.updateStats();
@@ -2865,31 +3205,109 @@ export class PdfStudioUIManager {
           : `Dossier saved directly into ${subfolder}/${dossierName}`;
         toast.show('Merge Complete!', successMsg, 'success');
 
-        // Auto-Open Output Folder in Foreground at 100% Completion (Choice 3-A)
         if (outFolderPath) {
           openFolderInExplorer(outFolderPath);
         }
 
       } else if (opName === 'split_pdf') {
-        // Split with optional selective page range
-        for (const f of this.files) {
-          if (!f.bytes) continue;
+        const selectedFiles = this.files.filter(f => f.selected !== false);
+        const origTotalBytes = selectedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
 
-          let images = getDocumentImagesFromPdf(f.bytes);
-          if (!images || images.length === 0) {
-            images = await renderPdfPagesToJpegs(f.bytes, 150, 0.85);
+        if (this.splitOutputMode === 'merge') {
+          let dossierName = (this.splitMergeFilename || 'Split Merged Document.pdf').trim();
+          if (!dossierName) dossierName = 'Split Merged Document.pdf';
+          dossierName = dossierName.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!dossierName.toLowerCase().endsWith('.pdf')) {
+            dossierName = `${dossierName}.pdf`;
           }
 
-          const totalPages = images.length || f.pageCount || 1;
-          const allowedIndices = parsePageRanges(this.splitPageRange, totalPages);
+          const { finalBytes, totalPages } = await this._mergeFileItems(
+            selectedFiles,
+            dossierName,
+            this.splitAutoCompress,
+            this.mergeTargetKb,
+            centerBar,
+            centerPct,
+            centerFileName
+          );
 
-          const splitResults = splitPdfDocument(f.bytes, f.name, allowedIndices, images);
-          for (const item of splitResults) {
-            await this.saveOutputFile(subfolder, item.fileName, item.blob);
+          await this.saveOutputFile(subfolder, dossierName, finalBytes);
+          savedCount = 1;
+          const outFolderPath = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`);
+
+          this.completionSummary = {
+            tool: 'merge_pdf',
+            dossierName,
+            totalFiles: selectedFiles.length,
+            totalPages,
+            origTotalBytes,
+            outTotalBytes: finalBytes.length,
+            outFolderPath,
+            wasAutoCompressed: this.splitAutoCompress,
+            finalBytes,
+            destPath: `${outFolderPath}/${dossierName}`
+          };
+
+          if (gridContainer) gridContainer.style.overflow = '';
+          this.files = [];
+          this.updateStats();
+          this.renderQueue();
+          toast.show('Split & Merge Complete!', `Saved ${dossierName} into ${subfolder}/`, 'success');
+          if (outFolderPath) openFolderInExplorer(outFolderPath);
+        } else {
+          // Split Each Page mode: save each selected card in exact visual order (01 ..., 02 ..., ...)
+          const padLen = String(selectedFiles.length).length < 2 ? 2 : String(selectedFiles.length).length;
+          for (let i = 0; i < selectedFiles.length; i++) {
+            const f = selectedFiles[i];
+            if (!f.bytes) continue;
+
+            const norm = await this._normalizeSingleFileToPdfBytes(f, centerFileName);
+            let outBytes = norm.bytes;
+            if (norm.rotation && window.PDFLib?.PDFDocument) {
+              const { PDFDocument, degrees } = window.PDFLib;
+              const rotDoc = await PDFDocument.load(outBytes.slice());
+              rotDoc.getPages().forEach(p => {
+                const cur = p.getRotation().angle || 0;
+                p.setRotation(degrees((cur + norm.rotation) % 360));
+              });
+              outBytes = await rotDoc.save();
+            }
+
+            if (this.splitAutoCompress) {
+              try {
+                const compRes = await compressSingleDocumentPro(
+                  { id: f.id, name: f.name, path: f.path, bytes: outBytes, size: outBytes.length, rotation: 0 },
+                  this.mergeTargetKb
+                );
+                if (compRes && compRes.success && compRes.finalBytes) {
+                  outBytes = compRes.finalBytes;
+                }
+              } catch (compErr) {
+                console.warn(`[PDF-STUDIO] Split compress error for ${f.name}:`, compErr);
+              }
+            }
+
+            const cleanBase = (f.name || `Page ${i + 1}`)
+              .replace(/\.[a-zA-Z0-9]+$/i, '')
+              .replace(/[_\-]+/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const seqPrefix = String(i + 1).padStart(padLen, '0');
+            const outFileName = `${seqPrefix} ${cleanBase}.pdf`;
+
+            await this.saveOutputFile(subfolder, outFileName, outBytes);
             savedCount++;
           }
+
+          const outFolderPath = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`);
+          if (gridContainer) gridContainer.style.overflow = '';
+          toast.show(
+            'Split Complete!',
+            `Saved ${savedCount} sequential PDF(s) into ${subfolder}/`,
+            'success'
+          );
+          if (outFolderPath) openFolderInExplorer(outFolderPath);
         }
-        toast.show('Split Complete!', `Extracted ${savedCount} pages into ${subfolder}/`, 'success');
 
       } else if (opName === 'pdf_to_jpg') {
         // PDF to JPG with configurable DPI (150 default) & vector canvas fallback

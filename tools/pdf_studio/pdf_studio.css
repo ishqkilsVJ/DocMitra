@@ -340,6 +340,20 @@
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
 }
 
+/* ==========================================================================
+   13. Split PDF Compact Multi-Page Queue & Selection Dimming
+   ========================================================================== */
+
+.pdf-studio-scope .docket-card.split-compact-card.split-card-unchecked {
+  opacity: 0.52;
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.pdf-studio-scope .docket-card.split-compact-card.split-card-unchecked:hover {
+  opacity: 0.85;
+}
+
 
 
 
