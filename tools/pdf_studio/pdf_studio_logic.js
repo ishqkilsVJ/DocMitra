@@ -338,7 +338,7 @@ export function splitPdfDocument(pdfBytes, originalFilename = 'Document.pdf', al
       return;
     }
     const fileName = `${baseName}_page_${idx + 1}.pdf`;
-    const blob = createPdfFromJpegs([img], 'portrait');
+    const blob = createPdfFromJpegs([img], 'fit');
     results.push({
       fileName,
       blob,
@@ -371,7 +371,7 @@ export function extractSelectedPagesAndMerge(pdfBytes, selectedIndices = []) {
     throw new Error('Please select at least one page to merge.');
   }
 
-  return createPdfFromJpegs(selectedImages, 'portrait');
+  return createPdfFromJpegs(selectedImages, 'fit');
 }
 
 /**
@@ -380,7 +380,7 @@ export function extractSelectedPagesAndMerge(pdfBytes, selectedIndices = []) {
  * @param {string} orientation
  * @returns {Blob}
  */
-export function mergePdfDocuments(pdfByteArrayList = [], orientation = 'portrait') {
+export function mergePdfDocuments(pdfByteArrayList = [], orientation = 'fit') {
   const allImages = [];
   for (const pdfBytes of pdfByteArrayList) {
     const imgs = getDocumentImagesFromPdf(pdfBytes);
@@ -413,7 +413,7 @@ export function rotatePdfDocument(pdfBytes, degrees = 90) {
   // Lossless document image recompilation creates 100% valid ISO 32000 PDF with perfect xref table & rotation
   const images = getDocumentImagesFromPdf(pdfBytes);
   if (images.length > 0) {
-    return createPdfFromJpegs(images, 'portrait', deg);
+    return createPdfFromJpegs(images, 'fit', deg);
   }
 
   // 2. In-place dictionary page rotation fallback for pure vector/text PDFs

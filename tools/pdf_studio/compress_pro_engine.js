@@ -362,9 +362,19 @@ export async function canvasToJpegBytes(canvas, quality = 0.82) {
   });
 }
 
+async function encodeCanvasesToJpegEntries(canvases, quality) {
+  const jpegs = [];
+  for (const cv of canvases) {
+    const bytes = await canvasToJpegBytes(cv, quality);
+    jpegs.push({ bytes, width: cv.width, height: cv.height });
+  }
+  return jpegs;
+}
+
 /**
  * Features 1, 3, 4, 5, 10: Smart Binary-Search Adaptive Compressor
  * Optimizes an array of page canvases to hit 94%-99% of targetKb without falling below readability floor.
+ * Preserves per-page Portrait/Landscape orientation independently via 'fit'.
  *
  * @param {object} params
  * @param {Array<HTMLCanvasElement>} params.canvases
@@ -393,20 +403,12 @@ export async function optimizeCanvasesToTarget({ canvases, targetKb, hasQr = fal
   const lowerBand = targetBytes * 0.94;
   const upperBand = targetBytes * 0.99;
 
-  const isLandscape = canvases.length > 0 && (canvases[0].width > canvases[0].height);
-  const docOrientation = isLandscape ? 'landscape' : 'portrait';
-
-  // 3 to 4 fast binary search passes
+  // 3 to 4 fast binary search passes (per-page 'fit' preserves individual Portrait/Landscape pages)
   for (let pass = 1; pass <= 4; pass++) {
     const qMid = (qLow + qHigh) / 2;
+    const jpegs = await encodeCanvasesToJpegEntries(canvases, qMid);
 
-    const jpegs = [];
-    for (const cv of canvases) {
-      const b = await canvasToJpegBytes(cv, qMid);
-      jpegs.push(b);
-    }
-
-    const compiledBlob = createPdfFromJpegs(jpegs, docOrientation, rotation, { margin: 0 });
+    const compiledBlob = createPdfFromJpegs(jpegs, 'fit', rotation, { margin: 0 });
     const compiledSize = compiledBlob.size;
 
     if (!bestBlob || compiledSize <= targetBytes || (compiledSize < bestBlob.size && bestBlob.size > targetBytes)) {
@@ -433,12 +435,8 @@ export async function optimizeCanvasesToTarget({ canvases, targetKb, hasQr = fal
     // Pass A: Test lower quality floor in full color (down to 0.10)
     const lowerQualities = hasQr ? [0.35, 0.28] : [0.20, 0.14, 0.10];
     for (const q of lowerQualities) {
-      const jpegs = [];
-      for (const cv of canvases) {
-        const b = await canvasToJpegBytes(cv, q);
-        jpegs.push(b);
-      }
-      const colorBlob = createPdfFromJpegs(jpegs, docOrientation, rotation, { margin: 0 });
+      const jpegs = await encodeCanvasesToJpegEntries(canvases, q);
+      const colorBlob = createPdfFromJpegs(jpegs, 'fit', rotation, { margin: 0 });
       if (colorBlob.size < bestBlob.size) {
         bestBlob = colorBlob;
         const buf = await colorBlob.arrayBuffer();
@@ -452,12 +450,8 @@ export async function optimizeCanvasesToTarget({ canvases, targetKb, hasQr = fal
       const scaleFactors = [0.80, 0.65, 0.50];
       for (const factor of scaleFactors) {
         const scaledCanvases = canvases.map(cv => renderCanvasScaled(cv, factor));
-        const jpegs = [];
-        for (const sc of scaledCanvases) {
-          const b = await canvasToJpegBytes(sc, 0.55);
-          jpegs.push(b);
-        }
-        const scaledBlob = createPdfFromJpegs(jpegs, docOrientation, rotation, { margin: 0 });
+        const jpegs = await encodeCanvasesToJpegEntries(scaledCanvases, 0.55);
+        const scaledBlob = createPdfFromJpegs(jpegs, 'fit', rotation, { margin: 0 });
         if (scaledBlob.size < bestBlob.size) {
           bestBlob = scaledBlob;
           const buf = await scaledBlob.arrayBuffer();

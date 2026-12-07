@@ -2867,7 +2867,7 @@ export class PdfStudioUIManager {
 
     if (!mergedBytes) {
       const byteList = normalizedPdfBuffers.map(item => item.bytes);
-      const fallbackBlob = mergePdfDocuments(byteList, 'portrait');
+      const fallbackBlob = mergePdfDocuments(byteList, 'fit');
       const buf = await fallbackBlob.arrayBuffer();
       mergedBytes = new Uint8Array(buf);
     }
@@ -3338,7 +3338,7 @@ export class PdfStudioUIManager {
         }
 
         if (imageList.length > 0) {
-          const compiledBlob = createPdfFromJpegs(imageList, 'portrait');
+          const compiledBlob = createPdfFromJpegs(imageList, 'fit');
           const pdfName = this.activeFolderName
             ? `Compiled_Documents_${this.activeFolderName}.pdf`
             : 'Compiled_Document.pdf';
@@ -3362,7 +3362,7 @@ export class PdfStudioUIManager {
         for (const f of this.files) {
           if (!f.bytes) continue;
           const images = getDocumentImagesFromPdf(f.bytes);
-          const cleanedBlob = createPdfFromJpegs(images, 'portrait');
+          const cleanedBlob = createPdfFromJpegs(images, 'fit');
           await this.saveOutputFile(subfolder, f.name, cleanedBlob);
           savedCount++;
         }
