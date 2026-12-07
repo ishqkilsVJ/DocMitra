@@ -5,7 +5,7 @@
 
 import { DEFAULT_SPELLING_RULES } from '../../src/core/constants.js';
 import { evaluateMatch } from '../../src/libraries/document-matcher.js';
-import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME, collectStudentTokens } from '../../src/core/master-registry.js';
+import { masterRegistry, DEFAULT_MASTER_DOCS, DEFAULT_MASTER_PRESETS, DEFAULT_MASTER_PRESET_NAME, collectStudentTokens, sanitizeDocBaseString, stripStudentTokensFromDocTitle } from '../../src/core/master-registry.js';
 
 export const PRINT_STORAGE_KEYS = {
   PRESETS: 'docmitra_print_presets',
@@ -157,6 +157,37 @@ export function canonicalizeDocKey(docName = '') {
     .trim();
   const mapped = DOC_SYNONYM_MAP[upper] || upper;
   return masterRegistry.resolveCanonicalDocName(mapped) || mapped;
+}
+
+const PRINT_STUDIO_NOISE_WORDS = new Set([
+  'COMPRESSED', 'COMPRESS', 'SPLIT', 'SPLITTED', 'MERGED', 'MERGE',
+  'ROTATED', 'ROTATE', 'CLEANED', 'CLEAN', 'ENHANCED', 'ENHANCE',
+  'OPTIMIZED', 'OPTIMIZE', 'SCANNED', 'SCAN', 'EDITED', 'OUTPUT',
+  'PRINT', 'FINAL', 'DRAFT', 'NEW', 'OLD', 'COPY', 'DUPLICATE'
+]);
+
+const PRINT_STUDIO_STUB_WORDS = new Set([
+  'CERTIFICATE', 'CERT', 'CARD', 'FORM', 'LETTER', 'ID', 'DOCUMENT', 'DOC', 'PAGE', 'COPY', 'PDF'
+]);
+
+export function stripPrintStudioNoiseTags(input = '') {
+  let s = String(input || '').trim();
+  if (!s) return '';
+  s = s.replace(/\.(pdf|jpe?g|png|webp|tiff?|bmp)$/i, '');
+  s = s.replace(/\(\s*\d+\s*\)/g, ' ').replace(/\[\s*\d+\s*\]/g, ' ');
+  s = s
+    .replace(/(?:^|[\s_-])\d{1,2}[-_/.]\d{1,2}[-_/.]\d{2,4}(?=$|[\s_-])/g, ' ')
+    .replace(/(?:^|[\s_-])\d{4}[-_/.]\d{1,2}[-_/.]\d{1,2}(?=$|[\s_-])/g, ' ');
+  s = s.replace(/(?:^|[\s_-])\d+(?:\.\d+)?\s*(?:KB|MB|GB)(?=$|[\s_-])/gi, ' ');
+  const base = sanitizeDocBaseString(s);
+  if (!base) return '';
+  const words = base.split(' ').filter(Boolean);
+  const filtered = words.filter(w => !PRINT_STUDIO_NOISE_WORDS.has(w));
+  if (filtered.length === 0) return base;
+  if (filtered.length === 1 && PRINT_STUDIO_STUB_WORDS.has(filtered[0]) && words.length > 1) {
+    return base;
+  }
+  return filtered.join(' ').trim();
 }
 
 function escapeRegex(str) {
@@ -349,17 +380,29 @@ export class PrintStudioEngine {
       ? rawInput
       : (rawInput?.docType || rawInput?.name || rawInput?.officialName || '');
     const sourceForMatch = (typeof rawInput === 'object' && rawInput?.name) ? rawInput.name : raw;
-    const match = sourceForMatch ? this.resolveDocumentMatch(sourceForMatch) : null;
-    if (match?.matchedDocType) {
-      return masterRegistry.resolveDocTitleForPreset(match.matchedDocType, extraStudentTokens);
-    }
-    if (raw && raw !== sourceForMatch) {
-      const altMatch = this.resolveDocumentMatch(raw);
-      if (altMatch?.matchedDocType) {
-        return masterRegistry.resolveDocTitleForPreset(altMatch.matchedDocType, extraStudentTokens);
+
+    // #1 Priority: Match directly against Master Document List (Official Name, ShortCode, Keywords)
+    const directCandidates = [sourceForMatch, raw].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+    for (const candidate of directCandidates) {
+      const match = this.resolveDocumentMatch(candidate);
+      if (match?.matchedDocType) {
+        return masterRegistry.resolveDocTitleForPreset(match.matchedDocType, extraStudentTokens);
       }
     }
-    return masterRegistry.resolveDocTitleForPreset(raw, extraStudentTokens);
+
+    // #2 Strip Print Studio noise tags (COMPRESSED, SPLIT, 300KB, COPY, (1), Dates) & re-check Master Document List
+    const noiseCleaned = stripPrintStudioNoiseTags(raw) || stripPrintStudioNoiseTags(sourceForMatch);
+    if (noiseCleaned) {
+      const strippedMatch = this.resolveDocumentMatch(noiseCleaned);
+      if (strippedMatch?.matchedDocType) {
+        return masterRegistry.resolveDocTitleForPreset(strippedMatch.matchedDocType, extraStudentTokens);
+      }
+    }
+
+    // #3 Strip known/cross-file student tokens & resolve cleanly for Preset-only storage
+    const cleanBase = noiseCleaned || sanitizeDocBaseString(raw);
+    const noStudent = stripStudentTokensFromDocTitle(cleanBase, extraStudentTokens);
+    return masterRegistry.resolveDocTitleForPreset(noStudent || cleanBase, extraStudentTokens);
   }
 
   sanitizeDocsForPreset(items = [], extraHints = []) {
@@ -369,14 +412,17 @@ export class PrintStudioEngine {
 
     list.forEach(item => {
       if (typeof item === 'string') {
-        if (item.trim()) batchStrings.push(item);
+        const cleaned = stripPrintStudioNoiseTags(item) || item;
+        if (cleaned.trim()) batchStrings.push(cleaned);
         const m = this.resolveDocumentMatch(item);
         if (m?.studentName) extractedStudents.push(m.studentName);
       } else if (item && typeof item === 'object') {
         const rawLabel = item.docType || item.officialName || item.name || '';
         const rawFile = item.name || rawLabel;
-        if (rawFile) batchStrings.push(rawFile);
-        if (rawLabel && rawLabel !== rawFile) batchStrings.push(rawLabel);
+        const cleanFile = stripPrintStudioNoiseTags(rawFile) || rawFile;
+        const cleanLabel = stripPrintStudioNoiseTags(rawLabel) || rawLabel;
+        if (cleanFile) batchStrings.push(cleanFile);
+        if (cleanLabel && cleanLabel !== cleanFile) batchStrings.push(cleanLabel);
         if (item.studentName) extractedStudents.push(item.studentName);
         if (rawFile) {
           const m = this.resolveDocumentMatch(rawFile);
@@ -398,7 +444,7 @@ export class PrintStudioEngine {
     const clean = String(name || '').toUpperCase().trim();
     if (!clean || this.presets[clean]) return false;
     const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(docs)));
-    masterRegistry.upsertPreset(clean, uniqueDocs, true);
+    masterRegistry.upsertPreset(clean, uniqueDocs, true, { autoRegisterDocs: false });
     this.presets = masterRegistry.getPresetsMap();
     this.activePreset = clean;
     this.loadDocPool();
@@ -410,7 +456,7 @@ export class PrintStudioEngine {
     const cleanName = String(presetName || '').toUpperCase().trim();
     if (!cleanName) return false;
     const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(docs)));
-    masterRegistry.upsertPreset(cleanName, uniqueDocs, true);
+    masterRegistry.upsertPreset(cleanName, uniqueDocs, true, { autoRegisterDocs: false });
     this.presets = masterRegistry.getPresetsMap();
     this.activePreset = cleanName;
     this.loadDocPool();
@@ -480,7 +526,7 @@ export class PrintStudioEngine {
       : (this.presets[rawBase] || []);
     const uniqueDocs = Array.from(new Set(this.sanitizeDocsForPreset(fallbackDocs)));
 
-    masterRegistry.upsertPreset(candidate, uniqueDocs, true);
+    masterRegistry.upsertPreset(candidate, uniqueDocs, true, { autoRegisterDocs: false });
     this.presets = masterRegistry.getPresetsMap();
     this.setConfigs[candidate] = this.normalizeSetConfig(setConfig);
     this.activePreset = candidate;
@@ -499,7 +545,7 @@ export class PrintStudioEngine {
       target = `${String(newName || `${sourceName} COPY`).toUpperCase().trim()} ${suffix}`;
       suffix++;
     }
-    masterRegistry.upsertPreset(target, [...srcDocs], true);
+    masterRegistry.upsertPreset(target, [...srcDocs], true, { autoRegisterDocs: false });
     this.presets = masterRegistry.getPresetsMap();
     if (this.setConfigs[sourceName]) {
       this.setConfigs[target] = JSON.parse(JSON.stringify(this.setConfigs[sourceName]));
@@ -628,11 +674,12 @@ export class PrintStudioEngine {
     return true;
   }
 
-  resolveDocumentMatch(filename = '') {
+  resolveDocumentMatch(filename = '', extraPresetRules = null) {
     const normalized = normalizeFilenameForMatch(filename);
     if (!normalized) return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
 
-    // Build flattened sorted candidates: exact full filename shortcuts first, then longest keyword/outputName
+    // Build flattened sorted candidates from Master Document List (#1 Priority):
+    // exact full filename shortcuts first, then longest keyword/outputName
     const candidates = [];
     for (const item of this.docPool) {
       if (item.shortcut) {
@@ -656,12 +703,12 @@ export class PrintStudioEngine {
       if (violatesStandardGuard(normalized, cand.item.outputName)) continue;
       const re = new RegExp(`(?:^|\\b)${escapeRegex(cand.kw)}(?:$|\\b)`, 'i');
       if (re.test(normalized)) {
-        const remainder = normalized.replace(re, ' ').replace(/\s+/g, ' ').trim();
+        const remainder = stripPrintStudioNoiseTags(normalized.replace(re, ' ')) || '';
         return {
           matchedDocType: cand.item.outputName,
           confidence: cand.isShortcut ? 100 : 95,
           matchedKeyword: cand.kw,
-          studentName: remainder ? remainder.toUpperCase() : ''
+          studentName: remainder
         };
       }
     }
@@ -674,8 +721,34 @@ export class PrintStudioEngine {
         matchedDocType: canonical,
         confidence: evalRes.confidence || 85,
         matchedKeyword: evalRes.matchedKeyword || '',
-        studentName: extractStudentName(filename).toUpperCase()
+        studentName: stripPrintStudioNoiseTags(extractStudentName(filename)) || ''
       };
+    }
+
+    // Print-Studio-Only Fallback: match against active/supplied Preset rules (for custom preset-only docs not in Master Pool)
+    const cleanNoise = stripPrintStudioNoiseTags(filename);
+    const normClean = normalizeFilenameForMatch(cleanNoise || filename);
+    const activeRules = Array.isArray(extraPresetRules)
+      ? extraPresetRules
+      : (Array.isArray(this.presets?.[this.activePreset]) ? this.presets[this.activePreset] : []);
+    if (normClean && activeRules.length > 0) {
+      const sortedRules = [...activeRules].sort((a, b) => String(b).length - String(a).length);
+      for (const rule of sortedRules) {
+        const cleanRule = String(rule || '').trim();
+        if (!cleanRule) continue;
+        if (violatesStandardGuard(normClean, cleanRule)) continue;
+        const ruleLower = cleanRule.toLowerCase();
+        const re = new RegExp(`(?:^|\\b)${escapeRegex(ruleLower)}(?:$|\\b)`, 'i');
+        if (re.test(normClean)) {
+          const remainder = stripPrintStudioNoiseTags(normClean.replace(re, ' ')) || '';
+          return {
+            matchedDocType: cleanRule,
+            confidence: 88,
+            matchedKeyword: ruleLower,
+            studentName: remainder
+          };
+        }
+      }
     }
 
     return { matchedDocType: '', confidence: 0, matchedKeyword: '', studentName: '' };
@@ -699,7 +772,7 @@ export class PrintStudioEngine {
         continue;
       }
 
-      const res = this.resolveDocumentMatch(file.name);
+      const res = this.resolveDocumentMatch(file.name, rules);
       if (!res.matchedDocType) {
         skippedFiles.push({ file, reason: 'Unrecognized document type' });
         continue;

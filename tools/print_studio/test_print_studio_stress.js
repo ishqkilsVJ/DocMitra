@@ -165,54 +165,68 @@ function runStressTests() {
   console.log('  ✓ Linked Document fulfillment, partial combined green-marking & missing part resolution verified.');
 
   // 7. Test Clean Preset Creation from Student Queue (Preset Mode OFF simulation) & Cross-Student 2-Set Matching
+  const docCountBeforePreset = masterRegistry.getDocuments().length;
   const sanitizedDocs = engine.sanitizeDocsForPreset([
-    { name: '01_ADHAR_PRITI_JALAMSING_KOKANI.pdf', docType: 'ADHAR PRITI JALAMSING KOKANI' },
-    { name: '02_10TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', docType: '10TH MARKSHEET PRITI JALAMSING KOKANI' },
-    { name: '03_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', docType: '11TH MARKSHEET PRITI JALAMSING KOKANI' },
-    { name: '04_CAST_KOKANI_PRITI_JALAMSING.pdf', docType: 'CAST KOKANI PRITI JALAMSING' },
-    { name: '05_VALIDITY_KOKANI_PRITI_JALAMSING.pdf', docType: 'VALIDITY KOKANI PRITI JALAMSING' }
+    { name: '01_ADHAR_PRITI_JALAMSING_KOKANI_COMPRESSED_300KB.pdf' },
+    { name: '02_10TH_MARKSHEET_PRITI_JALAMSING_KOKANI_FINAL.pdf' },
+    { name: '03_12TH_PASSING_CERTIFICATE_PRITI_JALAMSING_KOKANI_COMPRESSED_300KB_(1)_07-12-2026.pdf' },
+    { name: '04_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI_SPLIT_500KB_COPY_(2)_07-12-2026.pdf' },
+    { name: '05_TRANSFER_RECEIPT_PRITI_JALAMSING_KOKANI_MERGED_1.5MB.pdf' },
+    { name: '06_CAST_KOKANI_PRITI_JALAMSING_ROTATED.pdf' },
+    { name: '07_VALIDITY_KOKANI_PRITI_JALAMSING_CLEANED_ENHANCED.pdf' }
   ]);
   assert.deepStrictEqual(sanitizedDocs, [
     'AADHAAR CARD',
     '10TH MARKSHEET CERTIFICATE',
+    '12TH PASSING CERTIFICATE',
     '11TH MARKSHEET',
+    'TRANSFER RECEIPT',
     'CASTE CERTIFICATE',
     'VALIDITY CERTIFICATE'
-  ], 'sanitizeDocsForPreset must strip student names and resolve canonical doc titles cleanly');
+  ], 'Document-List-First + Extra Tag Cleanup must strip COMPRESSED/SPLIT/MERGED/KB/MB/COPY/(1)/Dates & student names');
 
   const savedPresetName = engine.createPreset('SWAYAM ONLINE QA', sanitizedDocs);
   assert.strictEqual(savedPresetName, 'SWAYAM ONLINE QA');
   assert.deepStrictEqual(engine.getPresetDocs('SWAYAM ONLINE QA'), [
     'AADHAAR CARD',
     '10TH MARKSHEET CERTIFICATE',
+    '12TH PASSING CERTIFICATE',
     '11TH MARKSHEET',
+    'TRANSFER RECEIPT',
     'CASTE CERTIFICATE',
     'VALIDITY CERTIFICATE'
   ]);
+  assert.strictEqual(
+    masterRegistry.getDocuments().length,
+    docCountBeforePreset,
+    'Print Studio must NOT auto-add unmatched custom preset docs (11TH MARKSHEET / TRANSFER RECEIPT) into Master Document List'
+  );
 
   const savedSwayamSets = engine.savePresetSetConfig('SWAYAM ONLINE QA', {
     setCount: 2,
     insertSeparator: true,
     sets: [
       { label: 'Set 1', excludedDocs: [] },
-      { label: 'Set 2', excludedDocs: ['03_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI.pdf', 'CAST KOKANI PRITI JALAMSING'] }
+      { label: 'Set 2', excludedDocs: ['04_11TH_MARKSHEET_PRITI_JALAMSING_KOKANI_SPLIT_500KB.pdf', 'CAST KOKANI PRITI JALAMSING COMPRESSED'] }
     ]
   });
   assert.deepStrictEqual(savedSwayamSets.sets[1].excludedDocs, ['11TH MARKSHEET', 'CASTE CERTIFICATE']);
 
-  // Now simulate loading Student #2's folder files against SWAYAM ONLINE QA
+  // Now simulate loading Student #2's folder files against SWAYAM ONLINE QA (including Preset-Only docs without Master Pool entry)
   const student2Files = [
-    { name: 'Aadhar_Valvi_Rohan_Suresh.pdf', path: 'C:/Docs/Valvi/Aadhar_Valvi_Rohan_Suresh.pdf' },
-    { name: '10th_Marksheet_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/10th_Marksheet_Rohan_Valvi.pdf' },
-    { name: '11th_Marksheet_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/11th_Marksheet_Rohan_Valvi.pdf' },
+    { name: 'Aadhar_Valvi_Rohan_Suresh_COMPRESSED_200KB.pdf', path: 'C:/Docs/Valvi/Aadhar_Valvi_Rohan_Suresh_COMPRESSED_200KB.pdf' },
+    { name: '10th_Marksheet_Rohan_Valvi_300KB.pdf', path: 'C:/Docs/Valvi/10th_Marksheet_Rohan_Valvi_300KB.pdf' },
+    { name: '12th_Passing_Rohan_Valvi_SPLIT.pdf', path: 'C:/Docs/Valvi/12th_Passing_Rohan_Valvi_SPLIT.pdf' },
+    { name: '11th_Marksheet_Rohan_Valvi_COMPRESSED_300KB.pdf', path: 'C:/Docs/Valvi/11th_Marksheet_Rohan_Valvi_COMPRESSED_300KB.pdf' },
+    { name: 'Transfer_Receipt_Rohan_Valvi_500KB_(1).pdf', path: 'C:/Docs/Valvi/Transfer_Receipt_Rohan_Valvi_500KB_(1).pdf' },
     { name: 'Caste_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/Caste_Rohan_Valvi.pdf' },
     { name: 'Validity_Rohan_Valvi.pdf', path: 'C:/Docs/Valvi/Validity_Rohan_Valvi.pdf' }
   ];
   const student2Filtered = engine.filterAndSequenceFiles(student2Files, 'SWAYAM ONLINE QA');
-  assert.strictEqual(student2Filtered.matchedEntries.length, 5, '100% of Student #2 files (including 11TH MARKSHEET) must match SWAYAM ONLINE QA');
+  assert.strictEqual(student2Filtered.matchedEntries.length, 7, '100% of Student #2 files (including Preset-only 11TH MARKSHEET & TRANSFER RECEIPT) must match');
   assert.strictEqual(student2Filtered.skippedFiles.length, 0, 'Zero files may be skipped for Student #2');
   engine.deletePreset('SWAYAM ONLINE QA');
-  console.log('  ✓ Student-free Preset saving, 2-Set exclusion sanitization & Cross-Student 100% matching verified.');
+  console.log('  ✓ Document-List-First priority, PDF Studio extra-tag cleanup, Zero Master Pool pollution & Cross-Student 100% matching verified.');
 
   console.log('\n🎉 ALL PRINT STUDIO 100-PRESET & 10-SET STRESS TESTS PASSED!');
 }

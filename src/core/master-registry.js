@@ -431,13 +431,6 @@ export class DocMitraMasterRegistry {
             return resolved;
           }).filter(Boolean)
         ));
-        // Ensure clean newly stripped custom titles exist once in Master Docs (never student-named)
-        resolvedList.forEach(docTitle => {
-          if (!this.docs.some(d => d.officialName === docTitle)) {
-            this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
-            presetsHealed = true;
-          }
-        });
         clean[name] = resolvedList;
       });
       if (!clean[DEFAULT_MASTER_PRESET_NAME] || clean[DEFAULT_MASTER_PRESET_NAME].length === 0) {
@@ -1438,10 +1431,11 @@ export class DocMitraMasterRegistry {
     return true;
   }
 
-  upsertPreset(presetName, docNames = [], makeActive = false) {
+  upsertPreset(presetName, docNames = [], makeActive = false, opts = {}) {
     this.init();
     const clean = cleanDocUpper(presetName);
     if (!clean) return false;
+    const autoRegisterDocs = opts?.autoRegisterDocs !== false;
     const rawInputs = (Array.isArray(docNames) ? docNames : [])
       .map(d => (typeof d === 'string' ? d : (d?.name || d?.officialName || '')))
       .filter(Boolean);
@@ -1454,15 +1448,17 @@ export class DocMitraMasterRegistry {
         .map(d => this.resolveDocTitleForPreset(d, batchStudentTokens))
         .filter(Boolean)
     ));
-    // Auto-register any clean unknown doc into Master Pool (never polluted student names)
-    let docsAdded = false;
-    normalizedDocs.forEach(docTitle => {
-      if (!this.docs.some(d => d.officialName === docTitle)) {
-        this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
-        docsAdded = true;
-      }
-    });
-    if (docsAdded) this._persistDocsAndMirror();
+    // Auto-register clean unknown docs into Master Pool unless caller opted out (e.g. Print Studio)
+    if (autoRegisterDocs) {
+      let docsAdded = false;
+      normalizedDocs.forEach(docTitle => {
+        if (!this.docs.some(d => d.officialName === docTitle)) {
+          this.docs.push(this._normalizeDocEntry({ officialName: docTitle }));
+          docsAdded = true;
+        }
+      });
+      if (docsAdded) this._persistDocsAndMirror();
+    }
 
     this.presets[clean] = normalizedDocs;
     if (makeActive) this.activePreset = clean;
