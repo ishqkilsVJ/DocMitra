@@ -8990,9 +8990,9 @@ var q = new class {
 		};
 	}
 }(), Pl = {
-	version: "2.0.30",
-	checkpoint: "CP-141",
-	checkpointNumber: 141,
+	version: "2.0.31",
+	checkpoint: "CP-142",
+	checkpointNumber: 142,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, Fl = "cm_user_productivity_stats_v1", Il = 60, Ll = 240, Rl = 120, zl = 180;
@@ -22711,37 +22711,33 @@ var Zf = class {
 		}), Xf(e, r), this._updateSavePresetLockState());
 	}
 	_buildQueueRowCard(e, t, n, { borderStyleCls: r, cardTitle: i, showExtraBadge: a = !1 }) {
-		let o = t === this.activeDocIndex, s = Z("div", `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg cursor-grab active:cursor-grabbing ${r}`);
+		let o = t === this.activeDocIndex, s = Z("div", `print-queue-row group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-grab active:cursor-grabbing ${r}`);
 		s.dataset.idx = String(t), s.title = i || n.docType, s.addEventListener("click", (e) => {
 			e.target.closest("button") || (this.activeDocIndex = t, this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderActivePreview(), this.renderThumbnails());
 		});
-		let c = Z("div", "flex items-center gap-1.5 min-w-0 flex-1");
-		c.appendChild(Z("span", "material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0", "drag_indicator"));
-		let l = Z("span", o ? "w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0" : "w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0", `#${t + 1}`);
+		let c = Z("div", "flex items-center gap-2 min-w-0 flex-1"), l = Z("span", o ? "print-queue-serial-badge min-w-[24px] h-6 px-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-xs ring-1 ring-blue-500/40 font-mono-code text-[11px] font-extrabold tabular-nums flex items-center justify-center shrink-0" : "print-queue-serial-badge min-w-[24px] h-6 px-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200/90 font-mono-code text-[11px] font-extrabold tabular-nums flex items-center justify-center shrink-0", String(t + 1));
 		c.appendChild(l);
 		let u = n.ext.replace(".", "").toUpperCase() || "FILE", d = n.isPdf ? "bg-rose-600 text-white" : u === "PNG" ? "bg-indigo-600 text-white" : "bg-amber-600 text-white";
-		c.appendChild(Z("span", `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${d}`, u));
+		c.appendChild(Z("span", `px-1.5 py-0.5 rounded-md text-[8.5px] font-mono-code font-bold shrink-0 ${d}`, u));
 		let f = Z("div", "flex flex-col min-w-0 flex-1"), p = Z("div", "flex items-center gap-1 min-w-0");
-		p.appendChild(Z("span", "text-[11px] font-bold text-on-surface truncate leading-tight", n.docType)), a && p.appendChild(Z("span", "px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0", "EXTRA")), (n.totalPages || 1) > 1 && p.appendChild(Z("span", "px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0", `${n.totalPages}p`)), f.appendChild(p), f.appendChild(Z("span", "text-[9.5px] font-mono-code text-secondary truncate leading-tight", n.name)), c.appendChild(f), s.appendChild(c);
-		let m = Z("div", "flex items-center gap-0.5 shrink-0"), h = Math.max(1, Math.min(5, parseInt(n.copies, 10) || 1)), g = Z("div", `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${h > 1 ? "bg-amber-50 border-amber-400 text-amber-800" : "bg-surface border-outline-variant/50 text-secondary"}`);
+		p.appendChild(Z("span", "text-[11.5px] font-bold text-on-surface truncate leading-tight", n.docType)), a && p.appendChild(Z("span", "px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0", "EXTRA")), (n.totalPages || 1) > 1 && p.appendChild(Z("span", "px-1 rounded bg-primary/15 text-primary font-mono-code text-[9px] font-bold shrink-0", `${n.totalPages}p`)), f.appendChild(p), f.appendChild(Z("span", "text-[9.5px] font-mono-code text-secondary truncate leading-tight", n.name)), c.appendChild(f), s.appendChild(c);
+		let m = Z("div", "flex items-center gap-1 shrink-0"), h = Math.max(1, Math.min(5, parseInt(n.copies, 10) || 1)), g = Z("div", `print-copy-stepper inline-flex items-center h-6 rounded-lg border shadow-2xs overflow-hidden mr-0.5 ${h > 1 ? "bg-blue-50 border-blue-400 text-blue-900 ring-1 ring-blue-200/70" : "bg-white border-slate-200 text-slate-700"}`);
 		g.title = "Copies for this document (1 to 5)";
-		let _ = Z("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${h <= 1 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "−");
+		let _ = Z("button", `w-5 h-full flex items-center justify-center text-[12px] font-extrabold transition-colors ${h <= 1 ? "text-slate-300 pointer-events-none" : "text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"}`, "−");
 		_.type = "button", _.title = "Decrease copies", _.addEventListener("click", (e) => {
 			e.stopPropagation(), (n.copies || 1) > 1 && (n.copies = (n.copies || 1) - 1, this.renderDocumentList());
 		});
-		let v = Z("span", `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${h > 1 ? "text-amber-800" : "text-on-surface"}`, String(h)), y = Z("button", `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${h >= 5 ? "opacity-30 pointer-events-none" : "hover:bg-slate-200/70 cursor-pointer"}`, "+");
+		let v = Z("span", `min-w-[20px] h-full flex items-center justify-center px-1 font-mono-code text-[11px] font-extrabold leading-none select-none border-x ${h > 1 ? "border-blue-300 bg-blue-100/70 text-blue-800" : "border-slate-200/80 text-slate-800"}`, String(h)), y = Z("button", `w-5 h-full flex items-center justify-center text-[12px] font-extrabold transition-colors ${h >= 5 ? "text-slate-300 pointer-events-none" : "text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"}`, "+");
 		y.type = "button", y.title = "Increase copies (disables Save Preset)", y.addEventListener("click", (e) => {
 			e.stopPropagation(), (n.copies || 1) < 5 && (n.copies = (n.copies || 1) + 1, this.renderDocumentList());
 		}), g.appendChild(_), g.appendChild(v), g.appendChild(y), m.appendChild(g);
 		let b = (e, t, n, r) => {
-			let i = Z("button", `p-0.5 rounded transition-colors cursor-pointer ${n}`);
-			return i.type = "button", i.title = t, i.appendChild(Z("span", "material-symbols-outlined text-[14px]", e)), i.addEventListener("click", (e) => {
+			let i = Z("button", `w-6 h-6 rounded-lg border flex items-center justify-center transition-all shadow-2xs ${n}`);
+			return i.type = "button", i.title = t, i.appendChild(Z("span", "material-symbols-outlined text-[15px] leading-none", e)), i.addEventListener("click", (e) => {
 				e.stopPropagation(), r();
 			}), i;
 		};
-		m.appendChild(b("arrow_upward", "Move Up", t === 0 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(t, t - 1))), m.appendChild(b("arrow_downward", "Move Down", t === this.documents.length - 1 ? "text-slate-300 pointer-events-none" : "text-secondary hover:text-primary hover:bg-surface-container", () => this.reorderDocument(t, t + 1))), m.appendChild(b("rotate_right", "Rotate 90°", "text-secondary hover:text-primary hover:bg-surface-container", async () => {
-			n.rotation = (n.rotation + 90) % 360, n.thumbUrl = "", this._invalidateDocRenderCache(n), await this._hydrateDocMedia(n), this.renderThumbnails(), await this.renderActivePreview();
-		})), m.appendChild(b("close", "Remove from Queue", "text-secondary hover:text-error hover:bg-error-container/40", () => {
+		m.appendChild(b("arrow_upward", "Move Up", t === 0 ? "bg-slate-50 border-slate-200/60 text-slate-300 pointer-events-none" : "bg-white border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 cursor-pointer", () => this.reorderDocument(t, t - 1))), m.appendChild(b("arrow_downward", "Move Down", t === this.documents.length - 1 ? "bg-slate-50 border-slate-200/60 text-slate-300 pointer-events-none" : "bg-white border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 cursor-pointer", () => this.reorderDocument(t, t + 1))), m.appendChild(b("close", "Remove from Queue", "bg-rose-50/90 border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 cursor-pointer ml-0.5", () => {
 			this._invalidateDocRenderCache(n), this.documents.splice(t, 1), t < this.activeDocIndex ? this.activeDocIndex = Math.max(0, this.activeDocIndex - 1) : this.activeDocIndex >= this.documents.length && (this.activeDocIndex = Math.max(0, this.documents.length - 1)), this.activePdfInnerPage = 1, this.renderDocumentList(), this.renderThumbnails(), this.renderActivePreview();
 		})), s.appendChild(m), e.appendChild(s), this._attachPointerDrag({
 			element: s,
@@ -22749,7 +22745,7 @@ var Zf = class {
 			container: e,
 			selector: ".print-queue-row",
 			orientation: "vertical",
-			ghostLabel: `#${t + 1} ${n.docType}`
+			ghostLabel: `${t + 1}. ${n.docType}`
 		});
 	}
 	renderMissingDocsPanel(e = null) {

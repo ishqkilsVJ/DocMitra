@@ -1126,7 +1126,7 @@ export class PrintStudioUIManager {
     const isSelected = idx === this.activeDocIndex;
     const card = createEl(
       'div',
-      `print-queue-row group flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg cursor-grab active:cursor-grabbing ${borderStyleCls}`
+      `print-queue-row group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-grab active:cursor-grabbing ${borderStyleCls}`
     );
     card.dataset.idx = String(idx);
     card.title = cardTitle || doc.docType;
@@ -1140,15 +1140,14 @@ export class PrintStudioUIManager {
       this.renderThumbnails();
     });
 
-    const left = createEl('div', 'flex items-center gap-1.5 min-w-0 flex-1');
-    left.appendChild(createEl('span', 'material-symbols-outlined text-[15px] text-slate-400 group-hover:text-primary shrink-0', 'drag_indicator'));
+    const left = createEl('div', 'flex items-center gap-2 min-w-0 flex-1');
 
     const numBadge = createEl(
       'span',
       isSelected
-        ? 'w-6 h-5 rounded bg-primary text-on-primary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0'
-        : 'w-6 h-5 rounded bg-surface-container text-secondary font-mono-code text-[10px] font-bold flex items-center justify-center shrink-0',
-      `#${idx + 1}`
+        ? 'print-queue-serial-badge min-w-[24px] h-6 px-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 text-white shadow-xs ring-1 ring-blue-500/40 font-mono-code text-[11px] font-extrabold tabular-nums flex items-center justify-center shrink-0'
+        : 'print-queue-serial-badge min-w-[24px] h-6 px-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200/90 font-mono-code text-[11px] font-extrabold tabular-nums flex items-center justify-center shrink-0',
+      String(idx + 1)
     );
     left.appendChild(numBadge);
 
@@ -1156,11 +1155,11 @@ export class PrintStudioUIManager {
     const extCls = doc.isPdf
       ? 'bg-rose-600 text-white'
       : (extLabel === 'PNG' ? 'bg-indigo-600 text-white' : 'bg-amber-600 text-white');
-    left.appendChild(createEl('span', `px-1 py-0.5 rounded text-[8.5px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
+    left.appendChild(createEl('span', `px-1.5 py-0.5 rounded-md text-[8.5px] font-mono-code font-bold shrink-0 ${extCls}`, extLabel));
 
     const col = createEl('div', 'flex flex-col min-w-0 flex-1');
     const titleRow = createEl('div', 'flex items-center gap-1 min-w-0');
-    titleRow.appendChild(createEl('span', 'text-[11px] font-bold text-on-surface truncate leading-tight', doc.docType));
+    titleRow.appendChild(createEl('span', 'text-[11.5px] font-bold text-on-surface truncate leading-tight', doc.docType));
     if (showExtraBadge) {
       titleRow.appendChild(createEl('span', 'px-1 rounded bg-rose-100 text-rose-700 border border-rose-300 font-mono-code text-[8px] font-extrabold shrink-0', 'EXTRA'));
     }
@@ -1172,19 +1171,23 @@ export class PrintStudioUIManager {
     left.appendChild(col);
     card.appendChild(left);
 
-    const actions = createEl('div', 'flex items-center gap-0.5 shrink-0');
+    const actions = createEl('div', 'flex items-center gap-1 shrink-0');
 
     const copiesVal = Math.max(1, Math.min(5, parseInt(doc.copies, 10) || 1));
     const stepper = createEl(
       'div',
-      `print-copy-stepper inline-flex items-center rounded-md border mr-1 ${copiesVal > 1 ? 'bg-amber-50 border-amber-400 text-amber-800' : 'bg-surface border-outline-variant/50 text-secondary'
+      `print-copy-stepper inline-flex items-center h-6 rounded-lg border shadow-2xs overflow-hidden mr-0.5 ${copiesVal > 1
+        ? 'bg-blue-50 border-blue-400 text-blue-900 ring-1 ring-blue-200/70'
+        : 'bg-white border-slate-200 text-slate-700'
       }`
     );
     stepper.title = 'Copies for this document (1 to 5)';
 
     const decBtn = createEl(
       'button',
-      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-l ${copiesVal <= 1 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      `w-5 h-full flex items-center justify-center text-[12px] font-extrabold transition-colors ${copiesVal <= 1
+        ? 'text-slate-300 pointer-events-none'
+        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer'
       }`,
       '−'
     );
@@ -1200,13 +1203,18 @@ export class PrintStudioUIManager {
 
     const countLbl = createEl(
       'span',
-      `px-1 font-mono-code text-[10px] font-extrabold leading-none select-none ${copiesVal > 1 ? 'text-amber-800' : 'text-on-surface'}`,
+      `min-w-[20px] h-full flex items-center justify-center px-1 font-mono-code text-[11px] font-extrabold leading-none select-none border-x ${copiesVal > 1
+        ? 'border-blue-300 bg-blue-100/70 text-blue-800'
+        : 'border-slate-200/80 text-slate-800'
+      }`,
       String(copiesVal)
     );
 
     const incBtn = createEl(
       'button',
-      `w-4 h-5 flex items-center justify-center text-[11px] font-extrabold rounded-r ${copiesVal >= 5 ? 'opacity-30 pointer-events-none' : 'hover:bg-slate-200/70 cursor-pointer'
+      `w-5 h-full flex items-center justify-center text-[12px] font-extrabold transition-colors ${copiesVal >= 5
+        ? 'text-slate-300 pointer-events-none'
+        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700 cursor-pointer'
       }`,
       '+'
     );
@@ -1226,10 +1234,10 @@ export class PrintStudioUIManager {
     actions.appendChild(stepper);
 
     const mkBtn = (icon, title, cls, onClick) => {
-      const b = createEl('button', `p-0.5 rounded transition-colors cursor-pointer ${cls}`);
+      const b = createEl('button', `w-6 h-6 rounded-lg border flex items-center justify-center transition-all shadow-2xs ${cls}`);
       b.type = 'button';
       b.title = title;
-      b.appendChild(createEl('span', 'material-symbols-outlined text-[14px]', icon));
+      b.appendChild(createEl('span', 'material-symbols-outlined text-[15px] leading-none', icon));
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         onClick();
@@ -1237,29 +1245,40 @@ export class PrintStudioUIManager {
       return b;
     };
 
-    actions.appendChild(mkBtn('arrow_upward', 'Move Up', idx === 0 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx - 1)));
-    actions.appendChild(mkBtn('arrow_downward', 'Move Down', idx === this.documents.length - 1 ? 'text-slate-300 pointer-events-none' : 'text-secondary hover:text-primary hover:bg-surface-container', () => this.reorderDocument(idx, idx + 1)));
-    actions.appendChild(mkBtn('rotate_right', 'Rotate 90°', 'text-secondary hover:text-primary hover:bg-surface-container', async () => {
-      doc.rotation = (doc.rotation + 90) % 360;
-      doc.thumbUrl = '';
-      this._invalidateDocRenderCache(doc);
-      await this._hydrateDocMedia(doc);
-      this.renderThumbnails();
-      await this.renderActivePreview();
-    }));
-    actions.appendChild(mkBtn('close', 'Remove from Queue', 'text-secondary hover:text-error hover:bg-error-container/40', () => {
-      this._invalidateDocRenderCache(doc);
-      this.documents.splice(idx, 1);
-      if (idx < this.activeDocIndex) {
-        this.activeDocIndex = Math.max(0, this.activeDocIndex - 1);
-      } else if (this.activeDocIndex >= this.documents.length) {
-        this.activeDocIndex = Math.max(0, this.documents.length - 1);
+    actions.appendChild(mkBtn(
+      'arrow_upward',
+      'Move Up',
+      idx === 0
+        ? 'bg-slate-50 border-slate-200/60 text-slate-300 pointer-events-none'
+        : 'bg-white border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 cursor-pointer',
+      () => this.reorderDocument(idx, idx - 1)
+    ));
+    actions.appendChild(mkBtn(
+      'arrow_downward',
+      'Move Down',
+      idx === this.documents.length - 1
+        ? 'bg-slate-50 border-slate-200/60 text-slate-300 pointer-events-none'
+        : 'bg-white border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 cursor-pointer',
+      () => this.reorderDocument(idx, idx + 1)
+    ));
+    actions.appendChild(mkBtn(
+      'close',
+      'Remove from Queue',
+      'bg-rose-50/90 border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 cursor-pointer ml-0.5',
+      () => {
+        this._invalidateDocRenderCache(doc);
+        this.documents.splice(idx, 1);
+        if (idx < this.activeDocIndex) {
+          this.activeDocIndex = Math.max(0, this.activeDocIndex - 1);
+        } else if (this.activeDocIndex >= this.documents.length) {
+          this.activeDocIndex = Math.max(0, this.documents.length - 1);
+        }
+        this.activePdfInnerPage = 1;
+        this.renderDocumentList();
+        this.renderThumbnails();
+        this.renderActivePreview();
       }
-      this.activePdfInnerPage = 1;
-      this.renderDocumentList();
-      this.renderThumbnails();
-      this.renderActivePreview();
-    }));
+    ));
 
     card.appendChild(actions);
     list.appendChild(card);
@@ -1270,7 +1289,7 @@ export class PrintStudioUIManager {
       container: list,
       selector: '.print-queue-row',
       orientation: 'vertical',
-      ghostLabel: `#${idx + 1} ${doc.docType}`
+      ghostLabel: `${idx + 1}. ${doc.docType}`
     });
   }
 
