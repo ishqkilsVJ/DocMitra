@@ -7,70 +7,87 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tailwind.css">
   <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/dm_dropdown.css">
   <link rel="stylesheet" href="assets/css/extra_tools.css">
 </head>
 <body class="cp-float-scope h-screen w-screen overflow-hidden flex flex-col border border-slate-300 shadow-2xl">
-  <!-- Slim Draggable Titlebar with Back to App -->
+  <!-- Slim Draggable Titlebar with Translucent Eye, Minimize & Back to App -->
   <header data-tauri-drag-region
-    class="h-10 px-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0 cursor-move">
+    class="h-10 px-2.5 bg-slate-900 text-white flex items-center justify-between gap-1.5 shrink-0 cursor-move select-none">
     <div data-tauri-drag-region class="flex items-center gap-1.5 min-w-0 pointer-events-none">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
       <span class="text-xs font-extrabold tracking-tight truncate">DocMitra Dock</span>
     </div>
 
-    <button id="btnFloatBackToApp" type="button"
-      class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-      title="Return to main DocMitra window">
-      <span class="material-symbols-outlined text-[14px]">open_in_full</span>
-      <span>Back to App</span>
-    </button>
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btnFloatGhostToggle" type="button"
+        class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+        title="Toggle Translucent Mode (See browser behind dock)">
+        <span class="material-symbols-outlined text-[15px]">visibility</span>
+      </button>
+      <button id="btnFloatMinimize" type="button"
+        class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+        title="Minimize Dock (Alt+-) / Restore (Alt+=)">
+        <span class="material-symbols-outlined text-[15px]">minimize</span>
+      </button>
+      <button id="btnFloatBackToApp" type="button"
+        class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+        title="Return to main DocMitra window">
+        <span class="material-symbols-outlined text-[14px]">open_in_full</span>
+        <span>Back</span>
+      </button>
+    </div>
   </header>
 
-  <!-- Tabs + Search Controls -->
+  <!-- 2 Clean Tabs (History & Vault) + Filters + Search -->
   <div class="p-2 bg-white border-b border-slate-200 flex flex-col gap-1.5 shrink-0">
     <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
       <button id="btnFloatTabHistory" type="button"
-        class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">History</button>
-      <button id="btnFloatTabPresets" type="button"
-        class="flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer">Presets</button>
+        class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11.5px] font-bold cursor-pointer">History</button>
       <button id="btnFloatTabVault" type="button"
-        class="flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer">Vault</button>
+        class="flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11.5px] font-semibold cursor-pointer">Vault</button>
     </div>
 
-    <div id="floatPresetPillsBar" class="hidden flex items-center gap-1 overflow-x-auto pb-0.5"></div>
-
-    <div id="floatVaultFiltersBar" class="hidden flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+    <div id="floatVaultFiltersBar" class="hidden grid grid-cols-2 gap-1.5">
+      <select id="floatVaultPortalSelect" class="h-7 px-2 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-800" title="Select Portal">
+        <option value="all">All Portals</option>
+      </select>
+      <select id="floatVaultBatchSelect" class="h-7 px-2 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-800" title="Select Batch/Year">
+        <option value="all">All Years</option>
+      </select>
+    </div>
 
     <div class="relative">
       <span class="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
       <input id="inputFloatSearch" type="text" autocomplete="off" spellcheck="false"
-        placeholder="Filter items or student name..."
+        placeholder="Filter history or student name..."
         class="w-full h-7 pl-7 pr-2 rounded-lg bg-slate-50 border border-slate-200 text-[11.5px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 outline-none">
     </div>
   </div>
 
-  <!-- Live Smart Ctrl+V Sequence Stepper Banner -->
+  <!-- Clean Compact List Viewport (7-9 Visible Rows) -->
+  <div id="floatItemsList" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1 custom-pan-scroll bg-[#f8f9ff]"></div>
+
+  <!-- Highlighted Live Multi-Field Paste Guide Banner -->
   <div id="floatSmartPasteBanner"
-    class="hidden px-2.5 py-1.5 bg-slate-900 text-white border-b border-slate-700 flex items-center justify-between gap-1.5 shrink-0">
-    <div class="min-w-0 flex-1">
-      <div id="floatSmartPasteRecord" class="text-[10px] font-bold text-emerald-400 truncate">Smart Paste</div>
-      <div id="floatSmartPasteStepInfo" class="text-[10.5px] font-mono text-slate-200 truncate">1/3 UID Ready (Ctrl+V)</div>
+    class="hidden px-2.5 py-2 bg-slate-900 text-white border-t border-slate-700 space-y-1.5 shrink-0">
+    <div class="flex items-center justify-between gap-1.5">
+      <div id="floatSmartPasteRecord" class="text-[11px] font-extrabold text-emerald-400 truncate">Smart Paste</div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnFloatSmartNext" type="button"
+          class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold cursor-pointer">Next ⏭</button>
+        <button id="btnFloatSmartCancel" type="button"
+          class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
     </div>
-    <div class="flex items-center gap-1 shrink-0">
-      <button id="btnFloatSmartNext" type="button"
-        class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold cursor-pointer">Next</button>
-      <button id="btnFloatSmartCancel" type="button"
-        class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold flex items-center justify-center cursor-pointer">×</button>
-    </div>
+    <div id="floatSmartPastePills" class="flex items-center flex-wrap gap-1"></div>
+    <div id="floatSmartPasteStepInfo" class="text-[10.5px] font-mono font-bold text-amber-300 truncate"></div>
   </div>
 
-  <!-- 5-7 Visible Items Viewport -->
-  <div id="floatItemsList" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5 custom-pan-scroll bg-[#f8f9ff]"></div>
-
   <!-- Slim Status Bar -->
-  <footer class="h-7 px-2.5 bg-slate-900 text-slate-300 text-[10px] font-mono flex items-center justify-between shrink-0">
-    <span id="floatCopyStatus" class="truncate">Click any item to copy • Always on Top</span>
-    <span class="text-slate-400 font-bold shrink-0">Keys 1–7</span>
+  <footer class="h-7 px-2.5 bg-slate-950 text-slate-300 text-[10px] font-mono flex items-center justify-between gap-2 shrink-0 select-none">
+    <span id="floatCopyStatus" class="truncate">Click row or press 1–9</span>
+    <span class="text-slate-400 font-bold shrink-0">Alt+- Min • Alt+= Show</span>
   </footer>
 
   <script type="module" src="assets/js/copy_paste_float.js"></script>

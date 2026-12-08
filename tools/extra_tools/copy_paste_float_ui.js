@@ -1,14 +1,14 @@
 /**
  * tools/extra_tools/copy_paste_float_ui.js
- * Always-On-Top Floating Slim Dock Controller (History, Presets, Unlocked Vault & Smart Ctrl+V Stepper)
+ * Always-On-Top Floating Slim Dock Controller (History & Vault Tabs, 1-9 Quick Paste, Ghost Mode, Alt+-/Alt+= Hotkeys)
  */
 
+import '../../shared/dm_dropdown.js';
 import {
   loadCopyPasteState,
   saveCopyPasteState,
   pushHistoryItem,
   filterHistoryItems,
-  filterPresetItems,
   maskSensitiveText,
   getTauriInvokeFn,
   copyTextToSystemClipboard
@@ -21,19 +21,24 @@ import {
 class CopyPasteFloatController {
   constructor() {
     this.state = loadCopyPasteState();
-    this.activeTab = this.state.floatTab || 'history';
+    this.activeTab = this.state.floatTab === 'vault' ? 'vault' : 'history';
     this.searchQuery = '';
     this.copiedFlashId = null;
     this.revealedIds = new Set();
     this.vaultSnapshot = null;
     this.vaultPortalFilter = 'all';
+    this.vaultBatchFilter = 'all';
+    this.activeVaultEntryId = null;
+    this.activeStepsList = [];
     this.pasteStatus = null;
+    this.ghostMode = false;
   }
 
   async init() {
     this._bindControls();
     await this._setupSync();
     await this._refreshVaultSnapshot();
+    window.DocMitraDropdown?.observe?.(document.body);
     this.render();
   }
 
@@ -43,18 +48,47 @@ class CopyPasteFloatController {
       if (invoke) await invoke('restore_main_from_float_window').catch(() => {});
     });
 
+    document.getElementById('btnFloatMinimize')?.addEventListener('click', async () => {
+      const invoke = getTauriInvokeFn();
+      if (invoke) await invoke('minimize_copy_paste_float_window').catch(() => {});
+    });
+
+    const ghostBtn = document.getElementById('btnFloatGhostToggle');
+    ghostBtn?.addEventListener('click', async () => {
+      this.ghostMode = !this.ghostMode;
+      const invoke = getTauriInvokeFn();
+      if (invoke) {
+        await invoke('set_copy_paste_float_ghost_mode', { ghost: this.ghostMode }).catch(() => {});
+      }
+      document.body.classList.toggle('opacity-50', !invoke && this.ghostMode);
+      const icon = ghostBtn.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = this.ghostMode ? 'visibility_off' : 'visibility';
+      ghostBtn.className = this.ghostMode
+        ? 'w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center cursor-pointer transition-colors'
+        : 'w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center cursor-pointer transition-colors';
+    });
+
     const switchTab = (tab) => {
-      this.activeTab = tab;
-      this.state = { ...this.state, floatTab: tab };
+      this.activeTab = tab === 'vault' ? 'vault' : 'history';
+      this.state = { ...this.state, floatTab: this.activeTab };
       saveCopyPasteState(this.state);
       this.render();
     };
 
     document.getElementById('btnFloatTabHistory')?.addEventListener('click', () => switchTab('history'));
-    document.getElementById('btnFloatTabPresets')?.addEventListener('click', () => switchTab('presets'));
     document.getElementById('btnFloatTabVault')?.addEventListener('click', async () => {
       await this._refreshVaultSnapshot();
       switchTab('vault');
+    });
+
+    document.getElementById('floatVaultPortalSelect')?.addEventListener('change', (e) => {
+      this.vaultPortalFilter = e.target.value || 'all';
+      this.renderList();
+    });
+
+    document.getElementById('floatVaultBatchSelect')?.addEventListener('change', (e) => {
+      this.vaultBatchFilter = e.target.value || 'all';
+      this.renderList();
     });
 
     document.getElementById('inputFloatSearch')?.addEventListener('input', (e) => {
@@ -71,17 +105,28 @@ class CopyPasteFloatController {
       const invoke = getTauriInvokeFn();
       if (invoke) await invoke('cancel_smart_paste_sequence').catch(() => {});
       this.pasteStatus = null;
+      this.activeVaultEntryId = null;
       this._renderSmartBanner();
+      this.renderList();
     });
 
+    // Global Keys 1-9 Quick Copy / Smart Paste inside Floating Dock
     window.addEventListener('keydown', (e) => {
       if (document.activeElement?.tagName === 'INPUT') return;
-      if (this.activeTab !== 'vault' && !e.ctrlKey && !e.altKey && /^[1-7]$/.test(e.key)) {
+      if (!e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
-        const rows = this._getVisibleEntries();
-        if (rows[idx]) {
-          e.preventDefault();
-          this._copyEntry(rows[idx].copyText, rows[idx].id);
+        if (this.activeTab === 'vault') {
+          const items = this._getVaultVisibleItems();
+          if (items[idx]) {
+            e.preventDefault();
+            this._startVaultSmartPaste(items[idx].record, items[idx].portalEntry);
+          }
+        } else {
+          const rows = this._getHistoryVisibleEntries();
+          if (rows[idx]) {
+            e.preventDefault();
+            this._copyEntry(rows[idx].copyText, rows[idx].id);
+          }
         }
       }
     });
@@ -104,7 +149,7 @@ class CopyPasteFloatController {
     window.addEventListener('storage', (e) => {
       if (e.key === 'docmitra_copy_paste_state_v1') {
         this.state = loadCopyPasteState();
-        this.activeTab = this.state.floatTab || this.activeTab;
+        this.activeTab = this.state.floatTab === 'vault' ? 'vault' : 'history';
         this.render();
       }
     });
@@ -130,6 +175,10 @@ class CopyPasteFloatController {
         await listen('docmitra-paste-step-changed', (event) => {
           this.pasteStatus = event?.payload || null;
           this._renderSmartBanner();
+          if (this.pasteStatus?.completed) {
+            const stEl = document.getElementById('floatCopyStatus');
+            if (stEl) stEl.textContent = `✓ Finished ${this.pasteStatus.recordLabel}!`;
+          }
         });
       } catch (_) {}
     }
@@ -145,7 +194,7 @@ class CopyPasteFloatController {
       setTimeout(() => {
         if (this.copiedFlashId === id) {
           this.copiedFlashId = null;
-          if (statusEl) statusEl.textContent = 'Click any item to copy • Always on Top';
+          if (statusEl) statusEl.textContent = 'Click row or press 1–9';
           this.renderList();
         }
       }, 950);
@@ -153,45 +202,59 @@ class CopyPasteFloatController {
   }
 
   async _startVaultSmartPaste(record, portalEntry) {
-    const steps = buildPasteSequenceSteps(portalEntry);
+    const steps = buildPasteSequenceSteps(portalEntry, this.vaultSnapshot);
     if (!steps.length) return;
+    this.activeVaultEntryId = portalEntry.id;
+    this.activeStepsList = steps;
+
     const invoke = getTauriInvokeFn();
     const label = `${record.name} (${portalEntry.portal})`;
     if (invoke) {
       try {
         this.pasteStatus = await invoke('start_smart_paste_sequence', { steps, recordLabel: label });
         this._renderSmartBanner();
+        this.renderList();
         const statusEl = document.getElementById('floatCopyStatus');
         if (statusEl) statusEl.textContent = `✓ ${steps[0].label} ready — Press Ctrl+V!`;
         return;
       } catch (_) {}
     }
-    await this._copyEntry(steps[0].value, portalEntry.id, steps[0].label);
+    this.pasteStatus = {
+      active: true,
+      completed: false,
+      index: 0,
+      total: steps.length,
+      currentLabel: steps[0].label,
+      nextLabel: steps[1]?.label || null,
+      recordLabel: label
+    };
+    this._renderSmartBanner();
+    await this._copyEntry(steps[0].value, portalEntry.id, `${steps[0].label} ready (Ctrl+V)`);
   }
 
-  _getVisibleEntries() {
-    if (this.activeTab === 'presets') {
-      const preset = this.state.presets.find(p => p.id === this.state.activePresetId) || this.state.presets[0];
-      if (!preset) return [];
-      return filterPresetItems(preset.items, this.searchQuery).map(it => ({
-        id: it.id,
-        title: it.title,
-        copyText: it.value,
-        isSensitive: it.isSensitive
-      }));
-    }
+  _getHistoryVisibleEntries() {
     return filterHistoryItems(this.state.history, this.searchQuery).map((h, i) => ({
       id: h.id,
-      title: `#${i + 1}`,
+      title: `${i + 1}`,
       copyText: h.text,
       isSensitive: h.isSensitive,
       isHistory: true
     }));
   }
 
+  _getVaultVisibleItems() {
+    if (!this.vaultSnapshot) return [];
+    return flattenAndFilterVaultRecords(this.vaultSnapshot, {
+      portal: this.vaultPortalFilter,
+      batchYear: this.vaultBatchFilter,
+      query: this.searchQuery
+    }).slice(0, 80);
+  }
+
   _renderSmartBanner() {
     const banner = document.getElementById('floatSmartPasteBanner');
     const recEl = document.getElementById('floatSmartPasteRecord');
+    const pillsEl = document.getElementById('floatSmartPastePills');
     const stepEl = document.getElementById('floatSmartPasteStepInfo');
     if (!banner) return;
 
@@ -201,66 +264,74 @@ class CopyPasteFloatController {
     }
     banner.classList.remove('hidden');
     if (recEl) recEl.textContent = this.pasteStatus.recordLabel;
-    if (stepEl) {
-      const nxt = this.pasteStatus.nextLabel ? ` ➔ ${this.pasteStatus.nextLabel}` : '';
-      stepEl.textContent = `Step ${this.pasteStatus.index + 1}/${this.pasteStatus.total}: ${this.pasteStatus.currentLabel} (Ctrl+V)${nxt}`;
+
+    if (pillsEl) {
+      pillsEl.innerHTML = '';
+      const total = this.pasteStatus.total || this.activeStepsList.length || 1;
+      for (let i = 0; i < total; i++) {
+        const lbl = this.activeStepsList[i]?.label || (i === this.pasteStatus.index ? this.pasteStatus.currentLabel : `Field ${i + 1}`);
+        const isDone = i < this.pasteStatus.index;
+        const isCurr = i === this.pasteStatus.index;
+        const badge = document.createElement('span');
+        badge.className = isCurr
+          ? 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-extrabold shadow-xs animate-pulse'
+          : (isDone
+              ? 'px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 text-[9.5px] font-bold line-through'
+              : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9.5px] font-semibold');
+        badge.textContent = `${i + 1}: ${lbl}${isDone ? ' ✓' : ''}`;
+        pillsEl.appendChild(badge);
+      }
     }
+
+    if (stepEl) {
+      const nxt = this.pasteStatus.nextLabel ? ` ➔ Next: ${this.pasteStatus.nextLabel}` : ' (Last Field)';
+      stepEl.textContent = `Paste ${this.pasteStatus.currentLabel} (Ctrl+V)${nxt}`;
+    }
+  }
+
+  _populateSelect(sel, values, current, allLabel) {
+    if (!sel) return;
+    sel.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = allLabel;
+    sel.appendChild(allOpt);
+    (values || []).forEach(v => {
+      const o = document.createElement('option');
+      o.value = v;
+      o.textContent = v;
+      sel.appendChild(o);
+    });
+    const match = Array.from(sel.options).find(o => o.value.toLowerCase() === String(current || 'all').toLowerCase());
+    sel.value = match ? match.value : 'all';
+    window.DocMitraDropdown?.enhance?.(sel);
   }
 
   render() {
     const tabHist = document.getElementById('btnFloatTabHistory');
-    const tabPreset = document.getElementById('btnFloatTabPresets');
     const tabVault = document.getElementById('btnFloatTabVault');
-    const presetBar = document.getElementById('floatPresetPillsBar');
     const vaultBar = document.getElementById('floatVaultFiltersBar');
 
-    const activeCls = 'flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer shadow-2xs';
-    const idleCls = 'flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer';
+    const activeCls = 'flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11.5px] font-bold cursor-pointer shadow-2xs';
+    const idleCls = 'flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11.5px] font-semibold cursor-pointer';
     if (tabHist) tabHist.className = this.activeTab === 'history' ? activeCls : idleCls;
-    if (tabPreset) tabPreset.className = this.activeTab === 'presets' ? activeCls : idleCls;
     if (tabVault) tabVault.className = this.activeTab === 'vault' ? activeCls : idleCls;
-
-    if (presetBar) {
-      presetBar.classList.toggle('hidden', this.activeTab !== 'presets');
-      presetBar.innerHTML = '';
-      if (this.activeTab === 'presets') {
-        this.state.presets.forEach((p) => {
-          const isSel = p.id === this.state.activePresetId;
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = isSel
-            ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10.5px] font-bold shrink-0 cursor-pointer'
-            : 'px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-semibold shrink-0 cursor-pointer';
-          b.textContent = p.name;
-          b.addEventListener('click', () => {
-            this.state = { ...this.state, activePresetId: p.id };
-            saveCopyPasteState(this.state);
-            this.render();
-          });
-          presetBar.appendChild(b);
-        });
-      }
-    }
 
     if (vaultBar) {
       vaultBar.classList.toggle('hidden', this.activeTab !== 'vault' || !this.vaultSnapshot);
-      vaultBar.innerHTML = '';
       if (this.activeTab === 'vault' && this.vaultSnapshot) {
-        const portals = ['all', ...(this.vaultSnapshot.portals || [])];
-        portals.forEach((p) => {
-          const isSel = this.vaultPortalFilter.toLowerCase() === p.toLowerCase();
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = isSel
-            ? 'px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-bold shrink-0 cursor-pointer'
-            : 'px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold shrink-0 cursor-pointer';
-          b.textContent = p === 'all' ? 'All Portals' : p;
-          b.addEventListener('click', () => {
-            this.vaultPortalFilter = p;
-            this.render();
-          });
-          vaultBar.appendChild(b);
-        });
+        this._populateSelect(
+          document.getElementById('floatVaultPortalSelect'),
+          this.vaultSnapshot.portals || [],
+          this.vaultPortalFilter,
+          'All Portals'
+        );
+        this._populateSelect(
+          document.getElementById('floatVaultBatchSelect'),
+          this.vaultSnapshot.batches || [],
+          this.vaultBatchFilter,
+          'All Years'
+        );
       }
     }
 
@@ -280,77 +351,63 @@ class CopyPasteFloatController {
         lockedCard.innerHTML = `
           <span class="material-symbols-outlined text-[24px] text-amber-600">lock</span>
           <div class="text-xs font-extrabold">Vault is Locked</div>
-          <div class="text-[10.5px] text-amber-800">Click "Back to App" and unlock Credential Vault with Password + 2FA OTP.</div>
+          <div class="text-[10.5px] text-amber-800">Click "Back" and unlock Vault with Password + 2FA OTP.</div>
         `;
         listEl.appendChild(lockedCard);
         return;
       }
 
-      const items = flattenAndFilterVaultRecords(this.vaultSnapshot, {
-        portal: this.vaultPortalFilter,
-        query: this.searchQuery
-      }).slice(0, 60);
-
+      const items = this._getVaultVisibleItems();
       if (items.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'p-4 text-center rounded-xl border border-dashed border-slate-200 bg-white text-[11px] text-slate-500';
-        empty.textContent = 'No matching credentials found.';
+        empty.textContent = 'No matching profiles found.';
         listEl.appendChild(empty);
         return;
       }
 
-      items.forEach(({ record, portalEntry }) => {
+      items.forEach(({ record, portalEntry }, idx) => {
+        const isActive = this.activeVaultEntryId === portalEntry.id && this.pasteStatus?.active;
         const row = document.createElement('div');
-        row.className = 'cp-float-row rounded-xl border border-slate-200 bg-white px-2.5 py-2 space-y-1.5';
+        row.className = `cp-float-row rounded-xl border px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer transition-all ${
+          isActive
+            ? 'border-blue-600 bg-blue-50/90 ring-1 ring-blue-500/40'
+            : 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30'
+        }`;
 
-        const top = document.createElement('div');
-        top.className = 'flex items-center justify-between gap-1.5';
-        const title = document.createElement('div');
-        title.className = 'text-[11.5px] font-extrabold text-slate-900 truncate';
-        title.textContent = record.name;
-        const pBadge = document.createElement('span');
-        pBadge.className = 'px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 text-[9.5px] font-bold shrink-0';
-        pBadge.textContent = `${portalEntry.portal} • ${record.batchYear}`;
-        top.appendChild(title);
-        top.appendChild(pBadge);
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0 flex-1';
 
-        const btns = document.createElement('div');
-        btns.className = 'flex items-center flex-wrap gap-1';
+        const numBadge = document.createElement('span');
+        numBadge.className = `w-5 h-5 rounded-md text-[10px] font-mono font-extrabold flex items-center justify-center shrink-0 ${
+          isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+        }`;
+        numBadge.textContent = idx < 9 ? String(idx + 1) : '•';
 
-        const btnSmart = document.createElement('button');
-        btnSmart.type = 'button';
-        btnSmart.className = 'px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold flex items-center gap-0.5 cursor-pointer';
-        btnSmart.innerHTML = '<span class="material-symbols-outlined text-[12px]">bolt</span><span>Smart Paste</span>';
-        btnSmart.addEventListener('click', () => this._startVaultSmartPaste(record, portalEntry));
-        btns.appendChild(btnSmart);
+        const nameEl = document.createElement('span');
+        nameEl.className = 'text-[12px] font-extrabold text-slate-900 truncate';
+        nameEl.textContent = record.name;
 
-        const addPill = (lbl, val) => {
-          if (!val) return;
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200 text-[10px] font-mono font-bold cursor-pointer';
-          b.textContent = lbl;
-          b.addEventListener('click', () => this._copyEntry(val, `${portalEntry.id}_${lbl}`, lbl));
-          btns.appendChild(b);
-        };
-        addPill('UID', portalEntry.uid);
-        addPill('User', portalEntry.username);
-        addPill('Pass', portalEntry.password);
+        left.appendChild(numBadge);
+        left.appendChild(nameEl);
 
-        row.appendChild(top);
-        row.appendChild(btns);
+        const rightTag = document.createElement('span');
+        rightTag.className = 'px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9.5px] font-bold shrink-0';
+        rightTag.textContent = this.vaultPortalFilter === 'all' ? portalEntry.portal : record.batchYear;
+
+        row.appendChild(left);
+        row.appendChild(rightTag);
+        row.addEventListener('click', () => this._startVaultSmartPaste(record, portalEntry));
         listEl.appendChild(row);
       });
       return;
     }
 
-    const entries = this._getVisibleEntries();
+    const entries = this._getHistoryVisibleEntries();
     if (entries.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'p-4 text-center rounded-xl border border-dashed border-slate-200 bg-white text-[11px] text-slate-500';
-      empty.textContent = this.activeTab === 'history'
-        ? 'No clipboard history yet. Copy (Ctrl+C) anywhere to capture.'
-        : 'No snippets in this preset yet.';
+      empty.textContent = 'No clipboard history yet. Copy (Ctrl+C) anywhere to capture.';
       listEl.appendChild(empty);
       return;
     }
@@ -364,26 +421,19 @@ class CopyPasteFloatController {
       row.className = `cp-float-row rounded-xl border border-slate-200 bg-white px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer ${isCopied ? 'cp-item-copied' : ''}`;
 
       const left = document.createElement('div');
-      left.className = 'min-w-0 flex-1';
+      left.className = 'min-w-0 flex-1 flex items-center gap-1.5';
+      const badge = document.createElement('span');
+      badge.className = `w-5 h-5 rounded-md text-[10px] font-mono font-extrabold flex items-center justify-center shrink-0 ${
+        idx === 0 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+      }`;
+      badge.textContent = idx < 9 ? entry.title : '•';
 
-      if (entry.isHistory) {
-        left.innerHTML = `
-          <div class="flex items-center gap-1.5">
-            <span class="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold ${idx === 0 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}">${entry.title}</span>
-            <span class="text-[11.5px] font-medium text-slate-800 truncate"></span>
-          </div>
-        `;
-        left.querySelector('span:last-child').textContent = shownValue;
-      } else {
-        const titleEl = document.createElement('div');
-        titleEl.className = 'text-[11px] font-extrabold text-slate-900 truncate';
-        titleEl.textContent = entry.title;
-        const valEl = document.createElement('div');
-        valEl.className = 'text-[11px] font-mono text-slate-600 truncate';
-        valEl.textContent = shownValue;
-        left.appendChild(titleEl);
-        left.appendChild(valEl);
-      }
+      const valSpan = document.createElement('span');
+      valSpan.className = 'text-[11.5px] font-medium text-slate-800 truncate';
+      valSpan.textContent = shownValue;
+
+      left.appendChild(badge);
+      left.appendChild(valSpan);
 
       const right = document.createElement('div');
       right.className = 'flex items-center gap-1 shrink-0';

@@ -22,9 +22,18 @@ import {
   saveEncryptedVaultPayload,
   loadVaultAuditLog,
   importRowsIntoVault,
+  parseXlsxFileToRows,
   flattenAndFilterVaultRecords,
   buildPasteSequenceSteps,
-  upsertPortalCredential
+  upsertPortalCredential,
+  addVaultBatch,
+  renameVaultBatch,
+  addVaultCategory,
+  renameVaultCategory,
+  upsertVaultPortalConfig,
+  buildVaultTemplateXlsxBlob,
+  getAllBatchYears,
+  getAllCategories
 } from '../vault_store.js';
 
 function createMemoryStorage() {
@@ -147,9 +156,56 @@ assert.strictEqual(steps3.length, 3);
 check(steps3[0].label === 'UID' && steps3[1].label === 'Username' && steps3[2].label === 'Password', '3-Field MSBNPE Smart Paste builds [UID -> Username -> Password]');
 
 const swayamStudent1 = flattenAndFilterVaultRecords(reDecrypted, { portal: 'Swayam', query: 'Student 1', batchYear: '2019-20' });
-const steps2 = buildPasteSequenceSteps(swayamStudent1[0].portalEntry);
+const steps2 = buildPasteSequenceSteps(swayamStudent1[0].portalEntry, reDecrypted);
 assert.strictEqual(steps2.length, 2);
 check(steps2[0].label === 'Username' && steps2[1].label === 'Password', '2-Field Swayam Smart Paste builds [Username -> Password]');
+
+// 4. Dynamic 4-Field Portal Config, Batch/Category CRUD & Strict Portal Excel Template
+let cfgPayload = addVaultBatch(reDecrypted, '2026-27');
+cfgPayload = renameVaultBatch(cfgPayload, '2026-27', '2026-27 First Year');
+check(getAllBatchYears(cfgPayload).includes('2026-27 First Year'), 'Batch Year add & rename reflected immediately');
+
+cfgPayload = addVaultCategory(cfgPayload, 'Hostel');
+cfgPayload = renameVaultCategory(cfgPayload, 'Hostel', 'HostelDesk');
+check(getAllCategories(cfgPayload).includes('HostelDesk'), 'Category add & rename reflected immediately');
+
+cfgPayload = upsertVaultPortalConfig(cfgPayload, {
+  name: 'Custom4Field',
+  fields: [
+    { key: 'uid', label: 'UID', enabled: true },
+    { key: 'username', label: 'User ID', enabled: true },
+    { key: 'password', label: 'Password', enabled: true },
+    { key: 'extra', label: 'Security PIN', enabled: true }
+  ]
+});
+cfgPayload = upsertPortalCredential(cfgPayload, {
+  name: 'Neha Gotiram',
+  category: 'HostelDesk',
+  batchYear: '2026-27 First Year',
+  portal: 'Custom4Field',
+  uid: 'U101',
+  username: 'neha99',
+  password: 'Pw!',
+  extra: '4455'
+}).payload;
+const customHit = flattenAndFilterVaultRecords(cfgPayload, { portal: 'Custom4Field' })[0];
+const steps4 = buildPasteSequenceSteps(customHit.portalEntry, cfgPayload);
+check(steps4.length === 4 && steps4[3].label === 'Security PIN' && steps4[3].value === '4455', 'Dynamic 4-Field Portal Config generates ordered 4-step Smart Paste');
+
+let strictErr = '';
+try {
+  importRowsIntoVault(cfgPayload, [
+    ['Student Name', 'Portal', 'Username', 'Password'],
+    ['Test User', 'NonExistentPortal', 'u1', 'p1']
+  ], { strictPortalMatch: true });
+} catch (e) { strictErr = e.message; }
+check(strictErr.includes('Portal mismatch'), 'Strict Portal Match rejects unrecognized portal rows cleanly');
+
+const tplBlob = await buildVaultTemplateXlsxBlob({ category: 'student', batchYear: '2025-26', portal: 'MSBNPE' });
+check(tplBlob && (tplBlob.size > 500 || tplBlob.byteLength > 500), 'Batch-specific .xlsx Template generated cleanly');
+const roundTripRows = await parseXlsxFileToRows(Buffer.from(await tplBlob.arrayBuffer()));
+const roundTripImp = importRowsIntoVault(cfgPayload, roundTripRows, { strictPortalMatch: true });
+check(roundTripImp.added === 2 && roundTripImp.affectedProfiles === 2, 'Excel Template -> read-excel-file v9 -> Strict Import round-trip passes');
 
 console.log(`\nSummary: ${passed}/${total} checks passed.`);
 if (passed !== total) {

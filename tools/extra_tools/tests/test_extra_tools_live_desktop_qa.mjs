@@ -214,17 +214,23 @@ async function main() {
   const floatAudit = await evalInPage(fws, `
     (async () => {
       const rows = document.querySelectorAll('#floatItemsList .cp-float-row').length;
-      const tabPresets = document.getElementById('btnFloatTabPresets');
-      tabPresets.click();
+      const hasNoPresets = !document.getElementById('btnFloatTabPresets');
+      const hasGhost = !!document.getElementById('btnFloatGhostToggle');
+      const hasMin = !!document.getElementById('btnFloatMinimize');
+      document.getElementById('btnFloatGhostToggle')?.click();
+      await new Promise(r => setTimeout(r, 120));
+      document.getElementById('btnFloatGhostToggle')?.click();
+      document.getElementById('btnFloatTabVault')?.click();
       await new Promise(r => setTimeout(r, 150));
-      const presetRows = document.querySelectorAll('#floatItemsList .cp-float-row').length;
+      document.getElementById('btnFloatTabHistory')?.click();
+      await new Promise(r => setTimeout(r, 100));
       document.getElementById('btnFloatBackToApp').click();
-      return { rows, presetRows };
+      return { rows, hasNoPresets, hasGhost, hasMin };
     })()
   `);
   fws.close();
   await new Promise(r => setTimeout(r, 500));
-  check(floatAudit.rows === 3 && floatAudit.presetRows === 2, 'Floating Dock displays live History & Presets and triggers Back to App restore');
+  check(floatAudit.rows === 3 && floatAudit.hasNoPresets && floatAudit.hasGhost && floatAudit.hasMin, 'Floating Dock displays History + Vault only (no Presets), Ghost Eye & Minimize buttons, and restores Back to App');
 
   // 6. Layout Overlap & Clean Reset
   console.log('\n--- Layer 6: Layout Audit & Console Health ---');

@@ -361,7 +361,8 @@
 
               <div class="flex items-center flex-wrap gap-1.5 ml-auto">
                 <button id="btnVaultDownloadTemplate" type="button"
-                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                  title="Download Batch Excel (.xlsx) Template">
                   <span class="material-symbols-outlined text-[15px] text-slate-600">download</span>
                   <span>Template</span>
                 </button>
@@ -374,6 +375,12 @@
                   class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer">
                   <span class="material-symbols-outlined text-[15px]">person_add</span>
                   <span>Add Credential</span>
+                </button>
+                <button id="btnVaultSettings" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                  title="Manage Categories, Batch Years &amp; Portal Fields">
+                  <span class="material-symbols-outlined text-[15px] text-indigo-600">tune</span>
+                  <span>Settings</span>
                 </button>
                 <button id="btnVaultViewAudit" type="button"
                   class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -484,88 +491,129 @@
 
   <!-- Modal: Add / Edit Credential -->
   <div id="vaultCredentialModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <form id="formVaultCredential" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+    <form id="formVaultCredential" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
         <h3 id="vaultModalTitle" class="text-sm font-extrabold text-slate-900">Add Credential</h3>
         <button id="btnCloseVaultModal" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
           <span class="material-symbols-outlined text-[18px]">close</span>
         </button>
       </div>
-      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs overflow-y-auto custom-pan-scroll">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Profile Category</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Profile Category</label>
+            <button id="btnQuickNewCategory" type="button" class="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer">+ New</button>
+          </div>
           <select id="inputVaultCredCategory" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white">
             <option value="student">Student</option>
             <option value="staff">Staff</option>
-            <option value="college">College / Principal</option>
+            <option value="college">College</option>
           </select>
+          <div id="wrapQuickNewCategory" class="hidden mt-1.5 flex items-center gap-1">
+            <input id="inputQuickNewCategory" type="text" placeholder="New category name..."
+              class="flex-1 h-8 px-2 rounded-lg border border-blue-300 bg-blue-50/40 text-xs outline-none">
+            <button id="btnSaveQuickNewCategory" type="button" class="px-2.5 h-8 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Add</button>
+          </div>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Batch / Year</label>
-          <input id="inputVaultCredBatch" type="text" placeholder="e.g. 2019-20 or 2025-26"
-            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Batch / Year</label>
+            <button id="btnQuickNewBatch" type="button" class="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer">+ New</button>
+          </div>
+          <select id="inputVaultCredBatch" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white">
+            <option value="2025-26">2025-26</option>
+            <option value="2024-25">2024-25</option>
+            <option value="2023-24">2023-24</option>
+          </select>
+          <div id="wrapQuickNewBatch" class="hidden mt-1.5 flex items-center gap-1">
+            <input id="inputQuickNewBatch" type="text" placeholder="e.g. 2025-26 First Year"
+              class="flex-1 h-8 px-2 rounded-lg border border-blue-300 bg-blue-50/40 text-xs outline-none">
+            <button id="btnSaveQuickNewBatch" type="button" class="px-2.5 h-8 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Add</button>
+          </div>
         </div>
         <div class="sm:col-span-2">
           <label class="block font-bold text-slate-700 mb-1">Student / Staff / Profile Name *</label>
-          <input id="inputVaultCredName" type="text" required placeholder="e.g. Priya Ramesh Patil"
+          <input id="inputVaultCredName" type="text" required placeholder="e.g. Neha Gotiram Patil"
             class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
         </div>
         <div class="sm:col-span-2">
-          <label class="block font-bold text-slate-700 mb-1">Portal / Website *</label>
-          <input id="inputVaultCredPortal" type="text" list="vaultPortalsDatalist" required placeholder="e.g. Swayam, MSBNPE, MahaDBT"
-            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
-          <datalist id="vaultPortalsDatalist">
-            <option value="Swayam"></option>
-            <option value="MSBNPE"></option>
-            <option value="MahaDBT"></option>
-            <option value="CET Cell"></option>
-            <option value="College Portal"></option>
-          </datalist>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">Portal / Website *</label>
+            <button id="btnQuickNewPortal" type="button" class="text-[10.5px] font-bold text-blue-600 hover:underline cursor-pointer">+ New Portal / Configure Fields</button>
+          </div>
+          <select id="inputVaultCredPortal" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white">
+            <option value="Swayam">Swayam</option>
+            <option value="MSBNPE">MSBNPE</option>
+            <option value="MahaDBT">MahaDBT</option>
+            <option value="CET Cell">CET Cell</option>
+            <option value="College Portal">College Portal</option>
+          </select>
+          <div id="vaultPortalSchemaHint" class="text-[10.5px] text-indigo-700 font-mono font-semibold mt-1"></div>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">UID (Optional for 2-Field)</label>
-          <input id="inputVaultCredUid" type="text" placeholder="e.g. MSBNPE UID"
+
+        <!-- Dynamic Field Slots (Driven by Portal Configuration: 1-4 Fields) -->
+        <div id="wrapCredFieldUid" class="hidden">
+          <label id="lblCredFieldUid" class="block font-bold text-slate-700 mb-1">1. UID</label>
+          <input id="inputVaultCredUid" type="text" placeholder="Enter UID / Reg ID..."
             class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Username / User ID</label>
-          <input id="inputVaultCredUsername" type="text" placeholder="e.g. 7020313630"
+        <div id="wrapCredFieldUsername">
+          <label id="lblCredFieldUsername" class="block font-bold text-slate-700 mb-1">Username</label>
+          <input id="inputVaultCredUsername" type="text" placeholder="Enter Username / Mobile..."
             class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
         </div>
-        <div class="sm:col-span-2">
-          <label class="block font-bold text-slate-700 mb-1">Password</label>
-          <input id="inputVaultCredPassword" type="text" placeholder="Enter portal password..."
+        <div id="wrapCredFieldPassword">
+          <label id="lblCredFieldPassword" class="block font-bold text-slate-700 mb-1">Password</label>
+          <input id="inputVaultCredPassword" type="text" placeholder="Enter password..."
             class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
         </div>
+        <div id="wrapCredFieldExtra" class="hidden">
+          <label id="lblCredFieldExtra" class="block font-bold text-slate-700 mb-1">4th Field</label>
+          <input id="inputVaultCredExtra" type="text" placeholder="Optional 4th field..."
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
+        </div>
+
         <div class="sm:col-span-2">
           <label class="block font-bold text-slate-700 mb-1">Note (Optional)</label>
           <input id="inputVaultCredNote" type="text" placeholder="Remark or security answer..."
             class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
         </div>
       </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button id="btnCancelVaultModal" type="button" class="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
-        <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Encrypted</button>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <button id="btnDeleteWholeProfile" type="button" class="hidden px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">Delete Profile</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btnCancelVaultModal" type="button" class="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Encrypted</button>
+        </div>
       </div>
     </form>
   </div>
 
-  <!-- Modal: Smart Excel (.xlsx) Batch Import -->
+  <!-- Modal: Smart Excel (.xlsx) Batch Import & Template -->
   <div id="vaultImportModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <form id="formVaultImport" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-slate-900">Import Excel (.xlsx) Credentials</h3>
+        <h3 class="text-sm font-extrabold text-slate-900">Bulk Excel (.xlsx) Import &amp; Template</h3>
         <button id="btnCloseVaultImport" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
           <span class="material-symbols-outlined text-[18px]">close</span>
         </button>
       </div>
       <div class="p-5 space-y-3 text-xs">
-        <p class="text-slate-600">Select any college Excel sheet (.xlsx). Missing columns automatically use the defaults below.</p>
-        <input id="inputVaultExcelFile" type="file" accept=".xlsx" required
-          class="w-full p-2 rounded-lg border border-dashed border-blue-300 bg-blue-50/40 text-xs cursor-pointer">
+        <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-slate-900">Step 1: Download Batch Template (.xlsx)</div>
+            <div class="text-[11px] text-slate-600">Select Category, Year &amp; Portal below first so template columns match automatically.</div>
+          </div>
+          <button id="btnModalDownloadTemplate" type="button"
+            class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[14px]">download</span>
+            <span>Download Template</span>
+          </button>
+        </div>
+
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Default Role</label>
+            <label class="block font-bold text-slate-700 mb-1">Category</label>
             <select id="importDefCategory" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white">
               <option value="student">Student</option>
               <option value="staff">Staff</option>
@@ -573,15 +621,29 @@
             </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Default Year</label>
-            <input id="importDefBatch" type="text" value="2025-26"
-              class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50">
+            <label class="block font-bold text-slate-700 mb-1">Batch / Year</label>
+            <select id="importDefBatch" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white">
+              <option value="2025-26">2025-26</option>
+            </select>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Default Portal</label>
-            <input id="importDefPortal" type="text" value="Swayam" list="vaultPortalsDatalist"
-              class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50">
+            <label class="block font-bold text-slate-700 mb-1">Portal Preset</label>
+            <select id="importDefPortal" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white">
+              <option value="Swayam">Swayam</option>
+              <option value="MSBNPE">MSBNPE</option>
+            </select>
           </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="chkVaultStrictPortal" type="checkbox" checked class="rounded border-slate-300 text-blue-600">
+          <span>Strict Portal Match — reject rows whose Portal name does not exist in Vault Settings</span>
+        </label>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Step 2: Choose Filled .xlsx File</label>
+          <input id="inputVaultExcelFile" type="file" accept=".xlsx" required
+            class="w-full p-2 rounded-lg border border-dashed border-blue-300 bg-blue-50/40 text-xs cursor-pointer">
         </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -589,6 +651,90 @@
         <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Import &amp; Encrypt</button>
       </div>
     </form>
+  </div>
+
+  <!-- Modal: Vault Master Settings (Categories, Batch Years & Dynamic Portal Fields) -->
+  <div id="vaultSettingsModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-indigo-600">tune</span>
+          <h3 class="text-sm font-extrabold text-slate-900">Vault Settings — Portals, Batches &amp; Categories</h3>
+        </div>
+        <button id="btnCloseVaultSettings" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="px-5 pt-2.5 bg-white border-b border-slate-200 flex items-center gap-2 shrink-0 text-xs">
+        <button type="button" data-vsettab="portals" class="vault-set-tab px-3 py-1.5 rounded-t-lg bg-blue-600 text-white font-bold cursor-pointer">Portals &amp; Fields (1–4)</button>
+        <button type="button" data-vsettab="batches" class="vault-set-tab px-3 py-1.5 rounded-t-lg text-slate-600 hover:bg-slate-100 font-bold cursor-pointer">Batch / Years</button>
+        <button type="button" data-vsettab="categories" class="vault-set-tab px-3 py-1.5 rounded-t-lg text-slate-600 hover:bg-slate-100 font-bold cursor-pointer">Profile Categories</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-pan-scroll text-xs space-y-4">
+        <!-- Tab 1: Portals & Fields -->
+        <div id="vaultSettingsPanePortals" class="space-y-4">
+          <form id="formVaultPortalConfig" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span id="lblPortalEditorTitle" class="font-extrabold text-slate-900">Add / Edit Portal Schema</span>
+              <button id="btnResetPortalConfigForm" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Reset Form</button>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Portal Name *</label>
+              <input id="inputSetPortalName" type="text" required placeholder="e.g. Swayam, MSBNPE, Scholarship..."
+                class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-white outline-none">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200">
+                <input id="chkPortalFieldUid" type="checkbox" class="rounded text-blue-600">
+                <span class="font-bold text-slate-600 shrink-0">1.</span>
+                <input id="lblPortalFieldUid" type="text" value="UID" class="flex-1 min-w-0 text-xs font-semibold outline-none bg-transparent">
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200">
+                <input id="chkPortalFieldUsername" type="checkbox" checked class="rounded text-blue-600">
+                <span class="font-bold text-slate-600 shrink-0">2.</span>
+                <input id="lblPortalFieldUsername" type="text" value="Username" class="flex-1 min-w-0 text-xs font-semibold outline-none bg-transparent">
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200">
+                <input id="chkPortalFieldPassword" type="checkbox" checked class="rounded text-blue-600">
+                <span class="font-bold text-slate-600 shrink-0">3.</span>
+                <input id="lblPortalFieldPassword" type="text" value="Password" class="flex-1 min-w-0 text-xs font-semibold outline-none bg-transparent">
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200">
+                <input id="chkPortalFieldExtra" type="checkbox" class="rounded text-blue-600">
+                <span class="font-bold text-slate-600 shrink-0">4.</span>
+                <input id="lblPortalFieldExtra" type="text" value="Security PIN" class="flex-1 min-w-0 text-xs font-semibold outline-none bg-transparent">
+              </label>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Portal</button>
+            </div>
+          </form>
+          <div id="vaultSettingsPortalsList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Tab 2: Batches -->
+        <div id="vaultSettingsPaneBatches" class="hidden space-y-3">
+          <form id="formVaultAddBatch" class="flex items-center gap-2">
+            <input id="inputSetNewBatch" type="text" placeholder="Add Batch / Year (e.g. 2025-26 First Year)"
+              class="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+            <button type="submit" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Add Batch</button>
+          </form>
+          <div id="vaultSettingsBatchesList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Tab 3: Categories -->
+        <div id="vaultSettingsPaneCategories" class="hidden space-y-3">
+          <form id="formVaultAddCategory" class="flex items-center gap-2">
+            <input id="inputSetNewCategory" type="text" placeholder="Add Profile Category (e.g. Hostel, Scholarship)"
+              class="flex-1 h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+            <button type="submit" class="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">Add Category</button>
+          </form>
+          <div id="vaultSettingsCategoriesList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal: Access Audit Log -->

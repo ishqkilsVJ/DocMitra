@@ -1379,6 +1379,40 @@ mod win_clipboard {
         fn GetClipboardData(u_format: u32) -> isize;
         fn SetClipboardData(u_format: u32, h_mem: isize) -> isize;
         fn GetAsyncKeyState(v_key: i32) -> i16;
+        fn GetWindowLongW(h_wnd: isize, n_index: i32) -> i32;
+        fn SetWindowLongW(h_wnd: isize, n_index: i32, dw_new_long: i32) -> i32;
+        fn SetLayeredWindowAttributes(hwnd: isize, cr_key: u32, b_alpha: u8, dw_flags: u32) -> i32;
+    }
+
+    pub fn set_window_alpha(hwnd_raw: isize, alpha: u8) {
+        const GWL_EXSTYLE: i32 = -20;
+        const WS_EX_LAYERED: i32 = 0x00080000;
+        const LWA_ALPHA: u32 = 0x00000002;
+        unsafe {
+            let ex = GetWindowLongW(hwnd_raw, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED) == 0 {
+                let _ = SetWindowLongW(hwnd_raw, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            }
+            let _ = SetLayeredWindowAttributes(hwnd_raw, 0, alpha, LWA_ALPHA);
+        }
+    }
+
+    pub fn is_alt_minus_down() -> bool {
+        unsafe {
+            let alt = (GetAsyncKeyState(0x12) as u16 & 0x8000) != 0;
+            let minus = ((GetAsyncKeyState(0xBD) as u16 & 0x8000) != 0)
+                || ((GetAsyncKeyState(0x6D) as u16 & 0x8000) != 0);
+            alt && minus
+        }
+    }
+
+    pub fn is_alt_plus_down() -> bool {
+        unsafe {
+            let alt = (GetAsyncKeyState(0x12) as u16 & 0x8000) != 0;
+            let plus = ((GetAsyncKeyState(0xBB) as u16 & 0x8000) != 0)
+                || ((GetAsyncKeyState(0x6B) as u16 & 0x8000) != 0);
+            alt && plus
+        }
     }
 
     pub fn is_ctrl_v_down() -> bool {
@@ -1563,11 +1597,32 @@ fn start_clipboard_monitor(app_handle: tauri::AppHandle) {
         let mut last_seq = win_clipboard::sequence_number();
         let mut tick: u32 = 0;
         let mut paste_key_armed = false;
+        let mut alt_minus_was_down = false;
+        let mut alt_plus_was_down = false;
 
         loop {
             let seq_active = PASTE_SEQUENCE_ACTIVE.load(Ordering::SeqCst);
-            std::thread::sleep(std::time::Duration::from_millis(if seq_active { 35 } else { 350 }));
+            std::thread::sleep(std::time::Duration::from_millis(if seq_active { 35 } else { 110 }));
             tick = tick.wrapping_add(1);
+
+            // Global Hotkeys for Always-On-Top Floating Dock: Alt+- (Minimize) / Alt+= (Restore)
+            let minus_down = win_clipboard::is_alt_minus_down();
+            if minus_down && !alt_minus_was_down {
+                if let Some(float_win) = app_handle.get_webview_window("copy_paste_float") {
+                    let _ = float_win.minimize();
+                }
+            }
+            alt_minus_was_down = minus_down;
+
+            let plus_down = win_clipboard::is_alt_plus_down();
+            if plus_down && !alt_plus_was_down {
+                if let Some(float_win) = app_handle.get_webview_window("copy_paste_float") {
+                    let _ = float_win.unminimize();
+                    let _ = float_win.show();
+                    let _ = float_win.set_always_on_top(true);
+                }
+            }
+            alt_plus_was_down = plus_down;
 
             if seq_active {
                 if win_clipboard::is_ctrl_v_down() {
@@ -1765,6 +1820,27 @@ async fn open_copy_paste_float_window(app: tauri::AppHandle) -> Result<bool, Str
 }
 
 #[tauri::command]
+async fn set_copy_paste_float_ghost_mode(app: tauri::AppHandle, ghost: bool) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    if let Some(float_win) = app.get_webview_window("copy_paste_float") {
+        if let Ok(hwnd) = float_win.hwnd() {
+            win_clipboard::set_window_alpha(hwnd.0 as isize, if ghost { 95 } else { 255 });
+            return Ok(ghost);
+        }
+    }
+    Ok(false)
+}
+
+#[tauri::command]
+async fn minimize_copy_paste_float_window(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Some(float_win) = app.get_webview_window("copy_paste_float") {
+        let _ = float_win.minimize();
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+#[tauri::command]
 async fn restore_main_from_float_window(app: tauri::AppHandle) -> Result<bool, String> {
     if let Some(float_win) = app.get_webview_window("copy_paste_float") {
         let _ = float_win.hide();
@@ -1834,6 +1910,8 @@ pub fn run() {
       set_session_vault_snapshot,
       get_session_vault_snapshot,
       open_copy_paste_float_window,
+      set_copy_paste_float_ghost_mode,
+      minimize_copy_paste_float_window,
       restore_main_from_float_window,
       pick_native_folder,
       pick_native_save_file,

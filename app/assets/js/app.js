@@ -9687,9 +9687,9 @@ var K = new class {
 		};
 	}
 }(), iu = {
-	version: "2.0.37",
-	checkpoint: "CP-148",
-	checkpointNumber: 148,
+	version: "2.0.38",
+	checkpoint: "CP-149",
+	checkpointNumber: 149,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, au = "cm_user_productivity_stats_v1", ou = 60, su = 240, cu = 120, lu = 180;
@@ -30798,19 +30798,238 @@ function Um(e, t = 200) {
 }
 // tools/extra_tools/vault_store.js
 var Wm = "docmitra_credential_vault_enc_v1", Gm = "docmitra_credential_vault_audit_v1", Km = [
-	"Swayam",
-	"MSBNPE",
-	"MahaDBT",
-	"CET Cell",
-	"College Portal"
+	"student",
+	"staff",
+	"college"
+], qm = [
+	"2025-26",
+	"2024-25",
+	"2023-24"
+], Jm = [
+	{
+		key: "uid",
+		defaultLabel: "UID / Reg ID"
+	},
+	{
+		key: "username",
+		defaultLabel: "Username"
+	},
+	{
+		key: "password",
+		defaultLabel: "Password"
+	},
+	{
+		key: "extra",
+		defaultLabel: "Security PIN / 4th Field"
+	}
+], Ym = [
+	{
+		name: "Swayam",
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !1
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !1
+			}
+		]
+	},
+	{
+		name: "MSBNPE",
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !0
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !1
+			}
+		]
+	},
+	{
+		name: "MahaDBT",
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !1
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !1
+			}
+		]
+	},
+	{
+		name: "CET Cell",
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !1
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !1
+			}
+		]
+	},
+	{
+		name: "College Portal",
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !0
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !1
+			}
+		]
+	}
 ];
-function qm(e = "v") {
+function Xm(e = "v") {
 	return `${e}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
-function Jm(e = typeof localStorage < "u" ? localStorage : null) {
+function Zm(e) {
+	let t = /* @__PURE__ */ new Map();
+	return (e || []).forEach((e) => {
+		e?.key && t.set(e.key, {
+			key: e.key,
+			label: String(e.label || "").trim() || Jm.find((t) => t.key === e.key)?.defaultLabel || e.key,
+			enabled: !!e.enabled
+		});
+	}), Jm.map((e) => t.has(e.key) ? t.get(e.key) : {
+		key: e.key,
+		label: e.defaultLabel,
+		enabled: e.key === "username" || e.key === "password"
+	});
+}
+function Qm(e) {
+	let t = e || {}, n = t.settings || {}, r = Array.isArray(n.categories) && n.categories.length ? [...n.categories] : [...Km], i = new Set(r.map((e) => String(e || "").trim()).filter(Boolean));
+	(t.records || []).forEach((e) => {
+		e?.category && i.add(String(e.category).trim());
+	});
+	let a = Array.isArray(n.batches) && n.batches.length ? [...n.batches] : [...qm], o = new Set(a.map((e) => String(e || "").trim()).filter(Boolean));
+	(t.records || []).forEach((e) => {
+		e?.batchYear && o.add(String(e.batchYear).trim());
+	});
+	let s = Array.isArray(n.portalConfigs) && n.portalConfigs.length ? n.portalConfigs.map((e) => ({
+		name: String(e?.name || "").trim(),
+		fields: Zm(e?.fields)
+	})).filter((e) => e.name) : Ym.map((e) => ({
+		name: e.name,
+		fields: Zm(e.fields)
+	})), c = (e) => s.some((t) => t.name.toLowerCase() === e.toLowerCase());
+	return (t.customPortals || []).forEach((e) => {
+		let t = String(e || "").trim();
+		t && !c(t) && s.push({
+			name: t,
+			fields: Zm(Ym[0].fields)
+		});
+	}), (t.records || []).forEach((e) => {
+		(e.portals || []).forEach((e) => {
+			let t = String(e?.portal || "").trim();
+			if (t && !c(t)) {
+				let n = !!(e.uid && String(e.uid).trim()), r = !!(e.extra && String(e.extra).trim());
+				s.push({
+					name: t,
+					fields: [
+						{
+							key: "uid",
+							label: "UID",
+							enabled: n
+						},
+						{
+							key: "username",
+							label: "Username",
+							enabled: !0
+						},
+						{
+							key: "password",
+							label: "Password",
+							enabled: !0
+						},
+						{
+							key: "extra",
+							label: "4th Field",
+							enabled: r
+						}
+					]
+				});
+			}
+		});
+	}), {
+		categories: Array.from(i),
+		batches: Array.from(o),
+		portalConfigs: s
+	};
+}
+function $m(e = typeof localStorage < "u" ? localStorage : null) {
 	return e ? !!e.getItem(Wm) : !1;
 }
-function Ym(e = typeof localStorage < "u" ? localStorage : null) {
+function eh(e = typeof localStorage < "u" ? localStorage : null) {
 	if (!e) return [];
 	try {
 		let t = e.getItem(Gm), n = t ? JSON.parse(t) : [];
@@ -30819,41 +31038,45 @@ function Ym(e = typeof localStorage < "u" ? localStorage : null) {
 		return [];
 	}
 }
-function Xm(e, t = "", n = typeof localStorage < "u" ? localStorage : null) {
+function th(e, t = "", n = typeof localStorage < "u" ? localStorage : null) {
 	let r = [{
-		id: qm("aud"),
+		id: Xm("aud"),
 		at: Date.now(),
 		event: String(e || "INFO"),
 		detail: String(t || "")
-	}, ...Ym(n)].slice(0, 100);
+	}, ...eh(n)].slice(0, 100);
 	if (n) try {
 		n.setItem(Gm, JSON.stringify(r));
 	} catch {}
 	return r;
 }
-function Zm(e, t = "") {
+function nh(e, t = "") {
 	return {
-		version: 1,
+		version: 2,
 		totpSecret: e,
 		recoveryHash: t,
 		records: [],
-		customPortals: []
+		customPortals: [],
+		settings: Qm({
+			records: [],
+			customPortals: []
+		})
 	};
 }
-async function Qm({ masterPassword: e, totpSecret: t, otpCode: n, recoveryCode: r, storage: i = typeof localStorage < "u" ? localStorage : null }) {
+async function rh({ masterPassword: e, totpSecret: t, otpCode: n, recoveryCode: r, storage: i = typeof localStorage < "u" ? localStorage : null }) {
 	if (!e || e.length < 6) throw Error("Master Password must be at least 6 characters.");
 	if (!await Cm(t, n)) throw Error("Invalid 6-digit Authenticator OTP code. Please check your phone clock and try again.");
-	let a = r || Tm(), o = Zm(t, await wm(a.trim().toUpperCase())), s = {
+	let a = r || Tm(), o = nh(t, await wm(a.trim().toUpperCase())), s = {
 		version: 1,
 		envelope: await Dm(o, e),
 		recoveryEnvelope: await Dm(o, a.trim().toUpperCase())
 	};
-	return i && i.setItem(Wm, JSON.stringify(s)), Xm("VAULT_CREATED", "Master password + 2FA Authenticator enabled", i), {
+	return i && i.setItem(Wm, JSON.stringify(s)), th("VAULT_CREATED", "Master password + 2FA Authenticator enabled", i), {
 		payload: o,
 		recoveryCode: a
 	};
 }
-async function $m({ masterPassword: e, otpCode: t, recoveryCode: n = "", storage: r = typeof localStorage < "u" ? localStorage : null }) {
+async function ih({ masterPassword: e, otpCode: t, recoveryCode: n = "", storage: r = typeof localStorage < "u" ? localStorage : null }) {
 	if (!r) throw Error("Storage unavailable");
 	let i = r.getItem(Wm);
 	if (!i) throw Error("Vault is not configured yet.");
@@ -30862,21 +31085,21 @@ async function $m({ masterPassword: e, otpCode: t, recoveryCode: n = "", storage
 		let e = n.trim().toUpperCase();
 		try {
 			let t = await Om(a.recoveryEnvelope, e);
-			return Xm("RECOVERY_UNLOCK_SUCCESS", "Vault unlocked via Emergency Recovery Code", r), t;
+			return t.settings = Qm(t), th("RECOVERY_UNLOCK_SUCCESS", "Vault unlocked via Emergency Recovery Code", r), t;
 		} catch {
-			throw Xm("RECOVERY_UNLOCK_FAILED", "Invalid Emergency Recovery Code attempt", r), Error("Invalid Emergency Recovery Code.");
+			throw th("RECOVERY_UNLOCK_FAILED", "Invalid Emergency Recovery Code attempt", r), Error("Invalid Emergency Recovery Code.");
 		}
 	}
 	let o = null;
 	try {
 		o = await Om(a.envelope, e);
 	} catch {
-		throw Xm("UNLOCK_FAILED_PASSWORD", "Incorrect Master Password entered", r), Error("Incorrect Master Password.");
+		throw th("UNLOCK_FAILED_PASSWORD", "Incorrect Master Password entered", r), Error("Incorrect Master Password.");
 	}
-	if (!await Cm(o.totpSecret, t)) throw Xm("UNLOCK_FAILED_OTP", "Password matched, but 2FA Authenticator OTP failed", r), Error("Invalid 6-digit Authenticator OTP.");
-	return Xm("UNLOCK_SUCCESS", "Vault unlocked with Password + 2FA OTP", r), o;
+	if (!await Cm(o.totpSecret, t)) throw th("UNLOCK_FAILED_OTP", "Password matched, but 2FA Authenticator OTP failed", r), Error("Invalid 6-digit Authenticator OTP.");
+	return o.settings = Qm(o), th("UNLOCK_SUCCESS", "Vault unlocked with Password + 2FA OTP", r), o;
 }
-async function eh({ payload: e, masterPassword: t, recoveryCode: n = "", storage: r = typeof localStorage < "u" ? localStorage : null }) {
+async function ah({ payload: e, masterPassword: t, recoveryCode: n = "", storage: r = typeof localStorage < "u" ? localStorage : null }) {
 	if (!r || !t) throw Error("Cannot save vault without active session password");
 	let i = r.getItem(Wm), a = i ? JSON.parse(i) : {}, o = await Dm(e, t), s = a.recoveryEnvelope || null;
 	n && n.trim() && (s = await Dm(e, n.trim().toUpperCase())), r.setItem(Wm, JSON.stringify({
@@ -30885,60 +31108,223 @@ async function eh({ payload: e, masterPassword: t, recoveryCode: n = "", storage
 		recoveryEnvelope: s
 	}));
 }
-function th(e) {
-	let t = String(e || "").toLowerCase().trim();
-	return t.includes("staff") || t.includes("teacher") || t.includes("faculty") || t.includes("clerk") ? "staff" : t.includes("college") || t.includes("principal") || t.includes("institute") || t.includes("admin") ? "college" : "student";
+function oh(e, t = []) {
+	let n = String(e || "").trim();
+	if (!n) return t[0] || "student";
+	let r = t.find((e) => e.toLowerCase() === n.toLowerCase());
+	if (r) return r;
+	let i = n.toLowerCase();
+	return i === "students" || i === "student" ? "student" : i === "staff" || i.includes("teacher") || i.includes("faculty") || i.includes("clerk") ? "staff" : i === "college" || i.includes("principal") || i.includes("institute") || i.includes("admin") ? "college" : n;
 }
-function nh(e, t) {
-	let n = String(t.name || "").trim(), r = String(t.batchYear || "").trim() || "General", i = th(t.category), a = String(t.portal || "").trim() || "Swayam", o = String(t.uid || "").trim(), s = String(t.username || "").trim(), c = String(t.password ?? ""), l = String(t.note || "").trim();
-	if (!n) throw Error("Profile / Student Name is required.");
-	if (!o && !s && !c) throw Error("At least UID, Username, or Password is required.");
-	let u = [...e.records || []], d = new Set(e.customPortals || []);
-	Km.some((e) => e.toLowerCase() === a.toLowerCase()) || d.add(a);
-	let f = {
-		id: t.portalEntryId || qm("pe"),
-		portal: a,
-		uid: o,
-		username: s,
-		password: c,
-		note: l,
+function sh(e) {
+	return Qm(e).categories;
+}
+function ch(e) {
+	return [...Qm(e).batches].sort((e, t) => t.localeCompare(e));
+}
+function lh(e) {
+	return Qm(e).portalConfigs;
+}
+function uh(e) {
+	return Qm(e).portalConfigs.map((e) => e.name);
+}
+function dh(e, t) {
+	let n = lh(e), r = String(t || "").trim().toLowerCase();
+	return n.find((e) => e.name.toLowerCase() === r) || {
+		name: String(t || "Portal").trim() || "Portal",
+		fields: Zm(Ym[1].fields)
+	};
+}
+function fh(e, t) {
+	let n = String(t || "").trim();
+	if (!n) throw Error("Category name is required.");
+	let r = Qm(e);
+	return r.categories.some((e) => e.toLowerCase() === n.toLowerCase()) || (r.categories = [...r.categories, n]), {
+		...e,
+		settings: r
+	};
+}
+function ph(e, t, n) {
+	let r = String(t || "").trim(), i = String(n || "").trim();
+	if (!r || !i) throw Error("Category name cannot be empty.");
+	let a = Qm(e);
+	a.categories = Array.from(new Set(a.categories.map((e) => e.toLowerCase() === r.toLowerCase() ? i : e)));
+	let o = (e.records || []).map((e) => e.category?.toLowerCase() === r.toLowerCase() ? {
+		...e,
+		category: i
+	} : e);
+	return {
+		...e,
+		records: o,
+		settings: a
+	};
+}
+function mh(e, t) {
+	let n = String(t || "").trim(), r = Qm(e), i = r.categories.filter((e) => e.toLowerCase() !== n.toLowerCase());
+	if (i.length === 0) throw Error("At least 1 category must remain.");
+	r.categories = i;
+	let a = i[0], o = (e.records || []).map((e) => e.category?.toLowerCase() === n.toLowerCase() ? {
+		...e,
+		category: a
+	} : e);
+	return {
+		...e,
+		records: o,
+		settings: r
+	};
+}
+function hh(e, t) {
+	let n = String(t || "").trim();
+	if (!n) throw Error("Batch / Year is required.");
+	let r = Qm(e);
+	return r.batches.some((e) => e.toLowerCase() === n.toLowerCase()) || (r.batches = [n, ...r.batches]), {
+		...e,
+		settings: r
+	};
+}
+function gh(e, t, n) {
+	let r = String(t || "").trim(), i = String(n || "").trim();
+	if (!r || !i) throw Error("Batch / Year cannot be empty.");
+	let a = Qm(e);
+	a.batches = Array.from(new Set(a.batches.map((e) => e.toLowerCase() === r.toLowerCase() ? i : e)));
+	let o = (e.records || []).map((e) => e.batchYear?.toLowerCase() === r.toLowerCase() ? {
+		...e,
+		batchYear: i
+	} : e);
+	return {
+		...e,
+		records: o,
+		settings: a
+	};
+}
+function _h(e, t) {
+	let n = String(t || "").trim(), r = Qm(e), i = r.batches.filter((e) => e.toLowerCase() !== n.toLowerCase());
+	r.batches = i.length ? i : ["General"];
+	let a = r.batches[0], o = (e.records || []).map((e) => e.batchYear?.toLowerCase() === n.toLowerCase() ? {
+		...e,
+		batchYear: a
+	} : e);
+	return {
+		...e,
+		records: o,
+		settings: r
+	};
+}
+function vh(e, { prevName: t = "", name: n, fields: r }) {
+	let i = String(n || "").trim();
+	if (!i) throw Error("Portal name is required.");
+	let a = Zm(r);
+	if (!a.some((e) => e.enabled)) throw Error("Select at least 1 field for this Portal.");
+	let o = Qm(e), s = String(t || i).trim().toLowerCase(), c = o.portalConfigs.findIndex((e) => e.name.toLowerCase() === s), l = [...o.portalConfigs];
+	c === -1 ? l.push({
+		name: i,
+		fields: a
+	}) : l[c] = {
+		name: i,
+		fields: a
+	}, o.portalConfigs = l;
+	let u = e.records || [];
+	return t && t.toLowerCase() !== i.toLowerCase() && (u = u.map((e) => ({
+		...e,
+		portals: (e.portals || []).map((e) => e.portal?.toLowerCase() === t.toLowerCase() ? {
+			...e,
+			portal: i
+		} : e)
+	}))), {
+		...e,
+		records: u,
+		settings: o
+	};
+}
+function yh(e, t) {
+	let n = String(t || "").trim(), r = Qm(e), i = r.portalConfigs.filter((e) => e.name.toLowerCase() !== n.toLowerCase());
+	if (i.length === 0) throw Error("At least 1 Portal configuration is required.");
+	return r.portalConfigs = i, {
+		...e,
+		settings: r
+	};
+}
+function bh(e, t) {
+	let n = (e.records || []).filter((e) => e.id !== t);
+	return {
+		...e,
+		records: n
+	};
+}
+function xh(e, t) {
+	let n = Qm(e), r = String(t.name || "").trim(), i = String(t.batchYear || "").trim() || "General", a = oh(t.category, n.categories), o = String(t.portal || "").trim() || "Swayam", s = String(t.uid || "").trim(), c = String(t.username || "").trim(), l = String(t.password ?? ""), u = String(t.extra || "").trim(), d = String(t.note || "").trim();
+	if (!r) throw Error("Profile / Student Name is required.");
+	if (!s && !c && !l && !u) throw Error("At least one credential field is required.");
+	n.categories.some((e) => e.toLowerCase() === a.toLowerCase()) || (n.categories = [...n.categories, a]), n.batches.some((e) => e.toLowerCase() === i.toLowerCase()) || (n.batches = [i, ...n.batches]), n.portalConfigs.some((e) => e.name.toLowerCase() === o.toLowerCase()) || (n.portalConfigs = [...n.portalConfigs, {
+		name: o,
+		fields: [
+			{
+				key: "uid",
+				label: "UID",
+				enabled: !!s
+			},
+			{
+				key: "username",
+				label: "Username",
+				enabled: !0
+			},
+			{
+				key: "password",
+				label: "Password",
+				enabled: !0
+			},
+			{
+				key: "extra",
+				label: "4th Field",
+				enabled: !!u
+			}
+		]
+	}]);
+	let f = [...e.records || []], p = {
+		id: t.portalEntryId || Xm("pe"),
+		portal: o,
+		uid: s,
+		username: c,
+		password: l,
+		extra: u,
+		note: d,
 		updatedAt: Date.now()
-	}, p = -1;
-	if (t.recordId && (p = u.findIndex((e) => e.id === t.recordId)), p === -1 && (p = u.findIndex((e) => e.name.toLowerCase() === n.toLowerCase() && e.batchYear.toLowerCase() === r.toLowerCase() && e.category === i)), p === -1) return u.unshift({
-		id: qm("rec"),
-		category: i,
-		name: n,
-		batchYear: r,
-		portals: [f]
+	}, m = -1;
+	if (t.recordId && (m = f.findIndex((e) => e.id === t.recordId)), m === -1 && (m = f.findIndex((e) => e.name.toLowerCase() === r.toLowerCase() && e.batchYear.toLowerCase() === i.toLowerCase() && e.category.toLowerCase() === a.toLowerCase())), m === -1) return f.unshift({
+		id: Xm("rec"),
+		category: a,
+		name: r,
+		batchYear: i,
+		portals: [p]
 	}), {
 		payload: {
 			...e,
-			records: u,
-			customPortals: Array.from(d)
+			records: f,
+			settings: n
 		},
 		action: "added"
 	};
-	let m = u[p], h = [...m.portals || []], g = h.findIndex((e) => t.portalEntryId && e.id === t.portalEntryId || e.portal.toLowerCase() === a.toLowerCase());
-	return g === -1 ? h.push(f) : h[g] = {
-		...h[g],
-		...f,
-		id: h[g].id
-	}, u[p] = {
-		...m,
-		category: i,
-		name: n,
-		batchYear: r,
-		portals: h
+	let h = f[m], g = [...h.portals || []], _ = g.findIndex((e) => t.portalEntryId && e.id === t.portalEntryId || e.portal.toLowerCase() === o.toLowerCase());
+	return _ === -1 ? g.push(p) : g[_] = {
+		...g[_],
+		...p,
+		id: g[_].id
+	}, f[m] = {
+		...h,
+		category: a,
+		name: r,
+		batchYear: i,
+		portals: g
 	}, {
 		payload: {
 			...e,
-			records: u,
-			customPortals: Array.from(d)
+			records: f,
+			settings: n
 		},
-		action: g === -1 ? "portal_added" : "updated"
+		action: _ === -1 ? "portal_added" : "updated"
 	};
 }
-function rh(e, t, n) {
+function Sh(e, t, n) {
 	let r = [];
 	for (let i of e.records || []) {
 		if (i.id !== t) {
@@ -30956,40 +31342,63 @@ function rh(e, t, n) {
 		records: r
 	};
 }
-function ih(e) {
-	let t = new Set(Km);
-	for (let n of e?.customPortals || []) n && t.add(n);
-	for (let n of e?.records || []) for (let e of n.portals || []) e.portal && t.add(e.portal);
-	return Array.from(t);
-}
-function ah(e) {
-	let t = /* @__PURE__ */ new Set();
-	for (let n of e?.records || []) n.batchYear && t.add(n.batchYear);
-	return Array.from(t).sort((e, t) => t.localeCompare(e));
-}
-function oh(e, { category: t = "all", batchYear: n = "all", portal: r = "all", query: i = "" } = {}) {
+function Ch(e, { category: t = "all", batchYear: n = "all", portal: r = "all", query: i = "" } = {}) {
 	let a = String(i || "").trim().toLowerCase(), o = [];
-	for (let i of e?.records || []) if ((t === "all" || i.category === t) && (n === "all" || i.batchYear === n)) for (let e of i.portals || []) r !== "all" && e.portal.toLowerCase() !== r.toLowerCase() || a && !`${i.name} ${i.batchYear} ${i.category} ${e.portal} ${e.uid} ${e.username}`.toLowerCase().includes(a) || o.push({
+	for (let i of e?.records || []) if ((t === "all" || String(i.category || "").toLowerCase() === t.toLowerCase()) && (n === "all" || String(i.batchYear || "").toLowerCase() === n.toLowerCase())) for (let e of i.portals || []) r !== "all" && e.portal.toLowerCase() !== r.toLowerCase() || a && !`${i.name} ${i.batchYear} ${i.category} ${e.portal} ${e.uid} ${e.username} ${e.extra || ""}`.toLowerCase().includes(a) || o.push({
 		record: i,
 		portalEntry: e
 	});
 	return o;
 }
-function sh(e) {
+function wh(e, t = null) {
 	if (!e) return [];
-	let t = [];
-	return e.uid && String(e.uid).trim() && t.push({
+	let n = t ? dh(t, e.portal) : null, r = n?.fields?.length ? n.fields : [
+		{
+			key: "uid",
+			label: "UID",
+			enabled: !0
+		},
+		{
+			key: "username",
+			label: "Username",
+			enabled: !0
+		},
+		{
+			key: "password",
+			label: "Password",
+			enabled: !0
+		},
+		{
+			key: "extra",
+			label: "4th Field",
+			enabled: !0
+		}
+	], i = [];
+	for (let t of r) {
+		if (!t.enabled && n) continue;
+		let r = e[t.key];
+		if (r == null) continue;
+		let a = t.key === "password" ? String(r) : String(r).trim();
+		a.length > 0 && i.push({
+			label: t.label || t.key.toUpperCase(),
+			value: a
+		});
+	}
+	return i.length === 0 && (e.uid && i.push({
 		label: "UID",
 		value: String(e.uid).trim()
-	}), e.username && String(e.username).trim() && t.push({
+	}), e.username && i.push({
 		label: "Username",
 		value: String(e.username).trim()
-	}), e.password && String(e.password).length > 0 && t.push({
+	}), e.password && i.push({
 		label: "Password",
 		value: String(e.password)
-	}), t;
+	}), e.extra && i.push({
+		label: "4th Field",
+		value: String(e.extra).trim()
+	})), i;
 }
-function ch(e = []) {
+function Th(e = []) {
 	let t = {
 		name: -1,
 		batchYear: -1,
@@ -30998,54 +31407,86 @@ function ch(e = []) {
 		uid: -1,
 		username: -1,
 		password: -1,
+		extra: -1,
 		note: -1
 	};
 	return e.forEach((e, n) => {
 		let r = String(e || "").toLowerCase().replace(/[_\-]+/g, " ").trim();
-		r && (t.uid === -1 && (r === "uid" || r.includes("enrollment") || r.includes("enrolment") || r.includes("prn") || r.includes("gr no")) ? t.uid = n : t.password === -1 && (r.includes("password") || r === "pass" || r === "pwd") ? t.password = n : t.username === -1 && (r.includes("username") || r.includes("user id") || r === "userid" || r.includes("login") || r === "user" || r.includes("mobile") || r === "id") ? t.username = n : t.name === -1 && (r.includes("student") || r.includes("full name") || r === "name" || r.includes("staff") || r.includes("candidate")) ? t.name = n : t.batchYear === -1 && (r.includes("batch") || r.includes("year") || r.includes("session")) ? t.batchYear = n : t.category === -1 && (r.includes("category") || r.includes("role") || r.includes("type")) ? t.category = n : t.portal === -1 && (r.includes("portal") || r.includes("website") || r.includes("site")) ? t.portal = n : t.note === -1 && (r.includes("note") || r.includes("remark")) && (t.note = n));
+		r && (t.uid === -1 && (r === "uid" || r.includes("uid") || r.includes("enrollment") || r.includes("enrolment") || r.includes("prn") || r.includes("gr no")) ? t.uid = n : t.password === -1 && (r.includes("password") || r === "pass" || r === "pwd") ? t.password = n : t.username === -1 && (r.includes("username") || r.includes("user id") || r === "userid" || r.includes("login") || r === "user" || r.includes("mobile") || r === "id") ? t.username = n : t.extra === -1 && (r.includes("pin") || r.includes("4th") || r.includes("extra") || r.includes("security") || r.includes("dob") || r.includes("code")) ? t.extra = n : t.name === -1 && (r.includes("student") || r.includes("full name") || r === "name" || r.includes("staff") || r.includes("candidate") || r.includes("profile")) ? t.name = n : t.batchYear === -1 && (r.includes("batch") || r.includes("year") || r.includes("session")) ? t.batchYear = n : t.category === -1 && (r.includes("category") || r.includes("role") || r.includes("type")) ? t.category = n : t.portal === -1 && (r.includes("portal") || r.includes("website") || r.includes("site") || r.includes("preset")) ? t.portal = n : t.note === -1 && (r.includes("note") || r.includes("remark")) && (t.note = n));
 	}), t;
 }
-function lh(e, t, n = {
+function Eh(e, t, n = {
 	category: "student",
 	batchYear: "2025-26",
-	portal: "Swayam"
+	portal: "Swayam",
+	strictPortalMatch: !1
 }) {
 	if (!Array.isArray(t) || t.length < 2) throw Error("Excel sheet must include a header row and at least 1 data row.");
-	let r = ch(t[0]);
-	if (r.name === -1 && r.username === -1 && r.uid === -1) throw Error("Could not recognize Name, UID, or Username columns in header row.");
-	let i = e, a = 0, o = 0, s = 0;
+	let r = Th(t[0]);
+	if (r.name === -1 && r.username === -1 && r.uid === -1) throw Error("Could not recognize Name, UID, or Username columns in Excel header row.");
+	let i = Qm(e), a = i.portalConfigs.map((e) => e.name), o = {
+		...e,
+		settings: i
+	}, s = 0, c = 0, l = 0, u = /* @__PURE__ */ new Set(), d = /* @__PURE__ */ new Set();
 	for (let e = 1; e < t.length; e++) {
-		let c = t[e];
-		if (!Array.isArray(c) || c.every((e) => e == null || String(e).trim() === "")) continue;
-		let l = (e) => e >= 0 && c[e] !== null && c[e] !== void 0 ? String(c[e]).trim() : "", u = l(r.uid), d = l(r.username), f = r.password >= 0 && c[r.password] !== null && c[r.password] !== void 0 ? String(c[r.password]) : "", p = l(r.name) || d || u;
-		if (!p || !u && !d && !f) {
-			s++;
+		let a = t[e];
+		if (!Array.isArray(a) || a.every((e) => e == null || String(e).trim() === "")) continue;
+		let f = (e) => e >= 0 && a[e] !== null && a[e] !== void 0 ? String(a[e]).trim() : "", p = f(r.uid), m = f(r.username), h = r.password >= 0 && a[r.password] !== null && a[r.password] !== void 0 ? String(a[r.password]) : "", g = f(r.extra), _ = f(r.name) || m || p;
+		if (!_ || !p && !m && !h && !g) {
+			l++;
 			continue;
 		}
-		let m = nh(i, {
-			name: p,
-			batchYear: l(r.batchYear) || n.batchYear || "General",
-			category: l(r.category) || n.category || "student",
-			portal: l(r.portal) || n.portal || "Swayam",
-			uid: u,
-			username: d,
-			password: f,
-			note: l(r.note)
+		let v = f(r.portal) || n.portal || "Swayam", y = i.portalConfigs.find((e) => e.name.toLowerCase() === v.toLowerCase());
+		if (n.strictPortalMatch && !y) {
+			d.add(v), l++;
+			continue;
+		}
+		let b = y ? y.name : v, x = xh(o, {
+			name: _,
+			batchYear: f(r.batchYear) || n.batchYear || "General",
+			category: f(r.category) || n.category || "student",
+			portal: b,
+			uid: p,
+			username: m,
+			password: h,
+			extra: g,
+			note: f(r.note)
 		});
-		i = m.payload, m.action === "updated" || m.action === "portal_added" ? o++ : a++;
+		o = x.payload, u.add(_.toLowerCase()), x.action === "updated" || x.action === "portal_added" ? c++ : s++;
 	}
+	if (n.strictPortalMatch && s === 0 && c === 0 && d.size > 0) throw Error(`Portal mismatch: '${Array.from(d).join(", ")}' does not match Vault Portal Settings (${a.join(", ")}).`);
 	return {
-		payload: i,
-		added: a,
-		updated: o,
-		skipped: s
+		payload: o,
+		added: s,
+		updated: c,
+		skipped: l,
+		affectedProfiles: u.size,
+		mismatchedPortals: Array.from(d)
 	};
 }
-async function uh(e) {
-	return jc(e);
+async function Dh(e) {
+	let t = await jc(e);
+	if (Array.isArray(t) && t.length > 0 && t[0] && !Array.isArray(t[0]) && Array.isArray(t[0].data)) {
+		let e = t.find((e) => Array.isArray(e.data) && e.data.length > 0);
+		return e ? e.data : [];
+	}
+	return Array.isArray(t) ? t : [];
 }
-async function dh() {
-	return wa([[
+async function Oh({ category: e = "student", batchYear: t = "2025-26", portal: n = "MSBNPE", portalConfig: r = null } = {}) {
+	let i = r?.fields?.filter((e) => e.enabled) || [
+		{
+			key: "uid",
+			label: "UID"
+		},
+		{
+			key: "username",
+			label: "Username"
+		},
+		{
+			key: "password",
+			label: "Password"
+		}
+	], a = (e) => i.some((t) => t.key === e), o = (e, t) => i.find((t) => t.key === e)?.label || t, s = [
 		{
 			value: "Student Name",
 			fontWeight: "bold"
@@ -31061,88 +31502,131 @@ async function dh() {
 		{
 			value: "Portal",
 			fontWeight: "bold"
-		},
-		{
-			value: "UID",
-			fontWeight: "bold"
-		},
-		{
-			value: "Username",
-			fontWeight: "bold"
-		},
-		{
-			value: "Password",
-			fontWeight: "bold"
-		},
-		{
-			value: "Note",
-			fontWeight: "bold"
 		}
-	], [
-		{
-			value: "Example Student Name",
+	];
+	a("uid") && s.push({
+		value: o("uid", "UID"),
+		fontWeight: "bold"
+	}), a("username") && s.push({
+		value: o("username", "Username"),
+		fontWeight: "bold"
+	}), a("password") && s.push({
+		value: o("password", "Password"),
+		fontWeight: "bold"
+	}), a("extra") && s.push({
+		value: o("extra", "4th Field"),
+		fontWeight: "bold"
+	}), s.push({
+		value: "Note",
+		fontWeight: "bold"
+	});
+	let c = (r, i) => {
+		let o = [
+			{
+				value: i,
+				type: String
+			},
+			{
+				value: e,
+				type: String
+			},
+			{
+				value: t,
+				type: String
+			},
+			{
+				value: n,
+				type: String
+			}
+		];
+		return a("uid") && o.push({
+			value: `MH${t.slice(0, 4)}00${r}`,
 			type: String
-		},
-		{
-			value: "student",
+		}), a("username") && o.push({
+			value: `702031363${r}`,
 			type: String
-		},
-		{
-			value: "2025-26",
+		}), a("password") && o.push({
+			value: `Pass@10${r}`,
 			type: String
-		},
-		{
-			value: "MSBNPE",
+		}), a("extra") && o.push({
+			value: `908${r}`,
 			type: String
-		},
-		{
-			value: "MH2025001",
+		}), o.push({
+			value: `Replace with real ${n} rows for ${t}`,
 			type: String
-		},
-		{
-			value: "2025138646",
-			type: String
-		},
-		{
-			value: "Pass@123",
-			type: String
-		},
-		{
-			value: "3-Field Portal Example (Replace with real rows)",
-			type: String
-		}
-	]]);
+		}), o;
+	}, l = await wa([
+		s,
+		c(1, "Example Student 1"),
+		c(2, "Example Student 2")
+	]);
+	return typeof l?.toBlob == "function" ? await l.toBlob() : l;
 }
 // tools/extra_tools/vault_ui.js
-var fh = class {
+var kh = class {
 	constructor() {
 		this.unlockedPayload = null, this.sessionPassword = null, this.setupSecret = "", this.setupRecovery = "", this.recoveryMode = !1, this.filters = {
 			category: "all",
 			batchYear: "all",
 			portal: "all",
 			query: ""
-		}, this.page = 0, this.pageSize = 50, this.revealedPassIds = /* @__PURE__ */ new Set(), this.editingTarget = null, this.pasteStatus = null;
+		}, this.page = 0, this.pageSize = 50, this.revealedPassIds = /* @__PURE__ */ new Set(), this.editingTarget = null, this.editingPortalName = "", this.activeSettingsTab = "portals", this.pasteStatus = null;
 	}
 	init() {
-		this._bindSetupAndUnlock(), this._bindWorkstationControls(), this._bindModals(), this._bindSmartPasteEvents(), this.render();
+		this._bindSetupAndUnlock(), this._bindWorkstationControls(), this._bindModals(), this._bindSettingsModal(), this._bindSmartPasteEvents(), this.render();
 	}
 	async _syncSessionSnapshotToRust() {
 		let e = um();
 		if (e) try {
 			await e("set_session_vault_snapshot", { payload: this.unlockedPayload ? JSON.stringify({
 				records: this.unlockedPayload.records || [],
-				portals: ih(this.unlockedPayload),
-				batches: ah(this.unlockedPayload)
+				portals: uh(this.unlockedPayload),
+				batches: ch(this.unlockedPayload),
+				settings: this.unlockedPayload.settings || null
 			}) : null });
 		} catch (e) {
 			console.warn("[VaultUI] Snapshot sync warning:", e);
 		}
 	}
 	async _persistPayload(e) {
-		this.unlockedPayload = e, this.sessionPassword && await eh({
+		this.unlockedPayload = e, this.sessionPassword && await ah({
 			payload: e,
 			masterPassword: this.sessionPassword
 		}), await this._syncSessionSnapshotToRust(), this.render();
+	}
+	async _saveXlsxBlob(e, t) {
+		let n = um();
+		if (n) try {
+			let i = await n("pick_native_save_file", {
+				defaultName: t,
+				extension: "xlsx",
+				filterName: "Excel Workbook (*.xlsx)"
+			});
+			if (!i) return !1;
+			let a = await e.arrayBuffer();
+			return await n("write_binary_file", {
+				path: i,
+				bytes: Array.from(new Uint8Array(a))
+			}), r.show("Template Exported!", `Saved cleanly to ${i.split("/").pop()}`, "success"), !0;
+		} catch (e) {
+			return r.show("Save Failed", String(e), "error"), !1;
+		}
+		let i = URL.createObjectURL(e), a = document.createElement("a");
+		return a.href = i, a.download = t, document.body.appendChild(a), a.click(), document.body.removeChild(a), URL.revokeObjectURL(i), r.show("Template Ready", `${t} downloaded.`, "success"), !0;
+	}
+	_populateSelect(e, t, n, { includeAll: r = !1, allLabel: i = "All", capitalizeLabels: a = !1 } = {}) {
+		if (!e) return;
+		let o = n === void 0 ? e.value : String(n);
+		if (e.innerHTML = "", r) {
+			let t = document.createElement("option");
+			t.value = "all", t.textContent = i, e.appendChild(t);
+		}
+		(t || []).forEach((t) => {
+			let n = typeof t == "string" ? t : t.value, r = typeof t == "string" ? t : t.label, i = a ? r.charAt(0).toUpperCase() + r.slice(1) : r, o = document.createElement("option");
+			o.value = n, o.textContent = i, e.appendChild(o);
+		});
+		let s = Array.from(e.options).find((e) => e.value.toLowerCase() === String(o || "").toLowerCase());
+		s ? e.value = s.value : e.options.length > 0 && (e.selectedIndex = 0), window.DocMitraDropdown?.enhance?.(e);
 	}
 	_bindSetupAndUnlock() {
 		let e = document.getElementById("formVaultSetup");
@@ -31152,7 +31636,7 @@ var fh = class {
 			if (t.length < 6) r.show("Weak Password", "Master Password must be at least 6 characters.", "warning");
 			else if (t !== n) r.show("Password Mismatch", "Master Passwords do not match.", "error");
 			else try {
-				let { payload: e } = await Qm({
+				let { payload: e } = await rh({
 					masterPassword: t,
 					totpSecret: this.setupSecret,
 					otpCode: i,
@@ -31182,7 +31666,7 @@ var fh = class {
 			let t = document.getElementById("vaultUnlockError");
 			t && t.classList.add("hidden");
 			try {
-				let e = document.getElementById("inputVaultUnlockPass")?.value || "", t = document.getElementById("inputVaultUnlockOtp")?.value || "", n = document.getElementById("inputVaultRecoveryCode")?.value || "", i = await $m({
+				let e = document.getElementById("inputVaultUnlockPass")?.value || "", t = document.getElementById("inputVaultUnlockOtp")?.value || "", n = document.getElementById("inputVaultRecoveryCode")?.value || "", i = await ih({
 					masterPassword: e,
 					otpCode: t,
 					recoveryCode: this.recoveryMode ? n : ""
@@ -31196,10 +31680,9 @@ var fh = class {
 	_bindWorkstationControls() {
 		document.getElementById("btnVaultLockNow")?.addEventListener("click", async () => {
 			await this.lockVault(), r.show("Vault Locked", "All decrypted credentials cleared from memory.", "info");
-		}), document.getElementById("btnVaultFloatDock")?.addEventListener("click", () => this.launchFloatVaultDock()), document.querySelectorAll("#vaultCategoryPills .vault-cat-btn").forEach((e) => {
-			e.addEventListener("click", () => {
-				this.filters.category = e.getAttribute("data-vcat") || "all", this.page = 0, this.renderUnlockedList();
-			});
+		}), document.getElementById("btnVaultFloatDock")?.addEventListener("click", () => this.launchFloatVaultDock()), document.getElementById("vaultCategoryPills")?.addEventListener("click", (e) => {
+			let t = e.target.closest(".vault-cat-btn");
+			t && (this.filters.category = t.getAttribute("data-vcat") || "all", this.page = 0, this.renderUnlockedList());
 		}), document.getElementById("vaultFilterBatch")?.addEventListener("change", (e) => {
 			this.filters.batchYear = e.target.value || "all", this.page = 0, this.renderUnlockedList();
 		}), document.getElementById("vaultFilterPortal")?.addEventListener("change", (e) => {
@@ -31210,13 +31693,26 @@ var fh = class {
 			this.page > 0 && (this.page--, this.renderUnlockedList());
 		}), document.getElementById("btnVaultPageNext")?.addEventListener("click", () => {
 			this.page++, this.renderUnlockedList();
-		}), document.getElementById("btnVaultDownloadTemplate")?.addEventListener("click", async () => {
+		});
+		let e = async ({ category: e, batchYear: t, portal: n } = {}) => {
 			try {
-				let e = await dh(), t = URL.createObjectURL(e), n = document.createElement("a");
-				n.href = t, n.download = "DocMitra_Credential_Vault_Template.xlsx", document.body.appendChild(n), n.click(), document.body.removeChild(n), URL.revokeObjectURL(t), r.show("Template Ready", "Excel template downloaded.", "success");
+				let r = e || (this.filters.category === "all" ? sh(this.unlockedPayload)[0] || "student" : this.filters.category), i = t || (this.filters.batchYear === "all" ? ch(this.unlockedPayload)[0] || "2025-26" : this.filters.batchYear), a = n || (this.filters.portal === "all" ? uh(this.unlockedPayload)[0] || "MSBNPE" : this.filters.portal), o = await Oh({
+					category: r,
+					batchYear: i,
+					portal: a,
+					portalConfig: dh(this.unlockedPayload, a)
+				}), s = i.replace(/[^a-z0-9\-_]+/gi, "_"), c = a.replace(/[^a-z0-9\-_]+/gi, "_");
+				await this._saveXlsxBlob(o, `DocMitra_Vault_${c}_${s}_Template.xlsx`);
 			} catch (e) {
 				r.show("Template Error", e.message, "error");
 			}
+		};
+		document.getElementById("btnVaultDownloadTemplate")?.addEventListener("click", () => e()), document.getElementById("btnModalDownloadTemplate")?.addEventListener("click", () => {
+			e({
+				category: document.getElementById("importDefCategory")?.value,
+				batchYear: document.getElementById("importDefBatch")?.value,
+				portal: document.getElementById("importDefPortal")?.value
+			});
 		}), document.getElementById("btnVaultSmartPasteNext")?.addEventListener("click", async () => {
 			let e = um();
 			e && await e("advance_smart_paste_sequence").catch(() => {});
@@ -31225,57 +31721,254 @@ var fh = class {
 			e && await e("cancel_smart_paste_sequence").catch(() => {}), this.pasteStatus = null, this._renderSmartPasteBanner();
 		});
 	}
+	_updateCredentialModalDynamicFields(e) {
+		let t = dh(this.unlockedPayload, e), n = t?.fields || [], r = document.getElementById("vaultPortalSchemaHint"), i = {
+			uid: {
+				wrap: "wrapCredFieldUid",
+				lbl: "lblCredFieldUid"
+			},
+			username: {
+				wrap: "wrapCredFieldUsername",
+				lbl: "lblCredFieldUsername"
+			},
+			password: {
+				wrap: "wrapCredFieldPassword",
+				lbl: "lblCredFieldPassword"
+			},
+			extra: {
+				wrap: "wrapCredFieldExtra",
+				lbl: "lblCredFieldExtra"
+			}
+		}, a = [], o = 1;
+		n.forEach((e) => {
+			let t = i[e.key];
+			if (!t) return;
+			let n = document.getElementById(t.wrap), r = document.getElementById(t.lbl);
+			n && n.classList.toggle("hidden", !e.enabled), e.enabled && (r && (r.textContent = `${o}. ${e.label}`), a.push(`${o}:${e.label}`), o++);
+		}), r && (r.textContent = `${t.name} Active Fields (${a.length}): ${a.join(" ➔ ")}`);
+	}
 	_bindModals() {
 		let e = document.getElementById("vaultCredentialModal"), t = () => {
-			this.editingTarget = null, e?.classList.add("hidden");
+			this.editingTarget = null, document.getElementById("wrapQuickNewCategory")?.classList.add("hidden"), document.getElementById("wrapQuickNewBatch")?.classList.add("hidden"), e?.classList.add("hidden");
+		}, n = (e, t, n) => {
+			this._populateSelect(document.getElementById("inputVaultCredCategory"), sh(this.unlockedPayload), e, { capitalizeLabels: !0 }), this._populateSelect(document.getElementById("inputVaultCredBatch"), ch(this.unlockedPayload), t), this._populateSelect(document.getElementById("inputVaultCredPortal"), uh(this.unlockedPayload), n);
+			let r = document.getElementById("inputVaultCredPortal")?.value || n || "Swayam";
+			this._updateCredentialModalDynamicFields(r);
 		};
-		document.getElementById("btnVaultAddCredential")?.addEventListener("click", () => {
-			this.editingTarget = null, document.getElementById("vaultModalTitle").textContent = "Add Credential", document.getElementById("inputVaultCredCategory").value = this.filters.category === "all" ? "student" : this.filters.category, document.getElementById("inputVaultCredBatch").value = this.filters.batchYear === "all" ? "2025-26" : this.filters.batchYear, document.getElementById("inputVaultCredName").value = "", document.getElementById("inputVaultCredPortal").value = this.filters.portal === "all" ? "Swayam" : this.filters.portal, document.getElementById("inputVaultCredUid").value = "", document.getElementById("inputVaultCredUsername").value = "", document.getElementById("inputVaultCredPassword").value = "", document.getElementById("inputVaultCredNote").value = "", e?.classList.remove("hidden"), document.getElementById("inputVaultCredName")?.focus();
+		document.getElementById("inputVaultCredPortal")?.addEventListener("change", (e) => {
+			this._updateCredentialModalDynamicFields(e.target.value);
+		}), document.getElementById("btnQuickNewCategory")?.addEventListener("click", () => {
+			document.getElementById("wrapQuickNewCategory")?.classList.toggle("hidden"), document.getElementById("inputQuickNewCategory")?.focus();
+		}), document.getElementById("btnSaveQuickNewCategory")?.addEventListener("click", async () => {
+			let e = document.getElementById("inputQuickNewCategory"), t = e?.value?.trim();
+			if (!t || !this.unlockedPayload) return;
+			let i = fh(this.unlockedPayload, t);
+			await this._persistPayload(i), e.value = "", document.getElementById("wrapQuickNewCategory")?.classList.add("hidden"), n(t, void 0, void 0), r.show("Category Added", `"${t}" added to dropdown.`, "success");
+		}), document.getElementById("btnQuickNewBatch")?.addEventListener("click", () => {
+			document.getElementById("wrapQuickNewBatch")?.classList.toggle("hidden"), document.getElementById("inputQuickNewBatch")?.focus();
+		}), document.getElementById("btnSaveQuickNewBatch")?.addEventListener("click", async () => {
+			let e = document.getElementById("inputQuickNewBatch"), t = e?.value?.trim();
+			if (!t || !this.unlockedPayload) return;
+			let i = hh(this.unlockedPayload, t);
+			await this._persistPayload(i), e.value = "", document.getElementById("wrapQuickNewBatch")?.classList.add("hidden"), n(void 0, t, void 0), r.show("Batch Added", `"${t}" saved in dropdown.`, "success");
+		}), document.getElementById("btnQuickNewPortal")?.addEventListener("click", () => {
+			t(), this.openSettingsModal("portals");
+		}), document.getElementById("btnVaultAddCredential")?.addEventListener("click", () => {
+			this.editingTarget = null, document.getElementById("vaultModalTitle").textContent = "Add Credential", document.getElementById("btnDeleteWholeProfile")?.classList.add("hidden");
+			let t = this.filters.category === "all" ? sh(this.unlockedPayload)[0] || "student" : this.filters.category, r = this.filters.batchYear === "all" ? ch(this.unlockedPayload)[0] || "2025-26" : this.filters.batchYear, i = this.filters.portal === "all" ? uh(this.unlockedPayload)[0] || "Swayam" : this.filters.portal;
+			n(t, r, i), document.getElementById("inputVaultCredName").value = "", document.getElementById("inputVaultCredUid").value = "", document.getElementById("inputVaultCredUsername").value = "", document.getElementById("inputVaultCredPassword").value = "", document.getElementById("inputVaultCredExtra").value = "", document.getElementById("inputVaultCredNote").value = "", e?.classList.remove("hidden"), document.getElementById("inputVaultCredName")?.focus();
+		}), this._openEditCredentialModal = (t, r) => {
+			this.editingTarget = {
+				recordId: t.id,
+				portalEntryId: r.id
+			}, document.getElementById("vaultModalTitle").textContent = "Edit Credential / Profile", document.getElementById("btnDeleteWholeProfile")?.classList.remove("hidden"), n(t.category, t.batchYear, r.portal), document.getElementById("inputVaultCredName").value = t.name, document.getElementById("inputVaultCredUid").value = r.uid || "", document.getElementById("inputVaultCredUsername").value = r.username || "", document.getElementById("inputVaultCredPassword").value = r.password || "", document.getElementById("inputVaultCredExtra").value = r.extra || "", document.getElementById("inputVaultCredNote").value = r.note || "", e?.classList.remove("hidden");
+		}, document.getElementById("btnDeleteWholeProfile")?.addEventListener("click", async () => {
+			if (!this.editingTarget?.recordId || !this.unlockedPayload) return;
+			let e = bh(this.unlockedPayload, this.editingTarget.recordId);
+			await this._persistPayload(e), t(), r.show("Profile Deleted", "Removed entire profile and all its portal logins.", "info");
 		}), document.getElementById("btnCloseVaultModal")?.addEventListener("click", t), document.getElementById("btnCancelVaultModal")?.addEventListener("click", t), document.getElementById("formVaultCredential")?.addEventListener("submit", async (e) => {
 			if (e.preventDefault(), this.unlockedPayload) try {
-				let e = nh(this.unlockedPayload, {
+				let e = document.getElementById("inputVaultCredPortal")?.value || "Swayam", n = dh(this.unlockedPayload, e), i = (e) => n.fields.some((t) => t.key === e && t.enabled), a = xh(this.unlockedPayload, {
 					recordId: this.editingTarget?.recordId,
 					portalEntryId: this.editingTarget?.portalEntryId,
 					category: document.getElementById("inputVaultCredCategory")?.value,
 					batchYear: document.getElementById("inputVaultCredBatch")?.value,
 					name: document.getElementById("inputVaultCredName")?.value,
-					portal: document.getElementById("inputVaultCredPortal")?.value,
-					uid: document.getElementById("inputVaultCredUid")?.value,
-					username: document.getElementById("inputVaultCredUsername")?.value,
-					password: document.getElementById("inputVaultCredPassword")?.value,
+					portal: e,
+					uid: i("uid") ? document.getElementById("inputVaultCredUid")?.value : "",
+					username: i("username") ? document.getElementById("inputVaultCredUsername")?.value : "",
+					password: i("password") ? document.getElementById("inputVaultCredPassword")?.value : "",
+					extra: i("extra") ? document.getElementById("inputVaultCredExtra")?.value : "",
 					note: document.getElementById("inputVaultCredNote")?.value
 				});
-				await this._persistPayload(e.payload), t(), r.show("Credential Saved", "Encrypted & saved to Vault.", "success");
+				await this._persistPayload(a.payload), t(), r.show("Credential Saved", "Encrypted & saved to Vault.", "success");
 			} catch (e) {
 				r.show("Save Error", e.message, "warning");
 			}
 		});
-		let n = document.getElementById("vaultImportModal"), i = () => {
-			n?.classList.add("hidden");
+		let i = document.getElementById("vaultImportModal"), a = () => {
+			i?.classList.add("hidden");
 			let e = document.getElementById("inputVaultExcelFile");
 			e && (e.value = "");
 		};
 		document.getElementById("btnVaultImportExcel")?.addEventListener("click", () => {
-			n?.classList.remove("hidden");
-		}), document.getElementById("btnCloseVaultImport")?.addEventListener("click", i), document.getElementById("btnCancelVaultImport")?.addEventListener("click", i), document.getElementById("formVaultImport")?.addEventListener("submit", async (e) => {
+			this._populateSelect(document.getElementById("importDefCategory"), sh(this.unlockedPayload), this.filters.category === "all" ? void 0 : this.filters.category, { capitalizeLabels: !0 }), this._populateSelect(document.getElementById("importDefBatch"), ch(this.unlockedPayload), this.filters.batchYear === "all" ? void 0 : this.filters.batchYear), this._populateSelect(document.getElementById("importDefPortal"), uh(this.unlockedPayload), this.filters.portal === "all" ? void 0 : this.filters.portal), i?.classList.remove("hidden");
+		}), document.getElementById("btnCloseVaultImport")?.addEventListener("click", a), document.getElementById("btnCancelVaultImport")?.addEventListener("click", a), document.getElementById("formVaultImport")?.addEventListener("submit", async (e) => {
 			if (e.preventDefault(), !this.unlockedPayload) return;
 			let t = document.getElementById("inputVaultExcelFile")?.files?.[0];
 			if (!t) r.show("Select Excel File", "Please choose an .xlsx file.", "warning");
 			else try {
-				let e = await uh(t), n = lh(this.unlockedPayload, e, {
+				let e = await Dh(t), n = document.getElementById("chkVaultStrictPortal")?.checked ?? !0, i = document.getElementById("importDefPortal")?.value || "Swayam", o = document.getElementById("importDefBatch")?.value || "2025-26", s = Eh(this.unlockedPayload, e, {
 					category: document.getElementById("importDefCategory")?.value || "student",
-					batchYear: document.getElementById("importDefBatch")?.value || "2025-26",
-					portal: document.getElementById("importDefPortal")?.value || "Swayam"
+					batchYear: o,
+					portal: i,
+					strictPortalMatch: n
 				});
-				await this._persistPayload(n.payload), i(), r.show("Excel Imported!", `Added ${n.added}, Updated ${n.updated} encrypted logins.`, "success");
+				await this._persistPayload(s.payload), a();
+				let c = s.mismatchedPortals?.length ? ` | Mismatched Portals skipped: ${s.mismatchedPortals.join(", ")}` : "";
+				r.show("Excel Imported!", `${s.affectedProfiles} Profiles (${s.added} New, ${s.updated} Updated, ${s.skipped} Skipped)${c}`, s.mismatchedPortals?.length ? "warning" : "success");
 			} catch (e) {
-				r.show("Import Failed", e.message, "error");
+				r.show("Import Rejected", e.message, "error");
 			}
 		});
-		let a = document.getElementById("vaultAuditModal");
+		let o = document.getElementById("vaultAuditModal");
 		document.getElementById("btnVaultViewAudit")?.addEventListener("click", () => {
-			this._renderAuditList("vaultAuditModalList", 60), a?.classList.remove("hidden");
-		}), document.getElementById("btnCloseVaultAudit")?.addEventListener("click", () => a?.classList.add("hidden"));
+			this._renderAuditList("vaultAuditModalList", 60), o?.classList.remove("hidden");
+		}), document.getElementById("btnCloseVaultAudit")?.addEventListener("click", () => o?.classList.add("hidden"));
+	}
+	_bindSettingsModal() {
+		let e = document.getElementById("vaultSettingsModal"), t = () => e?.classList.add("hidden");
+		this.openSettingsModal = (t = "portals") => {
+			this.unlockedPayload && (this.activeSettingsTab = t, this.editingPortalName = "", this._resetPortalConfigEditor(), this._renderSettingsModal(), e?.classList.remove("hidden"));
+		}, document.getElementById("btnVaultSettings")?.addEventListener("click", () => this.openSettingsModal("portals")), document.getElementById("btnCloseVaultSettings")?.addEventListener("click", t), document.querySelectorAll("#vaultSettingsModal .vault-set-tab").forEach((e) => {
+			e.addEventListener("click", () => {
+				this.activeSettingsTab = e.getAttribute("data-vsettab") || "portals", this._renderSettingsModal();
+			});
+		}), document.getElementById("btnResetPortalConfigForm")?.addEventListener("click", () => {
+			this.editingPortalName = "", this._resetPortalConfigEditor();
+		}), document.getElementById("formVaultPortalConfig")?.addEventListener("submit", async (e) => {
+			if (e.preventDefault(), this.unlockedPayload) try {
+				let e = document.getElementById("inputSetPortalName")?.value || "", t = [
+					{
+						key: "uid",
+						enabled: document.getElementById("chkPortalFieldUid")?.checked,
+						label: document.getElementById("lblPortalFieldUid")?.value || "UID"
+					},
+					{
+						key: "username",
+						enabled: document.getElementById("chkPortalFieldUsername")?.checked,
+						label: document.getElementById("lblPortalFieldUsername")?.value || "Username"
+					},
+					{
+						key: "password",
+						enabled: document.getElementById("chkPortalFieldPassword")?.checked,
+						label: document.getElementById("lblPortalFieldPassword")?.value || "Password"
+					},
+					{
+						key: "extra",
+						enabled: document.getElementById("chkPortalFieldExtra")?.checked,
+						label: document.getElementById("lblPortalFieldExtra")?.value || "4th Field"
+					}
+				], n = vh(this.unlockedPayload, {
+					prevName: this.editingPortalName,
+					name: e,
+					fields: t
+				});
+				await this._persistPayload(n), this.editingPortalName = "", this._resetPortalConfigEditor(), this._renderSettingsModal(), r.show("Portal Saved", `Saved ${e} field layout.`, "success");
+			} catch (e) {
+				r.show("Portal Error", e.message, "warning");
+			}
+		}), document.getElementById("formVaultAddBatch")?.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			let t = document.getElementById("inputSetNewBatch"), n = t?.value?.trim();
+			if (!n || !this.unlockedPayload) return;
+			let i = hh(this.unlockedPayload, n);
+			await this._persistPayload(i), t.value = "", this._renderSettingsModal(), r.show("Batch Added", n, "success");
+		}), document.getElementById("formVaultAddCategory")?.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			let t = document.getElementById("inputSetNewCategory"), n = t?.value?.trim();
+			if (!n || !this.unlockedPayload) return;
+			let i = fh(this.unlockedPayload, n);
+			await this._persistPayload(i), t.value = "", this._renderSettingsModal(), r.show("Category Added", n, "success");
+		});
+	}
+	_resetPortalConfigEditor(e = null) {
+		document.getElementById("lblPortalEditorTitle").textContent = e ? `Editing Portal: ${e.name}` : "Add / Edit Portal Schema", document.getElementById("inputSetPortalName").value = e ? e.name : "";
+		let t = new Map((e?.fields || []).map((e) => [e.key, e]));
+		document.getElementById("chkPortalFieldUid").checked = t.has("uid") ? t.get("uid").enabled : !1, document.getElementById("lblPortalFieldUid").value = t.get("uid")?.label || "UID", document.getElementById("chkPortalFieldUsername").checked = !t.has("username") || t.get("username").enabled, document.getElementById("lblPortalFieldUsername").value = t.get("username")?.label || "Username", document.getElementById("chkPortalFieldPassword").checked = !t.has("password") || t.get("password").enabled, document.getElementById("lblPortalFieldPassword").value = t.get("password")?.label || "Password", document.getElementById("chkPortalFieldExtra").checked = t.has("extra") ? t.get("extra").enabled : !1, document.getElementById("lblPortalFieldExtra").value = t.get("extra")?.label || "Security PIN";
+	}
+	_renderSettingsModal() {
+		if (!this.unlockedPayload) return;
+		document.querySelectorAll("#vaultSettingsModal .vault-set-tab").forEach((e) => {
+			e.className = e.getAttribute("data-vsettab") === this.activeSettingsTab ? "vault-set-tab px-3 py-1.5 rounded-t-lg bg-blue-600 text-white font-bold cursor-pointer" : "vault-set-tab px-3 py-1.5 rounded-t-lg text-slate-600 hover:bg-slate-100 font-bold cursor-pointer";
+		}), document.getElementById("vaultSettingsPanePortals")?.classList.toggle("hidden", this.activeSettingsTab !== "portals"), document.getElementById("vaultSettingsPaneBatches")?.classList.toggle("hidden", this.activeSettingsTab !== "batches"), document.getElementById("vaultSettingsPaneCategories")?.classList.toggle("hidden", this.activeSettingsTab !== "categories");
+		let e = document.getElementById("vaultSettingsPortalsList");
+		e && (e.innerHTML = "", lh(this.unlockedPayload).forEach((t) => {
+			let n = t.fields.filter((e) => e.enabled), i = document.createElement("div");
+			i.className = "p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2", i.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900"></div>
+            <div class="text-[10.5px] font-mono text-indigo-700">${n.length} Fields: ${n.map((e, t) => `${t + 1}:${e.label}`).join(" ➔ ")}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="btn-edit-portal px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-bold cursor-pointer">Edit / Rename</button>
+            <button type="button" class="btn-del-portal px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">Delete</button>
+          </div>
+        `, i.querySelector(".font-extrabold").textContent = t.name, i.querySelector(".btn-edit-portal").addEventListener("click", () => {
+				this.editingPortalName = t.name, this._resetPortalConfigEditor(t);
+			}), i.querySelector(".btn-del-portal").addEventListener("click", async () => {
+				try {
+					let e = yh(this.unlockedPayload, t.name);
+					await this._persistPayload(e), this._renderSettingsModal(), r.show("Portal Deleted", t.name, "info");
+				} catch (e) {
+					r.show("Cannot Delete", e.message, "warning");
+				}
+			}), e.appendChild(i);
+		}));
+		let t = (e, t, n, r, i = !1) => {
+			let a = document.getElementById(e);
+			a && (a.innerHTML = "", t.forEach((e) => {
+				let t = document.createElement("div");
+				t.className = "p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2";
+				let o = document.createElement("input");
+				o.type = "text", o.value = e, o.className = `flex-1 h-7 px-2 rounded border border-transparent focus:border-blue-400 bg-slate-50 focus:bg-white font-bold text-slate-800 outline-none ${i ? "capitalize" : ""}`;
+				let s = document.createElement("div");
+				s.className = "flex items-center gap-1.5 shrink-0";
+				let c = document.createElement("button");
+				c.type = "button", c.className = "px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold cursor-pointer", c.textContent = "Rename", c.addEventListener("click", () => n(e, o.value.trim()));
+				let l = document.createElement("button");
+				l.type = "button", l.className = "px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer", l.textContent = "Delete", l.addEventListener("click", () => r(e)), s.appendChild(c), s.appendChild(l), t.appendChild(o), t.appendChild(s), a.appendChild(t);
+			}));
+		};
+		t("vaultSettingsBatchesList", ch(this.unlockedPayload), async (e, t) => {
+			try {
+				let n = gh(this.unlockedPayload, e, t);
+				await this._persistPayload(n), this._renderSettingsModal(), r.show("Batch Renamed", `${e} ➔ ${t}`, "success");
+			} catch (e) {
+				r.show("Error", e.message, "warning");
+			}
+		}, async (e) => {
+			try {
+				let t = _h(this.unlockedPayload, e);
+				await this._persistPayload(t), this._renderSettingsModal(), r.show("Batch Removed", e, "info");
+			} catch (e) {
+				r.show("Error", e.message, "warning");
+			}
+		}), t("vaultSettingsCategoriesList", sh(this.unlockedPayload), async (e, t) => {
+			try {
+				let n = ph(this.unlockedPayload, e, t);
+				await this._persistPayload(n), this._renderSettingsModal(), r.show("Category Renamed", `${e} ➔ ${t}`, "success");
+			} catch (e) {
+				r.show("Error", e.message, "warning");
+			}
+		}, async (e) => {
+			try {
+				let t = mh(this.unlockedPayload, e);
+				await this._persistPayload(t), this._renderSettingsModal(), r.show("Category Removed", e, "info");
+			} catch (e) {
+				r.show("Error", e.message, "warning");
+			}
+		}, !0);
 	}
 	async _bindSmartPasteEvents() {
 		let e = window.__TAURI__?.event?.listen;
@@ -31301,9 +31994,9 @@ var fh = class {
 		});
 	}
 	async startSmartPaste(e, t) {
-		let n = sh(t);
+		let n = wh(t, this.unlockedPayload);
 		if (!n.length) {
-			r.show("No Fields", "This login has no UID, Username, or Password.", "warning");
+			r.show("No Fields", "This login has no configured field values.", "warning");
 			return;
 		}
 		let i = `${e.name} (${t.portal})`, a = um();
@@ -31331,7 +32024,7 @@ var fh = class {
 	_renderAuditList(e, t = 20) {
 		let n = document.getElementById(e);
 		if (!n) return;
-		let r = Ym().slice(0, t);
+		let r = eh().slice(0, t);
 		n.innerHTML = "", r.length ? r.forEach((e) => {
 			let t = e.event.includes("FAILED"), r = document.createElement("div");
 			r.className = `px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2 ${t ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-slate-50 border-slate-200 text-slate-700"}`, r.innerHTML = `
@@ -31346,7 +32039,7 @@ var fh = class {
 	render() {
 		let e = document.getElementById("vaultSetupView"), t = document.getElementById("vaultUnlockView"), n = document.getElementById("vaultUnlockedView");
 		if (!e || !t || !n) return;
-		let r = Jm();
+		let r = $m();
 		if (e.classList.toggle("hidden", r), t.classList.toggle("hidden", !r || !!this.unlockedPayload), n.classList.toggle("hidden", !r || !this.unlockedPayload), !r) {
 			this.setupSecret || (this.setupSecret = vm(16), this.setupRecovery = Tm());
 			let e = document.getElementById("vaultSetupQrBox");
@@ -31358,31 +32051,34 @@ var fh = class {
 		} else this.unlockedPayload ? (this._syncFilterDropdowns(), this.renderUnlockedList()) : this._renderAuditList("vaultLockAuditPreview", 5);
 	}
 	_syncFilterDropdowns() {
-		let e = document.getElementById("vaultFilterBatch");
-		if (e) {
-			let t = ah(this.unlockedPayload);
-			e.innerHTML = "<option value=\"all\">All Years</option>", t.forEach((t) => {
-				let n = document.createElement("option");
-				n.value = t, n.textContent = t, e.appendChild(n);
-			}), e.value = t.includes(this.filters.batchYear) ? this.filters.batchYear : "all";
-		}
-		let t = document.getElementById("vaultFilterPortal");
+		let e = sh(this.unlockedPayload), t = document.getElementById("vaultCategoryPills");
 		if (t) {
-			let e = ih(this.unlockedPayload);
-			t.innerHTML = "<option value=\"all\">All Portals</option>", e.forEach((e) => {
-				let n = document.createElement("option");
-				n.value = e, n.textContent = e, t.appendChild(n);
-			}), t.value = e.includes(this.filters.portal) ? this.filters.portal : "all";
+			t.innerHTML = "";
+			let n = (e, n) => {
+				let r = document.createElement("button");
+				r.type = "button", r.setAttribute("data-vcat", e), r.className = "vault-cat-btn px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer capitalize", r.textContent = n, t.appendChild(r);
+			};
+			n("all", "All"), e.forEach((e) => n(e, e));
 		}
+		let n = ch(this.unlockedPayload);
+		this.filters.batchYear !== "all" && !n.includes(this.filters.batchYear) && (this.filters.batchYear = "all"), this._populateSelect(document.getElementById("vaultFilterBatch"), n, this.filters.batchYear, {
+			includeAll: !0,
+			allLabel: "All Years"
+		});
+		let r = uh(this.unlockedPayload);
+		this.filters.portal !== "all" && !r.includes(this.filters.portal) && (this.filters.portal = "all"), this._populateSelect(document.getElementById("vaultFilterPortal"), r, this.filters.portal, {
+			includeAll: !0,
+			allLabel: "All Portals"
+		});
 	}
 	renderUnlockedList() {
 		if (!this.unlockedPayload) return;
 		document.querySelectorAll("#vaultCategoryPills .vault-cat-btn").forEach((e) => {
-			e.className = e.getAttribute("data-vcat") === this.filters.category ? "vault-cat-btn px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold cursor-pointer" : "vault-cat-btn px-2.5 py-1 rounded-md text-slate-700 hover:text-slate-900 text-[11px] font-bold cursor-pointer";
+			e.className = (e.getAttribute("data-vcat") || "").toLowerCase() === String(this.filters.category || "all").toLowerCase() ? "vault-cat-btn px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold cursor-pointer capitalize" : "vault-cat-btn px-2.5 py-1 rounded-md text-slate-700 hover:text-slate-900 text-[11px] font-bold cursor-pointer capitalize";
 		});
 		let e = this.unlockedPayload.records || [], t = e.reduce((e, t) => e + (t.portals?.length || 0), 0), n = document.getElementById("vaultProfilesCount"), i = document.getElementById("vaultLoginsCount");
 		n && (n.textContent = String(e.length)), i && (i.textContent = String(t));
-		let a = oh(this.unlockedPayload, this.filters), o = Math.max(1, Math.ceil(a.length / this.pageSize));
+		let a = Ch(this.unlockedPayload, this.filters), o = Math.max(1, Math.ceil(a.length / this.pageSize));
 		this.page >= o && (this.page = o - 1);
 		let s = document.getElementById("vaultRecordsList"), c = document.getElementById("vaultPaginationBar");
 		if (!s) return;
@@ -31396,8 +32092,8 @@ var fh = class {
       `, s.appendChild(t);
 			return;
 		}
-		let l = this.page * this.pageSize, u = a.slice(l, l + this.pageSize);
-		if (u.forEach(({ record: e, portalEntry: t }) => {
+		let l = this.page * this.pageSize;
+		if (a.slice(l, l + this.pageSize).forEach(({ record: e, portalEntry: t }) => {
 			let n = this.revealedPassIds.has(t.id), i = t.password ? "•".repeat(Math.min(12, Math.max(6, t.password.length))) : "—", a = e.category === "college" ? "bg-purple-100 text-purple-800" : e.category === "staff" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800", o = document.createElement("div");
 			o.className = "bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs transition-all";
 			let c = document.createElement("div");
@@ -31412,12 +32108,13 @@ var fh = class {
           ${t.uid ? "<span><strong class=\"text-slate-400\">UID:</strong> <span class=\"text-slate-800 font-bold\"></span></span>" : ""}
           ${t.username ? "<span><strong class=\"text-slate-400\">USER:</strong> <span class=\"text-slate-800 font-bold\"></span></span>" : ""}
           <span><strong class="text-slate-400">PASS:</strong> <span class="text-slate-800 font-bold"></span></span>
+          ${t.extra ? "<span><strong class=\"text-slate-400\">4TH:</strong> <span class=\"text-slate-800 font-bold\"></span></span>" : ""}
         </div>
       `;
 			let l = c.querySelectorAll("div:first-child > span");
 			l[0].textContent = e.name, l[2].textContent = e.batchYear, l[3].textContent = t.portal;
 			let u = c.querySelectorAll("div:nth-child(2) > span > span"), d = 0;
-			t.uid && (u[d++].textContent = t.uid), t.username && (u[d++].textContent = t.username), u[d].textContent = n ? t.password || "—" : i;
+			t.uid && (u[d++].textContent = t.uid), t.username && (u[d++].textContent = t.username), u[d++].textContent = n ? t.password || "—" : i, t.extra && u[d] && (u[d].textContent = t.extra);
 			let f = document.createElement("div");
 			f.className = "flex items-center flex-wrap gap-1.5 shrink-0";
 			let p = document.createElement("button");
@@ -31429,34 +32126,29 @@ var fh = class {
 					await dm(i), r.show(`${n} Copied`, `${e.name} (${t.portal})`, "success");
 				}), f.appendChild(a);
 			};
-			m("UID", t.uid), m("User", t.username), m("Pass", t.password);
+			m("UID", t.uid), m("User", t.username), m("Pass", t.password), m("4th", t.extra);
 			let h = document.createElement("button");
 			h.type = "button", h.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer", h.innerHTML = `<span class="material-symbols-outlined text-[14px]">${n ? "visibility_off" : "visibility"}</span>`, h.addEventListener("click", () => {
 				n ? this.revealedPassIds.delete(t.id) : this.revealedPassIds.add(t.id), this.renderUnlockedList();
 			}), f.appendChild(h);
 			let g = document.createElement("button");
-			g.type = "button", g.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer", g.innerHTML = "<span class=\"material-symbols-outlined text-[14px]\">edit</span>", g.addEventListener("click", () => {
-				this.editingTarget = {
-					recordId: e.id,
-					portalEntryId: t.id
-				}, document.getElementById("vaultModalTitle").textContent = "Edit Credential", document.getElementById("inputVaultCredCategory").value = e.category, document.getElementById("inputVaultCredBatch").value = e.batchYear, document.getElementById("inputVaultCredName").value = e.name, document.getElementById("inputVaultCredPortal").value = t.portal, document.getElementById("inputVaultCredUid").value = t.uid || "", document.getElementById("inputVaultCredUsername").value = t.username || "", document.getElementById("inputVaultCredPassword").value = t.password || "", document.getElementById("inputVaultCredNote").value = t.note || "", document.getElementById("vaultCredentialModal")?.classList.remove("hidden");
-			}), f.appendChild(g);
+			g.type = "button", g.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer", g.innerHTML = "<span class=\"material-symbols-outlined text-[14px]\">edit</span>", g.addEventListener("click", () => this._openEditCredentialModal(e, t)), f.appendChild(g);
 			let _ = document.createElement("button");
 			_.type = "button", _.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer", _.innerHTML = "<span class=\"material-symbols-outlined text-[14px]\">delete</span>", _.addEventListener("click", async () => {
-				let n = rh(this.unlockedPayload, e.id, t.id);
+				let n = Sh(this.unlockedPayload, e.id, t.id);
 				await this._persistPayload(n), r.show("Removed", `Deleted ${t.portal} entry for ${e.name}.`, "info");
 			}), f.appendChild(_), o.appendChild(c), o.appendChild(f), s.appendChild(o);
 		}), c) {
 			c.classList.toggle("hidden", a.length <= this.pageSize);
 			let e = document.getElementById("vaultPaginationInfo");
-			e && (e.textContent = `Showing ${l + 1}–${Math.min(l + u.length, a.length)} of ${a.length} logins`);
+			e && (e.textContent = `Showing ${l + 1}-${Math.min(l + this.pageSize, a.length)} of ${a.length} (Page ${this.page + 1}/${o})`);
 			let t = document.getElementById("btnVaultPagePrev"), n = document.getElementById("btnVaultPageNext");
 			t && (t.disabled = this.page <= 0), n && (n.disabled = this.page >= o - 1);
 		}
 	}
-}, ph = class {
+}, Ah = class {
 	constructor() {
-		this.activeTool = "copy_paste", this.state = Kp(), this.searchQuery = "", this.revealedIds = /* @__PURE__ */ new Set(), this.copiedFlashId = null, this.presetPromptMode = null, this.unlistenClipboard = null, this.vault = new fh();
+		this.activeTool = "copy_paste", this.state = Kp(), this.searchQuery = "", this.revealedIds = /* @__PURE__ */ new Set(), this.copiedFlashId = null, this.presetPromptMode = null, this.unlistenClipboard = null, this.vault = new kh();
 	}
 	init() {
 		document.getElementById("view-extra-tools") && (this._bindSidebarTools(), this._bindControls(), this._bindHotkeys(), this._setupClipboardListeners(), this.vault.init(), this.setTool("copy_paste"), this.render(), console.info("[DocMitra Extra Tools] Copy-Paste & Vault UI Manager initialized."));
@@ -31732,18 +32424,18 @@ var fh = class {
 		});
 	}
 };
-function mh() {
-	let e = new ph();
+function jh() {
+	let e = new Ah();
 	return e.init(), typeof window < "u" && (window.extraToolsUI = e), e;
 }
 // src/services/updater-service.js
-var hh = iu.version, gh = iu.checkpoint, _h = iu.repo, vh = `https://api.github.com/repos/${_h}/releases?per_page=1`;
-function yh(e) {
+var Mh = iu.version, Nh = iu.checkpoint, Ph = iu.repo, Fh = `https://api.github.com/repos/${Ph}/releases?per_page=1`;
+function Ih(e) {
 	let t = String(e || "").match(/CP-(\d+)/i);
 	return t ? parseInt(t[1], 10) : 0;
 }
-function bh(e, t, n, r = "") {
-	let i = yh(e), a = Math.max(yh(n), yh(r));
+function Lh(e, t, n, r = "") {
+	let i = Ih(e), a = Math.max(Ih(n), Ih(r));
 	if (a > 0 && i > 0) return a > i;
 	let o = String(n || "").replace(/^v/i, "").trim(), s = String(t || "0.0.0").split(".").map((e) => parseInt(e, 10) || 0), c = o.split(".").map((e) => parseInt(e, 10) || 0);
 	for (let e = 0; e < Math.max(s.length, c.length); e++) {
@@ -31753,10 +32445,10 @@ function bh(e, t, n, r = "") {
 	}
 	return !1;
 }
-function xh(e) {
+function Rh(e) {
 	return e ? Array.isArray(e) ? e.length > 0 ? e[0] : { _notFound: !0 } : e._notFound || String(e.message || "").toLowerCase() === "not found" ? { _notFound: !0 } : e : { _notFound: !0 };
 }
-var Sh = new class {
+var zh = new class {
 	constructor() {
 		this.latestRelease = null, this.updateAvailable = !1, this.downloadUrl = "", this.isChecking = !1, this.isInstalling = !1, this.lastStatus = "idle";
 	}
@@ -31770,8 +32462,8 @@ var Sh = new class {
 		}, 3e3);
 	}
 	_syncInstalledLabels() {
-		let e = `${gh} (v${hh})`;
-		this.currentVerEl && (this.currentVerEl.textContent = `Installed: ${e}`), this.headerVersionPill && (this.headerVersionPill.textContent = `v${hh}`, this.headerVersionPill.title = `Installed Build: ${e}`), this.aboutVersionPill && (this.aboutVersionPill.textContent = `Desktop ${e}`), this.splashVersionPill && (this.splashVersionPill.textContent = `v${hh}`);
+		let e = `${Nh} (v${Mh})`;
+		this.currentVerEl && (this.currentVerEl.textContent = `Installed: ${e}`), this.headerVersionPill && (this.headerVersionPill.textContent = `v${Mh}`, this.headerVersionPill.title = `Installed Build: ${e}`), this.aboutVersionPill && (this.aboutVersionPill.textContent = `Desktop ${e}`), this.splashVersionPill && (this.splashVersionPill.textContent = `v${Mh}`);
 	}
 	_emitStatus() {
 		if (typeof window < "u") try {
@@ -31780,8 +32472,8 @@ var Sh = new class {
 				latestTag: String(this.latestRelease?.tag_name || this.latestRelease?.name || "").trim(),
 				downloadUrl: this.downloadUrl,
 				lastStatus: this.lastStatus,
-				currentCheckpoint: gh,
-				currentVersion: hh
+				currentCheckpoint: Nh,
+				currentVersion: Mh
 			} }));
 		} catch {}
 	}
@@ -31792,18 +32484,18 @@ var Sh = new class {
 	async _fetchLatestReleaseMetadata() {
 		let e = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
 		if (typeof e == "function") try {
-			let t = await e("fetch_latest_github_release", { repo: _h });
-			return xh(JSON.parse(t));
+			let t = await e("fetch_latest_github_release", { repo: Ph });
+			return Rh(JSON.parse(t));
 		} catch (e) {
 			console.warn("[DocMitra Updater] Native release fetch fallback to browser fetch:", e);
 		}
-		let t = await fetch(vh, {
+		let t = await fetch(Fh, {
 			headers: { Accept: "application/vnd.github+json" },
 			cache: "no-store"
 		});
 		if (t.status === 404) return { _notFound: !0 };
 		if (!t.ok) throw Error(`GitHub API HTTP ${t.status}`);
-		return xh(await t.json());
+		return Rh(await t.json());
 	}
 	async checkForUpdates(e = !1) {
 		if (!this.isInstalling) {
@@ -31812,15 +32504,15 @@ var Sh = new class {
 			else try {
 				let e = await this._fetchLatestReleaseMetadata();
 				if (e && e._notFound) {
-					this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.statusText && (this.statusText.innerHTML = `<strong>Up to date (${gh} • v${hh}).</strong> No newer release published yet.`);
+					this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.statusText && (this.statusText.innerHTML = `<strong>Up to date (${Nh} • v${Mh}).</strong> No newer release published yet.`);
 					return;
 				}
 				this.latestRelease = e;
 				let t = String(e.tag_name || e.name || "").trim(), n = (Array.isArray(e.assets) ? e.assets : []).find((e) => e.name && e.name.toLowerCase().endsWith(".exe"));
-				if (this.downloadUrl = n ? n.browser_download_url : "", bh(gh, hh, t, e.name) && this.downloadUrl) this.updateAvailable = !0, this.lastStatus = "update-available", this._setUpdateBadge(!0), this.statusText && (this.statusText.innerHTML = `<strong>New Update Ready: ${this._escape(t)}</strong> — Full desktop build ready (includes all missed checkpoints & UI updates).`), this.changelogSection && this.changelogText && (this.changelogText.textContent = e.body || `Includes latest DocMitra updates up to ${t}.`, this.changelogSection.classList.remove("hidden")), this.applyBtn && (this.applyBtn.classList.remove("hidden"), this.applyBtn.disabled = !1, this.applyBtn.textContent = `Download & Install ${t}`), this._promoteUserFeedback || r.show("Update Available", `New DocMitra ${t} ready in Settings -> About Us`, "info");
+				if (this.downloadUrl = n ? n.browser_download_url : "", Lh(Nh, Mh, t, e.name) && this.downloadUrl) this.updateAvailable = !0, this.lastStatus = "update-available", this._setUpdateBadge(!0), this.statusText && (this.statusText.innerHTML = `<strong>New Update Ready: ${this._escape(t)}</strong> — Full desktop build ready (includes all missed checkpoints & UI updates).`), this.changelogSection && this.changelogText && (this.changelogText.textContent = e.body || `Includes latest DocMitra updates up to ${t}.`, this.changelogSection.classList.remove("hidden")), this.applyBtn && (this.applyBtn.classList.remove("hidden"), this.applyBtn.disabled = !1, this.applyBtn.textContent = `Download & Install ${t}`), this._promoteUserFeedback || r.show("Update Available", `New DocMitra ${t} ready in Settings -> About Us`, "info");
 				else if (this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.applyBtn && this.applyBtn.classList.add("hidden"), this.statusText) {
-					let e = t || gh;
-					this.statusText.innerHTML = `<strong>You are up to date (${gh} • v${hh}).</strong> Latest GitHub release is ${this._escape(e)}.`;
+					let e = t || Nh;
+					this.statusText.innerHTML = `<strong>You are up to date (${Nh} • v${Mh}).</strong> Latest GitHub release is ${this._escape(e)}.`;
 				}
 			} catch (e) {
 				console.warn("[DocMitra Updater] Check failed:", e), this.lastStatus = "error", this._emitStatus(), this._promoteUserFeedback && this.statusText && (this.statusText.innerHTML = `<strong>Update check failed:</strong> ${this._escape(e.message || "Check internet connection")}`);
@@ -31849,21 +32541,21 @@ var Sh = new class {
 	}
 }();
 // src/ui/index.js
-function Ch() {
+function Bh() {
 	if (typeof window > "u" || window.__TAURI__ || window.__TAURI_INTERNALS__) return !1;
 	let e = String(window.location?.protocol || ""), t = String(window.location?.hostname || "");
 	return e === "tauri:" || t.endsWith("tauri.localhost") ? !1 : t === "localhost" || t === "127.0.0.1";
 }
-function wh() {
+function Vh() {
 	K.init(), typeof window < "u" && (window.masterRegistry = K);
 	let e = new n();
 	e.init();
 	let t = new Ll();
 	t.init(), xu();
-	let i = new vu(e, t, Sh);
+	let i = new vu(e, t, zh);
 	i.init(), typeof window < "u" && (window.dashboardUI = i);
 	let a = rf();
-	typeof window < "u" && (window.renamerUI = a, Ch() && window.location.search.includes("test_loaded=1") && setTimeout(() => {
+	typeof window < "u" && (window.renamerUI = a, Bh() && window.location.search.includes("test_loaded=1") && setTimeout(() => {
 		a.state.folder = {
 			name: "Vijay_Ramesh_Yadav",
 			path: "E:/Students/Vijay_Ramesh_Yadav"
@@ -31901,8 +32593,8 @@ function wh() {
 	}, Ff(), Vf(), Ep(), Op();
 	let o = Hp();
 	typeof window < "u" && (window.documentRegisterUI = o);
-	let s = mh();
-	typeof window < "u" && (window.extraToolsUI = s), yu(), Sh.init(), typeof window < "u" && (window.updaterService = Sh);
+	let s = jh();
+	typeof window < "u" && (window.extraToolsUI = s), yu(), zh.init(), typeof window < "u" && (window.updaterService = zh);
 	let c = document.getElementById("themeToggleBtn");
 	try {
 		localStorage.getItem("docmitra_theme") === "dark" && document.documentElement.classList.add("dark");
@@ -31916,5 +32608,5 @@ function wh() {
 		r.show(e ? "Dark Theme Enabled" : "Light Theme Enabled", "UI Preference Updated", "info");
 	}), Pu.observe(document.body), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", wh) : wh();
-export { wh as initAppShell };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Vh) : Vh();
+export { Vh as initAppShell };

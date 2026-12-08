@@ -187,8 +187,10 @@ async function main() {
         document.getElementById('btnVaultAddCredential').click();
         document.getElementById('inputVaultCredCategory').value = cat;
         document.getElementById('inputVaultCredBatch').value = batch;
+        const pSel = document.getElementById('inputVaultCredPortal');
+        pSel.value = portal;
+        pSel.dispatchEvent(new Event('change', { bubbles: true }));
         document.getElementById('inputVaultCredName').value = name;
-        document.getElementById('inputVaultCredPortal').value = portal;
         document.getElementById('inputVaultCredUid').value = uid;
         document.getElementById('inputVaultCredUsername').value = user;
         document.getElementById('inputVaultCredPassword').value = pass;
@@ -196,8 +198,8 @@ async function main() {
         await new Promise(r => setTimeout(r, 500));
       };
 
-      await addCred('student', '2019-20', 'Priya Patil', 'MSBNPE', 'MH8899', '2025138646', 'MsPass@1');
-      await addCred('student', '2019-20', 'Priya Patil', 'Swayam', '', '7020313630', 'SwPass@2');
+      await addCred('student', '2025-26', 'Priya Patil', 'MSBNPE', 'MH8899', '2025138646', 'MsPass@1');
+      await addCred('student', '2025-26', 'Priya Patil', 'Swayam', '', '7020313630', 'SwPass@2');
 
       const invoke = window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke;
       // Trigger Smart Paste on MSBNPE row (top row)
@@ -248,14 +250,19 @@ async function main() {
     (async () => {
       document.getElementById('btnFloatTabVault').click();
       await new Promise(r => setTimeout(r, 300));
-      const rows = document.querySelectorAll('#floatItemsList .cp-float-row').length;
+      const rowEls = document.querySelectorAll('#floatItemsList .cp-float-row');
+      const rows = rowEls.length;
+      if (rowEls[0]) rowEls[0].click();
+      await new Promise(r => setTimeout(r, 250));
+      const bannerVisible = !document.getElementById('floatSmartPasteBanner').classList.contains('hidden');
+      const pillsCount = document.querySelectorAll('#floatSmartPastePills span').length;
       document.getElementById('btnFloatBackToApp').click();
-      return { rows };
+      return { rows, bannerVisible, pillsCount };
     })()
   `);
   fws.close();
   await new Promise(r => setTimeout(r, 500));
-  check(floatCheck.rows === 2, 'Floating Dock Vault tab displays unlocked multi-portal records & restores Back to App');
+  check(floatCheck.rows === 2 && floatCheck.bannerVisible && floatCheck.pillsCount >= 2, 'Floating Dock Vault tab displays minimalist student rows, starts Smart Stepper with highlighted pills & restores Back to App');
 
   // 5. Cleanup QA storage & verify 0 Console Errors
   await evalInPage(ws, `
