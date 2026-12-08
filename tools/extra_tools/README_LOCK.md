@@ -1,9 +1,9 @@
 # 🔒 LOCKED TOOL: Extra Tools (`tools/extra_tools/`)
 
 > [!IMPORTANT]
-> **STRICTLY LOCKED & SEALED (CP-147)**  
+> **STRICTLY LOCKED & SEALED (CP-148)**  
 > **Status:** **`LOCKED`**  
-> **Milestone Tag:** `CP-147`  
+> **Milestone Tag:** `CP-148`  
 > **Scope:** Isolated `Extra Tools` top-level workstation (`Alt+7`), `Copy-Paste` History & Presets engine, `ID-Password Vault` (AES-256-GCM + Offline 2FA TOTP + Smart `Ctrl+V` Multi-Field Paste + Smart Excel Import), and Always-On-Top Slim Floating Dock (`copy_paste_float`).  
 > **Lock Lifecycle:** Governed under `AGENTS.md` (RULE 3). Re-locked automatically after Dual-QA / Live Desktop CDP QA passed 100%.
 

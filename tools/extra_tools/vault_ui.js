@@ -14,7 +14,8 @@ import {
 import {
   buildOtpAuthUri,
   formatTotpSecretReadable,
-  generateRecoveryCode
+  generateRecoveryCode,
+  verifyTotpCode
 } from './vault_crypto.js';
 import { generateQrSvg } from './qr_svg.js';
 import {
@@ -128,6 +129,32 @@ export class CredentialVaultController {
       if (this.setupRecovery) {
         await copyTextToSystemClipboard(this.setupRecovery);
         toast.show('Recovery Code Copied', 'Save it safely offline.', 'success');
+      }
+    });
+
+    document.getElementById('btnCopySetupSecret')?.addEventListener('click', async () => {
+      if (this.setupSecret) {
+        await copyTextToSystemClipboard(this.setupSecret);
+        toast.show('Manual Key Copied', 'Paste into Authenticator app (Time-based).', 'success');
+      }
+    });
+
+    document.getElementById('inputVaultSetupOtp')?.addEventListener('input', async (e) => {
+      const fb = document.getElementById('vaultSetupOtpFeedback');
+      if (!fb) return;
+      const digits = String(e.target.value || '').replace(/\D/g, '');
+      if (digits.length < 6) {
+        fb.textContent = 'Select Time-Based (TOTP) if typing Manual Key';
+        fb.className = 'text-[10px] font-bold text-slate-400 min-h-[14px]';
+        return;
+      }
+      const ok = this.setupSecret ? await verifyTotpCode(this.setupSecret, digits) : false;
+      if (ok) {
+        fb.textContent = 'Authenticator OTP Verified ✓';
+        fb.className = 'text-[10px] font-extrabold text-emerald-600 min-h-[14px]';
+      } else {
+        fb.textContent = 'Code mismatch — check phone time sync or key';
+        fb.className = 'text-[10px] font-extrabold text-rose-600 min-h-[14px]';
       }
     });
 
@@ -469,12 +496,12 @@ export class CredentialVaultController {
 
     if (!configured) {
       if (!this.setupSecret) {
-        this.setupSecret = generateTotpSecret(20);
+        this.setupSecret = generateTotpSecret(16);
         this.setupRecovery = generateRecoveryCode();
       }
       const qrBox = document.getElementById('vaultSetupQrBox');
       if (qrBox) {
-        qrBox.innerHTML = generateQrSvg(buildOtpAuthUri(this.setupSecret, 'Credential Vault'), 156);
+        qrBox.innerHTML = generateQrSvg(buildOtpAuthUri(this.setupSecret, 'Vault'), 200);
       }
       const secEl = document.getElementById('vaultSetupSecretKey');
       if (secEl) secEl.textContent = formatTotpSecretReadable(this.setupSecret);

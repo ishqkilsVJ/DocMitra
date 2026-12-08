@@ -9687,9 +9687,9 @@ var K = new class {
 		};
 	}
 }(), iu = {
-	version: "2.0.36",
-	checkpoint: "CP-147",
-	checkpointNumber: 147,
+	version: "2.0.37",
+	checkpoint: "CP-148",
+	checkpointNumber: 148,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, au = "cm_user_productivity_stats_v1", ou = 60, su = 240, cu = 120, lu = 180;
@@ -30461,7 +30461,7 @@ function _m(e) {
 	for (let e = 0; e < t.length; e++) n[e] = t.charCodeAt(e);
 	return n;
 }
-function vm(e = 20) {
+function vm(e = 16) {
 	let t = hm(e), n = "";
 	for (let r = 0; r < e; r++) n += pm[t[r] % 32];
 	return n;
@@ -30726,16 +30726,12 @@ function zm(e, t, n) {
 	let r = 0 | n, i = r;
 	for (let e = 0; e < 10; e++) i = i << 1 ^ (i >>> 9 & 1) * 1335;
 	let a = (r << 10 | i) ^ 21522;
-	for (let n = 0; n <= 5; n++) {
-		let r = a >>> n & 1;
-		e[8][n] = r, e[t - 1 - n][8] = r;
-	}
-	e[8][7] = a >>> 6 & 1, e[8][8] = a >>> 7 & 1, e[7][8] = a >>> 8 & 1;
-	for (let n = 9; n < 15; n++) {
-		let r = a >>> n & 1;
-		e[14 - n][8] = r, e[8][t - 15 + n] = r;
-	}
-	e[t - 7][8] = a >>> 7 & 1, e[t - 8][8] = 1, e[8][t - 8] = a >>> 7 & 1;
+	for (let t = 0; t <= 5; t++) e[t][8] = a >>> t & 1;
+	e[7][8] = a >>> 6 & 1, e[8][8] = a >>> 7 & 1, e[8][7] = a >>> 8 & 1;
+	for (let t = 9; t < 15; t++) e[8][14 - t] = a >>> t & 1;
+	for (let n = 0; n < 8; n++) e[8][t - 1 - n] = a >>> n & 1;
+	e[t - 8][8] = 1;
+	for (let n = 8; n < 15; n++) e[t - 15 + n][8] = a >>> n & 1;
 }
 var Bm = [
 	(e, t) => (e + t) % 2 == 0,
@@ -30795,10 +30791,10 @@ function Hm(e) {
 		matrix: u
 	};
 }
-function Um(e, t = 180) {
-	let { size: n, matrix: r } = Hm(e), i = n + 6, a = "";
-	for (let e = 0; e < n; e++) for (let t = 0; t < n; t++) r[e][t] === 1 && (a += `M${t + 3},${e + 3}h1v1h-1z`);
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${i} ${i}" width="${t}" height="${t}" shape-rendering="crispEdges"><rect width="${i}" height="${i}" fill="#ffffff"/><path d="${a}" fill="#0f172a"/></svg>`;
+function Um(e, t = 200) {
+	let { size: n, matrix: r } = Hm(e), i = n + 8, a = "";
+	for (let e = 0; e < n; e++) for (let t = 0; t < n; t++) r[e][t] === 1 && (a += `M${t + 4},${e + 4}h1v1h-1z`);
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${i} ${i}" width="${t}" height="${t}" shape-rendering="crispEdges"><rect width="${i}" height="${i}" fill="#ffffff"/><path d="${a}" fill="#000000"/></svg>`;
 }
 // tools/extra_tools/vault_store.js
 var Wm = "docmitra_credential_vault_enc_v1", Gm = "docmitra_credential_vault_audit_v1", Km = [
@@ -31168,6 +31164,13 @@ var fh = class {
 			}
 		}), document.getElementById("btnCopySetupRecovery")?.addEventListener("click", async () => {
 			this.setupRecovery && (await dm(this.setupRecovery), r.show("Recovery Code Copied", "Save it safely offline.", "success"));
+		}), document.getElementById("btnCopySetupSecret")?.addEventListener("click", async () => {
+			this.setupSecret && (await dm(this.setupSecret), r.show("Manual Key Copied", "Paste into Authenticator app (Time-based).", "success"));
+		}), document.getElementById("inputVaultSetupOtp")?.addEventListener("input", async (e) => {
+			let t = document.getElementById("vaultSetupOtpFeedback");
+			if (!t) return;
+			let n = String(e.target.value || "").replace(/\D/g, "");
+			n.length < 6 ? (t.textContent = "Select Time-Based (TOTP) if typing Manual Key", t.className = "text-[10px] font-bold text-slate-400 min-h-[14px]") : this.setupSecret && await Cm(this.setupSecret, n) ? (t.textContent = "Authenticator OTP Verified ✓", t.className = "text-[10px] font-extrabold text-emerald-600 min-h-[14px]") : (t.textContent = "Code mismatch — check phone time sync or key", t.className = "text-[10px] font-extrabold text-rose-600 min-h-[14px]");
 		});
 		let t = document.getElementById("btnToggleRecoveryMode");
 		t && t.addEventListener("click", () => {
@@ -31345,9 +31348,9 @@ var fh = class {
 		if (!e || !t || !n) return;
 		let r = Jm();
 		if (e.classList.toggle("hidden", r), t.classList.toggle("hidden", !r || !!this.unlockedPayload), n.classList.toggle("hidden", !r || !this.unlockedPayload), !r) {
-			this.setupSecret || (this.setupSecret = vm(20), this.setupRecovery = Tm());
+			this.setupSecret || (this.setupSecret = vm(16), this.setupRecovery = Tm());
 			let e = document.getElementById("vaultSetupQrBox");
-			e && (e.innerHTML = Um(xm(this.setupSecret, "Credential Vault"), 156));
+			e && (e.innerHTML = Um(xm(this.setupSecret, "Vault"), 200));
 			let t = document.getElementById("vaultSetupSecretKey");
 			t && (t.textContent = bm(this.setupSecret));
 			let n = document.getElementById("vaultSetupRecoveryCode");

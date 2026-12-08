@@ -32,7 +32,9 @@ function base64ToBytes(b64) {
   return out;
 }
 
-export function generateTotpSecret(length = 20) {
+// Standard 16-character Base32 secret (80 bits = 10 exact bytes)
+// Accepted natively by Google Authenticator & Microsoft Authenticator without padding/alignment issues.
+export function generateTotpSecret(length = 16) {
   const rand = getRandomBytes(length);
   let out = '';
   for (let i = 0; i < length; i++) {

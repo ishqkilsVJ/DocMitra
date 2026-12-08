@@ -125,23 +125,29 @@ async function main() {
       return { setupVisible, hasQrSvg: !!qrSvg, secret };
     })()
   `);
-  check(setupInfo.setupVisible && setupInfo.hasQrSvg && setupInfo.secret?.length === 20, 'First-time Vault Setup renders offline Authenticator QR SVG');
+  check(setupInfo.setupVisible && setupInfo.hasQrSvg && setupInfo.secret?.length === 16, 'First-time Vault Setup renders 16-char 80-bit secret & offline Authenticator QR SVG');
 
   const otpNow = computeTotpNode(setupInfo.secret);
   const setupDone = await evalInPage(ws, `
     (async () => {
+      document.getElementById('btnCopySetupSecret').click();
       document.getElementById('inputVaultSetupPass').value = 'ClerkSafe@2026';
       document.getElementById('inputVaultSetupPassConfirm').value = 'ClerkSafe@2026';
-      document.getElementById('inputVaultSetupOtp').value = '${otpNow}';
+      const otpInput = document.getElementById('inputVaultSetupOtp');
+      otpInput.value = '${otpNow}';
+      otpInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 150));
+      const fbText = document.getElementById('vaultSetupOtpFeedback')?.textContent || '';
       document.getElementById('formVaultSetup').dispatchEvent(new Event('submit', { cancelable: true }));
       await new Promise(r => setTimeout(r, 700));
       return {
+        fbText,
         unlockedVisible: !document.getElementById('vaultUnlockedView').classList.contains('hidden'),
         isUnlockedInMem: !!window.extraToolsUI.vault.unlockedPayload
       };
     })()
   `);
-  check(setupDone.unlockedVisible && setupDone.isUnlockedInMem, 'Setup activates AES-256 + 2FA Vault and unlocks current session');
+  check(setupDone.fbText.includes('Verified') && setupDone.unlockedVisible && setupDone.isUnlockedInMem, 'Setup verifies 6-digit OTP live, activates AES-256 + 2FA Vault and unlocks current session');
 
   // 2. Lock Vault + Verify Failed Attempt Rejection & 2-Step Unlock
   console.log('\n--- Layer 2: Lock Vault, Wrong Attempt Audit & 2-Step Unlock ---');

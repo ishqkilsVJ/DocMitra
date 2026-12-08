@@ -15,7 +15,7 @@ import {
   buildOtpAuthUri,
   generateRecoveryCode
 } from '../vault_crypto.js';
-import { generateQrSvg } from '../qr_svg.js';
+import { generateQrSvg, generateQrMatrix } from '../qr_svg.js';
 import {
   setupNewEncryptedVault,
   unlockEncryptedVault,
@@ -53,11 +53,23 @@ console.log('====================================================');
 console.log('🧪 ID-Password Vault Crypto, 2FA & Store QA Suite');
 console.log('====================================================');
 
-// 1. TOTP & QR SVG verification
-const secret = generateTotpSecret(20);
-const uri = buildOtpAuthUri(secret, 'Credential Vault');
-const svg = generateQrSvg(uri, 160);
-check(secret.length === 20 && /^[A-Z2-7]+$/.test(secret), 'TOTP Base32 secret generated cleanly');
+// 1. TOTP & QR SVG verification (16-char 80-bit Google Authenticator standard + ISO/IEC 18004 format bits)
+const secret = generateTotpSecret();
+const uri = buildOtpAuthUri(secret, 'Vault');
+const qrMat = generateQrMatrix(uri);
+const svg = generateQrSvg(uri, 200);
+const EXPECTED_M_FMT = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
+let unsetCells = 0;
+for (let r = 0; r < qrMat.size; r++) for (let c = 0; c < qrMat.size; c++) if (qrMat.matrix[r][c] === -1) unsetCells++;
+let f1 = 0, f2 = 0;
+for (let i = 0; i <= 5; i++) f1 |= (qrMat.matrix[i][8] << i);
+f1 |= (qrMat.matrix[7][8] << 6) | (qrMat.matrix[8][8] << 7) | (qrMat.matrix[8][7] << 8);
+for (let i = 9; i < 15; i++) f1 |= (qrMat.matrix[8][14 - i] << i);
+for (let i = 0; i < 8; i++) f2 |= (qrMat.matrix[8][qrMat.size - 1 - i] << i);
+for (let i = 8; i < 15; i++) f2 |= (qrMat.matrix[qrMat.size - 15 + i][8] << i);
+
+check(secret.length === 16 && /^[A-Z2-7]+$/.test(secret), 'TOTP Base32 16-char byte-aligned secret generated cleanly');
+check(unsetCells === 0 && f1 === f2 && EXPECTED_M_FMT.includes(f1), `QR Matrix matches ISO/IEC 18004 Format Word (0x${f1.toString(16)}) with 0 unset cells`);
 check(svg.startsWith('<svg') && svg.includes('<path d="M') && svg.includes('</svg>'), 'Offline QR code SVG rendered cleanly');
 
 const nowMs = Date.now();

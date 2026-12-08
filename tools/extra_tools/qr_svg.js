@@ -227,22 +227,27 @@ function applyFormatInfo(grid, n, maskId) {
   for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
   const fmt = ((data << 10) | rem) ^ 0x5412;
 
+  // Copy 1 (Top-Left Finder): grid[row][col]
+  // Bits 0..5 -> col 8, rows 0..5; bit 6 -> (7,8); bit 7 -> (8,8); bit 8 -> (8,7); bits 9..14 -> row 8, cols 5..0
   for (let i = 0; i <= 5; i++) {
-    const bit = (fmt >>> i) & 1;
-    grid[8][i] = bit;
-    grid[n - 1 - i][8] = bit;
+    grid[i][8] = (fmt >>> i) & 1;
   }
-  grid[8][7] = (fmt >>> 6) & 1;
+  grid[7][8] = (fmt >>> 6) & 1;
   grid[8][8] = (fmt >>> 7) & 1;
-  grid[7][8] = (fmt >>> 8) & 1;
+  grid[8][7] = (fmt >>> 8) & 1;
   for (let i = 9; i < 15; i++) {
-    const bit = (fmt >>> i) & 1;
-    grid[14 - i][8] = bit;
-    grid[8][n - 15 + i] = bit;
+    grid[8][14 - i] = (fmt >>> i) & 1;
   }
-  grid[n - 7][8] = (fmt >>> 7) & 1;
-  grid[n - 8][8] = 1; // Dark module
-  grid[8][n - 8] = (fmt >>> 7) & 1;
+
+  // Copy 2 (Top-Right Horizontal + Bottom-Left Vertical):
+  // Bits 0..7 -> row 8, cols (n-1)..(n-8); bits 8..14 -> col 8, rows (n-7)..(n-1)
+  for (let i = 0; i < 8; i++) {
+    grid[8][n - 1 - i] = (fmt >>> i) & 1;
+  }
+  grid[n - 8][8] = 1; // Always Dark module
+  for (let i = 8; i < 15; i++) {
+    grid[n - 15 + i][8] = (fmt >>> i) & 1;
+  }
 }
 
 const MASK_FNS = [
@@ -347,9 +352,9 @@ export function generateQrMatrix(text) {
   return { size: n, version, matrix: bestGrid };
 }
 
-export function generateQrSvg(text, pixelSize = 180) {
+export function generateQrSvg(text, pixelSize = 200) {
   const { size, matrix } = generateQrMatrix(text);
-  const quiet = 3;
+  const quiet = 4;
   const total = size + quiet * 2;
   let paths = '';
   for (let r = 0; r < size; r++) {
@@ -359,5 +364,5 @@ export function generateQrSvg(text, pixelSize = 180) {
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths}" fill="#0f172a"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths}" fill="#000000"/></svg>`;
 }
