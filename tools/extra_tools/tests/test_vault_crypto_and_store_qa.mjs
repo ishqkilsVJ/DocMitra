@@ -1,0 +1,145 @@
+/**
+ * tools/extra_tools/tests/test_vault_crypto_and_store_qa.mjs
+ * Automated Unit & Security QA for ID-Password Credential Vault:
+ * - AES-256-GCM encrypt/decrypt & wrong password rejection
+ * - RFC 6238 TOTP & offline QR SVG generation
+ * - 500-student multi-portal import & filter performance
+ * - 2-field (Swayam) & 3-field (MSBNPE) Smart Paste sequence builder
+ */
+
+import assert from 'node:assert';
+import {
+  generateTotpSecret,
+  computeTotpCode,
+  verifyTotpCode,
+  buildOtpAuthUri,
+  generateRecoveryCode
+} from '../vault_crypto.js';
+import { generateQrSvg } from '../qr_svg.js';
+import {
+  setupNewEncryptedVault,
+  unlockEncryptedVault,
+  saveEncryptedVaultPayload,
+  loadVaultAuditLog,
+  importRowsIntoVault,
+  flattenAndFilterVaultRecords,
+  buildPasteSequenceSteps,
+  upsertPortalCredential
+} from '../vault_store.js';
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+let passed = 0;
+let total = 0;
+function check(cond, msg) {
+  total++;
+  if (!cond) {
+    console.error(`  ❌ [FAIL] ${msg}`);
+    process.exitCode = 1;
+  } else {
+    passed++;
+    console.log(`  ✓ [PASS] ${msg}`);
+  }
+}
+
+console.log('====================================================');
+console.log('🧪 ID-Password Vault Crypto, 2FA & Store QA Suite');
+console.log('====================================================');
+
+// 1. TOTP & QR SVG verification
+const secret = generateTotpSecret(20);
+const uri = buildOtpAuthUri(secret, 'Credential Vault');
+const svg = generateQrSvg(uri, 160);
+check(secret.length === 20 && /^[A-Z2-7]+$/.test(secret), 'TOTP Base32 secret generated cleanly');
+check(svg.startsWith('<svg') && svg.includes('<path d="M') && svg.includes('</svg>'), 'Offline QR code SVG rendered cleanly');
+
+const nowMs = Date.now();
+const liveOtp = await computeTotpCode(secret, nowMs);
+check(/^\d{6}$/.test(liveOtp), `RFC 6238 TOTP generated 6-digit OTP (${liveOtp})`);
+check(await verifyTotpCode(secret, liveOtp, nowMs), 'TOTP verifies valid OTP');
+check(!(await verifyTotpCode(secret, '000000', nowMs + 600000)) || liveOtp === '000000', 'TOTP rejects wrong OTP');
+
+// 2. Setup, Lock/Unlock, Intrusion Audit & Recovery Code
+const storage = createMemoryStorage();
+const recCode = generateRecoveryCode();
+const setupRes = await setupNewEncryptedVault({
+  masterPassword: 'ClerkMaster@2026',
+  totpSecret: secret,
+  otpCode: liveOtp,
+  recoveryCode: recCode,
+  storage
+});
+check(Boolean(setupRes.payload) && setupRes.recoveryCode === recCode, 'Encrypted Vault setup succeeded');
+
+// Wrong password logged
+let pwdErr = '';
+try {
+  await unlockEncryptedVault({ masterPassword: 'WrongPassword', otpCode: liveOtp, storage });
+} catch (e) { pwdErr = e.message; }
+check(pwdErr.includes('Incorrect Master Password'), 'Wrong Master Password rejected cleanly');
+
+// Wrong OTP logged
+let otpErr = '';
+try {
+  await unlockEncryptedVault({ masterPassword: 'ClerkMaster@2026', otpCode: '999999', storage });
+} catch (e) { otpErr = e.message; }
+check(otpErr.includes('Invalid 6-digit Authenticator OTP') || liveOtp === '999999', 'Wrong 2FA OTP rejected even with correct password');
+
+// Valid 2-step unlock
+const unlocked = await unlockEncryptedVault({
+  masterPassword: 'ClerkMaster@2026',
+  otpCode: await computeTotpCode(secret, Date.now()),
+  storage
+});
+check(Array.isArray(unlocked.records), 'Valid Master Password + 2FA OTP unlocked Vault');
+
+const audit = loadVaultAuditLog(storage);
+check(audit.some(a => a.event === 'UNLOCK_FAILED_PASSWORD') && audit.some(a => a.event === 'UNLOCK_SUCCESS'), 'Audit Log records both failed intrusion attempts and successful unlocks');
+
+// Emergency recovery unlock
+const recUnlocked = await unlockEncryptedVault({ recoveryCode: recCode, storage });
+check(Array.isArray(recUnlocked.records), 'Emergency Recovery Code unlocks Vault offline');
+
+// 3. 500-Student Multi-Portal Import & Smart Sequence Verification
+let payload = unlocked;
+const excelRows = [['Student Name', 'Batch Year', 'Portal', 'UID', 'Username', 'Password']];
+for (let i = 1; i <= 500; i++) {
+  excelRows.push([`Student ${i}`, i <= 250 ? '2019-20' : '2025-26', 'Swayam', '', `702031${String(i).padStart(4, '0')}`, `Sw@${i}`]);
+  excelRows.push([`Student ${i}`, i <= 250 ? '2019-20' : '2025-26', 'MSBNPE', `UID${i}`, `202513${String(i).padStart(4, '0')}`, `Ms@${i}`]);
+}
+
+const t0 = Date.now();
+const imp = importRowsIntoVault(payload, excelRows);
+payload = imp.payload;
+payload = upsertPortalCredential(payload, { category: 'staff', name: 'Prof. Kulkarni', batchYear: 'Staff', portal: 'College Portal', username: 'staff_k', password: 'St@99' }).payload;
+payload = upsertPortalCredential(payload, { category: 'college', name: 'Principal Desk', batchYear: 'Admin', portal: 'MahaDBT', username: 'prin_inst', password: 'Pr@88' }).payload;
+const msElapsed = Date.now() - t0;
+
+check(imp.added === 500 && imp.updated === 500 && payload.records.length === 502, `Merged 1,000 Excel rows into 500 students + Staff + College in ${msElapsed}ms`);
+
+await saveEncryptedVaultPayload({ payload, masterPassword: 'ClerkMaster@2026', storage });
+const reDecrypted = await unlockEncryptedVault({ masterPassword: 'ClerkMaster@2026', otpCode: await computeTotpCode(secret, Date.now()), storage });
+check(reDecrypted.records.length === 502, 'All 502 encrypted records survive save & re-unlock round-trip');
+
+const msbnpeStudent1 = flattenAndFilterVaultRecords(reDecrypted, { portal: 'MSBNPE', query: 'Student 1', batchYear: '2019-20' });
+check(msbnpeStudent1.length >= 1, 'Filtered MSBNPE 2019-20 student login cleanly');
+const steps3 = buildPasteSequenceSteps(msbnpeStudent1[0].portalEntry);
+assert.strictEqual(steps3.length, 3);
+check(steps3[0].label === 'UID' && steps3[1].label === 'Username' && steps3[2].label === 'Password', '3-Field MSBNPE Smart Paste builds [UID -> Username -> Password]');
+
+const swayamStudent1 = flattenAndFilterVaultRecords(reDecrypted, { portal: 'Swayam', query: 'Student 1', batchYear: '2019-20' });
+const steps2 = buildPasteSequenceSteps(swayamStudent1[0].portalEntry);
+assert.strictEqual(steps2.length, 2);
+check(steps2[0].label === 'Username' && steps2[1].label === 'Password', '2-Field Swayam Smart Paste builds [Username -> Password]');
+
+console.log(`\nSummary: ${passed}/${total} checks passed.`);
+if (passed !== total) {
+  process.exit(1);
+}

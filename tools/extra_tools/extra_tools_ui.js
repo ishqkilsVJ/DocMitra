@@ -4,6 +4,7 @@
  */
 
 import { toast } from '../../shared/toast.js';
+import { CredentialVaultController } from './vault_ui.js';
 import {
   loadCopyPasteState,
   saveCopyPasteState,
@@ -36,6 +37,7 @@ export class ExtraToolsUIManager {
     this.copiedFlashId = null;
     this.presetPromptMode = null; // 'create' | 'rename' | null
     this.unlistenClipboard = null;
+    this.vault = new CredentialVaultController();
   }
 
   init() {
@@ -46,8 +48,54 @@ export class ExtraToolsUIManager {
     this._bindControls();
     this._bindHotkeys();
     this._setupClipboardListeners();
+    this.vault.init();
+    this.setTool('copy_paste');
     this.render();
-    console.info('[DocMitra Extra Tools] Copy-Paste UI Manager initialized.');
+    console.info('[DocMitra Extra Tools] Copy-Paste & Vault UI Manager initialized.');
+  }
+
+  setTool(tool) {
+    this.activeTool = tool === 'credential_vault' ? 'credential_vault' : 'copy_paste';
+    document.getElementById('extraToolPaneCopyPaste')?.classList.toggle('hidden', this.activeTool !== 'copy_paste');
+    document.getElementById('extraToolPaneVault')?.classList.toggle('hidden', this.activeTool !== 'credential_vault');
+
+    const modeBadge = document.getElementById('extraToolsFooterModeBadge');
+    const hintEl = document.getElementById('extraToolsFooterHint');
+    if (modeBadge && hintEl) {
+      if (this.activeTool === 'credential_vault') {
+        modeBadge.textContent = 'AES-256 + 2FA';
+        hintEl.textContent = 'Smart Paste: Click Smart Paste then press Ctrl+V sequentially per field';
+      } else {
+        modeBadge.textContent = '1-Click Copy';
+        hintEl.textContent = 'Click any card to copy • Ctrl+F Search • Keys 1–7 Quick Copy';
+      }
+    }
+
+    const btns = document.querySelectorAll('#view-extra-tools .tool-ribbon-btn');
+    btns.forEach(b => {
+      const isMatch = b.getAttribute('data-extra-tool') === this.activeTool;
+      b.classList.remove('active-tool-card', 'bg-blue-600', 'text-white', 'font-semibold', 'shadow-md', 'ring-2', 'ring-blue-500/45', 'text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
+      b.querySelector('.active-tool-badge')?.remove();
+      if (isMatch) {
+        b.classList.add('active-tool-card', 'bg-blue-600', 'text-white', 'font-semibold', 'shadow-md', 'ring-2', 'ring-blue-500/45');
+        const badge = document.createElement('span');
+        badge.className = 'active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0';
+        badge.innerHTML = `
+          <span class="relative flex h-2 w-2">
+            <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+          </span>
+          <span>ACTIVE</span>
+        `;
+        b.appendChild(badge);
+      } else {
+        b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
+      }
+    });
+
+    if (this.activeTool === 'credential_vault') {
+      this.vault.render();
+    }
   }
 
   _persistAndRender() {
@@ -61,26 +109,7 @@ export class ExtraToolsUIManager {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const tool = btn.getAttribute('data-extra-tool') || 'copy_paste';
-        this.activeTool = tool;
-        btns.forEach(b => {
-          b.classList.remove('active-tool-card', 'bg-blue-600', 'text-white', 'font-semibold', 'shadow-md', 'ring-2', 'ring-blue-500/45');
-          b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
-          b.querySelector('.active-tool-badge')?.remove();
-        });
-        btn.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-low', 'hover:text-on-surface');
-        btn.classList.add('active-tool-card', 'bg-blue-600', 'text-white', 'font-semibold', 'shadow-md', 'ring-2', 'ring-blue-500/45');
-        if (!btn.querySelector('.active-tool-badge')) {
-          const badge = document.createElement('span');
-          badge.className = 'active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0';
-          badge.innerHTML = `
-            <span class="relative flex h-2 w-2">
-              <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-            </span>
-            <span>ACTIVE</span>
-          `;
-          btn.appendChild(badge);
-        }
+        this.setTool(tool);
       });
     });
   }
@@ -256,9 +285,10 @@ export class ExtraToolsUIManager {
     }
 
     // Float Top-On-Screen buttons (Top header + Bottom footer)
-    const launchFloat = () => this.openFloatingDock();
-    document.getElementById('btnLaunchCopyPasteFloat')?.addEventListener('click', launchFloat);
-    document.getElementById('btnFooterFloatDock')?.addEventListener('click', launchFloat);
+    document.getElementById('btnLaunchCopyPasteFloat')?.addEventListener('click', () => this.openFloatingDock('history'));
+    document.getElementById('btnFooterFloatDock')?.addEventListener('click', () => {
+      this.openFloatingDock(this.activeTool === 'credential_vault' ? 'vault' : 'history');
+    });
   }
 
   _bindHotkeys() {
@@ -271,12 +301,12 @@ export class ExtraToolsUIManager {
 
       if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault();
-        const s = document.getElementById('inputCpSearch');
+        const s = document.getElementById(this.activeTool === 'credential_vault' ? 'inputVaultSearch' : 'inputCpSearch');
         if (s) { s.focus(); s.select(); }
         return;
       }
 
-      if (!isTyping && !e.ctrlKey && !e.altKey && !e.metaKey && /^[1-7]$/.test(e.key)) {
+      if (this.activeTool === 'copy_paste' && !isTyping && !e.ctrlKey && !e.altKey && !e.metaKey && /^[1-7]$/.test(e.key)) {
         const idx = parseInt(e.key, 10) - 1;
         const visibleHist = filterHistoryItems(this.state.history, this.searchQuery);
         if (visibleHist[idx]) {
@@ -316,8 +346,11 @@ export class ExtraToolsUIManager {
     }
   }
 
-  async openFloatingDock() {
+  async openFloatingDock(preferredTab = null) {
+    const nextState = preferredTab ? { ...this.state, floatTab: preferredTab } : this.state;
+    this.state = nextState;
     saveCopyPasteState(this.state);
+    await this.vault._syncSessionSnapshotToRust();
     const invoke = getTauriInvokeFn();
     if (invoke) {
       try {

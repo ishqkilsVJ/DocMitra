@@ -109,6 +109,7 @@ async function main() {
       }
       const tab = document.getElementById('tabModExtraTools');
       if (tab) tab.click();
+      window.extraToolsUI?.setTool('copy_paste');
       const view = document.getElementById('view-extra-tools');
       const activeRibbon = view?.querySelector('.tool-ribbon-btn[data-extra-tool="copy_paste"]');
       const activeBadge = activeRibbon?.querySelector('.active-tool-badge')?.textContent?.trim();

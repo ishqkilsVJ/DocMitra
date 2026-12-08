@@ -30,17 +30,26 @@
             <span>ACTIVE</span>
           </span>
         </a>
+
+        <!-- Tool 2: Encrypted ID-Password Vault (2FA + Multi-Portal Smart Paste) -->
+        <a class="tool-ribbon-btn flex items-center justify-between px-3 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label-md text-label-md transition-colors group cursor-pointer"
+          data-extra-tool="credential_vault" href="#">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">vpn_key</span>
+            <span>ID-Password Vault</span>
+          </div>
+        </a>
       </div>
 
       <!-- Bottom Sidebar Info Card -->
       <div class="p-3 border-t border-surface-container-high/60">
         <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-[11px] text-slate-600 space-y-1">
           <div class="flex items-center gap-1.5 font-bold text-slate-800">
-            <span class="material-symbols-outlined text-[15px] text-blue-600">picture_in_picture_alt</span>
-            <span>Top-On-Screen Mode</span>
+            <span class="material-symbols-outlined text-[15px] text-blue-600">verified_user</span>
+            <span>AES-256 + 2FA Vault</span>
           </div>
           <p class="text-[10.5px] leading-snug text-slate-500">
-            Float the compact dock above browsers &amp; portals while DocMitra captures copies in the background.
+            Encrypted credential store with Smart Ctrl+V sequence &amp; Always-On-Top Floating Dock.
           </p>
         </div>
       </div>
@@ -48,177 +57,398 @@
 
     <!-- Main Extra Tools Workspace Canvas -->
     <main class="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#f8f9ff]">
-      <!-- Sticky Top Control Strip -->
-      <div
-        class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 px-4 pt-3 pb-2.5 z-20">
-        <div class="max-w-7xl w-full mx-auto flex flex-col gap-2">
-          <!-- Top Unified Status & Float Dock Header Bar -->
-          <div
-            class="w-full bg-surface-container-lowest border border-surface-container-high/80 rounded-xl px-3 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
-            <!-- Left Group: Live Telemetry Chips + Auto-Capture Toggle -->
-            <div class="flex items-center flex-wrap gap-2">
-              <button id="btnToggleAutoCapture" type="button"
-                class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300/80 text-emerald-800 text-[11px] font-bold cursor-pointer transition-all hover:bg-emerald-100/70"
-                title="Toggle automatic background Windows clipboard capture">
-                <span id="dotAutoCapture" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="labelAutoCapture">Auto-Capture: ON</span>
-              </button>
+      <!-- PANE 1: Copy-Paste Manager -->
+      <div id="extraToolPaneCopyPaste" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <!-- Sticky Top Control Strip -->
+        <div class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 px-4 pt-3 pb-2.5 z-20">
+          <div class="max-w-7xl w-full mx-auto flex flex-col gap-2">
+            <div
+              class="w-full bg-surface-container-lowest border border-surface-container-high/80 rounded-xl px-3 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center flex-wrap gap-2">
+                <button id="btnToggleAutoCapture" type="button"
+                  class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300/80 text-emerald-800 text-[11px] font-bold cursor-pointer transition-all hover:bg-emerald-100/70"
+                  title="Toggle automatic background Windows clipboard capture">
+                  <span id="dotAutoCapture" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span id="labelAutoCapture">Auto-Capture: ON</span>
+                </button>
 
-              <div class="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
-                <span class="material-symbols-outlined text-[15px] text-blue-600">history</span>
-                <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">History:</span>
-                <span id="cpHistoryCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                <div class="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
+                  <span class="material-symbols-outlined text-[15px] text-blue-600">history</span>
+                  <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">History:</span>
+                  <span id="cpHistoryCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50/70 border border-indigo-200/70 rounded-lg text-xs">
+                  <span class="material-symbols-outlined text-[15px] text-indigo-600">bookmarks</span>
+                  <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Presets:</span>
+                  <span id="cpPresetItemsCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                </div>
               </div>
 
-              <div class="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50/70 border border-indigo-200/70 rounded-lg text-xs">
-                <span class="material-symbols-outlined text-[15px] text-indigo-600">bookmarks</span>
-                <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Presets:</span>
-                <span id="cpPresetItemsCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+              <div class="relative flex-1 min-w-[180px] max-w-sm">
+                <span class="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="inputCpSearch" type="text" autocomplete="off" spellcheck="false"
+                  placeholder="Search history &amp; presets (Ctrl+F)..."
+                  class="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none">
+                <button id="btnClearCpSearch" type="button"
+                  class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                  title="Clear search">
+                  <span class="material-symbols-outlined text-[14px]">close</span>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 ml-auto">
+                <button id="btnClearCpHistory" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-rose-50 text-secondary hover:text-error font-label-md text-xs font-medium border border-outline-variant/40 hover:border-error/40 transition-all flex items-center gap-1 shadow-xs cursor-pointer"
+                  title="Clear captured clipboard history (Presets stay safe)">
+                  <span class="material-symbols-outlined text-[15px] text-error">delete_sweep</span>
+                  <span>Clear History</span>
+                </button>
+
+                <button id="btnLaunchCopyPasteFloat" type="button"
+                  class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-label-md text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-98 cursor-pointer"
+                  title="Minimize main window &amp; keep Copy-Paste Dock Always-on-Top above all apps">
+                  <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                  <span>Float Top-On-Screen</span>
+                </button>
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Middle: Live Search Input -->
-            <div class="relative flex-1 min-w-[180px] max-w-sm">
-              <span class="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-              <input id="inputCpSearch" type="text" autocomplete="off" spellcheck="false"
-                placeholder="Search history &amp; presets (Ctrl+F)..."
-                class="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none">
-              <button id="btnClearCpSearch" type="button"
-                class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
-                title="Clear search">
-                <span class="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            </div>
+        <!-- 2-Column Bento Split: Left (Live History) + Right (Reusable Presets) -->
+        <div class="flex-1 min-h-0 overflow-hidden p-4">
+          <div class="max-w-7xl w-full h-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+            <section
+              class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
+              <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-blue-600">history</span>
+                  <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Clipboard History</h2>
+                  <span class="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">Click item to copy</span>
+                </div>
+                <button id="btnCaptureClipboardNow" type="button"
+                  class="px-2 py-1 rounded-md bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Read current Windows clipboard immediately">
+                  <span class="material-symbols-outlined text-[13px]">sync</span>
+                  <span>Sync Now</span>
+                </button>
+              </div>
 
-            <!-- Right: Float Top-On-Screen Trigger + Clear History -->
-            <div class="flex items-center gap-2 shrink-0 ml-auto">
-              <button id="btnClearCpHistory" type="button"
-                class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-rose-50 text-secondary hover:text-error font-label-md text-xs font-medium border border-outline-variant/40 hover:border-error/40 transition-all flex items-center gap-1 shadow-xs cursor-pointer"
-                title="Clear captured clipboard history (Presets stay safe)">
-                <span class="material-symbols-outlined text-[15px] text-error">delete_sweep</span>
-                <span>Clear History</span>
-              </button>
+              <form id="formQuickAddHistory" class="px-3 py-2 border-b border-slate-100 flex items-center gap-1.5 shrink-0 bg-white">
+                <input id="inputQuickAddHistory" type="text" autocomplete="off"
+                  placeholder="Type or paste quick text to add to History..."
+                  class="flex-1 h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 outline-none">
+                <button type="submit"
+                  class="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                  <span class="material-symbols-outlined text-[14px]">add</span>
+                  <span>Add</span>
+                </button>
+              </form>
 
-              <button id="btnLaunchCopyPasteFloat" type="button"
-                class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-label-md text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-98 cursor-pointer"
-                title="Minimize main window &amp; keep Copy-Paste Dock Always-on-Top above all apps">
-                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-                <span>Float Top-On-Screen</span>
-              </button>
-            </div>
+              <div id="cpHistoryList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll"></div>
+            </section>
+
+            <section
+              class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
+              <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-indigo-600">bookmarks</span>
+                  <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Form Presets</h2>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button id="btnAddNewPreset" type="button"
+                    class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs">
+                    <span class="material-symbols-outlined text-[14px]">add_circle</span>
+                    <span>New Preset</span>
+                  </button>
+                  <button id="btnRenameActivePreset" type="button"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer"
+                    title="Rename selected preset">
+                    <span class="material-symbols-outlined text-[14px]">edit</span>
+                  </button>
+                  <button id="btnDeleteActivePreset" type="button"
+                    class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 flex items-center justify-center cursor-pointer"
+                    title="Delete selected preset">
+                    <span class="material-symbols-outlined text-[14px]">delete</span>
+                  </button>
+                </div>
+              </div>
+
+              <form id="formPresetNamePrompt" class="hidden px-4 py-2 bg-indigo-50/70 border-b border-indigo-200 flex items-center gap-2 shrink-0">
+                <input id="inputPresetNamePrompt" type="text" autocomplete="off"
+                  placeholder="Enter preset name (e.g. Swayam, CET Cell, College)..."
+                  class="flex-1 h-8 px-2.5 rounded-lg bg-white border border-indigo-300 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20">
+                <button type="submit"
+                  class="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Save</button>
+                <button id="btnCancelPresetPrompt" type="button"
+                  class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold cursor-pointer">Cancel</button>
+              </form>
+
+              <div id="cpPresetTabsStrip" class="px-4 py-2 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto shrink-0 bg-white"></div>
+
+              <form id="formAddPresetSnippet" class="px-4 py-2.5 bg-slate-50/60 border-b border-slate-200/70 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center shrink-0">
+                <input id="inputSnippetTitle" type="text" autocomplete="off"
+                  placeholder="Title (e.g. College Name)"
+                  class="sm:col-span-4 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
+                <input id="inputSnippetValue" type="text" autocomplete="off"
+                  placeholder="Copy Text (e.g. ABC Junior College, Pune)"
+                  class="sm:col-span-5 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
+                <label
+                  class="sm:col-span-2 h-8 px-2 rounded-lg bg-white border border-slate-200 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer select-none"
+                  title="Mask value like a password">
+                  <input id="chkSnippetSensitive" type="checkbox" class="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer">
+                  <span>Mask</span>
+                </label>
+                <button type="submit"
+                  class="sm:col-span-1 h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center cursor-pointer shadow-2xs"
+                  title="Add snippet to active preset">
+                  <span class="material-symbols-outlined text-[16px]">add</span>
+                </button>
+              </form>
+
+              <div id="cpPresetSnippetsList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll"></div>
+            </section>
           </div>
         </div>
       </div>
 
-      <!-- 2-Column Bento Split: Left (Live History) + Right (Reusable Presets) -->
-      <div class="flex-1 min-h-0 overflow-hidden p-4">
-        <div class="max-w-7xl w-full h-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
-          <!-- Left Column: Live Clipboard History (5 cols) -->
-          <section
-            class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
-            <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-blue-600">history</span>
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Clipboard History</h2>
-                <span class="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">Click item to copy</span>
+      <!-- PANE 2: Encrypted ID-Password Vault (2FA + 400-500 Records + Smart Ctrl+V Sequence) -->
+      <div id="extraToolPaneVault" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+        <!-- STATE A: First-Time Vault Setup (Master Password + Offline 2FA QR) -->
+        <div id="vaultSetupView" class="hidden flex-1 min-h-0 overflow-y-auto p-5 flex items-center justify-center custom-pan-scroll">
+          <form id="formVaultSetup" class="max-w-2xl w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-6 space-y-4">
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[24px]">shield_lock</span>
               </div>
-              <button id="btnCaptureClipboardNow" type="button"
-                class="px-2 py-1 rounded-md bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-                title="Read current Windows clipboard immediately">
-                <span class="material-symbols-outlined text-[13px]">sync</span>
-                <span>Sync Now</span>
-              </button>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Setup Encrypted ID-Password Vault</h2>
+                <p class="text-xs text-slate-500">AES-256-GCM encryption + offline Authenticator App 2-Step Verification</p>
+              </div>
             </div>
 
-            <!-- Quick Manual Entry Bar -->
-            <form id="formQuickAddHistory" class="px-3 py-2 border-b border-slate-100 flex items-center gap-1.5 shrink-0 bg-white">
-              <input id="inputQuickAddHistory" type="text" autocomplete="off"
-                placeholder="Type or paste quick text to add to History..."
-                class="flex-1 h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 outline-none">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Master Password (Min 6 chars)</label>
+                  <input id="inputVaultSetupPass" type="password" autocomplete="new-password" required
+                    placeholder="Enter strong master password..."
+                    class="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Confirm Master Password</label>
+                  <input id="inputVaultSetupPassConfirm" type="password" autocomplete="new-password" required
+                    placeholder="Re-enter master password..."
+                    class="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none">
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-900">Emergency Recovery Code</span>
+                    <button id="btnCopySetupRecovery" type="button"
+                      class="text-[10.5px] font-bold text-blue-700 hover:underline cursor-pointer">Copy</button>
+                  </div>
+                  <div id="vaultSetupRecoveryCode" class="font-mono text-xs font-extrabold text-slate-900 select-all">DMV-XXXX-XXXX-XXXX</div>
+                  <p class="text-[10px] text-amber-800 leading-snug">Save this code safely. It unlocks the vault if you lose your phone.</p>
+                </div>
+              </div>
+
+              <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex flex-col items-center text-center gap-2">
+                <div class="text-[11px] font-extrabold text-slate-800">2. Scan in Google / Microsoft Authenticator</div>
+                <div id="vaultSetupQrBox" class="p-2 bg-white rounded-xl border border-slate-200 shadow-2xs"></div>
+                <div class="text-[10px] text-slate-500">Manual Key: <span id="vaultSetupSecretKey" class="font-mono font-bold text-slate-800 select-all"></span></div>
+                <div class="w-full pt-1">
+                  <input id="inputVaultSetupOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="off" required
+                    placeholder="Enter 6-digit Authenticator OTP"
+                    class="w-full h-9 px-3 rounded-lg bg-white border border-blue-300 text-center font-mono text-sm font-extrabold tracking-widest text-slate-900 focus:border-blue-600 outline-none">
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button type="submit"
-                class="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-[14px]">add</span>
-                <span>Add</span>
+                class="h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]">verified_user</span>
+                <span>Activate Encrypted Vault</span>
               </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- STATE B: Locked Vault Screen (Master Password + 6-Digit 2FA OTP) -->
+        <div id="vaultUnlockView" class="hidden flex-1 min-h-0 overflow-y-auto p-5 flex items-center justify-center custom-pan-scroll">
+          <div class="max-w-lg w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-6 space-y-4">
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[24px]">lock</span>
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Credential Vault is Locked</h2>
+                <p class="text-xs text-slate-500">Enter Master Password and 6-digit Authenticator OTP to unlock for this session</p>
+              </div>
+            </div>
+
+            <form id="formVaultUnlock" class="space-y-3">
+              <div id="vaultUnlockStandardFields" class="space-y-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Master Password</label>
+                  <input id="inputVaultUnlockPass" type="password" autocomplete="current-password"
+                    placeholder="Enter Master Password..."
+                    class="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:bg-white focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">2-Step Authenticator OTP (6 digits)</label>
+                  <input id="inputVaultUnlockOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="off"
+                    placeholder="000000"
+                    class="w-full h-9 px-3 rounded-lg bg-slate-50 border border-slate-200 font-mono text-sm font-extrabold tracking-widest text-slate-900 focus:bg-white focus:border-blue-500 outline-none">
+                </div>
+              </div>
+
+              <div id="vaultUnlockRecoveryFields" class="hidden space-y-2">
+                <label class="block text-[11px] font-bold text-amber-800">Emergency Recovery Code</label>
+                <input id="inputVaultRecoveryCode" type="text" autocomplete="off"
+                  placeholder="DMV-XXXX-XXXX-XXXX"
+                  class="w-full h-9 px-3 rounded-lg bg-amber-50 border border-amber-300 font-mono text-xs font-bold uppercase text-slate-900 outline-none">
+              </div>
+
+              <div id="vaultUnlockError" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button id="btnToggleRecoveryMode" type="button"
+                  class="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">Lost Phone? Use Recovery Code</button>
+                <button type="submit"
+                  class="h-9 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]">lock_open</span>
+                  <span>Unlock Vault</span>
+                </button>
+              </div>
             </form>
 
-            <!-- History Items Scroll List -->
-            <div id="cpHistoryList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll">
-              <!-- Populated dynamically by ExtraToolsUIManager -->
+            <!-- Recent Access Attempts Preview -->
+            <div class="pt-3 border-t border-slate-100">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 font-mono mb-1.5">Recent Access Audit</div>
+              <div id="vaultLockAuditPreview" class="space-y-1 max-h-28 overflow-y-auto text-[11px] custom-pan-scroll"></div>
             </div>
-          </section>
+          </div>
+        </div>
 
-          <!-- Right Column: Form Presets & Snippets (7 cols) -->
-          <section
-            class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
-            <!-- Preset Selector Header -->
-            <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-indigo-600">bookmarks</span>
-                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Form Presets</h2>
+        <!-- STATE C: Unlocked Vault Workstation -->
+        <div id="vaultUnlockedView" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+          <!-- Sticky Header Toolbar -->
+          <div class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 px-4 pt-3 pb-2.5 z-20 space-y-2">
+            <div class="max-w-7xl w-full mx-auto bg-surface-container-lowest border border-surface-container-high/80 rounded-xl px-3 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>Session Unlocked</span>
+                </span>
+                <div class="flex items-center gap-1 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
+                  <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Profiles:</span>
+                  <span id="vaultProfilesCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                </div>
+                <div class="flex items-center gap-1 px-2.5 py-1 bg-indigo-50/70 border border-indigo-200/70 rounded-lg text-xs">
+                  <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Logins:</span>
+                  <span id="vaultLoginsCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                </div>
+              </div>
+
+              <div class="flex items-center flex-wrap gap-1.5 ml-auto">
+                <button id="btnVaultDownloadTemplate" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px] text-slate-600">download</span>
+                  <span>Template</span>
+                </button>
+                <button id="btnVaultImportExcel" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">upload_file</span>
+                  <span>Import Excel</span>
+                </button>
+                <button id="btnVaultAddCredential" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 shadow-2xs cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">person_add</span>
+                  <span>Add Credential</span>
+                </button>
+                <button id="btnVaultViewAudit" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                  title="View unlock &amp; intrusion attempts">
+                  <span class="material-symbols-outlined text-[15px] text-amber-600">history_edu</span>
+                  <span>Audit</span>
+                </button>
+                <button id="btnVaultFloatDock" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+                  <span>Float Top-On-Screen</span>
+                </button>
+                <button id="btnVaultLockNow" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">lock</span>
+                  <span>Lock</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Strip: Category Pills + Year + Portal + Search -->
+            <div class="max-w-7xl w-full mx-auto bg-white border border-slate-200/90 rounded-xl px-3 py-2 shadow-2xs flex flex-wrap items-center gap-2">
+              <div id="vaultCategoryPills" class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                <button type="button" data-vcat="all" class="vault-cat-btn px-2.5 py-1 rounded-md bg-blue-600 text-white text-[11px] font-bold cursor-pointer">All</button>
+                <button type="button" data-vcat="student" class="vault-cat-btn px-2.5 py-1 rounded-md text-slate-700 hover:text-slate-900 text-[11px] font-bold cursor-pointer">Students</button>
+                <button type="button" data-vcat="staff" class="vault-cat-btn px-2.5 py-1 rounded-md text-slate-700 hover:text-slate-900 text-[11px] font-bold cursor-pointer">Staff</button>
+                <button type="button" data-vcat="college" class="vault-cat-btn px-2.5 py-1 rounded-md text-slate-700 hover:text-slate-900 text-[11px] font-bold cursor-pointer">College</button>
               </div>
 
               <div class="flex items-center gap-1.5">
-                <button id="btnAddNewPreset" type="button"
-                  class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs">
-                  <span class="material-symbols-outlined text-[14px]">add_circle</span>
-                  <span>New Preset</span>
-                </button>
-                <button id="btnRenameActivePreset" type="button"
-                  class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer"
-                  title="Rename selected preset">
-                  <span class="material-symbols-outlined text-[14px]">edit</span>
-                </button>
-                <button id="btnDeleteActivePreset" type="button"
-                  class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 flex items-center justify-center cursor-pointer"
-                  title="Delete selected preset">
-                  <span class="material-symbols-outlined text-[14px]">delete</span>
-                </button>
+                <span class="text-[10.5px] font-bold text-slate-500 font-mono">Year:</span>
+                <select id="vaultFilterBatch" class="text-xs font-semibold w-32" title="Filter by Academic Batch/Year">
+                  <option value="all">All Years</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10.5px] font-bold text-slate-500 font-mono">Portal:</span>
+                <select id="vaultFilterPortal" class="text-xs font-semibold w-36" title="Filter by Portal / Website">
+                  <option value="all">All Portals</option>
+                </select>
+              </div>
+
+              <div class="relative flex-1 min-w-[180px]">
+                <span class="material-symbols-outlined text-[15px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="inputVaultSearch" type="text" autocomplete="off" spellcheck="false"
+                  placeholder="Search name, UID, username, portal..."
+                  class="w-full h-8 pl-8 pr-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-blue-500 outline-none">
               </div>
             </div>
 
-            <!-- Inline Preset Name Prompt Bar (Hidden by default) -->
-            <form id="formPresetNamePrompt" class="hidden px-4 py-2 bg-indigo-50/70 border-b border-indigo-200 flex items-center gap-2 shrink-0">
-              <input id="inputPresetNamePrompt" type="text" autocomplete="off"
-                placeholder="Enter preset name (e.g. Swayam, CET Cell, College)..."
-                class="flex-1 h-8 px-2.5 rounded-lg bg-white border border-indigo-300 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20">
-              <button type="submit"
-                class="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Save</button>
-              <button id="btnCancelPresetPrompt" type="button"
-                class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold cursor-pointer">Cancel</button>
-            </form>
-
-            <!-- Preset Tabs Strip -->
-            <div id="cpPresetTabsStrip" class="px-4 py-2 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto shrink-0 bg-white">
-              <!-- Populated dynamically -->
+            <!-- Live Smart Ctrl+V Sequence Banner -->
+            <div id="vaultSmartPasteBanner"
+              class="hidden max-w-7xl w-full mx-auto bg-slate-900 text-white rounded-xl px-3.5 py-2 shadow-md flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+                <span id="vaultSmartPasteTitle" class="text-xs font-bold truncate">Smart Paste Ready</span>
+                <span id="vaultSmartPasteStepsText" class="text-[11px] font-mono text-emerald-300 truncate"></span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnVaultSmartPasteNext" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold cursor-pointer">Next Field ⏭</button>
+                <button id="btnVaultSmartPasteCancel" type="button"
+                  class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer">Cancel</button>
+              </div>
             </div>
+          </div>
 
-            <!-- Add New Snippet Form (Title + Copy Text + Password Mask Toggle) -->
-            <form id="formAddPresetSnippet" class="px-4 py-2.5 bg-slate-50/60 border-b border-slate-200/70 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center shrink-0">
-              <input id="inputSnippetTitle" type="text" autocomplete="off"
-                placeholder="Title (e.g. College Name)"
-                class="sm:col-span-4 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
-              <input id="inputSnippetValue" type="text" autocomplete="off"
-                placeholder="Copy Text (e.g. ABC Junior College, Pune)"
-                class="sm:col-span-5 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
-              <label
-                class="sm:col-span-2 h-8 px-2 rounded-lg bg-white border border-slate-200 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer select-none"
-                title="Mask value like a password">
-                <input id="chkSnippetSensitive" type="checkbox" class="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer">
-                <span>Mask</span>
-              </label>
-              <button type="submit"
-                class="sm:col-span-1 h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center cursor-pointer shadow-2xs"
-                title="Add snippet to active preset">
-                <span class="material-symbols-outlined text-[16px]">add</span>
-              </button>
-            </form>
-
-            <!-- Active Preset Snippets List -->
-            <div id="cpPresetSnippetsList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll">
-              <!-- Populated dynamically -->
+          <!-- Credentials Grid / List Viewport -->
+          <div id="vaultListScrollContainer" class="flex-1 min-h-0 overflow-y-auto p-4 custom-pan-scroll">
+            <div class="max-w-7xl w-full mx-auto space-y-2">
+              <div id="vaultRecordsList" class="space-y-2"></div>
+              <div id="vaultPaginationBar" class="hidden pt-2 flex items-center justify-between text-xs text-slate-600">
+                <span id="vaultPaginationInfo" class="font-mono text-[11px]"></span>
+                <div class="flex items-center gap-2">
+                  <button id="btnVaultPagePrev" type="button" class="px-3 py-1 rounded-lg bg-white border border-slate-200 font-bold cursor-pointer disabled:opacity-40">Prev</button>
+                  <button id="btnVaultPageNext" type="button" class="px-3 py-1 rounded-lg bg-white border border-slate-200 font-bold cursor-pointer disabled:opacity-40">Next</button>
+                </div>
+              </div>
             </div>
-          </section>
+          </div>
         </div>
       </div>
     </main>
@@ -228,8 +458,8 @@
   <footer
     class="w-full bg-slate-900 text-slate-100 px-gutter py-2 flex flex-nowrap items-center gap-space-sm border-t border-slate-700/80 shadow-2xl shrink-0 z-40 min-h-[50px] overflow-x-auto select-none">
     <div class="flex items-center gap-2 text-[11px] font-mono text-slate-300 shrink-0">
-      <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-400 font-bold">1-Click Copy</span>
-      <span class="text-slate-400 hidden sm:inline">Click any card to copy • Ctrl+F Search • Keys 1–7 Quick Copy</span>
+      <span id="extraToolsFooterModeBadge" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-400 font-bold">1-Click Copy</span>
+      <span id="extraToolsFooterHint" class="text-slate-400 hidden sm:inline">Click any card to copy • Ctrl+F Search • Keys 1–7 Quick Copy</span>
     </div>
 
     <div class="flex-1 min-w-0"></div>
@@ -245,4 +475,126 @@
       </button>
     </div>
   </footer>
+
+  <!-- Modal: Add / Edit Credential -->
+  <div id="vaultCredentialModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <form id="formVaultCredential" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="vaultModalTitle" class="text-sm font-extrabold text-slate-900">Add Credential</h3>
+        <button id="btnCloseVaultModal" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Profile Category</label>
+          <select id="inputVaultCredCategory" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-white">
+            <option value="student">Student</option>
+            <option value="staff">Staff</option>
+            <option value="college">College / Principal</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Batch / Year</label>
+          <input id="inputVaultCredBatch" type="text" placeholder="e.g. 2019-20 or 2025-26"
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Student / Staff / Profile Name *</label>
+          <input id="inputVaultCredName" type="text" required placeholder="e.g. Priya Ramesh Patil"
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Portal / Website *</label>
+          <input id="inputVaultCredPortal" type="text" list="vaultPortalsDatalist" required placeholder="e.g. Swayam, MSBNPE, MahaDBT"
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+          <datalist id="vaultPortalsDatalist">
+            <option value="Swayam"></option>
+            <option value="MSBNPE"></option>
+            <option value="MahaDBT"></option>
+            <option value="CET Cell"></option>
+            <option value="College Portal"></option>
+          </datalist>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">UID (Optional for 2-Field)</label>
+          <input id="inputVaultCredUid" type="text" placeholder="e.g. MSBNPE UID"
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Username / User ID</label>
+          <input id="inputVaultCredUsername" type="text" placeholder="e.g. 7020313630"
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Password</label>
+          <input id="inputVaultCredPassword" type="text" placeholder="Enter portal password..."
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white font-mono outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Note (Optional)</label>
+          <input id="inputVaultCredNote" type="text" placeholder="Remark or security answer..."
+            class="w-full h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white outline-none">
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCancelVaultModal" type="button" class="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">Save Encrypted</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Smart Excel (.xlsx) Batch Import -->
+  <div id="vaultImportModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <form id="formVaultImport" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Import Excel (.xlsx) Credentials</h3>
+        <button id="btnCloseVaultImport" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600">Select any college Excel sheet (.xlsx). Missing columns automatically use the defaults below.</p>
+        <input id="inputVaultExcelFile" type="file" accept=".xlsx" required
+          class="w-full p-2 rounded-lg border border-dashed border-blue-300 bg-blue-50/40 text-xs cursor-pointer">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Default Role</label>
+            <select id="importDefCategory" class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white">
+              <option value="student">Student</option>
+              <option value="staff">Staff</option>
+              <option value="college">College</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Default Year</label>
+            <input id="importDefBatch" type="text" value="2025-26"
+              class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Default Portal</label>
+            <input id="importDefPortal" type="text" value="Swayam" list="vaultPortalsDatalist"
+              class="w-full h-8 px-2 rounded-lg border border-slate-200 bg-slate-50">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCancelVaultImport" type="button" class="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Import &amp; Encrypt</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Access Audit Log -->
+  <div id="vaultAuditModal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Vault Access &amp; Security Audit Log</h3>
+        <button id="btnCloseVaultAudit" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div id="vaultAuditModalList" class="p-4 overflow-y-auto space-y-1.5 text-xs custom-pan-scroll"></div>
+    </div>
+  </div>
 </div>

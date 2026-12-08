@@ -1113,6 +1113,9 @@ input:where([type='file']):focus {
 .max-h-16 {
   max-height: 4rem;
 }
+.max-h-28 {
+  max-height: 7rem;
+}
 .max-h-36 {
   max-height: 9rem;
 }
@@ -1130,6 +1133,9 @@ input:where([type='file']):focus {
 }
 .max-h-\[60vh\] {
   max-height: 60vh;
+}
+.max-h-\[80vh\] {
+  max-height: 80vh;
 }
 .max-h-\[85vh\] {
   max-height: 85vh;
@@ -2337,6 +2343,9 @@ input:where([type='file']):focus {
 .bg-blue-50\/35 {
   background-color: rgb(239 246 255 / 0.35);
 }
+.bg-blue-50\/40 {
+  background-color: rgb(239 246 255 / 0.4);
+}
 .bg-blue-50\/60 {
   background-color: rgb(239 246 255 / 0.6);
 }
@@ -3204,6 +3213,9 @@ input:where([type='file']):focus {
 .pb-2\.5 {
   padding-bottom: 0.625rem;
 }
+.pb-3 {
+  padding-bottom: 0.75rem;
+}
 .pb-4 {
   padding-bottom: 1rem;
 }
@@ -3365,6 +3377,9 @@ input:where([type='file']):focus {
 }
 .text-\[36px\] {
   font-size: 36px;
+}
+.text-\[38px\] {
+  font-size: 38px;
 }
 .text-\[40px\] {
   font-size: 40px;
@@ -4682,6 +4697,10 @@ input:where([type='file']):focus {
 .focus\:border-blue-500:focus {
   --tw-border-opacity: 1;
   border-color: rgb(59 130 246 / var(--tw-border-opacity, 1));
+}
+.focus\:border-blue-600:focus {
+  --tw-border-opacity: 1;
+  border-color: rgb(37 99 235 / var(--tw-border-opacity, 1));
 }
 .focus\:border-emerald-500:focus {
   --tw-border-opacity: 1;

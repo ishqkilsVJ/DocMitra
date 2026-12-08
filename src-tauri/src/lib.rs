@@ -10,6 +10,35 @@ static PRINT_PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
 static NATIVE_DIALOG_OPEN: AtomicBool = AtomicBool::new(false);
 static LAST_SELF_WRITE_CLIPBOARD: Mutex<Option<String>> = Mutex::new(None);
 static CLIPBOARD_MONITOR_STARTED: AtomicBool = AtomicBool::new(false);
+static PASTE_SEQUENCE_ACTIVE: AtomicBool = AtomicBool::new(false);
+static PASTE_SEQUENCE: Mutex<Option<PasteSequenceState>> = Mutex::new(None);
+static SESSION_VAULT_SNAPSHOT: Mutex<Option<String>> = Mutex::new(None);
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteStep {
+    pub label: String,
+    pub value: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PasteSequenceStatus {
+    pub active: bool,
+    pub completed: bool,
+    pub index: usize,
+    pub total: usize,
+    pub current_label: String,
+    pub next_label: String,
+    pub record_label: String,
+}
+
+#[derive(Clone, Debug)]
+struct PasteSequenceState {
+    steps: Vec<PasteStep>,
+    current_index: usize,
+    record_label: String,
+}
 
 struct NativeDialogGuard;
 impl NativeDialogGuard {
@@ -1349,6 +1378,19 @@ mod win_clipboard {
         fn EmptyClipboard() -> i32;
         fn GetClipboardData(u_format: u32) -> isize;
         fn SetClipboardData(u_format: u32, h_mem: isize) -> isize;
+        fn GetAsyncKeyState(v_key: i32) -> i16;
+    }
+
+    pub fn is_ctrl_v_down() -> bool {
+        unsafe {
+            let ctrl = (GetAsyncKeyState(0x11) as u16 & 0x8000) != 0;
+            let v_key = (GetAsyncKeyState(0x56) as u16 & 0x8000) != 0;
+            ctrl && v_key
+        }
+    }
+
+    pub fn is_v_down() -> bool {
+        unsafe { (GetAsyncKeyState(0x56) as u16 & 0x8000) != 0 }
     }
 
     #[link(name = "kernel32")]
@@ -1434,6 +1476,80 @@ mod win_clipboard {
     }
 }
 
+fn build_paste_status(seq: &Option<PasteSequenceState>, completed: bool) -> PasteSequenceStatus {
+    match seq {
+        Some(s) if !s.steps.is_empty() && s.current_index < s.steps.len() => {
+            let cur = s.steps[s.current_index].label.clone();
+            let nxt = s
+                .steps
+                .get(s.current_index + 1)
+                .map(|x| x.label.clone())
+                .unwrap_or_default();
+            PasteSequenceStatus {
+                active: true,
+                completed: false,
+                index: s.current_index,
+                total: s.steps.len(),
+                current_label: cur,
+                next_label: nxt,
+                record_label: s.record_label.clone(),
+            }
+        }
+        _ => PasteSequenceStatus {
+            active: false,
+            completed,
+            index: 0,
+            total: 0,
+            current_label: String::new(),
+            next_label: String::new(),
+            record_label: String::new(),
+        },
+    }
+}
+
+fn advance_paste_sequence_internal(app_handle: &tauri::AppHandle) -> PasteSequenceStatus {
+    let mut next_to_write: Option<String> = None;
+    let mut status_out: Option<PasteSequenceStatus> = None;
+
+    if let Ok(mut guard) = PASTE_SEQUENCE.lock() {
+        if let Some(ref mut seq) = *guard {
+            if seq.current_index + 1 < seq.steps.len() {
+                seq.current_index += 1;
+                next_to_write = Some(seq.steps[seq.current_index].value.clone());
+                status_out = Some(build_paste_status(&Some(seq.clone()), false));
+            } else {
+                let done_label = seq.record_label.clone();
+                let tot = seq.steps.len();
+                *guard = None;
+                PASTE_SEQUENCE_ACTIVE.store(false, Ordering::SeqCst);
+                status_out = Some(PasteSequenceStatus {
+                    active: false,
+                    completed: true,
+                    index: tot,
+                    total: tot,
+                    current_label: String::new(),
+                    next_label: String::new(),
+                    record_label: done_label,
+                });
+            }
+        }
+    }
+
+    if let Some(txt) = next_to_write {
+        #[cfg(target_os = "windows")]
+        {
+            if let Ok(mut self_guard) = LAST_SELF_WRITE_CLIPBOARD.lock() {
+                *self_guard = Some(txt.clone());
+            }
+            let _ = win_clipboard::write_text(&txt);
+        }
+    }
+
+    let final_status = status_out.unwrap_or_else(|| build_paste_status(&None, false));
+    let _ = app_handle.emit("docmitra-paste-step-changed", final_status.clone());
+    final_status
+}
+
 fn start_clipboard_monitor(app_handle: tauri::AppHandle) {
     if CLIPBOARD_MONITOR_STARTED
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -1445,8 +1561,33 @@ fn start_clipboard_monitor(app_handle: tauri::AppHandle) {
     #[cfg(target_os = "windows")]
     std::thread::spawn(move || {
         let mut last_seq = win_clipboard::sequence_number();
+        let mut tick: u32 = 0;
+        let mut paste_key_armed = false;
+
         loop {
-            std::thread::sleep(std::time::Duration::from_millis(350));
+            let seq_active = PASTE_SEQUENCE_ACTIVE.load(Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(if seq_active { 35 } else { 350 }));
+            tick = tick.wrapping_add(1);
+
+            if seq_active {
+                if win_clipboard::is_ctrl_v_down() {
+                    paste_key_armed = true;
+                } else if paste_key_armed && !win_clipboard::is_v_down() {
+                    paste_key_armed = false;
+                    // Wait 120ms so target app completes reading current clipboard before advancing
+                    std::thread::sleep(std::time::Duration::from_millis(120));
+                    advance_paste_sequence_internal(&app_handle);
+                    last_seq = win_clipboard::sequence_number();
+                    continue;
+                }
+            } else {
+                paste_key_armed = false;
+            }
+
+            if seq_active && (tick % 10 != 0) {
+                continue;
+            }
+
             let seq = win_clipboard::sequence_number();
             if seq == last_seq {
                 continue;
@@ -1470,6 +1611,85 @@ fn start_clipboard_monitor(app_handle: tauri::AppHandle) {
             }
         }
     });
+}
+
+#[tauri::command]
+fn start_smart_paste_sequence(
+    app: tauri::AppHandle,
+    steps: Vec<PasteStep>,
+    record_label: String,
+) -> Result<PasteSequenceStatus, String> {
+    let clean_steps: Vec<PasteStep> = steps
+        .into_iter()
+        .filter(|s| !s.value.is_empty())
+        .collect();
+
+    if clean_steps.is_empty() {
+        return Err("No fields available to copy".to_string());
+    }
+
+    let first_val = clean_steps[0].value.clone();
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(mut guard) = LAST_SELF_WRITE_CLIPBOARD.lock() {
+            *guard = Some(first_val.clone());
+        }
+        win_clipboard::write_text(&first_val)?;
+    }
+
+    let state = PasteSequenceState {
+        steps: clean_steps,
+        current_index: 0,
+        record_label,
+    };
+    let status = build_paste_status(&Some(state.clone()), false);
+
+    if let Ok(mut guard) = PASTE_SEQUENCE.lock() {
+        *guard = Some(state);
+    }
+    PASTE_SEQUENCE_ACTIVE.store(true, Ordering::SeqCst);
+    let _ = app.emit("docmitra-paste-step-changed", status.clone());
+    Ok(status)
+}
+
+#[tauri::command]
+fn advance_smart_paste_sequence(app: tauri::AppHandle) -> Result<PasteSequenceStatus, String> {
+    Ok(advance_paste_sequence_internal(&app))
+}
+
+#[tauri::command]
+fn cancel_smart_paste_sequence(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Ok(mut guard) = PASTE_SEQUENCE.lock() {
+        *guard = None;
+    }
+    PASTE_SEQUENCE_ACTIVE.store(false, Ordering::SeqCst);
+    let _ = app.emit("docmitra-paste-step-changed", build_paste_status(&None, false));
+    Ok(true)
+}
+
+#[tauri::command]
+fn get_smart_paste_status() -> Result<PasteSequenceStatus, String> {
+    if let Ok(guard) = PASTE_SEQUENCE.lock() {
+        return Ok(build_paste_status(&guard, false));
+    }
+    Ok(build_paste_status(&None, false))
+}
+
+#[tauri::command]
+fn set_session_vault_snapshot(app: tauri::AppHandle, payload: Option<String>) -> Result<bool, String> {
+    if let Ok(mut guard) = SESSION_VAULT_SNAPSHOT.lock() {
+        *guard = payload;
+    }
+    let _ = app.emit("docmitra-vault-sync", ());
+    Ok(true)
+}
+
+#[tauri::command]
+fn get_session_vault_snapshot() -> Result<Option<String>, String> {
+    if let Ok(guard) = SESSION_VAULT_SNAPSHOT.lock() {
+        return Ok(guard.clone());
+    }
+    Ok(None)
 }
 
 #[tauri::command]
@@ -1590,6 +1810,13 @@ pub fn run() {
           return;
         }
         if window.label() == "main" {
+          if let Ok(mut guard) = SESSION_VAULT_SNAPSHOT.lock() {
+            *guard = None;
+          }
+          if let Ok(mut guard) = PASTE_SEQUENCE.lock() {
+            *guard = None;
+          }
+          PASTE_SEQUENCE_ACTIVE.store(false, Ordering::SeqCst);
           if let Some(float_win) = window.app_handle().get_webview_window("copy_paste_float") {
             let _ = float_win.destroy();
           }
@@ -1600,6 +1827,12 @@ pub fn run() {
       focus_main_window,
       get_native_clipboard_text,
       set_native_clipboard_text,
+      start_smart_paste_sequence,
+      advance_smart_paste_sequence,
+      cancel_smart_paste_sequence,
+      get_smart_paste_status,
+      set_session_vault_snapshot,
+      get_session_vault_snapshot,
       open_copy_paste_float_window,
       restore_main_from_float_window,
       pick_native_folder,
