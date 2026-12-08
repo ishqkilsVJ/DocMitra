@@ -280,17 +280,15 @@ export function getDocumentImagesFromPdf(pdfBytes) {
 
 /**
  * Converts a PDF to one or multiple JPG items preserving canonical naming.
- * Accepts optional fallback document images (e.g. from PDF.js canvas render for vector PDFs).
+ * Prefers system-rendered page images (proper page order, rotation & optimal size)
+ * and falls back to raw embedded JPEG extraction when rendered images are not supplied.
  * @param {Uint8Array} pdfBytes
  * @param {string} originalFilename
- * @param {Array<{ bytes: Uint8Array, width?: number, height?: number }>} [fallbackImages=[]]
+ * @param {Array<{ bytes: Uint8Array, width?: number, height?: number }>} [renderedImages=[]]
  * @returns {Array<{ fileName: string, blob: Blob, bytes: Uint8Array, size: number, pageIndex: number, width: number, height: number }>}
  */
-export function convertPdfToJpg(pdfBytes, originalFilename = 'Document.pdf', fallbackImages = []) {
-  let images = getDocumentImagesFromPdf(pdfBytes);
-  if (!images.length && fallbackImages && fallbackImages.length) {
-    images = fallbackImages;
-  }
+export function convertPdfToJpg(pdfBytes, originalFilename = 'Document.pdf', renderedImages = []) {
+  let images = (renderedImages && renderedImages.length) ? renderedImages : getDocumentImagesFromPdf(pdfBytes);
   const baseName = originalFilename.replace(/\.pdf$/i, '');
 
   if (!images.length) {
@@ -570,43 +568,112 @@ export function parsePageRanges(rangeStr, totalPages) {
 }
 
 /**
- * Universal PDF.js Canvas Fallback: Renders any PDF (including vector / computer-generated)
- * onto an offscreen canvas at the requested DPI and returns JPEG Uint8Arrays.
+ * Encodes an HTMLCanvasElement to JPEG Uint8Array at a given quality.
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} [quality=0.84]
+ * @returns {Uint8Array}
+ */
+export function encodeCanvasToJpegUint8(canvas, quality = 0.84) {
+  const dataUrl = canvas.toDataURL('image/jpeg', quality);
+  const base64Data = dataUrl.split(',')[1];
+  const binaryStr = atob(base64Data);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let b = 0; b < binaryStr.length; b++) {
+    bytes[b] = binaryStr.charCodeAt(b);
+  }
+  return bytes;
+}
+
+/**
+ * Encodes a rendered page/document canvas to an optimal JPEG size without quality loss.
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} [initialQuality=0.84]
+ * @param {number} [softMaxBytes=460800]
+ * @returns {Uint8Array}
+ */
+export function encodeCanvasToOptimalJpeg(canvas, initialQuality = 0.84, softMaxBytes = 460800) {
+  let bytes = encodeCanvasToJpegUint8(canvas, initialQuality);
+  if (bytes.length > softMaxBytes && initialQuality > 0.78) {
+    bytes = encodeCanvasToJpegUint8(canvas, 0.78);
+  }
+  if (bytes.length > softMaxBytes * 1.6) {
+    bytes = encodeCanvasToJpegUint8(canvas, 0.72);
+  }
+  return bytes;
+}
+
+/**
+ * Compiles an already-fitted A4 canvas (from JPG or PNG) into an optimal Pure %PDF-1.4 Blob & Uint8Array.
+ * Preserves sharp readability while preventing multi-MB camera bloat.
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} [origSizeBytes=0]
+ * @returns {Promise<{ blob: Blob, bytes: Uint8Array }>}
+ */
+export async function compileA4CanvasToOptimalPdf(canvas, origSizeBytes = 0) {
+  const isSmallInput = origSizeBytes > 0 && origSizeBytes <= 350 * 1024;
+  const qualities = isSmallInput ? [0.92] : [0.88, 0.82, 0.76];
+  const softMaxPdfBytes = isSmallInput ? Math.max(origSizeBytes * 1.15, 380 * 1024) : 750 * 1024;
+  const isLandscape = canvas.width > canvas.height;
+
+  let chosenBlob = null;
+  for (const q of qualities) {
+    const jpegBytes = encodeCanvasToJpegUint8(canvas, q);
+    const pdfBlob = createPdfFromJpegs(
+      [{ bytes: jpegBytes, width: canvas.width, height: canvas.height }],
+      isLandscape ? 'landscape' : 'portrait',
+      0,
+      { margin: 0 }
+    );
+    chosenBlob = pdfBlob;
+    if (pdfBlob.size <= softMaxPdfBytes) break;
+  }
+
+  const buf = await chosenBlob.arrayBuffer();
+  return { blob: chosenBlob, bytes: new Uint8Array(buf) };
+}
+
+/**
+ * Universal PDF.js Canvas Renderer: Renders any PDF (scanned, vector, or mixed)
+ * onto a clean white offscreen canvas at system-optimal DPI and returns optimally sized JPEG Uint8Arrays.
  * @param {Uint8Array} pdfBytes
- * @param {number} [dpi=150] - 150 (Fast/Standard) | 300 (High Quality) | 72 (Web)
- * @param {number} [quality=0.82]
+ * @param {number} [dpi=150] - Optimal system DPI (150 standard crisp readability)
+ * @param {number} [quality=0.84]
+ * @param {number} [extraRotation=0]
  * @returns {Promise<Array<{ bytes: Uint8Array, width: number, height: number, pageIndex: number }>>}
  */
-export async function renderPdfPagesToJpegs(pdfBytes, dpi = 150, quality = 0.82) {
+export async function renderPdfPagesToJpegs(pdfBytes, dpi = 150, quality = 0.84, extraRotation = 0) {
   if (typeof window === 'undefined' || !window.pdfjsLib) {
     throw new Error('PDF.js library is not loaded');
   }
 
   const pdf = await window.pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
   const numPages = pdf.numPages;
-  const scale = (dpi || 150) / 72;
+  const baseScale = (dpi || 150) / 72;
   const images = [];
 
   for (let i = 1; i <= numPages; i++) {
     const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale });
+    const effRot = ((page.rotate || 0) + (extraRotation || 0) + 360) % 360;
+    const baseVp = page.getViewport({ scale: 1.0, rotation: effRot });
+    const maxEdgeAtBase = Math.max(baseVp.width * baseScale, baseVp.height * baseScale);
+    const cappedScale = maxEdgeAtBase > 2480 ? baseScale * (2480 / maxEdgeAtBase) : baseScale;
+
+    const viewport = page.getViewport({ scale: cappedScale, rotation: effRot });
     const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext('2d');
+
+    // Fill clean white background so transparent PDFs never render black in JPEG
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     await page.render({
       canvasContext: ctx,
       viewport: viewport
     }).promise;
 
-    const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    const base64Data = dataUrl.split(',')[1];
-    const binaryStr = atob(base64Data);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let b = 0; b < binaryStr.length; b++) {
-      bytes[b] = binaryStr.charCodeAt(b);
-    }
+    const bytes = encodeCanvasToOptimalJpeg(canvas, quality, 450 * 1024);
 
     images.push({
       bytes,

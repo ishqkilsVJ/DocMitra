@@ -4295,10 +4295,6 @@ input:where([type='file']):focus {
 .hover\:border-primary\/80:hover {
   border-color: rgb(0 55 176 / 0.8);
 }
-.hover\:border-rose-300:hover {
-  --tw-border-opacity: 1;
-  border-color: rgb(253 164 175 / var(--tw-border-opacity, 1));
-}
 .hover\:border-rose-600:hover {
   --tw-border-opacity: 1;
   border-color: rgb(225 29 72 / var(--tw-border-opacity, 1));

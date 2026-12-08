@@ -17,13 +17,15 @@
         <a class="tool-ribbon-btn active-tool-card flex items-center justify-between px-3 py-2.5 rounded-xl bg-blue-600 text-white font-semibold shadow-md ring-2 ring-blue-500/45 transition-all group cursor-pointer"
           data-tool="compress_pdf" href="#">
           <div class="flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">compress</span>
+            <span
+              class="material-symbols-outlined text-[20px] text-primary group-hover:scale-105 transition-transform">compress</span>
             <span class="font-label-md text-label-md">Compress PDF</span>
           </div>
           <span
             class="active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0">
             <span class="relative flex h-2 w-2">
-              <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
+              <span
+                class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
             </span>
             <span>ACTIVE</span>
@@ -104,9 +106,12 @@
                 class="flex items-center space-x-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg text-xs text-slate-600 shadow-2xs">
                 <span class="material-symbols-outlined text-[14px] text-blue-600">info</span>
                 <span class="font-semibold text-slate-700 text-[11px]">Formats:</span>
-                <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-slate-800 text-white font-mono">PDF</span>
-                <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-600 text-white font-mono">JPG</span>
-                <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono">PNG</span>
+                <span id="fmtBadgePdf"
+                  class="px-1 py-0.2 rounded text-[9px] font-bold bg-slate-800 text-white font-mono">PDF</span>
+                <span id="fmtBadgeJpg"
+                  class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-600 text-white font-mono">JPG</span>
+                <span id="fmtBadgePng"
+                  class="px-1 py-0.2 rounded text-[9px] font-bold bg-indigo-600 text-white font-mono">PNG</span>
               </div>
 
               <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
@@ -296,7 +301,8 @@
               class="bg-white rounded-xl border border-blue-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
               <div class="flex items-center flex-wrap gap-2 flex-1 min-w-0">
                 <!-- Mode Segmented Switch -->
-                <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-1 shrink-0">
+                <div
+                  class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-1 shrink-0">
                   <button id="btnSplitModeEach" type="button" data-mode="split"
                     class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-blue-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[14px]">call_split</span>
@@ -442,7 +448,8 @@
               class="bg-white rounded-xl border border-emerald-200/90 shadow-xs py-1.5 px-3 flex flex-wrap items-center justify-between w-full overflow-hidden gap-2 hidden">
               <div class="flex items-center flex-wrap gap-2 flex-1 min-w-0">
                 <!-- Save Mode Toggle: In-Place Replace (Default) vs Copy Subfolder -->
-                <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-1 shrink-0"
+                <div
+                  class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-1 shrink-0"
                   title="Choose whether repaired files overwrite original files in-place or save copies into Repaired_PDF/">
                   <button id="btnRepairModeInPlace" type="button" data-repair-save="inplace"
                     class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-emerald-600 text-white shadow-xs flex items-center gap-1 transition-all cursor-pointer">
@@ -472,18 +479,22 @@
                       class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all"
                       title="Swayam / MahaOnline Safe Limit">&lt;= 300 KB</button>
                     <button type="button" data-repair-kb="500"
-                      class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all">&lt;= 500 KB</button>
+                      class="repair-size-pill px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-white rounded-md cursor-pointer transition-all">&lt;=
+                      500 KB</button>
                   </div>
                 </div>
 
                 <div class="h-5 w-px bg-slate-200 shrink-0"></div>
 
                 <!-- Clarity DPI Switch + Micro-Sharpen Toggle -->
-                <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-0.5 shrink-0">
+                <div
+                  class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shadow-inner gap-0.5 shrink-0">
                   <button id="btnRepairDpi180" type="button" data-repair-dpi="180"
-                    class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-white shadow-xs cursor-pointer transition-all">180 DPI</button>
+                    class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-white shadow-xs cursor-pointer transition-all">180
+                    DPI</button>
                   <button id="btnRepairDpi240" type="button" data-repair-dpi="240"
-                    class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer transition-all">240 DPI HD</button>
+                    class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer transition-all">240
+                    DPI HD</button>
                 </div>
 
                 <label
@@ -514,20 +525,6 @@
               </div>
             </div>
 
-            <!-- Other Contextual Controls (DPI for PDF to JPG) -->
-            <div class="flex items-center gap-2">
-              <!-- Unified Global Dropdown: PDF to JPG DPI -->
-              <div id="bentoJpgDpiWrapper" class="relative inline-flex items-center gap-1.5 hidden">
-                <span class="text-[10.5px] font-bold text-secondary font-mono-code">DPI:</span>
-                <select id="pdfJpgDpiSelect" class="font-mono-code text-[11px] font-bold w-44"
-                  title="Select PDF to JPG Output Resolution (DPI)">
-                  <option value="150" data-dm-badge="Fast" data-dm-badge-tone="blue" selected>150 DPI (Standard)
-                  </option>
-                  <option value="300" data-dm-badge="HD" data-dm-badge-tone="green">300 DPI (High Quality)</option>
-                  <option value="72" data-dm-badge="Web" data-dm-badge-tone="amber">72 DPI (Web Compact)</option>
-                </select>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -631,8 +628,7 @@
         </div>
 
         <!-- Center: Compact Multi-Page Navigator -->
-        <div
-          class="flex items-center gap-1.5 bg-blue-50/70 border border-blue-200 rounded-lg px-2 py-0.5">
+        <div class="flex items-center gap-1.5 bg-blue-50/70 border border-blue-200 rounded-lg px-2 py-0.5">
           <button id="btnPdfModalPrev" type="button"
             class="w-5 h-5 rounded bg-white hover:bg-blue-600 text-slate-700 hover:text-white border border-slate-200 flex items-center justify-center transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
             title="Previous Page (▲ / PgUp)">
@@ -685,8 +681,7 @@
   <!-- Modal: Unlock Password-Protected PDF (e-Aadhaar / Locked Documents) -->
   <div id="pdfRepairPasswordModal"
     class="fixed inset-0 z-[1050] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
-    <div
-      class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -698,11 +693,14 @@
           </div>
         </div>
         <button id="btnRepairPwdSkip" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-200/70 cursor-pointer">Skip File</button>
+          class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-200/70 cursor-pointer">Skip
+          File</button>
       </div>
       <form class="p-5 space-y-3" onsubmit="return false;">
-        <p class="text-xs text-slate-600 leading-relaxed">Enter the open password (for example, e-Aadhaar DOB/Name password) to unlock and save a permanently unprotected Pure <code>%PDF-1.4</code> copy.</p>
-        <input id="inputRepairPdfPassword" type="password" autocomplete="current-password" placeholder="Enter PDF open password..."
+        <p class="text-xs text-slate-600 leading-relaxed">Enter the open password (for example, e-Aadhaar DOB/Name
+          password) to unlock and save a permanently unprotected Pure <code>%PDF-1.4</code> copy.</p>
+        <input id="inputRepairPdfPassword" type="password" autocomplete="current-password"
+          placeholder="Enter PDF open password..."
           class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:border-emerald-500 focus:outline-none">
         <p id="pdfRepairPwdError" class="hidden text-xs font-bold text-rose-600"></p>
       </form>

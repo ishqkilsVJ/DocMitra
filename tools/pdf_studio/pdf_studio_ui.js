@@ -25,6 +25,8 @@ import {
   extractJpegsFromPdf,
   getDocumentImagesFromPdf,
   convertPdfToJpg,
+  compileA4CanvasToOptimalPdf,
+  getConvertedFilename,
   splitPdfDocument,
   mergePdfDocuments,
   rotatePdfDocument,
@@ -33,7 +35,11 @@ import {
   parsePageRanges,
   renderPdfPagesToJpegs
 } from './pdf_studio_logic.js';
-import { rotateFilePhysicallyOnDisk } from '../../shared/pdf-rotation.js';
+import {
+  rotatePdfBytes,
+  rotateImageBytes,
+  rotateFilePhysicallyOnDisk
+} from '../../shared/pdf-rotation.js';
 import { sanitizeAndRepairPdfBytes, inspectPdfHealth, repairPdfToPure14 } from '../../shared/pdf-repair.js';
 import {
   compressBatchParallel,
@@ -51,7 +57,6 @@ export class PdfStudioUIManager {
     this.activeFolderPath = '';
     this.activeFolderName = '';
     this.targetKb = 300;
-    this.jpgDpi = 150;
     this.splitPageRange = '';
     this.isProcessing = false;
     this.lastOutputFolder = '';
@@ -157,7 +162,6 @@ export class PdfStudioUIManager {
     const splitWrapper = document.getElementById('splitControlBar');
     const repairWrapper = document.getElementById('repairControlBar');
     const mergeCompressBar = document.getElementById('mergeCompressControlBar');
-    const dpiWrapper = document.getElementById('bentoJpgDpiWrapper');
     const chipCompress = document.getElementById('chipCompressOutputEstimate');
     const chipMerge = document.getElementById('chipMergeDossierSummary');
     const chipCurrent = document.getElementById('chipCurrentTotalSize');
@@ -171,10 +175,28 @@ export class PdfStudioUIManager {
     if (splitWrapper) splitWrapper.classList.toggle('hidden', toolName !== 'split_pdf');
     if (repairWrapper) repairWrapper.classList.toggle('hidden', toolName !== 'repair_pdf');
     if (mergeCompressBar) mergeCompressBar.classList.toggle('hidden', !showSharedCompressBar);
-    if (dpiWrapper) dpiWrapper.classList.toggle('hidden', toolName !== 'pdf_to_jpg');
     if (chipCompress) chipCompress.classList.toggle('hidden', !(toolName === 'compress_pdf' || showSharedCompressBar));
     if (chipMerge) chipMerge.classList.toggle('hidden', !(toolName === 'merge_pdf' || toolName === 'split_pdf'));
     if (chipCurrent) chipCurrent.classList.toggle('hidden', toolName === 'merge_pdf' || toolName === 'split_pdf');
+
+    // Sync Supported Formats Pill strictly per tool
+    const spec = this._getToolIntakeSpec();
+    const fmtPdf = document.getElementById('fmtBadgePdf');
+    const fmtJpg = document.getElementById('fmtBadgeJpg');
+    const fmtPng = document.getElementById('fmtBadgePng');
+    if (fmtPdf) fmtPdf.classList.toggle('hidden', !spec.allowPdf);
+    if (fmtJpg) fmtJpg.classList.toggle('hidden', !spec.allowImage);
+    if (fmtPng) fmtPng.classList.toggle('hidden', !spec.allowImage);
+
+    // Filter out any queued files that are incompatible with the newly selected tool
+    if (this.files.length > 0) {
+      const prevCount = this.files.length;
+      this.files = this.files.filter(f => spec.filterRegex.test(f.name || ''));
+      const removed = prevCount - this.files.length;
+      if (removed > 0) {
+        toast.show('Incompatible Files Removed', `Removed ${removed} file(s) not supported by ${this._getToolDisplayName(toolName)}.`, 'info');
+      }
+    }
 
     this._updateProcessButtonLabel();
     this.updateStats();
@@ -566,17 +588,7 @@ export class PdfStudioUIManager {
   }
 
   _bindBentoDropdowns() {
-    // Unified Global Dropdown: PDF to JPG DPI
-    const selDpi = document.getElementById('pdfJpgDpiSelect');
-    if (selDpi) {
-      selDpi.value = String(this.jpgDpi || 150);
-      selDpi.addEventListener('change', (e) => {
-        const dpi = parseInt(e.target.value, 10) || 150;
-        this.jpgDpi = dpi;
-        this._updateProcessButtonLabel();
-        toast.show('DPI Updated', `PDF to JPG resolution set to ${dpi} DPI`, 'info');
-      });
-    }
+    // System-managed optimal settings (no manual DPI dropdown required)
   }
 
   _bindFilenameInput(inputEl, defaultName, onUpdate, onEmptyBlur) {
@@ -1012,22 +1024,17 @@ export class PdfStudioUIManager {
       if (this.isDraggingCard) return;
 
       const items = Array.from(e.dataTransfer?.files || []);
-      const isMixedMode = this.activeTool === 'compress_pdf' || this.activeTool === 'merge_pdf';
-      const isJpgMode = this.activeTool === 'jpg_to_pdf';
-      const filterRegex = (isMixedMode || isJpgMode)
-        ? (isJpgMode ? /\.(jpe?g|png)$/i : /\.(pdf|jpe?g|png)$/i)
-        : /\.pdf$/i;
-
-      const validFiles = items.filter(f => filterRegex.test(f.name));
-      const invalidFiles = items.filter(f => !filterRegex.test(f.name));
+      const spec = this._getToolIntakeSpec();
+      const validFiles = items.filter(f => spec.filterRegex.test(f.name));
+      const invalidFiles = items.filter(f => !spec.filterRegex.test(f.name));
 
       if (invalidFiles.length > 0) {
-        toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, 'warning');
+        toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). ${spec.allowedMessage}`, 'warning');
       }
 
       if (validFiles.length === 0) {
         if (invalidFiles.length === 0) {
-          toast.show('No Files Dropped', isMixedMode ? 'Please drop PDF, JPG, or PNG files.' : 'Please drop valid documents.', 'warning');
+          toast.show('No Files Dropped', spec.dropHint, 'warning');
         }
         return;
       }
@@ -1109,16 +1116,11 @@ export class PdfStudioUIManager {
       this.activeFolderPath = res.path || '';
       this.activeFolderName = res.name || (res.path ? res.path.split(/[\/\\]/).pop() : 'Selected Folder');
 
-      const isMixedMode = ['compress_pdf', 'merge_pdf', 'split_pdf'].includes(this.activeTool);
-      const isJpgMode = this.activeTool === 'jpg_to_pdf';
-      const targetFiles = (res.files || []).filter(f => {
-        if (isMixedMode) return /\.(pdf|jpe?g|png|webp)$/i.test(f.name);
-        if (isJpgMode) return /\.(jpe?g|png|webp)$/i.test(f.name);
-        return /\.pdf$/i.test(f.name);
-      });
+      const spec = this._getToolIntakeSpec();
+      const targetFiles = (res.files || []).filter(f => spec.filterRegex.test(f.name));
 
       if (targetFiles.length === 0) {
-        toast.show('No Files Found', `Folder contains 0 matching documents.`, 'warning');
+        toast.show('No Files Found', `Folder contains 0 matching documents. ${spec.allowedMessage}`, 'warning');
         return;
       }
 
@@ -1130,23 +1132,55 @@ export class PdfStudioUIManager {
   }
 
   _getToolIntakeSpec() {
-    const isMixedMode = ['compress_pdf', 'merge_pdf', 'split_pdf'].includes(this.activeTool);
+    const isMixedAll = ['compress_pdf', 'merge_pdf', 'split_pdf'].includes(this.activeTool);
+    const isRotateMode = this.activeTool === 'rotate_pdf';
     const isJpgMode = this.activeTool === 'jpg_to_pdf';
+    const isMixedMode = isMixedAll || isRotateMode;
+    const allowPdf = !isJpgMode;
+    const allowImage = isMixedAll || isRotateMode || isJpgMode;
+
+    let nativeFilter = 'PDF Documents (*.pdf)|*.pdf';
+    let nativeTitle = 'Select PDF Files - DocMitra';
+    let acceptAttr = '.pdf,application/pdf';
+    let filterRegex = /\.pdf$/i;
+    let allowedMessage = 'Only PDF files are allowed in this tool.';
+    let dropHint = 'Please drop PDF files.';
+
+    if (isJpgMode) {
+      nativeFilter = 'Images (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png';
+      nativeTitle = 'Select JPG or PNG Images - DocMitra';
+      acceptAttr = '.jpg,.jpeg,.png,image/jpeg,image/png';
+      filterRegex = /\.(jpe?g|png)$/i;
+      allowedMessage = 'Only JPG and PNG images are allowed in JPG to PDF.';
+      dropHint = 'Please drop JPG or PNG images.';
+    } else if (isRotateMode) {
+      nativeFilter = 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png';
+      nativeTitle = 'Select PDF, JPG, or PNG Files - DocMitra';
+      acceptAttr = '.pdf,.jpg,.jpeg,.png,image/jpeg,image/png,application/pdf';
+      filterRegex = /\.(pdf|jpe?g|png)$/i;
+      allowedMessage = 'Only PDF, JPG, and PNG files are allowed in Rotate PDF.';
+      dropHint = 'Please drop PDF, JPG, or PNG files.';
+    } else if (isMixedAll) {
+      nativeFilter = 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png;*.webp)|*.pdf;*.jpg;*.jpeg;*.png;*.webp';
+      nativeTitle = 'Select Documents (PDF, JPG, PNG) - DocMitra';
+      acceptAttr = '.pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf';
+      filterRegex = /\.(pdf|jpe?g|png|webp)$/i;
+      allowedMessage = 'Only PDF, JPG, and PNG files are allowed.';
+      dropHint = 'Please drop PDF, JPG, or PNG files.';
+    }
+
     return {
       isMixedMode,
       isJpgMode,
-      nativeFilter: isMixedMode
-        ? 'Documents & Images (*.pdf;*.jpg;*.jpeg;*.png;*.webp)|*.pdf;*.jpg;*.jpeg;*.png;*.webp'
-        : (isJpgMode ? 'Images (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp' : 'PDF Documents (*.pdf)|*.pdf'),
-      nativeTitle: isMixedMode
-        ? 'Select Documents (PDF, JPG, PNG) - DocMitra'
-        : (isJpgMode ? 'Select Images for PDF - DocMitra' : 'Select PDF Files - DocMitra'),
-      acceptAttr: (isMixedMode || isJpgMode)
-        ? '.pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf'
-        : '.pdf,application/pdf',
-      filterRegex: (isMixedMode || isJpgMode)
-        ? (isJpgMode ? /\.(jpe?g|png|webp)$/i : /\.(pdf|jpe?g|png|webp)$/i)
-        : /\.pdf$/i
+      isRotateMode,
+      allowPdf,
+      allowImage,
+      nativeFilter,
+      nativeTitle,
+      acceptAttr,
+      filterRegex,
+      allowedMessage,
+      dropHint
     };
   }
 
@@ -1279,7 +1313,7 @@ export class PdfStudioUIManager {
       const validFiles = fileList.filter(f => spec.filterRegex.test(f.name));
       const invalidFiles = fileList.filter(f => !spec.filterRegex.test(f.name));
       if (invalidFiles.length > 0) {
-        toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, 'warning');
+        toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). ${spec.allowedMessage}`, 'warning');
       }
       if (validFiles.length > 0) {
         this.completionSummary = null;
@@ -1300,6 +1334,7 @@ export class PdfStudioUIManager {
       toast.show('Unsupported File Skipped', `Skipped ${invalidFiles.length} unsupported file(s). Only PDF, JPG, and PNG are allowed.`, 'warning');
     }
     if (validFiles.length === 0) return;
+    this.completionSummary = null;
 
     for (const f of validFiles) {
       try {
@@ -1560,16 +1595,16 @@ export class PdfStudioUIManager {
         const m = (isMergeCompress || isSplitMergeCompress)
           ? this._computeBlurVisibility(totalBytes, this.mergeTargetKb, totalPages)
           : (() => {
-              // Split-Each: worst-case selected page determines readability alert cleanly
-              let worst = null;
-              for (const sf of selectedFiles) {
-                const sm = this._computeBlurVisibility(sf.size || 0, this.mergeTargetKb, 1);
-                if (!worst || sm.visPct < worst.visPct || (!worst.shouldBlur && sm.shouldBlur) || (worst.inLimit && !sm.inLimit)) {
-                  worst = sm;
-                }
+            // Split-Each: worst-case selected page determines readability alert cleanly
+            let worst = null;
+            for (const sf of selectedFiles) {
+              const sm = this._computeBlurVisibility(sf.size || 0, this.mergeTargetKb, 1);
+              if (!worst || sm.visPct < worst.visPct || (!worst.shouldBlur && sm.shouldBlur) || (worst.inLimit && !sm.inLimit)) {
+                worst = sm;
               }
-              return worst || this._computeBlurVisibility(0, this.mergeTargetKb, 1);
-            })();
+            }
+            return worst || this._computeBlurVisibility(0, this.mergeTargetKb, 1);
+          })();
         mergeStatusEl.classList.remove('hidden');
         if (m.inLimit) {
           mergeStatusEl.innerHTML = `
@@ -1732,19 +1767,76 @@ export class PdfStudioUIManager {
             </div>
           `;
         } else {
+          const summaryMetaMap = {
+            compress_pdf: {
+              title: 'Batch Compression Complete!',
+              desc: 'All documents were optimized and saved directly into the destination subfolder.',
+              icon: 'task_alt',
+              countLabel: 'Total Files',
+              countText: `${s.totalFiles} Files`,
+              countSub: '100% Succeeded',
+              outSub: `-${s.savedPct || 0}% Saved`
+            },
+            split_pdf: {
+              title: 'Split Complete!',
+              desc: 'All selected pages were extracted sequentially into the destination subfolder.',
+              icon: 'call_split',
+              countLabel: 'Split Files',
+              countText: `${s.totalFiles} PDF(s)`,
+              countSub: 'Sequential Order',
+              outSub: 'Portal Ready'
+            },
+            pdf_to_jpg: {
+              title: 'PDF to JPG Complete!',
+              desc: 'All PDF pages were converted into crisp, properly sized JPG images.',
+              icon: 'image',
+              countLabel: 'Exported JPGs',
+              countText: `${s.savedCount || s.totalFiles} JPG(s)`,
+              countSub: `${s.totalFiles} Source PDF(s)`,
+              outSub: 'System Optimal JPG'
+            },
+            jpg_to_pdf: {
+              title: 'JPG to PDF Complete!',
+              desc: 'Each image was converted cleanly into an individual A4 Pure %PDF-1.4 document.',
+              icon: 'picture_as_pdf',
+              countLabel: 'Created PDFs',
+              countText: `${s.totalFiles} PDF(s)`,
+              countSub: '1:1 Individual Mode',
+              outSub: s.savedPct > 0 ? `-${s.savedPct}% Optimized` : 'Crisp Quality'
+            },
+            rotate_pdf: {
+              title: 'Rotation Complete!',
+              desc: 'All rotated documents and images were saved safely into Rotated_PDF/.',
+              icon: 'rotate_right',
+              countLabel: 'Rotated Files',
+              countText: `${s.totalFiles} File(s)`,
+              countSub: 'Original Preserved',
+              outSub: 'Rotated_PDF Ready'
+            },
+            clean_pdf: {
+              title: 'Clean & Enhance Complete!',
+              desc: 'All documents were sanitized and saved safely into Enhanced_PDF/.',
+              icon: 'auto_fix_high',
+              countLabel: 'Enhanced Files',
+              countText: `${s.totalFiles} PDF(s)`,
+              countSub: 'Portal-Ready PDF',
+              outSub: 'Sanitized'
+            }
+          };
+          const meta = summaryMetaMap[s.tool] || summaryMetaMap.compress_pdf;
           summaryCard.className = 'col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-emerald-500/30 shadow-xl p-8 flex flex-col items-center text-center';
           summaryCard.innerHTML = `
             <div class="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mb-4 shadow-xs">
-              <span class="material-symbols-outlined text-[36px]">task_alt</span>
+              <span class="material-symbols-outlined text-[36px]">${meta.icon}</span>
             </div>
-            <h3 class="text-xl font-bold text-slate-800 tracking-tight">Batch Compression Complete!</h3>
-            <p class="text-xs text-slate-500 mt-1 mb-6">All documents were optimized and saved directly into the source folder.</p>
+            <h3 class="text-xl font-bold text-slate-800 tracking-tight">${meta.title}</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-6">${meta.desc}</p>
 
             <div class="grid grid-cols-3 gap-3 w-full mb-6">
               <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
-                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Total Files</div>
-                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${s.totalFiles} Files</div>
-                <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">100% Succeeded</div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">${meta.countLabel}</div>
+                <div class="text-base font-extrabold text-slate-800 mt-1 font-mono">${meta.countText}</div>
+                <div class="text-[10px] text-emerald-600 font-semibold mt-0.5">${meta.countSub}</div>
               </div>
               <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 text-center">
                 <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">Before Size</div>
@@ -1754,7 +1846,7 @@ export class PdfStudioUIManager {
               <div class="bg-emerald-50/60 rounded-xl p-3 border border-emerald-200 text-center">
                 <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider font-mono">Output Size</div>
                 <div class="text-base font-extrabold text-emerald-700 mt-1 font-mono">${outStr}</div>
-                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">-${s.savedPct}% Saved</div>
+                <div class="text-[10px] text-emerald-700 font-bold mt-0.5">${meta.outSub}</div>
               </div>
             </div>
 
@@ -1764,9 +1856,9 @@ export class PdfStudioUIManager {
             </div>
 
             <div class="grid grid-cols-2 gap-3 w-full">
-              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-rose-50/50 text-slate-700 hover:text-rose-600 font-bold text-xs border border-slate-200 hover:border-rose-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
-                <span class="material-symbols-outlined text-[17px] text-rose-500">delete_sweep</span>
-                <span>Clear Queue</span>
+              <button id="btnResetBatchLink" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-blue-50/50 text-slate-700 hover:text-blue-700 font-bold text-xs border border-slate-200 hover:border-blue-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
+                <span class="material-symbols-outlined text-[17px] text-blue-600">add_circle</span>
+                <span>Process More</span>
               </button>
               <button id="btnCenterOpenFolder" type="button" class="h-10 w-full rounded-lg bg-white hover:bg-emerald-50/50 text-slate-700 hover:text-emerald-700 font-bold text-xs border border-slate-200 hover:border-emerald-300 flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer active:scale-98">
                 <span class="material-symbols-outlined text-[17px] text-emerald-600">folder_open</span>
@@ -2325,6 +2417,15 @@ export class PdfStudioUIManager {
           thumbBox.appendChild(diagBadge);
         }
 
+        // Show live rotation angle pill when queued item has pending preview rotation
+        const pendingRot = ((file.rotation || 0) % 360 + 360) % 360;
+        if (pendingRot !== 0) {
+          const rotPill = document.createElement('div');
+          rotPill.className = 'card-rotation-badge absolute top-2 right-2 bg-blue-600 text-white text-[10px] font-bold font-mono px-1.5 py-0.5 rounded shadow-sm pointer-events-none z-10';
+          rotPill.textContent = `↻ ${pendingRot}°`;
+          thumbBox.appendChild(rotPill);
+        }
+
         // Render thumbnail with cache check and buffer cloning (No 1p/2p badges)
         if (file.thumbUrl) {
           const img = new Image();
@@ -2342,7 +2443,8 @@ export class PdfStudioUIManager {
             this.updateStats();
             this.updateCardsProjectedSize();
             pdf.getPage(1).then(page => {
-              const viewport = page.getViewport({ scale: 0.5, rotation: file.rotation || 0 });
+              const effRot = ((page.rotate || 0) + (file.rotation || 0) + 360) % 360;
+              const viewport = page.getViewport({ scale: 0.5, rotation: effRot });
               canvas.height = viewport.height;
               canvas.width = viewport.width;
               page.render({
@@ -2367,10 +2469,16 @@ export class PdfStudioUIManager {
           const blob = new Blob([file.bytes.slice()], { type: isPng ? 'image/png' : 'image/jpeg' });
           img.src = URL.createObjectURL(blob);
           img.onload = () => {
-            canvas.width = img.width;
-            canvas.height = img.height;
+            const rot = ((file.rotation || 0) % 360 + 360) % 360;
+            const swap = rot === 90 || rot === 270;
+            canvas.width = swap ? img.height : img.width;
+            canvas.height = swap ? img.width : img.height;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((rot * Math.PI) / 180);
+            ctx.drawImage(img, -img.width / 2, -img.height / 2);
+            ctx.restore();
             try {
               file.thumbUrl = canvas.toDataURL('image/jpeg', 0.85);
             } catch (e) { }
@@ -2579,6 +2687,21 @@ export class PdfStudioUIManager {
   async rotateSingleFile(idx) {
     const file = this.files[idx];
     if (!file || !file.bytes) return;
+
+    // Non-destructive preview rotation for Rotate PDF, PDF to JPG, and JPG to PDF (never overwrites source files)
+    if (['rotate_pdf', 'pdf_to_jpg', 'jpg_to_pdf'].includes(this.activeTool)) {
+      file.rotation = ((file.rotation || 0) + 90) % 360;
+      file.thumbUrl = null;
+      this.renderQueue();
+      toast.show(
+        'Rotation Updated',
+        file.rotation === 0
+          ? `${file.name} reset to 0° (Original).`
+          : `${file.name} preview rotated to ${file.rotation}°.`,
+        'info'
+      );
+      return;
+    }
 
     toast.show('Rotating...', `Rotating ${file.name} 90° clockwise...`, 'info');
     try {
@@ -2916,6 +3039,17 @@ export class PdfStudioUIManager {
     const file = (this.modalFileIdx >= 0 && this.files[this.modalFileIdx]) ? this.files[this.modalFileIdx] : null;
     if (!file || !file.bytes) return;
 
+    // Non-destructive preview rotation for Rotate PDF, PDF to JPG, and JPG to PDF
+    if (['rotate_pdf', 'pdf_to_jpg', 'jpg_to_pdf'].includes(this.activeTool)) {
+      file.rotation = ((file.rotation || 0) + deg + 360) % 360;
+      file.thumbUrl = null;
+      this.modalRotation = file.rotation;
+      this._refreshModalView();
+      this.renderQueue();
+      toast.show('Preview Rotated', `${file.name} set to ${file.rotation}°.`, 'info');
+      return;
+    }
+
     const ext = file.name.split('.').pop();
     const res = await rotateFilePhysicallyOnDisk({
       filePath: file.path,
@@ -3223,6 +3357,123 @@ export class PdfStudioUIManager {
     return { finalBytes, totalPages };
   }
 
+  _renderCenterProgressCard(grid, {
+    title,
+    subtitle,
+    countText,
+    origStr,
+    modeLabel = 'System Optimal',
+    modeSub = 'Native IPC',
+    rightFooter = 'Processing...'
+  }) {
+    if (!grid) return {};
+    grid.className = 'flex items-center justify-center min-h-[380px] w-full';
+    grid.innerHTML = `
+      <div id="pdfCenterProgressCard" class="col-span-full max-w-xl w-full mx-auto bg-white rounded-2xl border-2 border-blue-500/30 shadow-xl p-7 flex flex-col items-center text-center">
+        <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mb-3 shadow-xs">
+          <span class="material-symbols-outlined text-[32px] animate-spin">sync</span>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 tracking-tight">${title}</h3>
+        <p id="pdfCenterProgressFileName" class="text-xs text-blue-600 font-mono mt-1 mb-5 truncate max-w-sm">${subtitle}</p>
+
+        <div class="grid grid-cols-3 gap-3 w-full mb-5 text-center font-mono">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Processed</div>
+            <div id="pdfCenterProgressCount" class="text-sm font-extrabold text-slate-800 mt-0.5">${countText}</div>
+            <div class="text-[10px] text-blue-600 font-semibold mt-0.5">Batch Active</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Input Size</div>
+            <div class="text-sm font-extrabold text-slate-700 mt-0.5">${origStr}</div>
+            <div class="text-[10px] text-slate-400 font-medium mt-0.5">Original</div>
+          </div>
+          <div class="bg-blue-50/60 rounded-xl p-2.5 border border-blue-200">
+            <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">${modeLabel}</div>
+            <div id="pdfCenterProgressEta" class="text-sm font-extrabold text-blue-700 mt-0.5">Estimating...</div>
+            <div class="text-[10px] text-blue-600 font-bold mt-0.5">${modeSub}</div>
+          </div>
+        </div>
+
+        <div class="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-200/80 mb-2">
+          <div id="pdfCenterProgressBar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-200 shadow-xs" style="width: 0%;"></div>
+        </div>
+
+        <div class="w-full flex items-center justify-between text-xs font-mono text-slate-500 px-1 mb-4">
+          <span id="pdfCenterProgressPct" class="font-bold text-slate-800">0% Completed</span>
+          <span class="text-slate-400">${rightFooter}</span>
+        </div>
+
+        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Zero-Port Native IPC Engine Active</span>
+        </div>
+      </div>
+    `;
+    return {
+      centerBar: document.getElementById('pdfCenterProgressBar'),
+      centerCount: document.getElementById('pdfCenterProgressCount'),
+      centerEta: document.getElementById('pdfCenterProgressEta'),
+      centerFileName: document.getElementById('pdfCenterProgressFileName'),
+      centerPct: document.getElementById('pdfCenterProgressPct')
+    };
+  }
+
+  _rotateImageSourceToCanvas(imgSource, rotationDeg = 0) {
+    const rot = ((rotationDeg || 0) % 360 + 360) % 360;
+    if (rot === 0) return imgSource;
+    const w = imgSource.naturalWidth || imgSource.width;
+    const h = imgSource.naturalHeight || imgSource.height;
+    const swap = rot === 90 || rot === 270;
+    const cv = document.createElement('canvas');
+    cv.width = swap ? h : w;
+    cv.height = swap ? w : h;
+    const ctx = cv.getContext('2d');
+    ctx.translate(cv.width / 2, cv.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.drawImage(imgSource, -w / 2, -h / 2);
+    return cv;
+  }
+
+  _updateStandardProgress({ centerBar, centerCount, centerEta, centerFileName, centerPct }, completed, total, startTime, currentName) {
+    const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 100;
+    const elapsedSec = Math.max(0.1, (Date.now() - startTime) / 1000);
+    const avgPerFile = completed > 0 ? elapsedSec / completed : 0;
+    const remaining = Math.max(0, total - completed);
+    const etaSec = Math.max(1, Math.round(avgPerFile * remaining));
+    const etaText = remaining > 0 ? (completed > 0 ? `Est. ~${etaSec}s left` : 'Estimating...') : 'Finalizing...';
+
+    if (centerBar) centerBar.style.width = `${pct}%`;
+    if (centerCount) centerCount.textContent = `${completed} / ${total} Files`;
+    if (centerEta) centerEta.textContent = etaText;
+    if (centerFileName) centerFileName.textContent = currentName;
+    if (centerPct) centerPct.textContent = `${pct}% Completed`;
+  }
+
+  _finalizeStandardBatch({ opName, subfolder, totalFiles, savedCount, origTotalBytes, outTotalBytes, gridContainer, toastTitle, toastMsg }) {
+    const savedPct = origTotalBytes > 0 && origTotalBytes > outTotalBytes
+      ? Math.round(((origTotalBytes - outTotalBytes) / origTotalBytes) * 100)
+      : 0;
+    const outFolderPath = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`);
+
+    if (gridContainer) gridContainer.style.overflow = '';
+    this.completionSummary = {
+      tool: opName,
+      totalFiles,
+      savedCount,
+      origTotalBytes,
+      outTotalBytes,
+      savedPct,
+      outFolderPath
+    };
+    this.files = [];
+    this.updateStats();
+    this.renderQueue();
+    toast.show(toastTitle, toastMsg, 'success');
+    if (outFolderPath) {
+      openFolderInExplorer(outFolderPath);
+    }
+  }
+
   async handleStartProcess() {
     if (this.files.length === 0) {
       toast.show('No Files', 'Please add files to process.', 'warning');
@@ -3261,11 +3512,17 @@ export class PdfStudioUIManager {
       btnStart.classList.add('opacity-50', 'cursor-not-allowed');
       const labelSpan = document.getElementById('startCompressBtnText') || btnStart.querySelector('span:not(:last-child)');
       if (labelSpan) {
-        labelSpan.textContent = (opName === 'merge_pdf' || (opName === 'split_pdf' && this.splitOutputMode === 'merge'))
-          ? 'Merging...'
-          : (opName === 'split_pdf'
-            ? 'Splitting...'
-            : (opName === 'repair_pdf' ? 'Repairing...' : 'Compressing...'));
+        const busyLabels = {
+          merge_pdf: 'Merging...',
+          split_pdf: this.splitOutputMode === 'merge' ? 'Merging...' : 'Splitting...',
+          pdf_to_jpg: 'Converting...',
+          jpg_to_pdf: 'Converting...',
+          rotate_pdf: 'Rotating...',
+          clean_pdf: 'Enhancing...',
+          repair_pdf: 'Repairing...',
+          compress_pdf: 'Compressing...'
+        };
+        labelSpan.textContent = busyLabels[opName] || 'Processing...';
       }
     }
 
@@ -3452,6 +3709,38 @@ export class PdfStudioUIManager {
       centerBar = document.getElementById('pdfCenterProgressBar');
       centerFileName = document.getElementById('pdfCenterProgressFileName');
       centerPct = document.getElementById('pdfCenterProgressPct');
+    } else if (grid) {
+      const targetList = opName === 'split_pdf'
+        ? this.files.filter(f => f.selected !== false)
+        : this.files;
+      const totalFiles = targetList.length;
+      const origTotalBytes = targetList.reduce((acc, f) => acc + (f.size || 0), 0);
+      const origStr = origTotalBytes >= 1024 * 1024
+        ? `${(origTotalBytes / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.round(origTotalBytes / 1024)} KB`;
+
+      const progressTitles = {
+        split_pdf: ['Splitting Documents', 'Extracting selected pages...', 'Split_PDF/'],
+        pdf_to_jpg: ['Converting PDF to JPG', 'Rendering crisp JPG pages...', 'Converted_JPG/'],
+        jpg_to_pdf: ['Converting Images to PDF', 'Optimizing & building A4 PDFs...', 'Converted_PDF/'],
+        rotate_pdf: ['Rotating Documents', 'Applying rotation cleanly...', 'Rotated_PDF/'],
+        clean_pdf: ['Cleaning & Enhancing PDFs', 'Sanitizing for portal upload...', 'Enhanced_PDF/']
+      };
+      const [pTitle, pSub, pDest] = progressTitles[opName] || ['Processing Documents', 'Preparing files...', subfolder];
+      const refs = this._renderCenterProgressCard(grid, {
+        title: pTitle,
+        subtitle: pSub,
+        countText: `0 / ${totalFiles} Files`,
+        origStr,
+        modeLabel: 'Time Left',
+        modeSub: pDest,
+        rightFooter: `Dest: ${pDest}`
+      });
+      centerBar = refs.centerBar;
+      centerCount = refs.centerCount;
+      centerEta = refs.centerEta;
+      centerFileName = refs.centerFileName;
+      centerPct = refs.centerPct;
     }
 
     try {
@@ -3658,6 +3947,9 @@ export class PdfStudioUIManager {
         } else {
           // Split Each Page mode: save each selected card in exact visual order (01 ..., 02 ..., ...)
           const padLen = String(selectedFiles.length).length < 2 ? 2 : String(selectedFiles.length).length;
+          const startTime = Date.now();
+          let outTotalBytes = 0;
+          const progressRefs = { centerBar, centerCount, centerEta, centerFileName, centerPct };
           for (let i = 0; i < selectedFiles.length; i++) {
             const f = selectedFiles[i];
             if (!f.bytes) continue;
@@ -3697,68 +3989,171 @@ export class PdfStudioUIManager {
             const outFileName = `${seqPrefix} ${cleanBase}.pdf`;
 
             await this.saveOutputFile(subfolder, outFileName, outBytes);
+            outTotalBytes += outBytes.length;
             savedCount++;
+            this._updateStandardProgress(progressRefs, savedCount, selectedFiles.length, startTime, outFileName);
           }
 
-          const outFolderPath = this.lastOutputFolder || (this.activeFolderPath ? `${this.activeFolderPath}/${subfolder}` : `Output/${subfolder}`);
-          if (gridContainer) gridContainer.style.overflow = '';
-          toast.show(
-            'Split Complete!',
-            `Saved ${savedCount} sequential PDF(s) into ${subfolder}/`,
-            'success'
-          );
-          if (outFolderPath) openFolderInExplorer(outFolderPath);
+          this._finalizeStandardBatch({
+            opName: 'split_pdf',
+            subfolder,
+            totalFiles: savedCount,
+            savedCount,
+            origTotalBytes,
+            outTotalBytes,
+            gridContainer,
+            toastTitle: 'Split Complete!',
+            toastMsg: `Saved ${savedCount} sequential PDF(s) into ${subfolder}/`
+          });
         }
 
       } else if (opName === 'pdf_to_jpg') {
-        // PDF to JPG with configurable DPI (150 default) & vector canvas fallback
+        // PDF to JPG (System-optimal DPI & adaptive JPEG size balancing, strictly PDF input)
+        const startTime = Date.now();
+        const totalFiles = this.files.length;
+        const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+        let outTotalBytes = 0;
+        let completedFiles = 0;
+        const progressRefs = { centerBar, centerCount, centerEta, centerFileName, centerPct };
+
         for (const f of this.files) {
           if (!f.bytes) continue;
+          if (centerFileName) centerFileName.textContent = `Rendering ${f.name}...`;
 
-          let fallbackImages = [];
-          const existingImages = getDocumentImagesFromPdf(f.bytes);
-          if (!existingImages || existingImages.length === 0) {
-            fallbackImages = await renderPdfPagesToJpegs(f.bytes, this.jpgDpi, 0.85);
+          let renderedImages = [];
+          if (typeof window !== 'undefined' && window.pdfjsLib) {
+            try {
+              renderedImages = await renderPdfPagesToJpegs(f.bytes, 150, 0.84, f.rotation || 0);
+            } catch (renderErr) {
+              console.warn(`[PDF-STUDIO] PDF.js render fallback for ${f.name}:`, renderErr);
+            }
           }
 
-          const jpgResults = convertPdfToJpg(f.bytes, f.name, fallbackImages);
+          const jpgResults = convertPdfToJpg(f.bytes, f.name, renderedImages);
           for (const item of jpgResults) {
-            await this.saveOutputFile(subfolder, item.fileName, item.blob || item.bytes);
+            const jpgBytes = item.bytes || new Uint8Array(await item.blob.arrayBuffer());
+            await this.saveOutputFile(subfolder, item.fileName, jpgBytes);
+            outTotalBytes += jpgBytes.length;
             savedCount++;
           }
+          completedFiles++;
+          this._updateStandardProgress(progressRefs, completedFiles, totalFiles, startTime, f.name);
         }
-        toast.show('Conversion Complete!', `Saved ${savedCount} high-res JPGs to ${subfolder}/`, 'success');
+
+        if (savedCount > 0) {
+          this._finalizeStandardBatch({
+            opName: 'pdf_to_jpg',
+            subfolder,
+            totalFiles,
+            savedCount,
+            origTotalBytes,
+            outTotalBytes,
+            gridContainer,
+            toastTitle: 'PDF to JPG Complete!',
+            toastMsg: `Saved ${savedCount} crisp JPG(s) into ${subfolder}/`
+          });
+        } else {
+          if (gridContainer) gridContainer.style.overflow = '';
+          this.renderQueue();
+          toast.show('Conversion Warning', 'No pages could be extracted from selected PDFs.', 'warning');
+        }
 
       } else if (opName === 'jpg_to_pdf') {
-        // JPG to PDF Compilation (Phase 3 sub-tool)
-        const imageList = [];
+        // JPG/PNG to PDF (1:1 Individual Mode + Smart Auto-Optimize without quality loss)
+        const startTime = Date.now();
+        const totalFiles = this.files.length;
+        const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+        let outTotalBytes = 0;
+        let completedFiles = 0;
+        const progressRefs = { centerBar, centerCount, centerEta, centerFileName, centerPct };
+
         for (const f of this.files) {
-          if (f.bytes) {
-            imageList.push({ bytes: f.bytes });
-          }
+          if (!f.bytes) continue;
+          if (centerFileName) centerFileName.textContent = `Converting ${f.name}...`;
+
+          const isPng = /\.png$/i.test(f.name);
+          const blob = new Blob([f.bytes.slice()], { type: isPng ? 'image/png' : 'image/jpeg' });
+          const imgBitmap = await loadImageToBitmap(blob);
+          const orientedImg = this._rotateImageSourceToCanvas(imgBitmap, f.rotation || 0);
+          const a4Cv = autoFitA4Canvas(orientedImg, 165);
+          const { bytes: pdfBytes } = await compileA4CanvasToOptimalPdf(a4Cv, f.size || f.bytes.length);
+          const outPdfName = getConvertedFilename(f.name, '.pdf');
+
+          await this.saveOutputFile(subfolder, outPdfName, pdfBytes);
+          outTotalBytes += pdfBytes.length;
+          savedCount++;
+          completedFiles++;
+          this._updateStandardProgress(progressRefs, completedFiles, totalFiles, startTime, outPdfName);
         }
 
-        if (imageList.length > 0) {
-          const compiledBlob = createPdfFromJpegs(imageList, 'fit');
-          const pdfName = this.activeFolderName
-            ? `Compiled_Documents_${this.activeFolderName}.pdf`
-            : 'Compiled_Document.pdf';
-
-          await this.saveOutputFile(subfolder, pdfName, compiledBlob);
-          savedCount = 1;
-          toast.show('Compilation Complete!', `Compiled ${imageList.length} images into ${subfolder}/${pdfName}`, 'success');
+        if (savedCount > 0) {
+          this._finalizeStandardBatch({
+            opName: 'jpg_to_pdf',
+            subfolder,
+            totalFiles: savedCount,
+            savedCount,
+            origTotalBytes,
+            outTotalBytes,
+            gridContainer,
+            toastTitle: 'JPG to PDF Complete!',
+            toastMsg: `Saved ${savedCount} individual A4 PDF(s) into ${subfolder}/`
+          });
+        } else {
+          if (gridContainer) gridContainer.style.overflow = '';
+          this.renderQueue();
+          toast.show('Conversion Warning', 'No valid JPG or PNG images found to convert.', 'warning');
         }
 
       } else if (opName === 'rotate_pdf') {
+        // Universal Rotate (PDF, JPG, PNG) -> saves rotated files cleanly to Rotated_PDF/
+        const startTime = Date.now();
+        const totalFiles = this.files.length;
+        const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+        let outTotalBytes = 0;
+        let completedFiles = 0;
+        const progressRefs = { centerBar, centerCount, centerEta, centerFileName, centerPct };
+        const hasAnyManualRotation = this.files.some(f => ((f.rotation || 0) % 360) !== 0);
+
         for (const f of this.files) {
           if (!f.bytes) continue;
-          const rotatedBlob = rotatePdfDocument(f.bytes, f.rotation || 90);
-          const rawBuf = new Uint8Array(await rotatedBlob.arrayBuffer());
-          const cleanRes = await sanitizeAndRepairPdfBytes(rawBuf);
-          await this.saveOutputFile(subfolder, f.name, cleanRes?.bytes || rotatedBlob);
+          if (centerFileName) centerFileName.textContent = `Rotating ${f.name}...`;
+
+          const rotDeg = hasAnyManualRotation ? ((f.rotation || 0) % 360) : 90;
+          const lower = (f.name || '').toLowerCase();
+          let outBytes = f.bytes;
+
+          if (lower.endsWith('.png')) {
+            outBytes = rotDeg !== 0 ? await rotateImageBytes(f.bytes, 'image/png', rotDeg) : f.bytes.slice();
+          } else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+            outBytes = rotDeg !== 0 ? await rotateImageBytes(f.bytes, 'image/jpeg', rotDeg) : f.bytes.slice();
+          } else {
+            outBytes = await rotatePdfBytes(f.bytes, rotDeg);
+          }
+
+          await this.saveOutputFile(subfolder, f.name, outBytes);
+          outTotalBytes += outBytes.length;
           savedCount++;
+          completedFiles++;
+          this._updateStandardProgress(progressRefs, completedFiles, totalFiles, startTime, f.name);
         }
-        toast.show('Rotation Complete!', `Saved ${savedCount} rotated & portal-safe PDFs to ${subfolder}/`, 'success');
+
+        if (savedCount > 0) {
+          this._finalizeStandardBatch({
+            opName: 'rotate_pdf',
+            subfolder,
+            totalFiles: savedCount,
+            savedCount,
+            origTotalBytes,
+            outTotalBytes,
+            gridContainer,
+            toastTitle: 'Rotation Complete!',
+            toastMsg: `Saved ${savedCount} rotated file(s) into ${subfolder}/`
+          });
+        } else {
+          if (gridContainer) gridContainer.style.overflow = '';
+          this.renderQueue();
+          toast.show('Rotation Warning', 'No files could be rotated.', 'warning');
+        }
 
       } else if (opName === 'repair_pdf') {
         const targetFiles = this.files.filter(f => f.selected !== false && f.bytes);
@@ -3914,22 +4309,46 @@ export class PdfStudioUIManager {
 
       } else {
         // Universal Clean, Repair & Protection Removal (Chrome Save-as-PDF Equivalent)
+        const startTime = Date.now();
+        const totalFiles = this.files.length;
+        const origTotalBytes = this.files.reduce((acc, f) => acc + (f.size || 0), 0);
+        let outTotalBytes = 0;
+        let completedFiles = 0;
+        const progressRefs = { centerBar, centerCount, centerEta, centerFileName, centerPct };
+
         for (const f of this.files) {
           if (!f.bytes) continue;
+          if (centerFileName) centerFileName.textContent = `Cleaning ${f.name}...`;
           const cleaned = await sanitizeAndRepairPdfBytes(f.bytes, { forceFlatten: true });
           if (cleaned?.bytes?.length && !cleaned.needsPassword) {
             await this.saveOutputFile(subfolder, f.name, cleaned.bytes);
+            outTotalBytes += cleaned.bytes.length;
             savedCount++;
           } else {
             const images = getDocumentImagesFromPdf(f.bytes);
             if (images.length > 0) {
               const cleanedBlob = createPdfFromJpegs(images, 'fit');
-              await this.saveOutputFile(subfolder, f.name, cleanedBlob);
+              const cleanedBuf = new Uint8Array(await cleanedBlob.arrayBuffer());
+              await this.saveOutputFile(subfolder, f.name, cleanedBuf);
+              outTotalBytes += cleanedBuf.length;
               savedCount++;
             }
           }
+          completedFiles++;
+          this._updateStandardProgress(progressRefs, completedFiles, totalFiles, startTime, f.name);
         }
-        toast.show('Repair & Enhancement Complete!', `Saved ${savedCount} clean portal-ready PDFs to ${subfolder}/`, 'success');
+
+        this._finalizeStandardBatch({
+          opName: 'clean_pdf',
+          subfolder,
+          totalFiles: savedCount,
+          savedCount,
+          origTotalBytes,
+          outTotalBytes,
+          gridContainer,
+          toastTitle: 'Clean & Enhance Complete!',
+          toastMsg: `Saved ${savedCount} clean portal-ready PDF(s) into ${subfolder}/`
+        });
       }
 
     } catch (err) {
