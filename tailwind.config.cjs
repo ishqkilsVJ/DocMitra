@@ -12,6 +12,8 @@ module.exports = {
     './tools/pdf_studio/*.{html,js}',
     './tools/print_studio/*.{html,js}',
     './tools/document_register/*.{html,js}',
+    './tools/extra_tools/*.{html,js}',
+    './app/copy_paste_float.html',
   ],
   theme: {
     extend: {

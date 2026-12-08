@@ -2,11 +2,14 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 static PRINT_PREVIEW_ACTIVE: AtomicBool = AtomicBool::new(false);
 static NATIVE_DIALOG_OPEN: AtomicBool = AtomicBool::new(false);
+static LAST_SELF_WRITE_CLIPBOARD: Mutex<Option<String>> = Mutex::new(None);
+static CLIPBOARD_MONITOR_STARTED: AtomicBool = AtomicBool::new(false);
 
 struct NativeDialogGuard;
 impl NativeDialogGuard {
@@ -1332,6 +1335,228 @@ fn launch_chrome_print_job(html_content: String, job_title: String) -> Result<Ch
     }
 }
 
+#[cfg(target_os = "windows")]
+mod win_clipboard {
+    const CF_UNICODETEXT: u32 = 13;
+    const GMEM_MOVEABLE: u32 = 0x0002;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetClipboardSequenceNumber() -> u32;
+        fn IsClipboardFormatAvailable(format: u32) -> i32;
+        fn OpenClipboard(h_wnd_new_owner: isize) -> i32;
+        fn CloseClipboard() -> i32;
+        fn EmptyClipboard() -> i32;
+        fn GetClipboardData(u_format: u32) -> isize;
+        fn SetClipboardData(u_format: u32, h_mem: isize) -> isize;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GlobalAlloc(u_flags: u32, dw_bytes: usize) -> isize;
+        fn GlobalFree(h_mem: isize) -> isize;
+        fn GlobalLock(h_mem: isize) -> *mut u8;
+        fn GlobalUnlock(h_mem: isize) -> i32;
+        fn GlobalSize(h_mem: isize) -> usize;
+    }
+
+    pub fn sequence_number() -> u32 {
+        unsafe { GetClipboardSequenceNumber() }
+    }
+
+    fn open_clipboard_with_retry() -> bool {
+        for _ in 0..4 {
+            if unsafe { OpenClipboard(0) } != 0 {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(12));
+        }
+        false
+    }
+
+    pub fn read_text() -> Option<String> {
+        unsafe {
+            if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 {
+                return None;
+            }
+            if !open_clipboard_with_retry() {
+                return None;
+            }
+            let mut result: Option<String> = None;
+            let h_data = GetClipboardData(CF_UNICODETEXT);
+            if h_data != 0 {
+                let byte_len = GlobalSize(h_data);
+                let max_u16 = byte_len / 2;
+                let ptr = GlobalLock(h_data);
+                if !ptr.is_null() && max_u16 > 0 {
+                    let slice = std::slice::from_raw_parts(ptr as *const u16, max_u16);
+                    let len = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
+                    result = Some(String::from_utf16_lossy(&slice[..len]));
+                    let _ = GlobalUnlock(h_data);
+                }
+            }
+            let _ = CloseClipboard();
+            result
+        }
+    }
+
+    pub fn write_text(text: &str) -> Result<(), String> {
+        let mut utf16: Vec<u16> = text.encode_utf16().collect();
+        utf16.push(0);
+        let byte_len = utf16.len() * 2;
+
+        unsafe {
+            let h_mem = GlobalAlloc(GMEM_MOVEABLE, byte_len);
+            if h_mem == 0 {
+                return Err("GlobalAlloc failed".to_string());
+            }
+            let ptr = GlobalLock(h_mem);
+            if ptr.is_null() {
+                let _ = GlobalFree(h_mem);
+                return Err("GlobalLock failed".to_string());
+            }
+            std::ptr::copy_nonoverlapping(utf16.as_ptr() as *const u8, ptr, byte_len);
+            let _ = GlobalUnlock(h_mem);
+
+            if !open_clipboard_with_retry() {
+                let _ = GlobalFree(h_mem);
+                return Err("Clipboard is busy".to_string());
+            }
+            let _ = EmptyClipboard();
+            let set_res = SetClipboardData(CF_UNICODETEXT, h_mem);
+            let _ = CloseClipboard();
+            if set_res == 0 {
+                let _ = GlobalFree(h_mem);
+                return Err("SetClipboardData failed".to_string());
+            }
+        }
+        Ok(())
+    }
+}
+
+fn start_clipboard_monitor(app_handle: tauri::AppHandle) {
+    if CLIPBOARD_MONITOR_STARTED
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+
+    #[cfg(target_os = "windows")]
+    std::thread::spawn(move || {
+        let mut last_seq = win_clipboard::sequence_number();
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(350));
+            let seq = win_clipboard::sequence_number();
+            if seq == last_seq {
+                continue;
+            }
+            last_seq = seq;
+
+            if let Some(text) = win_clipboard::read_text() {
+                if text.trim().is_empty() {
+                    continue;
+                }
+                let mut skip_emit = false;
+                if let Ok(mut guard) = LAST_SELF_WRITE_CLIPBOARD.lock() {
+                    if guard.as_deref() == Some(text.as_str()) {
+                        *guard = None;
+                        skip_emit = true;
+                    }
+                }
+                if !skip_emit {
+                    let _ = app_handle.emit("docmitra-clipboard-captured", text);
+                }
+            }
+        }
+    });
+}
+
+#[tauri::command]
+fn get_native_clipboard_text() -> Result<Option<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        Ok(win_clipboard::read_text())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+fn set_native_clipboard_text(text: String) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(mut guard) = LAST_SELF_WRITE_CLIPBOARD.lock() {
+            *guard = Some(text.clone());
+        }
+        win_clipboard::write_text(&text)?;
+        Ok(true)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = text;
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+async fn open_copy_paste_float_window(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Some(float_win) = app.get_webview_window("copy_paste_float") {
+        let _ = float_win.unminimize();
+        let _ = float_win.show();
+        let _ = float_win.set_always_on_top(true);
+        let _ = float_win.set_focus();
+        if let Some(main_win) = app.get_webview_window("main") {
+            let _ = main_win.minimize();
+        }
+        return Ok(true);
+    }
+
+    let mut pos_x = 960.0_f64;
+    let pos_y = 64.0_f64;
+    if let Ok(Some(mon)) = app.primary_monitor() {
+        let scale = mon.scale_factor();
+        let logical_w = (mon.size().width as f64) / scale.max(1.0);
+        pos_x = (logical_w - 365.0).max(20.0);
+    }
+
+    let win = tauri::WebviewWindowBuilder::new(
+        &app,
+        "copy_paste_float",
+        tauri::WebviewUrl::App("copy_paste_float.html".into()),
+    )
+    .title("DocMitra Copy-Paste Dock")
+    .inner_size(340.0, 480.0)
+    .min_inner_size(290.0, 340.0)
+    .position(pos_x, pos_y)
+    .decorations(false)
+    .always_on_top(true)
+    .resizable(true)
+    .build()
+    .map_err(|e| format!("Failed to create floating dock: {}", e))?;
+
+    let _ = win.set_focus();
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.minimize();
+    }
+    Ok(true)
+}
+
+#[tauri::command]
+async fn restore_main_from_float_window(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Some(float_win) = app.get_webview_window("copy_paste_float") {
+        let _ = float_win.hide();
+    }
+    if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.unminimize();
+        let _ = main_win.show();
+        let _ = main_win.set_focus();
+    }
+    Ok(true)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -1343,19 +1568,40 @@ pub fn run() {
             .build(),
         )?;
       }
+      start_clipboard_monitor(app.handle().clone());
       Ok(())
     })
     .on_window_event(|window, event| {
       if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+        if window.label() == "copy_paste_float" {
+          api.prevent_close();
+          let _ = window.hide();
+          if let Some(main_win) = window.app_handle().get_webview_window("main") {
+            let _ = main_win.unminimize();
+            let _ = main_win.show();
+            let _ = main_win.set_focus();
+          }
+          return;
+        }
         if PRINT_PREVIEW_ACTIVE.load(Ordering::SeqCst) {
           api.prevent_close();
           PRINT_PREVIEW_ACTIVE.store(false, Ordering::SeqCst);
           let _ = window.emit("docreg-close-print-preview", ());
+          return;
+        }
+        if window.label() == "main" {
+          if let Some(float_win) = window.app_handle().get_webview_window("copy_paste_float") {
+            let _ = float_win.destroy();
+          }
         }
       }
     })
     .invoke_handler(tauri::generate_handler![
       focus_main_window,
+      get_native_clipboard_text,
+      set_native_clipboard_text,
+      open_copy_paste_float_window,
+      restore_main_from_float_window,
       pick_native_folder,
       pick_native_save_file,
       pick_native_files,

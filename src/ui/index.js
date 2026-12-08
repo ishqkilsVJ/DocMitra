@@ -17,6 +17,7 @@ import { initImageStudioUI } from './image-studio-ui.js';
 import { initPrintStudioUI } from '../../tools/print_studio/print_studio_ui.js';
 import { initFollowUpUI } from './followup-ui.js';
 import { initDocumentRegisterUI } from '../../tools/document_register/document_register_ui.js';
+import { initExtraToolsUI } from '../../tools/extra_tools/extra_tools_ui.js';
 import { updaterService } from '../services/updater-service.js';
 import { DocMitraDropdown } from '../../shared/dm_dropdown.js';
 
@@ -93,6 +94,12 @@ export function initAppShell() {
   const documentRegisterUI = initDocumentRegisterUI();
   if (typeof window !== 'undefined') {
     window.documentRegisterUI = documentRegisterUI;
+  }
+
+  // Initialize Extra Tools UI (Copy-Paste Manager & Always-On-Top Floating Dock)
+  const extraToolsUI = initExtraToolsUI();
+  if (typeof window !== 'undefined') {
+    window.extraToolsUI = extraToolsUI;
   }
 
   // Wire Placeholder Action Buttons to Toast

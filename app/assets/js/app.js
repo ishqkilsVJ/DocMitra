@@ -17,7 +17,8 @@ var e = [
 			"image-studio": document.getElementById("view-image-studio"),
 			"print-studio": document.getElementById("view-print-studio"),
 			"follow-up": document.getElementById("view-follow-up"),
-			"document-register": document.getElementById("view-document-register")
+			"document-register": document.getElementById("view-document-register"),
+			"extra-tools": document.getElementById("view-extra-tools")
 		}, this.navTabs = document.querySelectorAll(".nav-tab[data-view]");
 	}
 	init() {
@@ -34,7 +35,7 @@ var e = [
 	}
 	_bindKeyboardShortcuts() {
 		window.addEventListener("keydown", (e) => {
-			e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "0" ? (e.preventDefault(), this.switchView("dashboard")) : e.key === "1" ? (e.preventDefault(), this.switchView("bulk-renamer")) : e.key === "2" ? (e.preventDefault(), this.switchView("pdf-studio")) : e.key === "3" ? (e.preventDefault(), this.switchView("image-studio")) : e.key === "4" ? (e.preventDefault(), this.switchView("print-studio")) : e.key === "5" ? (e.preventDefault(), this.switchView("follow-up")) : e.key === "6" && (e.preventDefault(), this.switchView("document-register")));
+			e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "0" ? (e.preventDefault(), this.switchView("dashboard")) : e.key === "1" ? (e.preventDefault(), this.switchView("bulk-renamer")) : e.key === "2" ? (e.preventDefault(), this.switchView("pdf-studio")) : e.key === "3" ? (e.preventDefault(), this.switchView("image-studio")) : e.key === "4" ? (e.preventDefault(), this.switchView("print-studio")) : e.key === "5" ? (e.preventDefault(), this.switchView("follow-up")) : e.key === "6" ? (e.preventDefault(), this.switchView("document-register")) : e.key === "7" && (e.preventDefault(), this.switchView("extra-tools")));
 		});
 	}
 	switchView(n) {
@@ -9686,9 +9687,9 @@ var K = new class {
 		};
 	}
 }(), iu = {
-	version: "2.0.34",
-	checkpoint: "CP-145",
-	checkpointNumber: 145,
+	version: "2.0.35",
+	checkpoint: "CP-146",
+	checkpointNumber: 146,
 	repo: "ishqkilsVJ/DocMitra",
 	assetName: "DocMitra-app.exe"
 }, au = "cm_user_productivity_stats_v1", ou = 60, su = 240, cu = 120, lu = 180;
@@ -30154,14 +30155,573 @@ function Hp() {
 	let e = new Vp();
 	return e.init(), e;
 }
+// tools/extra_tools/copy_paste_store.js
+var Up = "docmitra_copy_paste_state_v1";
+function Wp(e = "cp") {
+	return `${e}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+function Gp() {
+	return {
+		version: 1,
+		autoCapture: !0,
+		activePresetId: "preset_swayam",
+		floatTab: "history",
+		history: [],
+		presets: [
+			{
+				id: "preset_swayam",
+				name: "Swayam Portal",
+				items: []
+			},
+			{
+				id: "preset_mahadbt",
+				name: "MahaDBT",
+				items: []
+			},
+			{
+				id: "preset_college",
+				name: "College Details",
+				items: []
+			}
+		]
+	};
+}
+function Kp(e = typeof localStorage < "u" ? localStorage : null) {
+	let t = Gp();
+	if (!e) return t;
+	try {
+		let n = e.getItem(Up);
+		if (!n) return t;
+		let r = JSON.parse(n);
+		if (!r || typeof r != "object") return t;
+		let i = Array.isArray(r.presets) && r.presets.length > 0 ? r.presets.map((e) => ({
+			id: String(e.id || Wp("preset")),
+			name: String(e.name || "Untitled Preset"),
+			items: Array.isArray(e.items) ? e.items.map((e) => ({
+				id: String(e.id || Wp("snip")),
+				title: String(e.title || ""),
+				value: String(e.value ?? ""),
+				isSensitive: !!e.isSensitive,
+				createdAt: Number(e.createdAt || Date.now())
+			})).filter((e) => e.value.length > 0) : []
+		})) : t.presets, a = i.some((e) => e.id === r.activePresetId) ? r.activePresetId : i[0].id, o = Array.isArray(r.history) ? r.history.map((e) => ({
+			id: String(e.id || Wp("hist")),
+			text: String(e.text ?? ""),
+			copiedAt: Number(e.copiedAt || Date.now()),
+			isSensitive: !!e.isSensitive
+		})).filter((e) => e.text.trim().length > 0).slice(0, 100) : [];
+		return {
+			version: 1,
+			autoCapture: r.autoCapture !== !1,
+			activePresetId: a,
+			floatTab: r.floatTab === "presets" ? "presets" : "history",
+			history: o,
+			presets: i
+		};
+	} catch (e) {
+		return console.warn("[CopyPasteStore] Failed to parse state, using default:", e), t;
+	}
+}
+function qp(e, t = typeof localStorage < "u" ? localStorage : null) {
+	if (t && e) try {
+		t.setItem(Up, JSON.stringify(e));
+	} catch (e) {
+		console.warn("[CopyPasteStore] Failed to save state:", e);
+	}
+}
+function Jp(e, t, n = 100) {
+	let r = String(t ?? "");
+	if (!r.trim()) return {
+		state: e,
+		added: !1
+	};
+	let i = e.history.findIndex((e) => e.text === r), a = i !== -1 && !!e.history[i].isSensitive, o = i === -1 ? e.history : e.history.filter((e, t) => t !== i), s = {
+		id: i === -1 ? Wp("hist") : e.history[i].id,
+		text: r,
+		copiedAt: Date.now(),
+		isSensitive: a
+	}, c = [s, ...o].slice(0, n);
+	return {
+		state: {
+			...e,
+			history: c
+		},
+		added: !0,
+		entry: s
+	};
+}
+function Yp(e, t) {
+	return {
+		...e,
+		history: e.history.filter((e) => e.id !== t)
+	};
+}
+function Xp(e, t) {
+	return {
+		...e,
+		history: e.history.map((e) => e.id === t ? {
+			...e,
+			isSensitive: !e.isSensitive
+		} : e)
+	};
+}
+function Zp(e) {
+	return {
+		...e,
+		history: []
+	};
+}
+function Qp(e, t) {
+	let n = String(t || "").trim();
+	if (!n) return {
+		state: e,
+		preset: null
+	};
+	let r = e.presets.find((e) => e.name.toLowerCase() === n.toLowerCase());
+	if (r) return {
+		state: {
+			...e,
+			activePresetId: r.id
+		},
+		preset: r,
+		existed: !0
+	};
+	let i = {
+		id: Wp("preset"),
+		name: n,
+		items: []
+	};
+	return {
+		state: {
+			...e,
+			presets: [...e.presets, i],
+			activePresetId: i.id
+		},
+		preset: i
+	};
+}
+function $p(e, t, n) {
+	let r = String(n || "").trim();
+	return r ? {
+		...e,
+		presets: e.presets.map((e) => e.id === t ? {
+			...e,
+			name: r
+		} : e)
+	} : e;
+}
+function em(e, t) {
+	if (e.presets.length <= 1) return {
+		...e,
+		presets: e.presets.map((e) => e.id === t ? {
+			...e,
+			items: []
+		} : e)
+	};
+	let n = e.presets.filter((e) => e.id !== t), r = e.activePresetId === t ? n[0].id : e.activePresetId;
+	return {
+		...e,
+		presets: n,
+		activePresetId: r
+	};
+}
+function tm(e, t, { title: n, value: r, isSensitive: i = !1 }) {
+	let a = String(r ?? "");
+	if (!a.trim()) return {
+		state: e,
+		item: null
+	};
+	let o = String(n || "").trim() || am(a), s = {
+		id: Wp("snip"),
+		title: o,
+		value: a,
+		isSensitive: !!i,
+		createdAt: Date.now()
+	};
+	return {
+		state: {
+			...e,
+			presets: e.presets.map((e) => {
+				if (e.id !== t) return e;
+				let n = e.items.filter((e) => e.value !== a);
+				return {
+					...e,
+					items: [s, ...n]
+				};
+			})
+		},
+		item: s
+	};
+}
+function nm(e, t, n) {
+	return {
+		...e,
+		presets: e.presets.map((e) => e.id === t ? {
+			...e,
+			items: e.items.filter((e) => e.id !== n)
+		} : e)
+	};
+}
+function rm(e, t, n) {
+	return {
+		...e,
+		presets: e.presets.map((e) => e.id === t ? {
+			...e,
+			items: e.items.map((e) => e.id === n ? {
+				...e,
+				isSensitive: !e.isSensitive
+			} : e)
+		} : e)
+	};
+}
+function im(e, t, n, r = "") {
+	let i = e.history.find((e) => e.id === t);
+	return i ? tm(e, n, {
+		title: r || am(i.text),
+		value: i.text,
+		isSensitive: i.isSensitive
+	}) : {
+		state: e,
+		item: null
+	};
+}
+function am(e) {
+	let t = String(e || "").replace(/\s+/g, " ").trim();
+	return t ? t.length > 28 ? `${t.slice(0, 28)}...` : t : "Snippet";
+}
+function om(e) {
+	let t = Math.min(12, Math.max(6, String(e || "").length));
+	return "•".repeat(t);
+}
+function sm(e, t = "") {
+	let n = String(t || "").trim().toLowerCase();
+	return n ? e.filter((e) => e.text.toLowerCase().includes(n)) : e;
+}
+function cm(e, t = "") {
+	let n = String(t || "").trim().toLowerCase();
+	return n ? e.filter((e) => e.title.toLowerCase().includes(n) || e.value.toLowerCase().includes(n)) : e;
+}
+function lm(e) {
+	let t = Math.max(0, Math.floor((Date.now() - Number(e || Date.now())) / 1e3));
+	if (t < 10) return "Just now";
+	if (t < 60) return `${t}s ago`;
+	let n = Math.floor(t / 60);
+	if (n < 60) return `${n}m ago`;
+	let r = Math.floor(n / 60);
+	return r < 24 ? `${r}h ago` : new Date(e).toLocaleDateString("en-IN", {
+		day: "2-digit",
+		month: "short"
+	});
+}
+function um() {
+	return typeof window > "u" ? null : window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke || null;
+}
+async function dm(e) {
+	let t = String(e ?? "");
+	if (!t) return !1;
+	let n = um();
+	if (n) try {
+		if (await n("set_native_clipboard_text", { text: t })) return !0;
+	} catch (e) {
+		console.warn("[CopyPasteStore] Native clipboard write fallback:", e);
+	}
+	return typeof navigator < "u" && navigator.clipboard?.writeText ? (await navigator.clipboard.writeText(t), !0) : !1;
+}
+async function fm() {
+	let e = um();
+	if (e) try {
+		return await e("get_native_clipboard_text");
+	} catch {
+		return null;
+	}
+	if (typeof navigator < "u" && navigator.clipboard?.readText) try {
+		return await navigator.clipboard.readText();
+	} catch {
+		return null;
+	}
+	return null;
+}
+// tools/extra_tools/extra_tools_ui.js
+var pm = class {
+	constructor() {
+		this.activeTool = "copy_paste", this.state = Kp(), this.searchQuery = "", this.revealedIds = /* @__PURE__ */ new Set(), this.copiedFlashId = null, this.presetPromptMode = null, this.unlistenClipboard = null;
+	}
+	init() {
+		document.getElementById("view-extra-tools") && (this._bindSidebarTools(), this._bindControls(), this._bindHotkeys(), this._setupClipboardListeners(), this.render(), console.info("[DocMitra Extra Tools] Copy-Paste UI Manager initialized."));
+	}
+	_persistAndRender() {
+		qp(this.state), this.render();
+	}
+	_bindSidebarTools() {
+		let e = document.querySelectorAll("#view-extra-tools .tool-ribbon-btn");
+		e.forEach((t) => {
+			t.addEventListener("click", (n) => {
+				n.preventDefault();
+				let r = t.getAttribute("data-extra-tool") || "copy_paste";
+				if (this.activeTool = r, e.forEach((e) => {
+					e.classList.remove("active-tool-card", "bg-blue-600", "text-white", "font-semibold", "shadow-md", "ring-2", "ring-blue-500/45"), e.classList.add("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface"), e.querySelector(".active-tool-badge")?.remove();
+				}), t.classList.remove("text-on-surface-variant", "hover:bg-surface-container-low", "hover:text-on-surface"), t.classList.add("active-tool-card", "bg-blue-600", "text-white", "font-semibold", "shadow-md", "ring-2", "ring-blue-500/45"), !t.querySelector(".active-tool-badge")) {
+					let e = document.createElement("span");
+					e.className = "active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0", e.innerHTML = "\n            <span class=\"relative flex h-2 w-2\">\n              <span class=\"animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90\"></span>\n              <span class=\"relative inline-flex rounded-full h-2 w-2 bg-white\"></span>\n            </span>\n            <span>ACTIVE</span>\n          ", t.appendChild(e);
+				}
+			});
+		});
+	}
+	_bindControls() {
+		let e = document.getElementById("btnToggleAutoCapture");
+		e && e.addEventListener("click", () => {
+			this.state = {
+				...this.state,
+				autoCapture: !this.state.autoCapture
+			}, this._persistAndRender(), r.show(this.state.autoCapture ? "Auto-Capture Enabled" : "Auto-Capture Paused", this.state.autoCapture ? "Copied items will automatically appear in History." : "Background clipboard capture paused.", "info");
+		});
+		let t = document.getElementById("inputCpSearch"), n = document.getElementById("btnClearCpSearch");
+		t && t.addEventListener("input", (e) => {
+			this.searchQuery = e.target.value || "", n && n.classList.toggle("hidden", !this.searchQuery), this.renderLists();
+		}), n && n.addEventListener("click", () => {
+			this.searchQuery = "", t && (t.value = ""), n.classList.add("hidden"), this.renderLists();
+		});
+		let i = document.getElementById("btnClearCpHistory");
+		i && i.addEventListener("click", () => {
+			if (this.state.history.length === 0) {
+				r.show("History Empty", "No captured items to clear.", "info");
+				return;
+			}
+			let e = this.state.history.length;
+			this.state = Zp(this.state), this._persistAndRender(), r.show("History Cleared", `Cleared ${e} item(s). Saved presets kept intact.`, "info");
+		});
+		let a = document.getElementById("btnCaptureClipboardNow");
+		a && a.addEventListener("click", async () => {
+			let e = await fm();
+			if (e && e.trim()) {
+				let t = Jp(this.state, e);
+				t.added && (this.state = t.state, this._persistAndRender(), r.show("Clipboard Synced", "Current clipboard text added to Position #1.", "success"));
+			} else r.show("Clipboard Empty", "No text found in Windows clipboard.", "warning");
+		});
+		let o = document.getElementById("formQuickAddHistory"), s = document.getElementById("inputQuickAddHistory");
+		o && s && o.addEventListener("submit", (e) => {
+			e.preventDefault();
+			let t = s.value;
+			if (!t || !t.trim()) return;
+			let n = Jp(this.state, t.trim());
+			n.added && (this.state = n.state, s.value = "", this._persistAndRender(), r.show("Added to History", "Item queued at Position #1.", "success"));
+		});
+		let c = document.getElementById("btnAddNewPreset"), l = document.getElementById("btnRenameActivePreset"), u = document.getElementById("btnDeleteActivePreset"), d = document.getElementById("formPresetNamePrompt"), f = document.getElementById("inputPresetNamePrompt"), p = document.getElementById("btnCancelPresetPrompt"), m = (e, t = "") => {
+			this.presetPromptMode = e, d && d.classList.remove("hidden"), f && (f.value = t, f.focus(), f.select());
+		}, h = () => {
+			this.presetPromptMode = null, d && d.classList.add("hidden"), f && (f.value = "");
+		};
+		c && c.addEventListener("click", () => m("create", "")), l && l.addEventListener("click", () => {
+			let e = this.getActivePreset();
+			e && m("rename", e.name);
+		}), p && p.addEventListener("click", h), d && f && d.addEventListener("submit", (e) => {
+			e.preventDefault();
+			let t = f.value.trim();
+			if (t) {
+				if (this.presetPromptMode === "create") {
+					let e = Qp(this.state, t);
+					this.state = e.state, r.show(e.existed ? "Preset Selected" : "Preset Created", `"${t}" is active.`, "success");
+				} else this.presetPromptMode === "rename" && (this.state = $p(this.state, this.state.activePresetId, t), r.show("Preset Renamed", `Renamed to "${t}".`, "success"));
+				h(), this._persistAndRender();
+			}
+		}), u && u.addEventListener("click", () => {
+			let e = this.getActivePreset();
+			e && (this.state = em(this.state, e.id), this._persistAndRender(), r.show("Preset Updated", `Removed "${e.name}".`, "info"));
+		});
+		let g = document.getElementById("formAddPresetSnippet"), _ = document.getElementById("inputSnippetTitle"), v = document.getElementById("inputSnippetValue"), y = document.getElementById("chkSnippetSensitive");
+		g && v && g.addEventListener("submit", (e) => {
+			e.preventDefault();
+			let t = v.value;
+			if (!t || !t.trim()) {
+				r.show("Copy Text Required", "Enter text to save in this preset.", "warning"), v.focus();
+				return;
+			}
+			let n = tm(this.state, this.state.activePresetId, {
+				title: _?.value || "",
+				value: t,
+				isSensitive: !!y?.checked
+			});
+			n.item && (this.state = n.state, _ && (_.value = ""), v.value = "", y && (y.checked = !1), this._persistAndRender(), r.show("Snippet Saved", `Added "${n.item.title}" to preset.`, "success"));
+		});
+		let b = () => this.openFloatingDock();
+		document.getElementById("btnLaunchCopyPasteFloat")?.addEventListener("click", b), document.getElementById("btnFooterFloatDock")?.addEventListener("click", b);
+	}
+	_bindHotkeys() {
+		window.addEventListener("keydown", (e) => {
+			let t = document.getElementById("view-extra-tools");
+			if (!t || t.classList.contains("hidden")) return;
+			let n = (document.activeElement?.tagName || "").toLowerCase(), r = n === "input" || n === "textarea";
+			if (e.ctrlKey && (e.key === "f" || e.key === "F")) {
+				e.preventDefault();
+				let t = document.getElementById("inputCpSearch");
+				t && (t.focus(), t.select());
+			} else if (!r && !e.ctrlKey && !e.altKey && !e.metaKey && /^[1-7]$/.test(e.key)) {
+				let t = parseInt(e.key, 10) - 1, n = sm(this.state.history, this.searchQuery);
+				n[t] && (e.preventDefault(), this.handleCopyItem(n[t].text, n[t].id));
+			}
+		});
+	}
+	async _setupClipboardListeners() {
+		window.addEventListener("storage", (e) => {
+			e.key === "docmitra_copy_paste_state_v1" && (this.state = Kp(), this.render());
+		});
+		let e = window.__TAURI__?.event?.listen;
+		if (typeof e == "function") try {
+			this.unlistenClipboard = await e("docmitra-clipboard-captured", (e) => {
+				if (!this.state.autoCapture) return;
+				let t = e?.payload;
+				if (!t || !String(t).trim()) return;
+				let n = Jp(this.state, String(t));
+				n.added && (this.state = n.state, this._persistAndRender());
+			});
+		} catch (e) {
+			console.warn("[ExtraTools] Tauri event listen unavailable:", e);
+		}
+	}
+	async openFloatingDock() {
+		qp(this.state);
+		let e = um();
+		if (e) try {
+			await e("open_copy_paste_float_window"), r.show("Floating Dock Active", "DocMitra minimized while Copy-Paste stays on top.", "info");
+			return;
+		} catch (e) {
+			console.warn("[ExtraTools] Floating window open error:", e), r.show("Floating Dock Error", String(e), "error");
+			return;
+		}
+		r.show("Desktop Feature", "Always-on-top Floating Dock runs inside the DocMitra desktop app.", "info");
+	}
+	async handleCopyItem(e, t) {
+		await dm(e) ? (this.copiedFlashId = t, this.renderLists(), setTimeout(() => {
+			this.copiedFlashId === t && (this.copiedFlashId = null, this.renderLists());
+		}, 900), r.show("Copied to Clipboard!", "Ready to paste (Ctrl+V).", "success")) : r.show("Copy Failed", "Could not write to clipboard.", "error");
+	}
+	getActivePreset() {
+		return this.state.presets.find((e) => e.id === this.state.activePresetId) || this.state.presets[0] || null;
+	}
+	render() {
+		let e = this.getActivePreset(), t = this.state.presets.reduce((e, t) => e + t.items.length, 0), n = document.getElementById("cpHistoryCount");
+		n && (n.textContent = String(this.state.history.length));
+		let r = document.getElementById("cpPresetItemsCount");
+		r && (r.textContent = String(t));
+		let i = document.getElementById("btnToggleAutoCapture"), a = document.getElementById("dotAutoCapture"), o = document.getElementById("labelAutoCapture");
+		i && a && o && (this.state.autoCapture ? (i.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300/80 text-emerald-800 text-[11px] font-bold cursor-pointer transition-all hover:bg-emerald-100/70", a.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse", o.textContent = "Auto-Capture: ON") : (i.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-600 text-[11px] font-bold cursor-pointer transition-all hover:bg-slate-200/70", a.className = "w-2 h-2 rounded-full bg-slate-400", o.textContent = "Auto-Capture: PAUSED"));
+		let s = document.getElementById("cpPresetTabsStrip");
+		s && (s.innerHTML = "", this.state.presets.forEach((t) => {
+			let n = e && t.id === e.id, r = document.createElement("button");
+			r.type = "button", r.className = n ? "px-3 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 shrink-0 cursor-pointer transition-all" : "px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer transition-all", r.innerHTML = `<span></span><span class="px-1.5 py-0.2 rounded text-[10px] font-mono ${n ? "bg-white/20 text-white" : "bg-white text-slate-600"}">${t.items.length}</span>`, r.firstElementChild.textContent = t.name, r.addEventListener("click", () => {
+				this.state = {
+					...this.state,
+					activePresetId: t.id
+				}, this._persistAndRender();
+			}), s.appendChild(r);
+		})), this.renderLists();
+	}
+	renderLists() {
+		this._renderHistoryList(), this._renderPresetSnippetsList();
+	}
+	_renderHistoryList() {
+		let e = document.getElementById("cpHistoryList");
+		if (!e) return;
+		e.innerHTML = "";
+		let t = sm(this.state.history, this.searchQuery);
+		if (t.length === 0) {
+			let t = document.createElement("div");
+			t.className = "p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex flex-col items-center gap-1.5", t.innerHTML = `
+        <span class="material-symbols-outlined text-[32px] text-slate-400">content_paste</span>
+        <div class="text-xs font-bold text-slate-700">${this.searchQuery ? "No matching history items" : "Clipboard History is Empty"}</div>
+        <div class="text-[11px] text-slate-500">Copy anything (Ctrl+C) in Chrome, PDFs, or Excel and it will appear here automatically.</div>
+      `, e.appendChild(t);
+			return;
+		}
+		let n = this.getActivePreset();
+		t.forEach((t, i) => {
+			let a = this.copiedFlashId === t.id, o = this.revealedIds.has(t.id), s = t.isSensitive && !o ? om(t.text) : t.text, c = document.createElement("div");
+			c.className = `cp-item-card group rounded-xl border border-slate-200 bg-white p-2.5 flex items-start justify-between gap-2 cursor-pointer ${a ? "cp-item-copied" : ""}`, c.setAttribute("data-history-id", t.id);
+			let l = document.createElement("div");
+			l.className = "min-w-0 flex-1";
+			let u = document.createElement("div");
+			u.className = "flex items-center gap-1.5 mb-1", u.innerHTML = `
+        <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-extrabold ${i === 0 ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}">#${i + 1}</span>
+        <span class="text-[10px] font-mono text-slate-400">${lm(t.copiedAt)}</span>
+        ${a ? "<span class=\"px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9.5px] font-bold\">✓ Copied!</span>" : ""}
+      `;
+			let d = document.createElement("div");
+			d.className = "text-xs font-medium text-slate-800 break-words line-clamp-2 font-sans", d.textContent = s, l.appendChild(u), l.appendChild(d);
+			let f = document.createElement("div");
+			f.className = "flex items-center gap-1 shrink-0";
+			let p = document.createElement("button");
+			p.type = "button", p.className = "w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center cursor-pointer transition-colors", p.title = n ? `Pin to "${n.name}"` : "Pin to Preset", p.innerHTML = "<span class=\"material-symbols-outlined text-[15px]\">push_pin</span>", p.addEventListener("click", (e) => {
+				if (e.stopPropagation(), !n) return;
+				let i = im(this.state, t.id, n.id);
+				i.item && (this.state = i.state, this._persistAndRender(), r.show("Pinned to Preset", `Saved to "${n.name}".`, "success"));
+			});
+			let m = document.createElement("button");
+			m.type = "button", m.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition-colors", m.title = t.isSensitive ? o ? "Hide value" : "Reveal value" : "Mask as password", m.innerHTML = `<span class="material-symbols-outlined text-[15px]">${t.isSensitive && !o ? "visibility" : "visibility_off"}</span>`, m.addEventListener("click", (e) => {
+				e.stopPropagation(), t.isSensitive ? o ? this.revealedIds.delete(t.id) : this.revealedIds.add(t.id) : (this.state = Xp(this.state, t.id), this.revealedIds.delete(t.id)), this._persistAndRender();
+			});
+			let h = document.createElement("button");
+			h.type = "button", h.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors", h.title = "Delete from history", h.innerHTML = "<span class=\"material-symbols-outlined text-[15px]\">close</span>", h.addEventListener("click", (e) => {
+				e.stopPropagation(), this.state = Yp(this.state, t.id), this._persistAndRender();
+			}), f.appendChild(p), f.appendChild(m), f.appendChild(h), c.appendChild(l), c.appendChild(f), c.addEventListener("click", () => this.handleCopyItem(t.text, t.id)), e.appendChild(c);
+		});
+	}
+	_renderPresetSnippetsList() {
+		let e = document.getElementById("cpPresetSnippetsList");
+		if (!e) return;
+		e.innerHTML = "";
+		let t = this.getActivePreset();
+		if (!t) return;
+		let n = cm(t.items, this.searchQuery);
+		if (n.length === 0) {
+			let n = document.createElement("div");
+			n.className = "p-6 text-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 flex flex-col items-center gap-1.5", n.innerHTML = `
+        <span class="material-symbols-outlined text-[32px] text-indigo-400">bookmarks</span>
+        <div class="text-xs font-bold text-slate-700">${this.searchQuery ? "No matching snippets" : `No Snippets in "${t.name}"`}</div>
+        <div class="text-[11px] text-slate-500">Add Title + Copy Text above, or click Pin (📌) on any Clipboard History item.</div>
+      `, e.appendChild(n);
+		} else n.forEach((n) => {
+			let r = this.copiedFlashId === n.id, i = this.revealedIds.has(n.id), a = n.isSensitive && !i ? om(n.value) : n.value, o = document.createElement("div");
+			o.className = `cp-item-card group rounded-xl border border-slate-200 bg-white p-2.5 flex items-center justify-between gap-2.5 cursor-pointer ${r ? "cp-item-copied" : ""}`, o.setAttribute("data-snippet-id", n.id);
+			let s = document.createElement("div");
+			s.className = "min-w-0 flex-1";
+			let c = document.createElement("div");
+			c.className = "flex items-center gap-1.5 mb-0.5";
+			let l = document.createElement("span");
+			if (l.className = "text-xs font-extrabold text-slate-900 truncate", l.textContent = n.title, c.appendChild(l), n.isSensitive) {
+				let e = document.createElement("span");
+				e.className = "px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9.5px] font-bold font-mono", e.textContent = "MASKED", c.appendChild(e);
+			}
+			if (r) {
+				let e = document.createElement("span");
+				e.className = "px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9.5px] font-bold", e.textContent = "✓ Copied!", c.appendChild(e);
+			}
+			let u = document.createElement("div");
+			u.className = "text-[11.5px] font-mono text-slate-600 truncate", u.textContent = a, s.appendChild(c), s.appendChild(u);
+			let d = document.createElement("div");
+			d.className = "flex items-center gap-1 shrink-0";
+			let f = document.createElement("button");
+			f.type = "button", f.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer transition-colors", f.title = n.isSensitive ? i ? "Hide value" : "Reveal value" : "Toggle password mask", f.innerHTML = `<span class="material-symbols-outlined text-[15px]">${n.isSensitive && !i ? "visibility" : "visibility_off"}</span>`, f.addEventListener("click", (e) => {
+				e.stopPropagation(), n.isSensitive ? i ? this.revealedIds.delete(n.id) : this.revealedIds.add(n.id) : (this.state = rm(this.state, t.id, n.id), this.revealedIds.delete(n.id)), this._persistAndRender();
+			});
+			let p = document.createElement("button");
+			p.type = "button", p.className = "w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center cursor-pointer transition-colors", p.title = "Delete snippet", p.innerHTML = "<span class=\"material-symbols-outlined text-[15px]\">delete</span>", p.addEventListener("click", (e) => {
+				e.stopPropagation(), this.state = nm(this.state, t.id, n.id), this._persistAndRender();
+			}), d.appendChild(f), d.appendChild(p), o.appendChild(s), o.appendChild(d), o.addEventListener("click", () => this.handleCopyItem(n.value, n.id)), e.appendChild(o);
+		});
+	}
+};
+function mm() {
+	let e = new pm();
+	return e.init(), typeof window < "u" && (window.extraToolsUI = e), e;
+}
 // src/services/updater-service.js
-var Up = iu.version, Wp = iu.checkpoint, Gp = iu.repo, Kp = `https://api.github.com/repos/${Gp}/releases?per_page=1`;
-function qp(e) {
+var hm = iu.version, gm = iu.checkpoint, _m = iu.repo, vm = `https://api.github.com/repos/${_m}/releases?per_page=1`;
+function ym(e) {
 	let t = String(e || "").match(/CP-(\d+)/i);
 	return t ? parseInt(t[1], 10) : 0;
 }
-function Jp(e, t, n, r = "") {
-	let i = qp(e), a = Math.max(qp(n), qp(r));
+function bm(e, t, n, r = "") {
+	let i = ym(e), a = Math.max(ym(n), ym(r));
 	if (a > 0 && i > 0) return a > i;
 	let o = String(n || "").replace(/^v/i, "").trim(), s = String(t || "0.0.0").split(".").map((e) => parseInt(e, 10) || 0), c = o.split(".").map((e) => parseInt(e, 10) || 0);
 	for (let e = 0; e < Math.max(s.length, c.length); e++) {
@@ -30171,10 +30731,10 @@ function Jp(e, t, n, r = "") {
 	}
 	return !1;
 }
-function Yp(e) {
+function xm(e) {
 	return e ? Array.isArray(e) ? e.length > 0 ? e[0] : { _notFound: !0 } : e._notFound || String(e.message || "").toLowerCase() === "not found" ? { _notFound: !0 } : e : { _notFound: !0 };
 }
-var Xp = new class {
+var Sm = new class {
 	constructor() {
 		this.latestRelease = null, this.updateAvailable = !1, this.downloadUrl = "", this.isChecking = !1, this.isInstalling = !1, this.lastStatus = "idle";
 	}
@@ -30188,8 +30748,8 @@ var Xp = new class {
 		}, 3e3);
 	}
 	_syncInstalledLabels() {
-		let e = `${Wp} (v${Up})`;
-		this.currentVerEl && (this.currentVerEl.textContent = `Installed: ${e}`), this.headerVersionPill && (this.headerVersionPill.textContent = `v${Up}`, this.headerVersionPill.title = `Installed Build: ${e}`), this.aboutVersionPill && (this.aboutVersionPill.textContent = `Desktop ${e}`), this.splashVersionPill && (this.splashVersionPill.textContent = `v${Up}`);
+		let e = `${gm} (v${hm})`;
+		this.currentVerEl && (this.currentVerEl.textContent = `Installed: ${e}`), this.headerVersionPill && (this.headerVersionPill.textContent = `v${hm}`, this.headerVersionPill.title = `Installed Build: ${e}`), this.aboutVersionPill && (this.aboutVersionPill.textContent = `Desktop ${e}`), this.splashVersionPill && (this.splashVersionPill.textContent = `v${hm}`);
 	}
 	_emitStatus() {
 		if (typeof window < "u") try {
@@ -30198,8 +30758,8 @@ var Xp = new class {
 				latestTag: String(this.latestRelease?.tag_name || this.latestRelease?.name || "").trim(),
 				downloadUrl: this.downloadUrl,
 				lastStatus: this.lastStatus,
-				currentCheckpoint: Wp,
-				currentVersion: Up
+				currentCheckpoint: gm,
+				currentVersion: hm
 			} }));
 		} catch {}
 	}
@@ -30210,18 +30770,18 @@ var Xp = new class {
 	async _fetchLatestReleaseMetadata() {
 		let e = typeof window < "u" ? window.__TAURI__?.core?.invoke || window.__TAURI_INTERNALS__?.invoke : null;
 		if (typeof e == "function") try {
-			let t = await e("fetch_latest_github_release", { repo: Gp });
-			return Yp(JSON.parse(t));
+			let t = await e("fetch_latest_github_release", { repo: _m });
+			return xm(JSON.parse(t));
 		} catch (e) {
 			console.warn("[DocMitra Updater] Native release fetch fallback to browser fetch:", e);
 		}
-		let t = await fetch(Kp, {
+		let t = await fetch(vm, {
 			headers: { Accept: "application/vnd.github+json" },
 			cache: "no-store"
 		});
 		if (t.status === 404) return { _notFound: !0 };
 		if (!t.ok) throw Error(`GitHub API HTTP ${t.status}`);
-		return Yp(await t.json());
+		return xm(await t.json());
 	}
 	async checkForUpdates(e = !1) {
 		if (!this.isInstalling) {
@@ -30230,15 +30790,15 @@ var Xp = new class {
 			else try {
 				let e = await this._fetchLatestReleaseMetadata();
 				if (e && e._notFound) {
-					this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.statusText && (this.statusText.innerHTML = `<strong>Up to date (${Wp} • v${Up}).</strong> No newer release published yet.`);
+					this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.statusText && (this.statusText.innerHTML = `<strong>Up to date (${gm} • v${hm}).</strong> No newer release published yet.`);
 					return;
 				}
 				this.latestRelease = e;
 				let t = String(e.tag_name || e.name || "").trim(), n = (Array.isArray(e.assets) ? e.assets : []).find((e) => e.name && e.name.toLowerCase().endsWith(".exe"));
-				if (this.downloadUrl = n ? n.browser_download_url : "", Jp(Wp, Up, t, e.name) && this.downloadUrl) this.updateAvailable = !0, this.lastStatus = "update-available", this._setUpdateBadge(!0), this.statusText && (this.statusText.innerHTML = `<strong>New Update Ready: ${this._escape(t)}</strong> — Full desktop build ready (includes all missed checkpoints & UI updates).`), this.changelogSection && this.changelogText && (this.changelogText.textContent = e.body || `Includes latest DocMitra updates up to ${t}.`, this.changelogSection.classList.remove("hidden")), this.applyBtn && (this.applyBtn.classList.remove("hidden"), this.applyBtn.disabled = !1, this.applyBtn.textContent = `Download & Install ${t}`), this._promoteUserFeedback || r.show("Update Available", `New DocMitra ${t} ready in Settings -> About Us`, "info");
+				if (this.downloadUrl = n ? n.browser_download_url : "", bm(gm, hm, t, e.name) && this.downloadUrl) this.updateAvailable = !0, this.lastStatus = "update-available", this._setUpdateBadge(!0), this.statusText && (this.statusText.innerHTML = `<strong>New Update Ready: ${this._escape(t)}</strong> — Full desktop build ready (includes all missed checkpoints & UI updates).`), this.changelogSection && this.changelogText && (this.changelogText.textContent = e.body || `Includes latest DocMitra updates up to ${t}.`, this.changelogSection.classList.remove("hidden")), this.applyBtn && (this.applyBtn.classList.remove("hidden"), this.applyBtn.disabled = !1, this.applyBtn.textContent = `Download & Install ${t}`), this._promoteUserFeedback || r.show("Update Available", `New DocMitra ${t} ready in Settings -> About Us`, "info");
 				else if (this.updateAvailable = !1, this.lastStatus = "up-to-date", this._setUpdateBadge(!1), this.applyBtn && this.applyBtn.classList.add("hidden"), this.statusText) {
-					let e = t || Wp;
-					this.statusText.innerHTML = `<strong>You are up to date (${Wp} • v${Up}).</strong> Latest GitHub release is ${this._escape(e)}.`;
+					let e = t || gm;
+					this.statusText.innerHTML = `<strong>You are up to date (${gm} • v${hm}).</strong> Latest GitHub release is ${this._escape(e)}.`;
 				}
 			} catch (e) {
 				console.warn("[DocMitra Updater] Check failed:", e), this.lastStatus = "error", this._emitStatus(), this._promoteUserFeedback && this.statusText && (this.statusText.innerHTML = `<strong>Update check failed:</strong> ${this._escape(e.message || "Check internet connection")}`);
@@ -30267,21 +30827,21 @@ var Xp = new class {
 	}
 }();
 // src/ui/index.js
-function Zp() {
+function Cm() {
 	if (typeof window > "u" || window.__TAURI__ || window.__TAURI_INTERNALS__) return !1;
 	let e = String(window.location?.protocol || ""), t = String(window.location?.hostname || "");
 	return e === "tauri:" || t.endsWith("tauri.localhost") ? !1 : t === "localhost" || t === "127.0.0.1";
 }
-function Qp() {
+function wm() {
 	K.init(), typeof window < "u" && (window.masterRegistry = K);
 	let e = new n();
 	e.init();
 	let t = new Ll();
 	t.init(), xu();
-	let i = new vu(e, t, Xp);
+	let i = new vu(e, t, Sm);
 	i.init(), typeof window < "u" && (window.dashboardUI = i);
 	let a = rf();
-	typeof window < "u" && (window.renamerUI = a, Zp() && window.location.search.includes("test_loaded=1") && setTimeout(() => {
+	typeof window < "u" && (window.renamerUI = a, Cm() && window.location.search.includes("test_loaded=1") && setTimeout(() => {
 		a.state.folder = {
 			name: "Vijay_Ramesh_Yadav",
 			path: "E:/Students/Vijay_Ramesh_Yadav"
@@ -30318,12 +30878,14 @@ function Qp() {
 		Pu.closeAll(), e === "dashboard" && i.refresh();
 	}, Ff(), Vf(), Ep(), Op();
 	let o = Hp();
-	typeof window < "u" && (window.documentRegisterUI = o), yu(), Xp.init(), typeof window < "u" && (window.updaterService = Xp);
-	let s = document.getElementById("themeToggleBtn");
+	typeof window < "u" && (window.documentRegisterUI = o);
+	let s = mm();
+	typeof window < "u" && (window.extraToolsUI = s), yu(), Sm.init(), typeof window < "u" && (window.updaterService = Sm);
+	let c = document.getElementById("themeToggleBtn");
 	try {
 		localStorage.getItem("docmitra_theme") === "dark" && document.documentElement.classList.add("dark");
 	} catch {}
-	s && s.addEventListener("click", () => {
+	c && c.addEventListener("click", () => {
 		document.documentElement.classList.toggle("dark");
 		let e = document.documentElement.classList.contains("dark");
 		try {
@@ -30332,5 +30894,5 @@ function Qp() {
 		r.show(e ? "Dark Theme Enabled" : "Light Theme Enabled", "UI Preference Updated", "info");
 	}), Pu.observe(document.body), console.info("[DocMitra] UI Shell & Modules initialized successfully.");
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Qp) : Qp();
-export { Qp as initAppShell };
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", wm) : wm();
+export { wm as initAppShell };

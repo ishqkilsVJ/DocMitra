@@ -1,0 +1,58 @@
+/**
+ * tools/extra_tools/extra_tools.css
+ * DocMitra Extra Tools & Floating Copy-Paste Dock — Scoped Stylesheet
+ * Strictly scoped under .extra-tools-scope and .cp-float-scope.
+ */
+
+.extra-tools-scope .custom-pan-scroll::-webkit-scrollbar,
+.cp-float-scope .custom-pan-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.extra-tools-scope .custom-pan-scroll::-webkit-scrollbar-track,
+.cp-float-scope .custom-pan-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.extra-tools-scope .custom-pan-scroll::-webkit-scrollbar-thumb,
+.cp-float-scope .custom-pan-scroll::-webkit-scrollbar-thumb {
+  background: rgba(116, 118, 134, 0.35);
+  border-radius: 9999px;
+}
+
+.extra-tools-scope .custom-pan-scroll::-webkit-scrollbar-thumb:hover,
+.cp-float-scope .custom-pan-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(116, 118, 134, 0.65);
+}
+
+.extra-tools-scope .tool-ribbon-btn {
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.extra-tools-scope .tool-ribbon-btn:active {
+  transform: scale(0.98);
+}
+
+.extra-tools-scope .cp-item-card,
+.cp-float-scope .cp-float-row {
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+.extra-tools-scope .cp-item-card:hover,
+.cp-float-scope .cp-float-row:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+}
+
+.extra-tools-scope .cp-item-copied,
+.cp-float-scope .cp-item-copied {
+  border-color: #10b981 !important;
+  background-color: #ecfdf5 !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22) !important;
+}
+
+.cp-float-scope {
+  user-select: none;
+  background-color: #f8f9ff;
+}

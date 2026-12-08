@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="assets/css/pdf_studio.css">
   <link rel="stylesheet" href="assets/css/document_register.css">
   <link rel="stylesheet" href="assets/css/print_studio.css">
+  <link rel="stylesheet" href="assets/css/extra_tools.css">
 
   <style>
     @media screen {
@@ -115,7 +116,7 @@
       <h1 class="font-headline-sm text-[22px] font-extrabold tracking-tight text-white mb-1 flex items-center gap-2">
         DocMitra Bento Suite
         <span id="splashVersionBadge"
-          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.34</span>
+          class="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">v2.0.35</span>
       </h1>
       <p class="text-[12px] text-slate-400 font-medium tracking-wide mb-6">100% Offline Desktop Workstation</p>
 
@@ -207,7 +208,7 @@
               <span class="font-headline-sm text-[15px] xl:text-headline-sm text-primary tracking-tight font-bold whitespace-nowrap">DocMitra
                 Suite</span>
               <span id="appHeaderVersionPill"
-                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.34</span>
+                class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-mono-code text-[10.5px] font-semibold">v2.0.35</span>
               <span class="material-symbols-outlined text-tertiary text-[17px]">verified</span>
             </div>
             <span class="font-label-sm text-[10.5px] text-secondary truncate max-w-[230px]">100% Offline
@@ -264,6 +265,13 @@
               <span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span>
               <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+6</span>
             </button>
+            <button
+              class="nav-tab px-2 xl:px-2.5 py-1.5 rounded-lg font-label-md text-[12px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              data-view="extra-tools" id="tabModExtraTools" title="Extra Tools (Alt+7)" type="button">
+              <span>Extra Tools</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+              <span class="hidden min-[1720px]:inline font-mono-code text-[10px] opacity-70">Alt+7</span>
+            </button>
           </nav>
         </div>
 
@@ -313,7 +321,7 @@
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-400/35 font-mono-code text-[11px] font-bold">WORKSTATION COMMAND CENTER</span>
-                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-145 • v2.0.34</span>
+                <span id="dashBuildBadge" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-mono-code text-[11px] font-semibold">CP-146 • v2.0.35</span>
                 <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 font-mono-code text-[11px] font-bold">100% Offline Desktop</span>
               </div>
               <h1 class="font-headline-sm text-[22px] lg:text-[26px] font-extrabold text-on-surface tracking-tight">
@@ -4318,6 +4326,225 @@
         </div>
       </section>
 
+      <!-- Module 7: Extra Tools (Copy-Paste Manager & Always-On-Top Floating Dock) -->
+      <section id="view-extra-tools"
+        class="view-pane flex flex-col h-full overflow-hidden extra-tools-scope hidden select-none">
+        <div class="flex flex-1 min-h-0 overflow-hidden">
+          <aside
+            class="w-60 flex-shrink-0 bg-surface-container-lowest border-r border-surface-container-high/80 flex flex-col justify-between shadow-[2px_0_8px_rgba(0,0,0,0.02)] z-30">
+            <div class="p-3 flex flex-col gap-1.5 overflow-y-auto">
+              <div
+                class="px-3 pt-2 pb-1.5 flex items-center justify-between text-outline text-[11px] font-mono-code uppercase tracking-wider font-semibold">
+                <span>Extra Tools</span>
+              </div>
+
+              <a class="tool-ribbon-btn active-tool-card flex items-center justify-between px-3 py-2.5 rounded-xl bg-blue-600 text-white font-semibold shadow-md ring-2 ring-blue-500/45 transition-all group cursor-pointer"
+                data-extra-tool="copy_paste" href="#">
+                <div class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-[20px] group-hover:scale-105 transition-transform">content_paste</span>
+                  <span class="font-label-md text-label-md">Copy-Paste</span>
+                </div>
+                <span
+                  class="active-tool-badge bg-emerald-500 text-white border border-emerald-300/80 text-[10px] font-mono-code px-2 py-0.5 rounded-full font-extrabold uppercase tracking-wider shadow-sm inline-flex items-center gap-1.5 shrink-0">
+                  <span class="relative flex h-2 w-2">
+                    <span class="animate-beacon-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-90"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  </span>
+                  <span>ACTIVE</span>
+                </span>
+              </a>
+            </div>
+
+            <div class="p-3 border-t border-surface-container-high/60">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-[11px] text-slate-600 space-y-1">
+                <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                  <span class="material-symbols-outlined text-[15px] text-blue-600">picture_in_picture_alt</span>
+                  <span>Top-On-Screen Mode</span>
+                </div>
+                <p class="text-[10.5px] leading-snug text-slate-500">
+                  Float the compact dock above browsers &amp; portals while DocMitra captures copies in the background.
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          <main class="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#f8f9ff]">
+            <div class="w-full flex-shrink-0 bg-[#f8f9ff] border-b border-surface-container-high/60 px-4 pt-3 pb-2.5 z-20">
+              <div class="max-w-7xl w-full mx-auto flex flex-col gap-2">
+                <div
+                  class="w-full bg-surface-container-lowest border border-surface-container-high/80 rounded-xl px-3 py-2 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex items-center flex-wrap gap-2">
+                    <button id="btnToggleAutoCapture" type="button"
+                      class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300/80 text-emerald-800 text-[11px] font-bold cursor-pointer transition-all hover:bg-emerald-100/70"
+                      title="Toggle automatic background Windows clipboard capture">
+                      <span id="dotAutoCapture" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                      <span id="labelAutoCapture">Auto-Capture: ON</span>
+                    </button>
+
+                    <div class="flex items-center gap-1.5 px-2.5 py-1 bg-blue-50/70 border border-blue-200/70 rounded-lg text-xs">
+                      <span class="material-symbols-outlined text-[15px] text-blue-600">history</span>
+                      <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">History:</span>
+                      <span id="cpHistoryCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50/70 border border-indigo-200/70 rounded-lg text-xs">
+                      <span class="material-symbols-outlined text-[15px] text-indigo-600">bookmarks</span>
+                      <span class="text-[10px] font-bold text-slate-500 uppercase font-mono">Presets:</span>
+                      <span id="cpPresetItemsCount" class="text-xs font-bold text-slate-800 font-mono">0</span>
+                    </div>
+                  </div>
+
+                  <div class="relative flex-1 min-w-[180px] max-w-sm">
+                    <span class="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                    <input id="inputCpSearch" type="text" autocomplete="off" spellcheck="false"
+                      placeholder="Search history &amp; presets (Ctrl+F)..."
+                      class="w-full h-8 pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none">
+                    <button id="btnClearCpSearch" type="button"
+                      class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                      title="Clear search">
+                      <span class="material-symbols-outlined text-[14px]">close</span>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0 ml-auto">
+                    <button id="btnClearCpHistory" type="button"
+                      class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-rose-50 text-secondary hover:text-error font-label-md text-xs font-medium border border-outline-variant/40 hover:border-error/40 transition-all flex items-center gap-1 shadow-xs cursor-pointer"
+                      title="Clear captured clipboard history (Presets stay safe)">
+                      <span class="material-symbols-outlined text-[15px] text-error">delete_sweep</span>
+                      <span>Clear History</span>
+                    </button>
+
+                    <button id="btnLaunchCopyPasteFloat" type="button"
+                      class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-label-md text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-98 cursor-pointer"
+                      title="Minimize main window &amp; keep Copy-Paste Dock Always-on-Top above all apps">
+                      <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                      <span>Float Top-On-Screen</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-hidden p-4">
+              <div class="max-w-7xl w-full h-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+                <section
+                  class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
+                  <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2">
+                      <span class="material-symbols-outlined text-[18px] text-blue-600">history</span>
+                      <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Clipboard History</h2>
+                      <span class="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">Click item to copy</span>
+                    </div>
+                    <button id="btnCaptureClipboardNow" type="button"
+                      class="px-2 py-1 rounded-md bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                      title="Read current Windows clipboard immediately">
+                      <span class="material-symbols-outlined text-[13px]">sync</span>
+                      <span>Sync Now</span>
+                    </button>
+                  </div>
+
+                  <form id="formQuickAddHistory" class="px-3 py-2 border-b border-slate-100 flex items-center gap-1.5 shrink-0 bg-white">
+                    <input id="inputQuickAddHistory" type="text" autocomplete="off"
+                      placeholder="Type or paste quick text to add to History..."
+                      class="flex-1 h-8 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 outline-none">
+                    <button type="submit"
+                      class="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0">
+                      <span class="material-symbols-outlined text-[14px]">add</span>
+                      <span>Add</span>
+                    </button>
+                  </form>
+
+                  <div id="cpHistoryList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll"></div>
+                </section>
+
+                <section
+                  class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
+                  <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2">
+                      <span class="material-symbols-outlined text-[18px] text-indigo-600">bookmarks</span>
+                      <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 font-mono">Form Presets</h2>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                      <button id="btnAddNewPreset" type="button"
+                        class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs">
+                        <span class="material-symbols-outlined text-[14px]">add_circle</span>
+                        <span>New Preset</span>
+                      </button>
+                      <button id="btnRenameActivePreset" type="button"
+                        class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-center cursor-pointer"
+                        title="Rename selected preset">
+                        <span class="material-symbols-outlined text-[14px]">edit</span>
+                      </button>
+                      <button id="btnDeleteActivePreset" type="button"
+                        class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 hover:border-rose-200 flex items-center justify-center cursor-pointer"
+                        title="Delete selected preset">
+                        <span class="material-symbols-outlined text-[14px]">delete</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <form id="formPresetNamePrompt" class="hidden px-4 py-2 bg-indigo-50/70 border-b border-indigo-200 flex items-center gap-2 shrink-0">
+                    <input id="inputPresetNamePrompt" type="text" autocomplete="off"
+                      placeholder="Enter preset name (e.g. Swayam, CET Cell, College)..."
+                      class="flex-1 h-8 px-2.5 rounded-lg bg-white border border-indigo-300 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/20">
+                    <button type="submit"
+                      class="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Save</button>
+                    <button id="btnCancelPresetPrompt" type="button"
+                      class="h-8 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold cursor-pointer">Cancel</button>
+                  </form>
+
+                  <div id="cpPresetTabsStrip" class="px-4 py-2 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto shrink-0 bg-white"></div>
+
+                  <form id="formAddPresetSnippet" class="px-4 py-2.5 bg-slate-50/60 border-b border-slate-200/70 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center shrink-0">
+                    <input id="inputSnippetTitle" type="text" autocomplete="off"
+                      placeholder="Title (e.g. College Name)"
+                      class="sm:col-span-4 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
+                    <input id="inputSnippetValue" type="text" autocomplete="off"
+                      placeholder="Copy Text (e.g. ABC Junior College, Pune)"
+                      class="sm:col-span-5 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none">
+                    <label
+                      class="sm:col-span-2 h-8 px-2 rounded-lg bg-white border border-slate-200 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer select-none"
+                      title="Mask value like a password">
+                      <input id="chkSnippetSensitive" type="checkbox" class="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer">
+                      <span>Mask</span>
+                    </label>
+                    <button type="submit"
+                      class="sm:col-span-1 h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center cursor-pointer shadow-2xs"
+                      title="Add snippet to active preset">
+                      <span class="material-symbols-outlined text-[16px]">add</span>
+                    </button>
+                  </form>
+
+                  <div id="cpPresetSnippetsList" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 custom-pan-scroll"></div>
+                </section>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        <footer
+          class="w-full bg-slate-900 text-slate-100 px-gutter py-2 flex flex-nowrap items-center gap-space-sm border-t border-slate-700/80 shadow-2xl shrink-0 z-40 min-h-[50px] overflow-x-auto select-none">
+          <div class="flex items-center gap-2 text-[11px] font-mono text-slate-300 shrink-0">
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-400 font-bold">1-Click Copy</span>
+            <span class="text-slate-400 hidden sm:inline">Click any card to copy • Ctrl+F Search • Keys 1–7 Quick Copy</span>
+          </div>
+
+          <div class="flex-1 min-w-0"></div>
+
+          <div class="flex items-center gap-2 shrink-0 ml-auto">
+            <div id="extraToolsBottomToastSlot"
+              class="bottom-toast-slot min-w-0 max-w-[460px] flex items-center justify-end h-7 select-none pointer-events-none">
+            </div>
+            <button id="btnFooterFloatDock" type="button"
+              class="h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-98 text-white text-[13.5px] font-bold shadow-lg border border-blue-400/50 flex items-center gap-2 cursor-pointer transition-all">
+              <span class="material-symbols-outlined text-[18px]">picture_in_picture_alt</span>
+              <span>Open Floating Dock</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+
     </main>
   </div>
 
@@ -4465,7 +4692,7 @@
               </div>
               <span id="aboutInstalledVersionBadge"
                 class="px-3 py-1 bg-indigo-100 text-indigo-800 border border-indigo-300 rounded-full font-mono-code text-label-sm font-extrabold">Desktop
-                CP-145 (v2.0.34)</span>
+                CP-146 (v2.0.35)</span>
             </div>
 
             <!-- Luxury Luminous Brand & License Card -->
@@ -4514,7 +4741,7 @@
                     <span>Software Updates (GitHub Checkpoint Sync)</span>
                   </span>
                   <span id="updateCurrentVersionText" class="text-[11px] font-mono-code text-secondary">Installed:
-                    CP-145 (v2.0.34)</span>
+                    CP-146 (v2.0.35)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button id="checkUpdatesSettingsBtn" type="button"

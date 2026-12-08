@@ -41,12 +41,29 @@ async function run() {
     },
   });
 
+  // Build lightweight standalone Always-on-Top Copy-Paste Floating Dock bundle
+  await build({
+    configFile: false,
+    build: {
+      target: 'esnext',
+      lib: {
+        entry: resolve(__dirname, 'tools/extra_tools/copy_paste_float_ui.js'),
+        name: 'DocMitraCopyPasteFloat',
+        formats: ['es'],
+        fileName: () => 'copy_paste_float.js',
+      },
+      outDir: resolve(__dirname, 'app/assets/js'),
+      emptyOutDir: false,
+    },
+  });
+
   // Mirror scoped tool stylesheets into app/assets/css for desktop release bundling
   const cssMirrors = [
     ['tools/rename_tool/rename_tool.css', 'app/assets/css/rename_tool.css'],
     ['tools/pdf_studio/pdf_studio.css', 'app/assets/css/pdf_studio.css'],
     ['tools/print_studio/print_studio.css', 'app/assets/css/print_studio.css'],
     ['tools/document_register/document_register.css', 'app/assets/css/document_register.css'],
+    ['tools/extra_tools/extra_tools.css', 'app/assets/css/extra_tools.css'],
     ['shared/dm_dropdown.css', 'app/assets/css/dm_dropdown.css'],
   ];
 

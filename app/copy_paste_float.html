@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocMitra Copy-Paste Dock</title>
+  <link rel="stylesheet" href="assets/css/fonts.css">
+  <link rel="stylesheet" href="assets/css/tailwind.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/extra_tools.css">
+</head>
+<body class="cp-float-scope h-screen w-screen overflow-hidden flex flex-col border border-slate-300 shadow-2xl">
+  <!-- Slim Draggable Titlebar with Back to App -->
+  <header data-tauri-drag-region
+    class="h-10 px-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0 cursor-move">
+    <div data-tauri-drag-region class="flex items-center gap-1.5 min-w-0 pointer-events-none">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+      <span class="text-xs font-extrabold tracking-tight truncate">DocMitra Copy-Paste</span>
+    </div>
+
+    <button id="btnFloatBackToApp" type="button"
+      class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+      title="Return to main DocMitra window">
+      <span class="material-symbols-outlined text-[14px]">open_in_full</span>
+      <span>Back to App</span>
+    </button>
+  </header>
+
+  <!-- Tabs + Search Controls -->
+  <div class="p-2 bg-white border-b border-slate-200 flex flex-col gap-1.5 shrink-0">
+    <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
+      <button id="btnFloatTabHistory" type="button"
+        class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer">History</button>
+      <button id="btnFloatTabPresets" type="button"
+        class="flex-1 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer">Presets</button>
+    </div>
+
+    <div id="floatPresetPillsBar" class="hidden flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+
+    <div class="relative">
+      <span class="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+      <input id="inputFloatSearch" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Filter items..."
+        class="w-full h-7 pl-7 pr-2 rounded-lg bg-slate-50 border border-slate-200 text-[11.5px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 outline-none">
+    </div>
+  </div>
+
+  <!-- 5-7 Visible Items Viewport -->
+  <div id="floatItemsList" class="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5 custom-pan-scroll bg-[#f8f9ff]">
+    <!-- Populated dynamically -->
+  </div>
+
+  <!-- Slim Status Bar -->
+  <footer class="h-7 px-2.5 bg-slate-900 text-slate-300 text-[10px] font-mono flex items-center justify-between shrink-0">
+    <span id="floatCopyStatus" class="truncate">Click any item to copy • Always on Top</span>
+    <span class="text-slate-400 font-bold shrink-0">Keys 1–7</span>
+  </footer>
+
+  <script type="module" src="assets/js/copy_paste_float.js"></script>
+</body>
+</html>
