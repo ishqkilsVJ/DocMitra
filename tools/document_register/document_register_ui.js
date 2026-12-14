@@ -137,6 +137,7 @@ export class DocumentRegisterUI {
     this.elLblStudentCopyToggle = document.getElementById('docregLblStudentCopyToggle');
     this.elChkCollegeCopy = document.getElementById('docregChkCollegeCopy');
     this.elLblCollegeCopyToggle = document.getElementById('docregLblCollegeCopyToggle');
+    this.elBtnEditActiveStudent = document.getElementById('docregBtnEditActiveStudent');
     this.elBtnOpenMasterSettings = document.getElementById('docregBtnOpenMasterSettings');
     this.elCanvasToolbar = document.getElementById('docregCanvasToolbar');
     this.elSelectedElBadge = document.getElementById('docregSelectedElBadge');
@@ -651,6 +652,18 @@ export class DocumentRegisterUI {
     };
     bindCopyToggle(this.elChkStudentCopy, 'studentCopyEnabled');
     bindCopyToggle(this.elChkCollegeCopy, 'collegeCopyEnabled');
+    this.elBtnEditActiveStudent?.addEventListener('click', () => {
+      const student = this.engine.getActiveStudent();
+      if (!student) {
+        toast.show('No Student Selected', 'Select or add a student first.', 'warning');
+        return;
+      }
+      if (window.masterHubUI?.openStudentFormById) {
+        window.masterHubUI.openStudentFormById(student.id);
+      } else {
+        toast.show('Master Data Unavailable', 'Master Data Hub is still initializing.', 'warning');
+      }
+    });
     this.elBtnEditStudentClearPhoto?.addEventListener('click', () => {
       this.editingStudentTempPhoto = '';
       this._renderEditModalPhotoPreview('');

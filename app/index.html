@@ -2798,6 +2798,14 @@
                       <span id="docregLblCollegeCopyToggle">College Copy</span>
                     </label>
                   </div>
+
+                  <!-- Quick Edit Active Student in Master Data Modal -->
+                  <button id="docregBtnEditActiveStudent" type="button"
+                    class="px-2.5 py-0.5 rounded-xl border border-blue-300 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/70 dark:border-blue-700 text-blue-700 dark:text-blue-200 text-[10.5px] font-extrabold flex items-center gap-1 cursor-pointer transition-all shrink-0 shadow-2xs"
+                    title="Edit active student's Master Data (Admission No., Name, Course, etc.)">
+                    <span class="material-symbols-outlined text-[13.5px]">edit_square</span>
+                    <span>Edit Student</span>
+                  </button>
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -5998,11 +6006,32 @@
             <p class="text-[10.5px] text-slate-500 dark:text-slate-400">Syncs across Bulk Renamer &amp; Document Register</p>
           </div>
         </div>
-        <button id="btnCloseMasterStudentModal" type="button"
-          class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
-          title="Cancel &amp; Close">
-          <span class="material-symbols-outlined text-[16px]">close</span>
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Prev / Next Student Navigation Pill (Auto-Saves changes before switching) -->
+          <div id="masterStudentNavGroup"
+            class="hidden flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs"
+            title="Auto-save &amp; switch to Previous / Next student">
+            <button id="btnMasterStudentPrev" type="button"
+              class="px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors"
+              title="Auto-save &amp; Previous Student">
+              <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+              <span>Prev</span>
+            </button>
+            <span id="masterStudentNavPos"
+              class="px-2 text-[10.5px] font-mono-code font-extrabold text-blue-600 dark:text-blue-300 border-x border-slate-200 dark:border-slate-700 select-none bg-white dark:bg-slate-900">1/1</span>
+            <button id="btnMasterStudentNext" type="button"
+              class="px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center gap-0.5 cursor-pointer transition-colors"
+              title="Auto-save &amp; Next Student">
+              <span>Next</span>
+              <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+            </button>
+          </div>
+          <button id="btnCloseMasterStudentModal" type="button"
+            class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+            title="Cancel &amp; Close">
+            <span class="material-symbols-outlined text-[16px]">close</span>
+          </button>
+        </div>
       </div>
 
       <div class="flex-1 overflow-y-auto p-5 space-y-4 dm-visible-scroll">

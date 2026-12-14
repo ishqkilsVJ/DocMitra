@@ -541,6 +541,8 @@ export class MasterHubUIManager {
     document.getElementById('btnCancelMasterStudentForm')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnCloseMasterStudentModal')?.addEventListener('click', () => this._closeStudentFormModal());
     document.getElementById('btnSaveMasterStudentForm')?.addEventListener('click', () => this._saveStudentForm());
+    document.getElementById('btnMasterStudentPrev')?.addEventListener('click', () => this._navigateStudentForm(-1));
+    document.getElementById('btnMasterStudentNext')?.addEventListener('click', () => this._navigateStudentForm(1));
 
     // Manage Columns Modal Lifecycle
     document.getElementById('btnMasterManageColumns')?.addEventListener('click', () => this._openManageColumnsModal());
@@ -750,6 +752,79 @@ export class MasterHubUIManager {
     });
   }
 
+  /** Public helper so Document Register (or other tools) can jump straight to a student's Edit Modal. */
+  openStudentFormById(studentId) {
+    const student = masterRegistry.getStudents().find(s => s.id === studentId);
+    if (!student) {
+      toast.show('Student Not Found', 'Selected student record could not be located in Master Data.', 'warning');
+      return;
+    }
+    this._openStudentForm(student);
+  }
+
+  _collectStudentFormState() {
+    const builtInValues = {};
+    document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-builtin-key]').forEach(node => {
+      builtInValues[node.dataset.studentBuiltinKey] = String(node.value || '').trim();
+    });
+    const customFields = { ...(this.customPhotoDrafts || {}) };
+    document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-custom-key]').forEach(inp => {
+      customFields[inp.dataset.studentCustomKey] = String(inp.value || '').trim();
+    });
+    return JSON.stringify({
+      builtInValues,
+      customFields,
+      photoDataUrl: this.studentPhotoDraft || ''
+    });
+  }
+
+  _getStudentNavContext() {
+    if (!this.editingStudentId) return { list: [], index: -1 };
+    let list = this._getFilteredSortedStudents();
+    let index = list.findIndex(s => s.id === this.editingStudentId);
+    if (index === -1) {
+      list = masterRegistry.getStudents();
+      index = list.findIndex(s => s.id === this.editingStudentId);
+    }
+    return { list, index };
+  }
+
+  _syncStudentNavUI() {
+    const navGroup = document.getElementById('masterStudentNavGroup');
+    const posEl = document.getElementById('masterStudentNavPos');
+    const prevBtn = document.getElementById('btnMasterStudentPrev');
+    const nextBtn = document.getElementById('btnMasterStudentNext');
+    if (!navGroup) return;
+
+    const { list, index } = this._getStudentNavContext();
+    if (!this.editingStudentId || index === -1 || list.length === 0) {
+      navGroup.classList.add('hidden');
+      return;
+    }
+    navGroup.classList.remove('hidden');
+    if (posEl) posEl.textContent = `${index + 1}/${list.length}`;
+    if (prevBtn) prevBtn.disabled = index <= 0;
+    if (nextBtn) nextBtn.disabled = index >= list.length - 1;
+  }
+
+  _navigateStudentForm(delta) {
+    const { list, index } = this._getStudentNavContext();
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+
+    const isDirty = this.studentFormSnapshot !== null && this._collectStudentFormState() !== this.studentFormSnapshot;
+    if (isDirty) {
+      const savedOk = this._saveStudentForm({ closeModal: false, silent: true });
+      if (!savedOk) return;
+    }
+
+    const nextStudent = masterRegistry.getStudents().find(s => s.id === list[targetIdx].id) || list[targetIdx];
+    this._openStudentForm(nextStudent);
+    if (isDirty) {
+      toast.show('Auto-Saved & Switched', `Saved changes and opened "${nextStudent.name || 'Student'}".`, 'success');
+    }
+  }
+
   _openStudentForm(student = null) {
     const modal = document.getElementById('masterStudentFormModal');
     if (!modal) return;
@@ -887,10 +962,12 @@ export class MasterHubUIManager {
     }
 
     modal.classList.remove('hidden');
+    this.studentFormSnapshot = this._collectStudentFormState();
+    this._syncStudentNavUI();
     document.getElementById('masterStudentName')?.focus();
   }
 
-  _saveStudentForm() {
+  _saveStudentForm({ closeModal = true, silent = false } = {}) {
     const builtInValues = {};
     document.querySelectorAll('#masterStudentDynamicFieldsHost [data-student-builtin-key]').forEach(node => {
       builtInValues[node.dataset.studentBuiltinKey] = String(node.value || '').trim();
@@ -899,7 +976,7 @@ export class MasterHubUIManager {
     const name = cleanDocUpper(builtInValues.name);
     if (!name) {
       toast.show('Student Name Required', 'Enter Student Full Name.', 'warning');
-      return;
+      return false;
     }
 
     const customFields = { ...(this.customPhotoDrafts || {}) };
@@ -954,10 +1031,17 @@ export class MasterHubUIManager {
     }
 
     masterRegistry.setStudents(list, true);
-    this._closeStudentFormModal();
+    if (closeModal) {
+      this._closeStudentFormModal();
+    } else {
+      this.studentFormSnapshot = this._collectStudentFormState();
+    }
     this._renderStudentsTab();
     this._updateHeaderCounts();
-    toast.show('Student Saved Everywhere', `Synced "${name}" across Bulk Renamer & Document Register.`, 'success');
+    if (!silent) {
+      toast.show('Student Saved Everywhere', `Synced "${name}" across Bulk Renamer & Document Register.`, 'success');
+    }
+    return true;
   }
 
   /* =========================================================================
@@ -1283,34 +1367,9 @@ export class MasterHubUIManager {
     this._renderStudentsTab();
   }
 
-  _renderStudentsTab() {
+  _getFilteredSortedStudents() {
     const allStudents = masterRegistry.getStudents();
-    const schema = masterRegistry.getStudentColumnsSchema();
-    const activeCols = schema.allActive;
-
-    const colCountBadge = document.getElementById('masterColumnsActiveCount');
-    if (colCountBadge) {
-      colCountBadge.textContent = String(activeCols.length);
-    }
-
-    // Update dynamic Course filter options
-    const courseSel = document.getElementById('masterStudentFilterCourse');
-    if (courseSel) {
-      const prevCourse = courseSel.value || 'ALL';
-      const uniqueCourses = Array.from(new Set(allStudents.map(s => String(s.course || '').trim()).filter(Boolean))).sort();
-      courseSel.textContent = '';
-      const allOpt = el('option', '', 'All Courses');
-      allOpt.value = 'ALL';
-      courseSel.appendChild(allOpt);
-      uniqueCourses.forEach(c => {
-        const opt = el('option', '', c);
-        opt.value = c;
-        if (c === prevCourse) opt.selected = true;
-        courseSel.appendChild(opt);
-      });
-    }
-
-    // Apply Search + Filter + Click-to-Sort Header Sorting
+    const activeCols = masterRegistry.getStudentColumnsSchema().allActive;
     const query = cleanDocUpper(document.getElementById('masterStudentSearch')?.value);
     const yearFilter = document.getElementById('masterStudentFilterYear')?.value || 'ALL';
     const courseFilter = document.getElementById('masterStudentFilterCourse')?.value || 'ALL';
@@ -1344,6 +1403,38 @@ export class MasterHubUIManager {
         });
       }
     }
+
+    return filtered;
+  }
+
+  _renderStudentsTab() {
+    const allStudents = masterRegistry.getStudents();
+    const schema = masterRegistry.getStudentColumnsSchema();
+    const activeCols = schema.allActive;
+
+    const colCountBadge = document.getElementById('masterColumnsActiveCount');
+    if (colCountBadge) {
+      colCountBadge.textContent = String(activeCols.length);
+    }
+
+    // Update dynamic Course filter options
+    const courseSel = document.getElementById('masterStudentFilterCourse');
+    if (courseSel) {
+      const prevCourse = courseSel.value || 'ALL';
+      const uniqueCourses = Array.from(new Set(allStudents.map(s => String(s.course || '').trim()).filter(Boolean))).sort();
+      courseSel.textContent = '';
+      const allOpt = el('option', '', 'All Courses');
+      allOpt.value = 'ALL';
+      courseSel.appendChild(allOpt);
+      uniqueCourses.forEach(c => {
+        const opt = el('option', '', c);
+        opt.value = c;
+        if (c === prevCourse) opt.selected = true;
+        courseSel.appendChild(opt);
+      });
+    }
+
+    const filtered = this._getFilteredSortedStudents();
 
     // Sync Bulk Bar visibility
     const bulkBar = document.getElementById('masterStudentBulkBar');
